@@ -11,9 +11,9 @@ import { ModeToggle } from "@/components/mode-toggle";
 import { Container, Logo } from "@/components/brand";
 import { LINKS } from "@/components/brand-links";
 import { cn } from "@/lib/utils";
-import { localeHref } from "@/lib/site-url";
-import { useLocale } from "@/lib/locale-context";
-import type { Locale } from "@/lib/i18n";
+import { localeHref, withBase } from "@/lib/site-url";
+import { useLocale, usePath } from "@/lib/locale-context";
+import { twinOf, type Locale } from "@/lib/i18n";
 import { useContent } from "@/content/use-content";
 import type { ChromeStrings } from "@/content";
 
@@ -62,6 +62,10 @@ export function SiteNav() {
   const t = useContent().chrome.nav;
   const NAV_LINKS = navLinks(t, locale);
   const NAV_GROUPS = navGroups(t, locale);
+  // T1380: the same page in the other language, only where it was built. The address is
+  // the state: nothing is stored, and no visitor is redirected by Accept-Language.
+  const twin = twinOf(usePath());
+  const other: Locale = locale === "pt-BR" ? "en" : "pt-BR";
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
@@ -153,6 +157,17 @@ export function SiteNav() {
               <ArrowRight className="size-4" />
             </a>
           </Button>
+          {twin && (
+            <a
+              href={withBase(twin)}
+              hrefLang={other}
+              lang={other}
+              aria-label={t.otherLanguageLabel}
+              className="hidden rounded-md px-2 py-1 text-xs font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
+            >
+              {t.otherLanguage}
+            </a>
+          )}
           <ModeToggle />
           {/* Mobile/tablet menu trigger: the desktop <nav> is hidden below lg,
               so without this there'd be no way to reach Docs/AEM/Product/Solutions. */}
@@ -205,6 +220,17 @@ export function SiteNav() {
                 ))}
               </div>
             ))}
+            {twin && (
+              <a
+                href={withBase(twin)}
+                hrefLang={other}
+                lang={other}
+                onClick={closeMenu}
+                className="mt-2 rounded-lg border-t border-border/60 px-2 pt-3 pb-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+              >
+                {t.otherLanguageLabel}
+              </a>
+            )}
             <a
               href={LINKS.portfolio}
               onClick={closeMenu}

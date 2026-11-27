@@ -52,6 +52,20 @@ export function localeOf(path: string): Locale {
 }
 
 /**
+ * The same page in the other language (T1380): "/compare/" ↔ "/br/compare/" when the route
+ * has a /br/ twin, else null, so a switcher never links to a page that was not built. The
+ * pages written only in Portuguese outside /br/ (PT_BR_PATHS) have no English twin.
+ */
+export function twinOf(path: string, twins: readonly string[] = BR_ROUTES): string | null {
+  const { locale, path: route } = splitLocale(path);
+  const [page, anchor] = route.split("#");
+  if (!twins.includes(slashed(page))) return null;
+  if (locale === "pt-BR" && path.startsWith(PT_BR_PREFIX)) return anchor === undefined ? page : `${page}#${anchor}`;
+  if (locale === "en") return `${PT_BR_PREFIX}${route}`;
+  return null;
+}
+
+/**
  * A site path as a page in `locale` links to it (T1376): under /br/ when the visitor
  * reads Portuguese and the route has a twin there, else as it is. An anchor
  * ("/#features") follows its page.

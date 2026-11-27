@@ -29,6 +29,8 @@ export const ptBR: SiteContent = {
       home: "Página inicial do Viglet Turing",
       openMenu: "Abrir menu",
       closeMenu: "Fechar menu",
+      otherLanguage: "EN",
+      otherLanguageLabel: "Read this page in English",
     },
     footer: {
       tagline:

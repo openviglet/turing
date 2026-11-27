@@ -32,6 +32,8 @@ export const en: SiteContent = {
       home: "Viglet Turing home",
       openMenu: "Open menu",
       closeMenu: "Close menu",
+      otherLanguage: "PT",
+      otherLanguageLabel: "Leia esta página em português",
     },
     footer: {
       tagline:

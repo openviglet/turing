@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PT_BR_PATHS, localeOf, localePath, splitLocale } from "@/lib/i18n";
+import { PT_BR_PATHS, localeOf, localePath, splitLocale, twinOf } from "@/lib/i18n";
 import { CONTENT } from "@/content";
 import { localizedRoutes, render, routes } from "@/entry-server";
 import { matchRoute, resolveRoute } from "@/route-match";
@@ -41,6 +41,21 @@ describe("site languages", () => {
     expect(localePath("https://example.org/", "pt-BR", twins)).toBe("https://example.org/");
     // Nothing has a twin yet, so no page links into an empty /br/ tree.
     expect(localePath("/compare/", "pt-BR")).toBe("/compare/");
+  });
+
+  it("finds a page's twin in the other language only where one is built (T1380)", () => {
+    const twins = ["/compare/", "/"];
+    expect(twinOf("/compare/", twins)).toBe("/br/compare/");
+    expect(twinOf("/br/compare/", twins)).toBe("/compare/");
+    expect(twinOf("/br/", twins)).toBe("/");
+    expect(twinOf("/", twins)).toBe("/br/");
+    expect(twinOf("/wordpress/", twins)).toBeNull();
+    // A page written only in Portuguese, outside /br/, has no English twin.
+    expect(twinOf("/educacao/", [...twins, "/educacao/"])).toBeNull();
+    // No page has a twin yet, so no page shows a switcher to a page that was not built.
+    expect(twinOf("/compare/")).toBeNull();
+    expect(render("/compare/")).not.toContain("hrefLang");
+    expect(render("/compare/")).not.toContain('hreflang="pt-BR"');
   });
 
   it("prerenders a /br/ twin, in pt-BR, for each route that has one (T1376)", () => {

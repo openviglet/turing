@@ -2187,13 +2187,6 @@ or give it what only it says (the matching docs.viglet.org pages are the source)
 /persona/ and /migrate/ from the pages and posts that discuss their subject, and re-read
 the Search Console a month after.
 
-### CXV.14 Language switcher (T1380)
-
-A switcher in the nav (and the mobile menu) links to the current path in the other
-locale, EN and PT. No automatic redirect by Accept-Language: the host is static, a
-redirect hides pages from crawlers, and a visitor following a shared link must land
-where it points. The choice is not stored; the URL is the state.
-
 ### CXV.15 Portuguese home and feature pages (T1381)
 
 Translate the landing page sections and the four /features/ pages into content/pt-BR,

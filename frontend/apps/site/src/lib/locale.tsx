@@ -3,9 +3,17 @@
  */
 import type { ReactNode } from "react";
 import type { Locale } from "./i18n";
-import { LocaleContext } from "./locale-context";
+import { LocaleContext, PathContext } from "./locale-context";
 
-/** Gives every component below it the page's language. */
-export function LocaleProvider({ locale, children }: Readonly<{ locale: Locale; children: ReactNode }>) {
-  return <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>;
+/** Gives every component below it the page's language, and its path (T1380). */
+export function LocaleProvider({
+  locale,
+  path = "/",
+  children,
+}: Readonly<{ locale: Locale; path?: string; children: ReactNode }>) {
+  return (
+    <LocaleContext.Provider value={locale}>
+      <PathContext.Provider value={path}>{children}</PathContext.Provider>
+    </LocaleContext.Provider>
+  );
 }

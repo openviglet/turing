@@ -55,7 +55,7 @@ export default function App({ path = "/" }: Readonly<{ path?: string }>) {
   // component once; the page is chosen by the route below the prefix.
   const { locale, route, slug } = resolveRoute(path);
   return (
-    <LocaleProvider locale={locale}>
+    <LocaleProvider locale={locale} path={path}>
       <Page path={route} slug={slug} />
       {/* T1097 — GA loads only after the visitor opts in. */}
       <ConsentBanner />

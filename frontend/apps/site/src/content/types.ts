@@ -31,6 +31,10 @@ export type ChromeStrings = Readonly<{
     home: string;
     openMenu: string;
     closeMenu: string;
+    /** T1380: the switcher's text, naming the other language. */
+    otherLanguage: string;
+    /** T1380: what the switcher does, said in the other language. */
+    otherLanguageLabel: string;
   }>;
   footer: Readonly<{
     tagline: string;
