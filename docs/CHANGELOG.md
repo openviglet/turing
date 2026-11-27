@@ -1619,6 +1619,7 @@
 - **T1378c** — The hero, self-host and playground sections and the search and chat demos, offline script included, read their words from content/en pieces; every English page is byte-identical.
 - **T1379** — Every page lists its hreflang alternates and x-default beside its own canonical; sitemap.xml is generated from the routes with them; check-contract fails a non-reciprocal alternate or an unnamed pt-BR page (design §CXV.13 recorded in `frontend/apps/site/src/lib/alternates.ts`).
 - **T1380** — The nav and mobile menu link a page to its twin in the other language, EN or PT, wherever the twin is built; the address is the state, with no redirect and nothing stored.
+- **T1381 (home)** — /br/ serves the home in Portuguese, titled for Portuguese searches, with hreflang and the EN/PT switcher; a twin without Portuguese meta fails the build.
 
 ## Block CE — Semantic retrieval for SN sites
 

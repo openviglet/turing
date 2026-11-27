@@ -12,7 +12,8 @@ describe("hreflang alternates and the sitemap (T1379)", () => {
       { path: "/compare/", title: "Compare", description: "d" },
       { path: "/educacao/", title: "Educação", description: "d" },
     ],
-    ["/compare/"]
+    ["/compare/"],
+    { "/compare/": { title: "Comparativo", description: "d" } }
   );
 
   it("gives a page and its /br/ twin the same alternates, x-default being the English one", () => {

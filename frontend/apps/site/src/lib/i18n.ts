@@ -19,7 +19,7 @@ export const PT_BR_PREFIX = "/br";
  * The routes with a Portuguese twin under /br/ (T1376), as their English path. A page
  * joins once its copy is translated (T1381, T1382), so /br/ never serves an English body.
  */
-export const BR_ROUTES: readonly string[] = [];
+export const BR_ROUTES: readonly string[] = ["/"];
 
 /**
  * The routes written in Brazilian Portuguese outside /br/, from before it existed;

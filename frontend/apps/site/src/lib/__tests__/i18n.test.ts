@@ -64,13 +64,22 @@ describe("site languages", () => {
         { path: "/", title: "Home", description: "d" },
         { path: "/compare/", title: "Compare", description: "d" },
       ],
-      ["/compare/"]
+      ["/compare/"],
+      { "/compare/": { title: "Comparativo", description: "d" } }
     );
     expect(listed.map((r) => [r.path, r.lang])).toEqual([
       ["/", "en"],
       ["/compare/", "en"],
       ["/br/compare/", "pt-BR"],
     ]);
+  });
+
+  it("titles a /br/ twin in Portuguese, and fails the build for one with no title (T1381)", () => {
+    const one = [{ path: "/compare/", title: "Compare", description: "d" }];
+    expect(localizedRoutes(one, ["/compare/"], { "/compare/": { title: "Comparativo", description: "d" } })[1].title).toBe("Comparativo");
+    expect(() => localizedRoutes(one, ["/compare/"], {})).toThrow(/no Portuguese title/);
+    // Every route that has a twin today has its Portuguese meta.
+    expect(routes.filter((r) => r.lang === "pt-BR" && r.path.startsWith("/br")).length).toBeGreaterThan(0);
   });
 
   it("gives the chrome the page's language from the path, with no prop (T1376)", () => {

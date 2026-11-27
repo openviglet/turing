@@ -2,12 +2,12 @@ import { Container } from "@/components/brand";
 import { usePages } from "@/content/use-pages";
 
 export function Providers() {
-  const { PROVIDERS } = usePages();
+  const { PROVIDERS, PROVIDERS_SECTION: t } = usePages();
   return (
     <section className="border-b border-border py-10">
       <Container>
         <p className="text-center text-xs font-bold tracking-[0.08em] text-muted-foreground uppercase">
-          Pluggable LLM providers & search engines
+          {t.heading}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2.5">
           {PROVIDERS.map((p) => (

@@ -1,16 +1,11 @@
 import { Container } from "@/components/brand";
+import { usePages } from "@/content/use-pages";
 
 /**
  * Proof strip: real, verifiable capability facts, not vanity metrics.
  */
-const FACTS: { value: string; label: string }[] = [
-  { value: "Apache 2.0", label: "Open source, no license fee" },
-  { value: "8 LLM providers", label: "Plus any OpenAI-compatible endpoint" },
-  { value: "3 engines", label: "Solr · Elasticsearch · Lucene" },
-  { value: "Agents + RAG", label: "Tools · Skills · MCP" },
-];
-
 export function Stats() {
+  const { STATS: FACTS } = usePages();
   return (
     <section className="bg-muted/40 py-12">
       <Container>

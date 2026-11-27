@@ -12,11 +12,13 @@
  */
 import type { Locale } from "@/lib/i18n";
 import * as en from "./en/pages";
+import { ptBR } from "./pt-BR/pages";
 
 export type PagesContent = typeof en;
 
 export const PAGES: Readonly<{ en: PagesContent } & Partial<Record<Exclude<Locale, "en">, Partial<PagesContent>>>> = {
   en,
+  "pt-BR": ptBR,
 };
 
 /** The pages' copy in `locale`: its own pieces, and English for any it has not yet. */

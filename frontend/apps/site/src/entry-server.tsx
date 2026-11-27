@@ -5,6 +5,7 @@ import { FEATURE_DETAILS, FEATURE_SLUGS } from "@/content/en/pages";
 import { EDUCACAO_META } from "@/content/pt-BR/educacao";
 import { BR_ROUTES, PT_BR_PREFIX, localeOf, type Locale } from "@/lib/i18n";
 import { alternateLinks, sitemapXml } from "@/lib/alternates";
+import { PT_BR_META } from "@/content/pt-BR/meta";
 
 export interface PrerenderRoute {
   /** URL path (also the output directory under dist/). */
@@ -77,11 +78,22 @@ const copy: RouteCopy[] = [
  * and, for each route in `twins`, its Portuguese twin under /br/. A twin's own title
  * and description come with its translated copy (T1381).
  */
-export function localizedRoutes(routeCopy: readonly RouteCopy[], twins: readonly string[]): PrerenderRoute[] {
-  return routeCopy.flatMap((r) => [
-    { ...r, lang: localeOf(r.path) },
-    ...(twins.includes(r.path) ? [{ ...r, path: `${PT_BR_PREFIX}${r.path}`, lang: "pt-BR" as const }] : []),
-  ]);
+export function localizedRoutes(
+  routeCopy: readonly RouteCopy[],
+  twins: readonly string[],
+  meta: Readonly<Record<string, Readonly<{ title: string; description: string }>>> = PT_BR_META
+): PrerenderRoute[] {
+  return routeCopy.flatMap((r) => {
+    if (!twins.includes(r.path)) return [{ ...r, lang: localeOf(r.path) }];
+    // T1381: a twin is titled and described for Portuguese searches; one without its
+    // own meta fails the build rather than ship an English title on a /br/ page.
+    const own = meta[r.path];
+    if (!own) throw new Error(`entry-server: the /br/ twin of ${r.path} has no Portuguese title and description`);
+    return [
+      { ...r, lang: localeOf(r.path) },
+      { ...own, path: `${PT_BR_PREFIX}${r.path}`, lang: "pt-BR" as const },
+    ];
+  });
 }
 
 export const routes: PrerenderRoute[] = localizedRoutes(copy, BR_ROUTES);

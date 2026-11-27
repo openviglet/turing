@@ -303,6 +303,27 @@ export const DEPTH_LINKS = {
   },
 };
 
+/** T1378: the words of the home's closing call to action. */
+export const CTA_SECTION = {
+  title: "Own your AI search stack",
+  body: "Open source, self-hosted, and works with the LLM provider you choose, local models included. Stand up the full platform in one command and ship cited AI answers over your own content, with the index stored on your own infrastructure.",
+  docsCta: "Read the docs",
+  tryCta: "Try it live",
+};
+
+/** T1381: the home's proof strip: real, verifiable capability facts, not vanity metrics. */
+export const STATS: { value: string; label: string }[] = [
+  { value: "Apache 2.0", label: "Open source, no license fee" },
+  { value: "8 LLM providers", label: "Plus any OpenAI-compatible endpoint" },
+  { value: "3 engines", label: "Solr · Elasticsearch · Lucene" },
+  { value: "Agents + RAG", label: "Tools · Skills · MCP" },
+];
+
+/** T1378: the heading of the home's providers strip. */
+export const PROVIDERS_SECTION = {
+  heading: "Pluggable LLM providers & search engines",
+};
+
 export interface Pillar {
   icon: LucideIcon;
   iconClass: string;
