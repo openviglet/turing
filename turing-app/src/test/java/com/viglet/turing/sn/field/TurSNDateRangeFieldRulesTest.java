@@ -6,8 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.viglet.turing.api.exception.TurValidationException;
 import com.viglet.turing.commons.se.field.TurSEFieldType;
 import com.viglet.turing.persistence.model.sn.TurSNSiteFacetRangeEnum;
 import com.viglet.turing.persistence.model.sn.field.TurSNSiteField;
@@ -44,11 +44,11 @@ class TurSNDateRangeFieldRulesTest {
     void dateRangeFacetIsRejected() {
         assertThatThrownBy(() -> TurSNDateRangeFieldRules.validateFieldExt(
                 fieldExt(TurSEFieldType.DATE_RANGE, 1, TurSNSiteFacetRangeEnum.DISABLED)))
-                .isInstanceOf(ResponseStatusException.class)
+                .isInstanceOf(TurValidationException.class)
                 .hasMessageContaining("cannot be a facet");
         assertThatThrownBy(() -> TurSNDateRangeFieldRules.validateFieldExt(
                 fieldExt(TurSEFieldType.DATE_RANGE, 0, TurSNSiteFacetRangeEnum.MONTH)))
-                .isInstanceOf(ResponseStatusException.class)
+                .isInstanceOf(TurValidationException.class)
                 .hasMessageContaining("facet range");
     }
 
@@ -60,7 +60,7 @@ class TurSNDateRangeFieldRulesTest {
         assertThatCode(() -> TurSNDateRangeFieldRules.validateFacet(TurSEFieldType.DATE_RANGE, 0, null))
                 .doesNotThrowAnyException();
         assertThatThrownBy(() -> TurSNDateRangeFieldRules.validateFacet(TurSEFieldType.DATE_RANGE, 1, null))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(TurValidationException.class);
         assertThatCode(() -> TurSNDateRangeFieldRules.validateFacet(TurSEFieldType.STRING, 1, null))
                 .doesNotThrowAnyException();
     }
@@ -76,10 +76,10 @@ class TurSNDateRangeFieldRulesTest {
     void typeChangeToOrFromDateRangeIsRejected() {
         assertThatThrownBy(() -> TurSNDateRangeFieldRules.validateTypeChange(
                 TurSEFieldType.DATE, TurSEFieldType.DATE_RANGE))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(TurValidationException.class);
         assertThatThrownBy(() -> TurSNDateRangeFieldRules.validateTypeChange(
                 TurSEFieldType.DATE_RANGE, TurSEFieldType.STRING))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(TurValidationException.class);
         assertThatCode(() -> TurSNDateRangeFieldRules.validateTypeChange(
                 TurSEFieldType.DATE_RANGE, TurSEFieldType.DATE_RANGE))
                 .doesNotThrowAnyException();
@@ -95,7 +95,7 @@ class TurSNDateRangeFieldRulesTest {
                 TurSNSiteField.builder().name("publication_date").type(TurSEFieldType.DATE).build());
 
         assertThatThrownBy(() -> TurSNDateRangeFieldRules.validateDefaultDateField("periodo", fields))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(TurValidationException.class);
         assertThatCode(() -> TurSNDateRangeFieldRules.validateDefaultDateField("publication_date", fields))
                 .doesNotThrowAnyException();
         assertThatCode(() -> TurSNDateRangeFieldRules.validateDefaultDateField(null, fields))
@@ -110,7 +110,7 @@ class TurSNDateRangeFieldRulesTest {
                 fieldExt(TurSEFieldType.DATE_RANGE, 0, null));
 
         assertThatThrownBy(() -> TurSNDateRangeFieldRules.validateSortField("periodo", fieldExts))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(TurValidationException.class);
         assertThatCode(() -> TurSNDateRangeFieldRules.validateSortField("title", fieldExts))
                 .doesNotThrowAnyException();
     }

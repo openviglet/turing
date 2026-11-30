@@ -24,9 +24,7 @@ package com.viglet.turing.sn.field;
 import java.util.Collection;
 import java.util.Objects;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-
+import com.viglet.turing.api.exception.TurValidationException;
 import com.viglet.turing.commons.se.field.TurSEFieldType;
 import com.viglet.turing.persistence.model.sn.TurSNSiteFacetRangeEnum;
 import com.viglet.turing.persistence.model.sn.field.TurSNSiteField;
@@ -110,7 +108,8 @@ public final class TurSNDateRangeFieldRules {
         }
     }
 
-    private static ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    /** Rendered by the global handler as HTTP 400 with the message in {@code detail}. */
+    private static TurValidationException badRequest(String message) {
+        return new TurValidationException(message);
     }
 }
