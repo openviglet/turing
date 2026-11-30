@@ -21,6 +21,7 @@ import com.viglet.turing.commons.sn.search.TurSNSiteSearchContext;
 import com.viglet.turing.persistence.model.se.TurSEInstance;
 import com.viglet.turing.persistence.model.sn.TurSNSite;
 import com.viglet.turing.persistence.model.sn.locale.TurSNSiteLocale;
+import com.viglet.turing.plugins.se.TurSESortValidation;
 import com.viglet.turing.plugins.se.TurSearchEnginePlugin;
 import com.viglet.turing.properties.TurConfigProperties;
 import com.viglet.turing.se.result.TurSEResults;
@@ -200,6 +201,11 @@ public class TurSolrSearchEnginePlugin implements TurSearchEnginePlugin {
     @Override
     public boolean fieldExists(TurSEInstance seInstance, String indexName, String fieldName) {
         return TurSolrUtils.existsField(effective(seInstance), indexName, fieldName);
+    }
+
+    @Override
+    public TurSESortValidation validateSort(TurSEInstance seInstance, String indexName, String sortClause) {
+        return TurSolrUtils.validateSort(effective(seInstance), indexName, sortClause);
     }
 
     @Override

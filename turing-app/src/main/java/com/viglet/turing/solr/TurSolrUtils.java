@@ -23,10 +23,12 @@ package com.viglet.turing.solr;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,6 +51,7 @@ import com.viglet.turing.commons.se.TurSEParameters;
 import com.viglet.turing.commons.se.field.TurSEFieldType;
 import com.viglet.turing.commons.utils.TurCommonsUtils;
 import com.viglet.turing.persistence.model.se.TurSEInstance;
+import com.viglet.turing.plugins.se.TurSESortValidation;
 import com.viglet.turing.se.result.TurSEResult;
 import com.viglet.turing.solr.bean.TurSECoreInfo;
 import com.viglet.turing.solr.bean.TurSolrFieldBean;
@@ -84,6 +87,38 @@ public class TurSolrUtils {
             return uri.getScheme() + "://" + uri.getAuthority();
         } catch (Exception e) {
             return turSEInstance.getEndpointUrl();
+        }
+    }
+
+    /**
+     * Runs a {@code rows=0} query with the given sort clause so Solr parses it.
+     * HTTP 400 means Solr rejected the clause; any other failure means it could
+     * not be checked.
+     *
+     * @since 2026.2.9
+     */
+    public static TurSESortValidation validateSort(TurSEInstance turSEInstance, String coreName,
+            String sortClause) {
+        URI uri = URI.create(String.format("%s/solr/%s/select?q=%s&rows=0&wt=json&sort=%s",
+                getSolrUrl(turSEInstance), coreName,
+                URLEncoder.encode("*:*", StandardCharsets.UTF_8),
+                URLEncoder.encode(sortClause, StandardCharsets.UTF_8)));
+        HttpRequest request = HttpRequest.newBuilder().uri(uri).GET().build();
+        return executeRequest(request, "Failed to validate sort on core: " + coreName)
+                .map(response -> switch (response.statusCode()) {
+                    case 200 -> TurSESortValidation.valid();
+                    case 400 -> TurSESortValidation.invalid(solrErrorMessage(response.body()));
+                    default -> TurSESortValidation.unavailable(String.format("Solr returned HTTP %d: %s",
+                            response.statusCode(), solrErrorMessage(response.body())));
+                })
+                .orElseGet(() -> TurSESortValidation.unavailable("Solr is not reachable."));
+    }
+
+    private static String solrErrorMessage(String body) {
+        try {
+            return new JSONObject(body).getJSONObject("error").optString("msg", body);
+        } catch (Exception e) {
+            return body == null ? "" : body.substring(0, Math.min(body.length(), 300));
         }
     }
 

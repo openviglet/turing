@@ -98,6 +98,18 @@ public interface TurSearchEnginePlugin {
     boolean fieldExists(TurSEInstance seInstance, String indexName, String fieldName);
 
     /**
+     * Checks a raw sort clause (e.g. {@code query({!field f=x v='NOW/HOUR'},0) desc})
+     * against the engine without returning documents. Engines that do not
+     * support raw sort expressions return {@link TurSESortValidation.Status#UNSUPPORTED}.
+     *
+     * @since 2026.2.9
+     */
+    default TurSESortValidation validateSort(TurSEInstance seInstance, String indexName, String sortClause) {
+        return TurSESortValidation.unsupported(
+                "Sort expressions are only supported by Solr (engine: " + getPluginType() + ").");
+    }
+
+    /**
      * Makes an existing field multiValued, preserving its current type. No-op by
      * default (schema-less engines); Solr overrides it. Never changes the type —
      * see {@code TurSolrUtils.reconcileMultiValued}.

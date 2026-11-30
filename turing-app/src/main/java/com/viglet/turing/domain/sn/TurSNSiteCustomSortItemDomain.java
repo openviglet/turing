@@ -16,6 +16,7 @@
  */
 package com.viglet.turing.domain.sn;
 
+import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSortItemTypeEnum;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSortOrderEnum;
 
 /**
@@ -29,5 +30,6 @@ public record TurSNSiteCustomSortItemDomain(
         String id,
         String fieldName,
         TurSNSiteCustomSortOrderEnum sortOrder,
-        Integer position) {
+        Integer position,
+        TurSNSiteCustomSortItemTypeEnum itemType) {
 }

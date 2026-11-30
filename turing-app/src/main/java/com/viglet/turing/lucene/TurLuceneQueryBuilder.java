@@ -175,6 +175,14 @@ public class TurLuceneQueryBuilder {
         return turSNSiteCustomSortRepository.findByTurSNSiteAndName(turSNSite, sortParam)
                 .map(customSort -> {
                     List<TurSNSiteCustomSortItem> sortedItems = customSort.getItems().stream()
+                            // Sort expressions are Solr functions; Lucene can only sort by field.
+                            .filter(item -> {
+                                if (item.isExpression()) {
+                                    log.warn("[Lucene] Ignoring sort expression level of custom sort '{}': {}",
+                                            customSort.getName(), item.getFieldName());
+                                }
+                                return !item.isExpression();
+                            })
                             .sorted(java.util.Comparator.comparing(TurSNSiteCustomSortItem::getPosition,
                                     java.util.Comparator.nullsLast(Integer::compareTo)))
                             .toList();

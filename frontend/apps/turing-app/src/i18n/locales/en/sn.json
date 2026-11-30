@@ -137,7 +137,13 @@
       "addLevel": "Add Sort Level",
       "field": "Field",
       "selectField": "Select a field...",
-      "direction": "Direction"
+      "direction": "Direction",
+      "levelType": "Type",
+      "typeField": "Field",
+      "typeExpression": "Expression",
+      "expressionPlaceholder": "e.g. query({!field f=period op=Contains v='NOW/HOUR'},0)",
+      "expressionHelp": "Expression levels are Solr sort functions, validated against Solr when saved. Other search engines ignore them.",
+      "savedWithWarnings": "Saved, but some sort levels could not be validated"
     },
     "searchRule": {
       "title": "Search Rules",

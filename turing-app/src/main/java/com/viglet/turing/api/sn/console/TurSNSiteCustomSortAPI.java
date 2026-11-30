@@ -24,6 +24,7 @@ package com.viglet.turing.api.sn.console;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -43,15 +44,23 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.viglet.turing.api.exception.TurValidationException;
 import com.viglet.turing.commons.se.field.TurSEFieldType;
+import com.viglet.turing.persistence.model.se.TurSEInstance;
 import com.viglet.turing.persistence.model.sn.TurSNSite;
+import com.viglet.turing.persistence.model.sn.locale.TurSNSiteLocale;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSort;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSortItem;
+import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSortItemTypeEnum;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSortOrderEnum;
 import com.viglet.turing.persistence.model.sn.field.TurSNSiteFieldExt;
+import com.viglet.turing.persistence.repository.se.TurSEInstanceRepository;
 import com.viglet.turing.persistence.repository.sn.TurSNSiteRepository;
+import com.viglet.turing.persistence.repository.sn.locale.TurSNSiteLocaleRepository;
 import com.viglet.turing.persistence.repository.sn.sort.TurSNSiteCustomSortRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
+import com.viglet.turing.plugins.se.TurSESortValidation;
+import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
 import com.viglet.turing.sn.field.TurSNDateRangeFieldRules;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -76,13 +85,22 @@ public class TurSNSiteCustomSortAPI {
     private final TurSNSiteRepository turSNSiteRepository;
     private final TurSNSiteCustomSortRepository turSNSiteCustomSortRepository;
     private final TurSNSiteFieldExtRepository turSNSiteFieldExtRepository;
+    private final TurSNSiteLocaleRepository turSNSiteLocaleRepository;
+    private final TurSEInstanceRepository turSEInstanceRepository;
+    private final TurSearchEnginePluginFactory pluginFactory;
 
     public TurSNSiteCustomSortAPI(TurSNSiteRepository turSNSiteRepository,
                                    TurSNSiteCustomSortRepository turSNSiteCustomSortRepository,
-                                   TurSNSiteFieldExtRepository turSNSiteFieldExtRepository) {
+                                   TurSNSiteFieldExtRepository turSNSiteFieldExtRepository,
+                                   TurSNSiteLocaleRepository turSNSiteLocaleRepository,
+                                   TurSEInstanceRepository turSEInstanceRepository,
+                                   TurSearchEnginePluginFactory pluginFactory) {
         this.turSNSiteRepository = turSNSiteRepository;
         this.turSNSiteCustomSortRepository = turSNSiteCustomSortRepository;
         this.turSNSiteFieldExtRepository = turSNSiteFieldExtRepository;
+        this.turSNSiteLocaleRepository = turSNSiteLocaleRepository;
+        this.turSEInstanceRepository = turSEInstanceRepository;
+        this.pluginFactory = pluginFactory;
     }
 
     @Operation(summary = "Semantic Navigation Site Custom Sort List")
@@ -127,14 +145,14 @@ public class TurSNSiteCustomSortAPI {
                                           @RequestBody TurSNSiteCustomSortDto payload) {
         TurSNSite turSNSite = getSite(snSiteId);
         validatePayload(payload);
-        validateSortFields(turSNSite, payload);
+        List<String> warnings = validateItems(turSNSite, payload);
 
         TurSNSiteCustomSort customSort = TurSNSiteCustomSort.builder().build();
         customSort.setTurSNSite(turSNSite);
         applyPayload(customSort, payload);
 
         TurSNSiteCustomSort saved = turSNSiteCustomSortRepository.save(customSort);
-        return toDto(saved);
+        return withWarnings(toDto(saved), warnings);
     }
 
     @Operation(summary = "Update a Semantic Navigation Site Custom Sort")
@@ -144,14 +162,14 @@ public class TurSNSiteCustomSortAPI {
                                           @RequestBody TurSNSiteCustomSortDto payload) {
         TurSNSite turSNSite = getSite(snSiteId);
         validatePayload(payload);
-        validateSortFields(turSNSite, payload);
 
         TurSNSiteCustomSort customSort = turSNSiteCustomSortRepository.findByTurSNSiteAndId(turSNSite, customSortId)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, CUSTOM_SORT_NOT_FOUND));
+        List<String> warnings = validateItems(turSNSite, payload);
 
         applyPayload(customSort, payload);
         TurSNSiteCustomSort saved = turSNSiteCustomSortRepository.save(customSort);
-        return toDto(saved);
+        return withWarnings(toDto(saved), warnings);
     }
 
     @Operation(summary = "Delete a Semantic Navigation Site Custom Sort")
@@ -177,11 +195,63 @@ public class TurSNSiteCustomSortAPI {
         }
     }
 
-    private void validateSortFields(TurSNSite turSNSite, TurSNSiteCustomSortDto payload) {
+    /**
+     * Validates every sort level. FIELD levels cannot target a DATE_RANGE field;
+     * EXPRESSION levels are checked by the search engine with a {@code rows=0}
+     * query. An expression the engine rejects fails the request; one that could
+     * not be checked (engine down, non-Solr site) is saved with a warning.
+     *
+     * @return warnings to show the user; empty when everything was validated
+     */
+    private List<String> validateItems(TurSNSite turSNSite, TurSNSiteCustomSortDto payload) {
         List<TurSNSiteFieldExt> siteFieldExts = turSNSiteFieldExtRepository
                 .findByTurSNSite(Sort.by(Sort.Order.asc("name")), turSNSite);
-        payload.getItems().forEach(item ->
-                TurSNDateRangeFieldRules.validateSortField(item.getFieldName(), siteFieldExts));
+        List<String> warnings = new ArrayList<>();
+        for (int i = 0; i < payload.getItems().size(); i++) {
+            TurSNSiteCustomSortItemDto item = payload.getItems().get(i);
+            int level = i + 1;
+            if (item.getFieldName() == null || item.getFieldName().isBlank()) {
+                throw new TurValidationException("Sort level %d has no %s.".formatted(level,
+                        isExpression(item) ? "expression" : "field"));
+            }
+            if (isExpression(item)) {
+                validateExpression(turSNSite, level, item.getFieldName().trim()).ifPresent(warnings::add);
+            } else {
+                TurSNDateRangeFieldRules.validateSortField(item.getFieldName(), siteFieldExts);
+            }
+        }
+        return warnings;
+    }
+
+    private Optional<String> validateExpression(TurSNSite turSNSite, int level, String expression) {
+        Optional<TurSEInstance> seInstance = Optional.ofNullable(turSNSite.getTurSEInstance())
+                .flatMap(instance -> turSEInstanceRepository.findById(instance.getId()));
+        Optional<String> core = turSNSiteLocaleRepository.findByTurSNSite(turSNSite).stream()
+                .map(TurSNSiteLocale::getCore)
+                .filter(name -> name != null && !name.isBlank())
+                .findFirst();
+        if (seInstance.isEmpty() || core.isEmpty()) {
+            return Optional.of("Sort level %d was not validated: the site has no search engine index."
+                    .formatted(level));
+        }
+        TurSESortValidation validation = pluginFactory.getPluginForSite(turSNSite)
+                .validateSort(seInstance.get(), core.get(), expression + " asc");
+        return switch (validation.status()) {
+            case VALID -> Optional.empty();
+            case INVALID -> throw new TurValidationException(
+                    "Invalid sort expression in level %d: %s".formatted(level, validation.message()));
+            case UNAVAILABLE, UNSUPPORTED -> Optional.of("Sort level %d was not validated: %s"
+                    .formatted(level, validation.message()));
+        };
+    }
+
+    private static boolean isExpression(TurSNSiteCustomSortItemDto item) {
+        return item.getItemType() == TurSNSiteCustomSortItemTypeEnum.EXPRESSION;
+    }
+
+    private static TurSNSiteCustomSortDto withWarnings(TurSNSiteCustomSortDto dto, List<String> warnings) {
+        dto.setWarnings(warnings.isEmpty() ? null : warnings);
+        return dto;
     }
 
     private void applyPayload(TurSNSiteCustomSort target, TurSNSiteCustomSortDto payload) {
@@ -199,7 +269,9 @@ public class TurSNSiteCustomSortAPI {
     private TurSNSiteCustomSortItem toItemEntity(TurSNSiteCustomSortItemDto dto) {
         TurSNSiteCustomSortItem item = TurSNSiteCustomSortItem.builder().build();
         item.setId(dto.getId());
-        item.setFieldName(dto.getFieldName());
+        item.setItemType(Optional.ofNullable(dto.getItemType())
+                .orElse(TurSNSiteCustomSortItemTypeEnum.FIELD));
+        item.setFieldName(isExpression(dto) ? dto.getFieldName().trim() : dto.getFieldName());
         item.setSortOrder(Optional.ofNullable(dto.getSortOrder())
                 .orElse(TurSNSiteCustomSortOrderEnum.ASC));
         item.setPosition(Optional.ofNullable(dto.getPosition()).orElse(0));
@@ -215,6 +287,8 @@ public class TurSNSiteCustomSortAPI {
                 .map(item -> {
                     TurSNSiteCustomSortItemDto dto = new TurSNSiteCustomSortItemDto();
                     dto.setId(item.getId());
+                    dto.setItemType(Optional.ofNullable(item.getItemType())
+                            .orElse(TurSNSiteCustomSortItemTypeEnum.FIELD));
                     dto.setFieldName(item.getFieldName());
                     dto.setSortOrder(item.getSortOrder());
                     dto.setPosition(item.getPosition());
@@ -240,6 +314,8 @@ public class TurSNSiteCustomSortAPI {
     @NoArgsConstructor
     public static class TurSNSiteCustomSortItemDto {
         private String id;
+        /** FIELD (default) or EXPRESSION — then {@code fieldName} holds the sort expression. */
+        private TurSNSiteCustomSortItemTypeEnum itemType;
         private String fieldName;
         private TurSNSiteCustomSortOrderEnum sortOrder;
         private Integer position;
@@ -253,6 +329,8 @@ public class TurSNSiteCustomSortAPI {
         private String name;
         private String description;
         private List<TurSNSiteCustomSortItemDto> items;
+        /** Response only: sort expressions saved without being validated (and why). */
+        private List<String> warnings;
     }
 
     @Setter
