@@ -35,3 +35,9 @@ export interface TurSNSiteSearchRuleFieldOption {
   facet?: boolean;
   facetName?: string;
 }
+
+/** Result of checking a boost query against the site's search engine. */
+export interface TurSNSiteBoostQueryValidation {
+  status: "VALID" | "INVALID" | "UNAVAILABLE" | "UNSUPPORTED";
+  message: string | null;
+}

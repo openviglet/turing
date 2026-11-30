@@ -27,10 +27,14 @@ import type { TurSNSiteCustomSort } from "@/models/sn/sn-site-custom-sort.model"
 import type { TurSNSiteFacetOrdering } from "@/models/sn/sn-site-facet-ordering.model"
 import type { TurProfile } from "@/models/profile/profile.model"
 import { SortValueSelector } from "./sn.site.search.rule.conditions"
-import { IconBolt, IconCirclePlus, IconTrash } from "@tabler/icons-react"
-import React, { useMemo } from "react"
+import { TurSNSiteSearchRuleService } from "@/services/sn/sn.site.search.rule.service"
+import { IconBolt, IconCircleCheck, IconCirclePlus, IconLoader2, IconTrash } from "@tabler/icons-react"
+import { toast } from "@viglet/viglet-design-system"
+import React, { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { UseFormReturn } from "react-hook-form"
+
+const searchRuleService = new TurSNSiteSearchRuleService();
 
 const ACTION_TYPES: TurSNSiteSearchRuleActionType[] = [
     "SET_SORT", "ADD_FACETS", "REMOVE_FACETS",
@@ -99,7 +103,8 @@ function FacetSelector({ value, onChange, items, emptyMessage }: {
 
 // ── Boost Query Editor ──────────────────────────────────────────────
 
-function BoostQueryEditor({ value, onChange, fieldOptions, t }: {
+function BoostQueryEditor({ snSiteId, value, onChange, fieldOptions, t }: {
+    snSiteId: string;
     value: string;
     onChange: (val: string) => void;
     fieldOptions: TurSNSiteSearchRuleFieldOption[];
@@ -109,9 +114,33 @@ function BoostQueryEditor({ value, onChange, fieldOptions, t }: {
     const field = match ? match[1] : "";
     const queryVal = match ? match[2] : value;
     const weight = match?.[3] ?? "1.0";
+    const [validating, setValidating] = useState(false);
 
     function buildValue(f: string, v: string, w: string) {
         onChange(`${f}:${v}^${w}`);
+    }
+
+    // Asks the search engine to parse the boost query (rows=0), so a malformed
+    // value is caught here instead of breaking every search the rule matches.
+    async function validate() {
+        setValidating(true);
+        try {
+            const result = await searchRuleService.validateBoostQuery(snSiteId, value);
+            switch (result.status) {
+                case "VALID":
+                    toast.success(t("sn.searchRule.boostQueryValid"));
+                    break;
+                case "INVALID":
+                    toast.error(t("sn.searchRule.boostQueryInvalid"), { description: result.message ?? undefined });
+                    break;
+                default:
+                    toast.warning(t("sn.searchRule.boostQueryNotValidated"), { description: result.message ?? undefined });
+            }
+        } catch {
+            toast.error(t("sn.searchRule.boostQueryNotValidated"));
+        } finally {
+            setValidating(false);
+        }
     }
 
     return (
@@ -143,6 +172,19 @@ function BoostQueryEditor({ value, onChange, fieldOptions, t }: {
                 type="text"
                 inputMode="decimal"
             />
+            <GradientButton
+                variant="outline"
+                size="icon"
+                type="button"
+                onClick={validate}
+                disabled={validating || !field || !queryVal.trim()}
+                title={t("sn.searchRule.validateBoostQuery")}
+                aria-label={t("sn.searchRule.validateBoostQuery")}
+            >
+                {validating
+                    ? <IconLoader2 className="h-4 w-4 animate-spin" />
+                    : <IconCircleCheck className="h-4 w-4" />}
+            </GradientButton>
         </div>
     );
 }
@@ -150,6 +192,7 @@ function BoostQueryEditor({ value, onChange, fieldOptions, t }: {
 // ── Main Actions Component ──────────────────────────────────────────
 
 interface Props {
+    snSiteId: string;
     form: UseFormReturn<TurSNSiteSearchRule>;
     fieldOptions: TurSNSiteSearchRuleFieldOption[];
     customSorts: TurSNSiteCustomSort[];
@@ -157,7 +200,7 @@ interface Props {
     profiles: TurProfile[];
 }
 
-export const SNSiteSearchRuleActions: React.FC<Props> = ({ form, fieldOptions, customSorts, facets, profiles }) => {
+export const SNSiteSearchRuleActions: React.FC<Props> = ({ snSiteId, form, fieldOptions, customSorts, facets, profiles }) => {
     const { t } = useTranslation();
     const actions = form.watch("actions") || [];
 
@@ -252,6 +295,7 @@ export const SNSiteSearchRuleActions: React.FC<Props> = ({ form, fieldOptions, c
             case "SET_BOOST_QUERY":
                 return (
                     <BoostQueryEditor
+                        snSiteId={snSiteId}
                         value={action.value}
                         onChange={(val) => updateActionField(index, "value", val)}
                         fieldOptions={fieldOptions} t={t}

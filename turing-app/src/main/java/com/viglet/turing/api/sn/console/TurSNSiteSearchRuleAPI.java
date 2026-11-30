@@ -21,7 +21,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.viglet.turing.persistence.model.se.TurSEInstance;
 import com.viglet.turing.persistence.model.sn.TurSNSite;
+import com.viglet.turing.persistence.model.sn.locale.TurSNSiteLocale;
 import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRule;
 import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRuleAction;
 import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRuleActionTypeEnum;
@@ -29,9 +31,13 @@ import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRuleCond
 import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRuleLogicOperatorEnum;
 import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRuleOperatorEnum;
 import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRuleParameterEnum;
+import com.viglet.turing.persistence.repository.se.TurSEInstanceRepository;
 import com.viglet.turing.persistence.repository.sn.TurSNSiteRepository;
+import com.viglet.turing.persistence.repository.sn.locale.TurSNSiteLocaleRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
 import com.viglet.turing.persistence.repository.sn.searchrule.TurSNSiteSearchRuleRepository;
+import com.viglet.turing.plugins.se.TurSEQueryValidation;
+import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -55,13 +61,22 @@ public class TurSNSiteSearchRuleAPI {
     private final TurSNSiteRepository turSNSiteRepository;
     private final TurSNSiteSearchRuleRepository turSNSiteSearchRuleRepository;
     private final TurSNSiteFieldExtRepository turSNSiteFieldExtRepository;
+    private final TurSNSiteLocaleRepository turSNSiteLocaleRepository;
+    private final TurSEInstanceRepository turSEInstanceRepository;
+    private final TurSearchEnginePluginFactory pluginFactory;
 
     public TurSNSiteSearchRuleAPI(TurSNSiteRepository turSNSiteRepository,
                                    TurSNSiteSearchRuleRepository turSNSiteSearchRuleRepository,
-                                   TurSNSiteFieldExtRepository turSNSiteFieldExtRepository) {
+                                   TurSNSiteFieldExtRepository turSNSiteFieldExtRepository,
+                                   TurSNSiteLocaleRepository turSNSiteLocaleRepository,
+                                   TurSEInstanceRepository turSEInstanceRepository,
+                                   TurSearchEnginePluginFactory pluginFactory) {
         this.turSNSiteRepository = turSNSiteRepository;
         this.turSNSiteSearchRuleRepository = turSNSiteSearchRuleRepository;
         this.turSNSiteFieldExtRepository = turSNSiteFieldExtRepository;
+        this.turSNSiteLocaleRepository = turSNSiteLocaleRepository;
+        this.turSEInstanceRepository = turSEInstanceRepository;
+        this.pluginFactory = pluginFactory;
     }
 
     @Operation(summary = "Semantic Navigation Site Search Rule List")
@@ -140,6 +155,35 @@ public class TurSNSiteSearchRuleAPI {
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, SEARCH_RULE_NOT_FOUND));
         turSNSiteSearchRuleRepository.delete(searchRule);
         return true;
+    }
+
+    /**
+     * Checks a {@code SET_BOOST_QUERY} value (e.g. {@code periodo:NOW/HOUR^5})
+     * against the site's search engine with a {@code rows=0} query, so the user
+     * can catch a malformed boost before it breaks searches.
+     */
+    @Operation(summary = "Validate a search rule boost query against the search engine")
+    @PostMapping("/validate-boost-query")
+    public TurSEQueryValidation validateBoostQuery(@PathVariable String snSiteId,
+                                                   @RequestBody TurSNSiteBoostQueryRequest payload) {
+        TurSNSite turSNSite = getSite(snSiteId);
+        if (payload == null || payload.boostQuery() == null || payload.boostQuery().isBlank()) {
+            return TurSEQueryValidation.invalid("Boost query is empty.");
+        }
+        Optional<TurSEInstance> seInstance = Optional.ofNullable(turSNSite.getTurSEInstance())
+                .flatMap(instance -> turSEInstanceRepository.findById(instance.getId()));
+        Optional<String> core = turSNSiteLocaleRepository.findByTurSNSite(turSNSite).stream()
+                .map(TurSNSiteLocale::getCore)
+                .filter(name -> name != null && !name.isBlank())
+                .findFirst();
+        if (seInstance.isEmpty() || core.isEmpty()) {
+            return TurSEQueryValidation.unavailable("The site has no search engine index.");
+        }
+        return pluginFactory.getPluginForSite(turSNSite)
+                .validateBoostQuery(seInstance.get(), core.get(), payload.boostQuery().trim());
+    }
+
+    public record TurSNSiteBoostQueryRequest(String boostQuery) {
     }
 
     private void validatePayload(TurSNSiteSearchRuleDto payload) {

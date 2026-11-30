@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
 
 import com.sun.net.httpserver.HttpServer;
 import com.viglet.turing.persistence.model.se.TurSEInstance;
-import com.viglet.turing.plugins.se.TurSESortValidation;
-import com.viglet.turing.plugins.se.TurSESortValidation.Status;
+import com.viglet.turing.plugins.se.TurSEQueryValidation;
+import com.viglet.turing.plugins.se.TurSEQueryValidation.Status;
 
 /**
  * Tests {@link TurSolrUtils#validateSort} against a stub HTTP server that
@@ -62,7 +62,7 @@ class TurSolrUtilsValidateSortTest {
         status = 200;
         body = "{\"response\":{\"numFound\":0,\"docs\":[]}}";
 
-        TurSESortValidation result = TurSolrUtils.validateSort(instance(), "site1_pt",
+        TurSEQueryValidation result = TurSolrUtils.validateSort(instance(), "site1_pt",
                 "query({!field f=periodo op=Contains v='NOW/HOUR'},0) desc");
 
         assertThat(result.status()).isEqualTo(Status.VALID);
@@ -76,7 +76,7 @@ class TurSolrUtilsValidateSortTest {
         status = 400;
         body = "{\"error\":{\"msg\":\"Can't determine a Sort Order (asc or desc) in sort spec\",\"code\":400}}";
 
-        TurSESortValidation result = TurSolrUtils.validateSort(instance(), "site1_pt", "query(bad asc");
+        TurSEQueryValidation result = TurSolrUtils.validateSort(instance(), "site1_pt", "query(bad asc");
 
         assertThat(result.status()).isEqualTo(Status.INVALID);
         assertThat(result.message()).isEqualTo("Can't determine a Sort Order (asc or desc) in sort spec");
@@ -87,7 +87,7 @@ class TurSolrUtilsValidateSortTest {
         status = 500;
         body = "boom";
 
-        TurSESortValidation result = TurSolrUtils.validateSort(instance(), "site1_pt", "score desc");
+        TurSEQueryValidation result = TurSolrUtils.validateSort(instance(), "site1_pt", "score desc");
 
         assertThat(result.status()).isEqualTo(Status.UNAVAILABLE);
         assertThat(result.message()).contains("HTTP 500").contains("boom");
@@ -98,8 +98,35 @@ class TurSolrUtilsValidateSortTest {
         TurSEInstance instance = instance();
         server.stop(0);
 
-        TurSESortValidation result = TurSolrUtils.validateSort(instance, "site1_pt", "score desc");
+        TurSEQueryValidation result = TurSolrUtils.validateSort(instance, "site1_pt", "score desc");
 
         assertThat(result.status()).isEqualTo(Status.UNAVAILABLE);
+    }
+
+    @Test
+    void acceptedBoostQueryIsSentAsEdismaxBq() {
+        status = 200;
+        body = "{\"response\":{\"numFound\":0,\"docs\":[]}}";
+
+        TurSEQueryValidation result = TurSolrUtils.validateBoostQuery(instance(), "site1_pt",
+                "periodo:NOW/HOUR^5");
+
+        assertThat(result.status()).isEqualTo(Status.VALID);
+        assertThat(lastQuery.get())
+                .contains("rows=0")
+                .contains("defType=edismax")
+                .contains("bq=periodo:NOW/HOUR^5");
+    }
+
+    @Test
+    void rejectedBoostQueryIsInvalidWithSolrMessage() {
+        status = 400;
+        body = "{\"error\":{\"msg\":\"Couldn't parse date because: Improperly formatted datetime: periodo\",\"code\":400}}";
+
+        TurSEQueryValidation result = TurSolrUtils.validateBoostQuery(instance(), "site1_pt",
+                "periodo:periodo:NOW/HOUR^5");
+
+        assertThat(result.status()).isEqualTo(Status.INVALID);
+        assertThat(result.message()).contains("Improperly formatted datetime");
     }
 }

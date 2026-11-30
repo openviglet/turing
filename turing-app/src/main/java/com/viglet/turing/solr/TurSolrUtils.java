@@ -51,7 +51,7 @@ import com.viglet.turing.commons.se.TurSEParameters;
 import com.viglet.turing.commons.se.field.TurSEFieldType;
 import com.viglet.turing.commons.utils.TurCommonsUtils;
 import com.viglet.turing.persistence.model.se.TurSEInstance;
-import com.viglet.turing.plugins.se.TurSESortValidation;
+import com.viglet.turing.plugins.se.TurSEQueryValidation;
 import com.viglet.turing.se.result.TurSEResult;
 import com.viglet.turing.solr.bean.TurSECoreInfo;
 import com.viglet.turing.solr.bean.TurSolrFieldBean;
@@ -97,21 +97,39 @@ public class TurSolrUtils {
      *
      * @since 2026.2.9
      */
-    public static TurSESortValidation validateSort(TurSEInstance turSEInstance, String coreName,
+    public static TurSEQueryValidation validateSort(TurSEInstance turSEInstance, String coreName,
             String sortClause) {
-        URI uri = URI.create(String.format("%s/solr/%s/select?q=%s&rows=0&wt=json&sort=%s",
+        return validateSelect(turSEInstance, coreName,
+                "sort=" + URLEncoder.encode(sortClause, StandardCharsets.UTF_8), "sort");
+    }
+
+    /**
+     * Runs a {@code rows=0} edismax query with the given boost query ({@code bq})
+     * so Solr parses it — e.g. {@code periodo:NOW/HOUR^5} on a DATE_RANGE field.
+     * Same status mapping as {@link #validateSort}.
+     *
+     * @since 2026.2.9
+     */
+    public static TurSEQueryValidation validateBoostQuery(TurSEInstance turSEInstance, String coreName,
+            String boostQuery) {
+        return validateSelect(turSEInstance, coreName,
+                "defType=edismax&bq=" + URLEncoder.encode(boostQuery, StandardCharsets.UTF_8), "boost query");
+    }
+
+    private static TurSEQueryValidation validateSelect(TurSEInstance turSEInstance, String coreName,
+            String extraParams, String what) {
+        URI uri = URI.create(String.format("%s/solr/%s/select?q=%s&rows=0&wt=json&%s",
                 getSolrUrl(turSEInstance), coreName,
-                URLEncoder.encode("*:*", StandardCharsets.UTF_8),
-                URLEncoder.encode(sortClause, StandardCharsets.UTF_8)));
+                URLEncoder.encode("*:*", StandardCharsets.UTF_8), extraParams));
         HttpRequest request = HttpRequest.newBuilder().uri(uri).GET().build();
-        return executeRequest(request, "Failed to validate sort on core: " + coreName)
+        return executeRequest(request, "Failed to validate " + what + " on core: " + coreName)
                 .map(response -> switch (response.statusCode()) {
-                    case 200 -> TurSESortValidation.valid();
-                    case 400 -> TurSESortValidation.invalid(solrErrorMessage(response.body()));
-                    default -> TurSESortValidation.unavailable(String.format("Solr returned HTTP %d: %s",
+                    case 200 -> TurSEQueryValidation.valid();
+                    case 400 -> TurSEQueryValidation.invalid(solrErrorMessage(response.body()));
+                    default -> TurSEQueryValidation.unavailable(String.format("Solr returned HTTP %d: %s",
                             response.statusCode(), solrErrorMessage(response.body())));
                 })
-                .orElseGet(() -> TurSESortValidation.unavailable("Solr is not reachable."));
+                .orElseGet(() -> TurSEQueryValidation.unavailable("Solr is not reachable."));
     }
 
     private static String solrErrorMessage(String body) {

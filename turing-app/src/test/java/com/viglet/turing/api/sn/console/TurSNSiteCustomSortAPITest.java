@@ -37,7 +37,7 @@ import com.viglet.turing.persistence.repository.sn.TurSNSiteRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
 import com.viglet.turing.persistence.repository.sn.locale.TurSNSiteLocaleRepository;
 import com.viglet.turing.persistence.repository.sn.sort.TurSNSiteCustomSortRepository;
-import com.viglet.turing.plugins.se.TurSESortValidation;
+import com.viglet.turing.plugins.se.TurSEQueryValidation;
 import com.viglet.turing.plugins.se.TurSearchEnginePlugin;
 import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
 
@@ -121,7 +121,7 @@ class TurSNSiteCustomSortAPITest {
         withSolrCore();
         savesAsIs();
         when(plugin.validateSort(seInstance, "site1_pt", EXPRESSION + " asc"))
-                .thenReturn(TurSESortValidation.valid());
+                .thenReturn(TurSEQueryValidation.valid());
 
         TurSNSiteCustomSortDto result = api.create(SITE_ID, payload(
                 item(TurSNSiteCustomSortItemTypeEnum.EXPRESSION, "  " + EXPRESSION + "  ",
@@ -144,7 +144,7 @@ class TurSNSiteCustomSortAPITest {
     void expressionRejectedBySolrFailsWithItsMessage() {
         withSolrCore();
         when(plugin.validateSort(seInstance, "site1_pt", "query(bad asc"))
-                .thenReturn(TurSESortValidation.invalid("Can't determine a Sort Order"));
+                .thenReturn(TurSEQueryValidation.invalid("Can't determine a Sort Order"));
 
         TurSNSiteCustomSortDto dto = payload(
                 item(TurSNSiteCustomSortItemTypeEnum.EXPRESSION, "query(bad", TurSNSiteCustomSortOrderEnum.ASC, 0));
@@ -161,7 +161,7 @@ class TurSNSiteCustomSortAPITest {
         withSolrCore();
         savesAsIs();
         when(plugin.validateSort(seInstance, "site1_pt", EXPRESSION + " asc"))
-                .thenReturn(TurSESortValidation.unavailable("Solr is not reachable."));
+                .thenReturn(TurSEQueryValidation.unavailable("Solr is not reachable."));
 
         TurSNSiteCustomSortDto result = api.create(SITE_ID, payload(
                 item(TurSNSiteCustomSortItemTypeEnum.EXPRESSION, EXPRESSION, TurSNSiteCustomSortOrderEnum.DESC, 0)));

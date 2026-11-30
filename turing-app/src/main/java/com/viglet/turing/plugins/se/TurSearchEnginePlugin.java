@@ -100,13 +100,25 @@ public interface TurSearchEnginePlugin {
     /**
      * Checks a raw sort clause (e.g. {@code query({!field f=x v='NOW/HOUR'},0) desc})
      * against the engine without returning documents. Engines that do not
-     * support raw sort expressions return {@link TurSESortValidation.Status#UNSUPPORTED}.
+     * support raw sort expressions return {@link TurSEQueryValidation.Status#UNSUPPORTED}.
      *
      * @since 2026.2.9
      */
-    default TurSESortValidation validateSort(TurSEInstance seInstance, String indexName, String sortClause) {
-        return TurSESortValidation.unsupported(
+    default TurSEQueryValidation validateSort(TurSEInstance seInstance, String indexName, String sortClause) {
+        return TurSEQueryValidation.unsupported(
                 "Sort expressions are only supported by Solr (engine: " + getPluginType() + ").");
+    }
+
+    /**
+     * Checks a raw boost query (e.g. {@code periodo:NOW/HOUR^5}) against the
+     * engine without returning documents. Engines that do not support raw boost
+     * queries return {@link TurSEQueryValidation.Status#UNSUPPORTED}.
+     *
+     * @since 2026.2.9
+     */
+    default TurSEQueryValidation validateBoostQuery(TurSEInstance seInstance, String indexName, String boostQuery) {
+        return TurSEQueryValidation.unsupported(
+                "Boost query validation is only supported by Solr (engine: " + getPluginType() + ").");
     }
 
     /**

@@ -118,6 +118,7 @@ export const SNSiteSearchRuleForm: React.FC<Props> = ({ snSiteId, value, isNew, 
                     siteLocales={siteLocales}
                 />
                 <SNSiteSearchRuleActions
+                    snSiteId={snSiteId}
                     form={form}
                     fieldOptions={fieldOptions}
                     customSorts={customSorts}

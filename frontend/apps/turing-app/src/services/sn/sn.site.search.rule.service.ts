@@ -1,4 +1,5 @@
 import type {
+  TurSNSiteBoostQueryValidation,
   TurSNSiteSearchRule,
   TurSNSiteSearchRuleFieldOption,
 } from "@/models/sn/sn-site-search-rule.model";
@@ -27,6 +28,17 @@ export class TurSNSiteSearchRuleService {
   ): Promise<TurSNSiteSearchRuleFieldOption[]> {
     const response = await axios.get<TurSNSiteSearchRuleFieldOption[]>(
       `/sn/${snSiteId}/search-rule/fields`,
+    );
+    return response.data;
+  }
+
+  async validateBoostQuery(
+    snSiteId: string,
+    boostQuery: string,
+  ): Promise<TurSNSiteBoostQueryValidation> {
+    const response = await axios.post<TurSNSiteBoostQueryValidation>(
+      `/sn/${snSiteId}/search-rule/validate-boost-query`,
+      { boostQuery },
     );
     return response.data;
   }

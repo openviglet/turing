@@ -59,7 +59,7 @@ import com.viglet.turing.persistence.repository.sn.TurSNSiteRepository;
 import com.viglet.turing.persistence.repository.sn.locale.TurSNSiteLocaleRepository;
 import com.viglet.turing.persistence.repository.sn.sort.TurSNSiteCustomSortRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
-import com.viglet.turing.plugins.se.TurSESortValidation;
+import com.viglet.turing.plugins.se.TurSEQueryValidation;
 import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
 import com.viglet.turing.sn.field.TurSNDateRangeFieldRules;
 
@@ -234,7 +234,7 @@ public class TurSNSiteCustomSortAPI {
             return Optional.of("Sort level %d was not validated: the site has no search engine index."
                     .formatted(level));
         }
-        TurSESortValidation validation = pluginFactory.getPluginForSite(turSNSite)
+        TurSEQueryValidation validation = pluginFactory.getPluginForSite(turSNSite)
                 .validateSort(seInstance.get(), core.get(), expression + " asc");
         return switch (validation.status()) {
             case VALID -> Optional.empty();

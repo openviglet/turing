@@ -212,6 +212,10 @@
       },
       "locale": "Locale",
       "boostWeight": "Weight",
+      "validateBoostQuery": "Validate boost query",
+      "boostQueryValid": "Boost query is valid.",
+      "boostQueryInvalid": "Invalid boost query",
+      "boostQueryNotValidated": "Boost query could not be validated",
       "sortValue": "Sort Value",
       "sortMode": {
         "preset": "Preset",
