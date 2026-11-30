@@ -15,5 +15,6 @@ class TurSEFieldTypeTest {
         assertThat(TurSEFieldType.ARRAY.id()).isEqualTo(5);
         assertThat(TurSEFieldType.DATE.id()).isEqualTo(6);
         assertThat(TurSEFieldType.BOOL.id()).isEqualTo(7);
+        assertThat(TurSEFieldType.DATE_RANGE.id()).isEqualTo(11);
     }
 }

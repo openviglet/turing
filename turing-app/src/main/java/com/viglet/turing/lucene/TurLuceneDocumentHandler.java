@@ -167,7 +167,9 @@ public class TurLuceneDocumentHandler {
 
         switch (fieldType) {
             case TEXT -> addTextField(doc, key, strValue);
-            case STRING, ARRAY, BOOL -> addStringField(doc, key, strValue);
+            // DATE_RANGE arrives as its Solr range string; Lucene keeps it as a plain string
+            // (no range semantics — range queries are a Solr-only feature).
+            case STRING, ARRAY, BOOL, DATE_RANGE -> addStringField(doc, key, strValue);
             case INT -> addIntField(doc, key, strValue);
             case LONG -> addLongField(doc, key, strValue);
             case FLOAT -> addFloatField(doc, key, strValue);

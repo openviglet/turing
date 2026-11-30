@@ -27,7 +27,14 @@ public enum TurSEFieldType {
 	BOOL(7),
 	FLOAT(8),
 	DOUBLE(9),
-	CURRENCY(10);
+	CURRENCY(10),
+	/**
+	 * A date period (or several, when multiValued), e.g. {@code [2026-03-01 TO 2026-06-30]}.
+	 * Backed by Solr's {@code DateRangeField}; other engines store it as a plain string.
+	 *
+	 * @since 2026.2.9
+	 */
+	DATE_RANGE(11);
 
 	private final int id;
 

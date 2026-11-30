@@ -60,6 +60,8 @@ import tools.jackson.databind.ObjectMapper;
 public class TurSolrUtils {
 
     public static final String STR_SUFFIX = "_str";
+    /** Solr field type backing {@code TurSEFieldType.DATE_RANGE} ({@code solr.DateRangeField}). */
+    public static final String DATE_RANGE_FIELD_TYPE = "daterange";
     public static final String SCHEMA_API_URL = "%s/solr/%s/schema";
 
     private TurSolrUtils() {
@@ -133,6 +135,7 @@ public class TurSolrUtils {
             String coreName, String fieldName, TurSEFieldType turSEFieldType,
             boolean stored, boolean multiValued) {
         ensureCurrencyFieldTypeByCore(turSEInstance, coreName, turSEFieldType);
+        ensureDateRangeFieldTypeByCore(turSEInstance, coreName, turSEFieldType);
 
         Map<String, Object> fieldDetails = Map.of(
                 "name", fieldName,
@@ -195,6 +198,24 @@ public class TurSolrUtils {
         currencyFieldTypeDetails.put("currencyConfig", "currency.xml");
 
         executeSchemaAction(turSEInstance, coreName, "add-field-type", currencyFieldTypeDetails);
+    }
+
+    /**
+     * Cores created from an older configset have no {@code daterange} field
+     * type; add it before the first DATE_RANGE field is created. Solr rejects a
+     * duplicate {@code add-field-type}, which is harmless when it already exists.
+     *
+     * @since 2026.2.9
+     */
+    private static void ensureDateRangeFieldTypeByCore(TurSEInstance turSEInstance,
+            String coreName, TurSEFieldType turSEFieldType) {
+        if (turSEFieldType != TurSEFieldType.DATE_RANGE) {
+            return;
+        }
+        Map<String, Object> dateRangeFieldTypeDetails = new LinkedHashMap<>();
+        dateRangeFieldTypeDetails.put("name", DATE_RANGE_FIELD_TYPE);
+        dateRangeFieldTypeDetails.put("class", "solr.DateRangeField");
+        executeSchemaAction(turSEInstance, coreName, "add-field-type", dateRangeFieldTypeDetails);
     }
 
     public static void deleteField(TurSEInstance turSEInstance,
@@ -272,6 +293,7 @@ public class TurSolrUtils {
             case FLOAT -> "pfloat";
             case DOUBLE -> "pdouble";
             case CURRENCY -> "currency";
+            case DATE_RANGE -> DATE_RANGE_FIELD_TYPE;
         };
     }
 

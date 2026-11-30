@@ -318,7 +318,8 @@ const buildColumns = (
                                     ? onToggle(fieldId, "facet", checked)
                                     : onProfileFacetToggle(row.original, checked)
                             }
-                            disabled={isSavingField(fieldId)}
+                            // DATE_RANGE (Solr DateRangeField) has no docValues and cannot be a facet.
+                            disabled={isSavingField(fieldId) || row.original.type === "DATE_RANGE"}
                         />
                     </div>
                 )

@@ -43,9 +43,9 @@ class TurSNFieldExtAPITest {
 
         List<TurSNFieldExtType> types = api.turSNFieldExtTypeGet();
 
-        assertThat(types).hasSize(9);
+        assertThat(types).hasSize(10);
         assertThat(types).extracting(TurSNFieldExtType::getId)
                 .containsExactly("STRING", "TEXT", "INT", "DATE", "BOOL", "LONG", "FLOAT", "DOUBLE",
-                        "CURRENCY");
+                        "CURRENCY", "DATE_RANGE");
     }
 }

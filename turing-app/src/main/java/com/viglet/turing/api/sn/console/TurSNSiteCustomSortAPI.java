@@ -43,6 +43,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.viglet.turing.commons.se.field.TurSEFieldType;
 import com.viglet.turing.persistence.model.sn.TurSNSite;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSort;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSortItem;
@@ -51,6 +52,7 @@ import com.viglet.turing.persistence.model.sn.field.TurSNSiteFieldExt;
 import com.viglet.turing.persistence.repository.sn.TurSNSiteRepository;
 import com.viglet.turing.persistence.repository.sn.sort.TurSNSiteCustomSortRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
+import com.viglet.turing.sn.field.TurSNDateRangeFieldRules;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -107,6 +109,8 @@ public class TurSNSiteCustomSortAPI {
     public List<TurSNSiteCustomSortFieldOptionDto> getFieldOptions(@PathVariable String snSiteId) {
         TurSNSite turSNSite = getSite(snSiteId);
         return turSNSiteFieldExtRepository.findByTurSNSite(Sort.by(Sort.Order.asc("name")), turSNSite).stream()
+                // DATE_RANGE has no docValues: it can only be sorted on through a function.
+                .filter(field -> field.getType() != TurSEFieldType.DATE_RANGE)
                 .map(field -> {
                     TurSNSiteCustomSortFieldOptionDto dto = new TurSNSiteCustomSortFieldOptionDto();
                     dto.setId(field.getId());
@@ -123,6 +127,7 @@ public class TurSNSiteCustomSortAPI {
                                           @RequestBody TurSNSiteCustomSortDto payload) {
         TurSNSite turSNSite = getSite(snSiteId);
         validatePayload(payload);
+        validateSortFields(turSNSite, payload);
 
         TurSNSiteCustomSort customSort = TurSNSiteCustomSort.builder().build();
         customSort.setTurSNSite(turSNSite);
@@ -139,6 +144,7 @@ public class TurSNSiteCustomSortAPI {
                                           @RequestBody TurSNSiteCustomSortDto payload) {
         TurSNSite turSNSite = getSite(snSiteId);
         validatePayload(payload);
+        validateSortFields(turSNSite, payload);
 
         TurSNSiteCustomSort customSort = turSNSiteCustomSortRepository.findByTurSNSiteAndId(turSNSite, customSortId)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, CUSTOM_SORT_NOT_FOUND));
@@ -169,6 +175,13 @@ public class TurSNSiteCustomSortAPI {
         if (payload.getItems() == null || payload.getItems().isEmpty()) {
             throw new ResponseStatusException(BAD_REQUEST, "At least one sort level is required.");
         }
+    }
+
+    private void validateSortFields(TurSNSite turSNSite, TurSNSiteCustomSortDto payload) {
+        List<TurSNSiteFieldExt> siteFieldExts = turSNSiteFieldExtRepository
+                .findByTurSNSite(Sort.by(Sort.Order.asc("name")), turSNSite);
+        payload.getItems().forEach(item ->
+                TurSNDateRangeFieldRules.validateSortField(item.getFieldName(), siteFieldExts));
     }
 
     private void applyPayload(TurSNSiteCustomSort target, TurSNSiteCustomSortDto payload) {

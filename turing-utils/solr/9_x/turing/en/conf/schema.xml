@@ -491,6 +491,7 @@
   <dynamicField name="*_l_ns" type="plong" indexed="true" stored="false" docValues="true" />
   <dynamicField name="*_s_ns" type="string" indexed="true" stored="false" docValues="true" />
   <fieldType name="currency" class="solr.CurrencyFieldType" currencyConfig="currency.xml" amountLongSuffix="_l_ns" codeStrSuffix="_s_ns" defaultCurrency="USD"/>
+  <fieldType name="daterange" class="solr.DateRangeField" />
   <!-- End Currency Fields -->
   <field name="_nest_path_" type="_nest_path_" />
   <field name="_root_" type="string" docValues="false" indexed="true" stored="false" />

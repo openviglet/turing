@@ -66,6 +66,7 @@ import com.viglet.turing.persistence.repository.sn.locale.TurSNSiteLocaleReposit
 import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
 import com.viglet.turing.properties.TurConfigProperties;
 import com.viglet.turing.sn.TurSNQueue;
+import com.viglet.turing.sn.field.TurSNDateRangeFieldRules;
 import com.viglet.turing.sn.template.TurSNTemplate;
 import com.viglet.turing.spring.utils.TurPersistenceUtils;
 
@@ -139,6 +140,8 @@ public class TurSNSiteAPI {
         }
         TurSNSite turSNSite = turSNSiteMapper.toEntity(turSNSiteDto);
         return ResponseEntity.ok(this.turSNSiteRepository.findByIdNoCache(id).map(turSNSiteEdit -> {
+            TurSNDateRangeFieldRules.validateDefaultDateField(turSNSite.getDefaultDateField(),
+                    turSNSiteEdit.getTurSNSiteFields());
             turSNSiteEdit.setName(turSNSite.getName());
             turSNSiteEdit.setDescription(turSNSite.getDescription());
             turSNSiteEdit.setIcon(turSNSite.getIcon());

@@ -144,7 +144,7 @@ class TurSolrUtilsTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = TurSEFieldType.class, names = {"STRING", "INT", "BOOL", "DATE", "LONG", "ARRAY", "FLOAT", "DOUBLE", "CURRENCY"})
+    @EnumSource(value = TurSEFieldType.class, names = {"STRING", "INT", "BOOL", "DATE", "LONG", "ARRAY", "FLOAT", "DOUBLE", "CURRENCY", "DATE_RANGE"})
     void isCreateCopyFieldByCoreShouldReturnFalseForNonTextTypes(TurSEFieldType type) {
         assertFalse(TurSolrUtils.isCreateCopyFieldByCore(null, null, "field", type));
     }
@@ -216,7 +216,7 @@ class TurSolrUtilsTest {
     // ---- isCreateCopyFieldByCore with non-TEXT types ----
 
     @ParameterizedTest
-    @EnumSource(value = TurSEFieldType.class, names = {"INT", "BOOL", "DATE", "LONG", "FLOAT", "DOUBLE", "CURRENCY", "ARRAY"})
+    @EnumSource(value = TurSEFieldType.class, names = {"INT", "BOOL", "DATE", "LONG", "FLOAT", "DOUBLE", "CURRENCY", "ARRAY", "DATE_RANGE"})
     void isDeleteCopyFieldByCoreShouldReturnFalseForNonTextTypes(TurSEFieldType type) {
         assertFalse(TurSolrUtils.isDeleteCopyFieldByCore(null, null, "field", type));
     }

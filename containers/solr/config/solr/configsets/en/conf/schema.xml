@@ -53,6 +53,7 @@
   <fieldType name="pdates" class="solr.DatePointField" docValues="true" multiValued="true" />
   <fieldType name="pdouble" class="solr.DoublePointField" docValues="true" />
   <fieldType name="currency" class="solr.CurrencyFieldType" amountLongSuffix="_l_ns" codeStrSuffix="_s_ns" defaultCurrency="USD" currencyConfig="currency.xml" />
+  <fieldType name="daterange" class="solr.DateRangeField" />
   <fieldType name="pdoubles" class="solr.DoublePointField" docValues="true" multiValued="true" />
   <fieldType name="pfloat" class="solr.FloatPointField" docValues="true" />
   <fieldType name="pfloats" class="solr.FloatPointField" docValues="true" multiValued="true" />
