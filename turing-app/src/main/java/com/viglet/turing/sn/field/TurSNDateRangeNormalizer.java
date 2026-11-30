@@ -28,6 +28,8 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -57,6 +59,9 @@ import lombok.extern.slf4j.Slf4j;
  * <li>a single date, possibly truncated ({@code 2026-03} means the whole month),
  * as a string or a {@code Date}/{@code Instant}/{@code java.time} value.</li>
  * </ul>
+ * Dates without an offset are taken as UTC, like Solr does. A date-time string
+ * with an explicit offset ({@code 2026-11-29T23:59:59-03:00}) is converted to
+ * UTC, so a period can end at a precise local time.
  * Invalid values (unparseable date, start after end, no bound at all) are
  * dropped with a warning instead of reaching the engine, where Solr would reject
  * the whole document.
@@ -74,6 +79,9 @@ public final class TurSNDateRangeNormalizer {
     private static final Pattern DATE_TOKEN = Pattern.compile(
             "^(\\d{4})(?:-(\\d{2})(?:-(\\d{2})(?:T(\\d{2})(?::(\\d{2})(?::(\\d{2})(?:\\.(\\d{1,3}))?)?)?)?)?)?Z?$");
     private static final Pattern RANGE = Pattern.compile("^\\[\\s*(\\S+)\\s+TO\\s+(\\S+)\\s*]$");
+    /** A date-time ending in an explicit offset such as {@code -03:00} or {@code +05:30}. */
+    private static final Pattern OFFSET_DATE_TIME = Pattern.compile(
+            "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,9})?)?[+-]\\d{2}:\\d{2}$");
 
     private TurSNDateRangeNormalizer() {
         throw new IllegalStateException("Utility class");
@@ -172,9 +180,29 @@ public final class TurSNDateRangeNormalizer {
             case ZonedDateTime zonedDateTime -> toDateToken(zonedDateTime.toInstant());
             case LocalDateTime localDateTime -> toDateToken(localDateTime.toInstant(ZoneOffset.UTC));
             case LocalDate localDate -> Optional.of(localDate.toString());
-            case String string -> parseDateToken(string.trim()).map(parsed -> string.trim());
+            case String string -> fromStringToken(string.trim());
             default -> Optional.empty();
         };
+    }
+
+    /**
+     * A UTC (or offset-less) token is kept as is, preserving truncation (e.g.
+     * {@code 2026-03}). A date-time with an explicit offset (e.g.
+     * {@code 2026-11-29T23:59:59-03:00}) is converted to its UTC instant, since
+     * Solr interprets every date as UTC.
+     */
+    private static Optional<String> fromStringToken(String token) {
+        if (parseDateToken(token).isPresent()) {
+            return Optional.of(token);
+        }
+        if (!OFFSET_DATE_TIME.matcher(token).matches()) {
+            return Optional.empty();
+        }
+        try {
+            return toDateToken(OffsetDateTime.parse(token, DateTimeFormatter.ISO_OFFSET_DATE_TIME).toInstant());
+        } catch (DateTimeParseException e) {
+            return Optional.empty();
+        }
     }
 
     private static Optional<ParsedDate> parseDateToken(String token) {

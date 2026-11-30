@@ -123,6 +123,35 @@ class TurSNDateRangeNormalizerTest {
     }
 
     @Test
+    void offsetDateTimesAreConvertedToUtc() {
+        // A course ending at the end of the local (Brasília) day.
+        assertThat(TurSNDateRangeNormalizer.normalizeSingle(Map.of(
+                "start", "2026-03-01T00:00:00-03:00",
+                "end", "2026-11-29T23:59:59-03:00")))
+                .contains("[2026-03-01T03:00:00Z TO 2026-11-30T02:59:59Z]");
+        assertThat(TurSNDateRangeNormalizer.normalizeSingle("[2026-03-01T08:00+05:30 TO *]"))
+                .contains("[2026-03-01T02:30:00Z TO *]");
+        assertThat(TurSNDateRangeNormalizer.normalizeSingle("2026-11-29T10:15:30.123456-03:00"))
+                .contains("2026-11-29T13:15:30.123Z");
+    }
+
+    @Test
+    void offsetsAreUsedWhenComparingBounds() {
+        // 22:00 at -03:00 is 01:00Z on the next day, i.e. after a 00:30Z end.
+        assertThat(TurSNDateRangeNormalizer.normalizeSingle(
+                "[2026-11-29T22:00:00-03:00 TO 2026-11-30T00:30:00Z]")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "2026-11-29-03:00", "2026-11-29T23-03:00", "2026-11-29T23:59:59-3:00",
+            "2026-11-29T25:00:00-03:00", "2026-11-29T23:59:59-03"
+    })
+    void malformedOffsetDateTimesAreRejected(String input) {
+        assertThat(TurSNDateRangeNormalizer.normalizeSingle(input)).isEmpty();
+    }
+
+    @Test
     void nullAndUnsupportedValuesYieldNothing() {
         assertThat(TurSNDateRangeNormalizer.normalize("periodo", null)).isEmpty();
         assertThat(TurSNDateRangeNormalizer.normalize("periodo", 42)).isEmpty();
