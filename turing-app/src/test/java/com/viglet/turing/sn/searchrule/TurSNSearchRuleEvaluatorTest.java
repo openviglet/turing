@@ -102,4 +102,28 @@ class TurSNSearchRuleEvaluatorTest {
 
         assertThat(params.getProfile()).isNull();
     }
+
+    @Test
+    void setBoostQueryActionStoresBoostQueryWhenRuleMatches() {
+        TurSNSite site = site();
+        TurSNSiteSearchRuleCondition condition = TurSNSiteSearchRuleCondition.builder()
+                .parameter(TurSNSiteSearchRuleParameterEnum.QUERY)
+                .operator(TurSNSiteSearchRuleOperatorEnum.EQUALS)
+                .value("cursos")
+                .build();
+        TurSNSiteSearchRuleAction action = TurSNSiteSearchRuleAction.builder()
+                .actionType(TurSNSiteSearchRuleActionTypeEnum.SET_BOOST_QUERY)
+                .value("{!field f=periodo op=Contains v='NOW/HOUR'}^5")
+                .build();
+        when(searchRuleRepository.findEnabledByTurSNSite(site)).thenReturn(List.of(
+                TurSNSiteSearchRule.builder().id("r2").name("abertos").enabled(1).position(1)
+                        .conditions(Set.of(condition)).actions(Set.of(action)).build()));
+        TurSEParameters params = params("cursos");
+
+        evaluator.applyRules(site, params, null);
+
+        // TurSolrQueryBuilder adds these to the site's ranking boosts (bq).
+        assertThat(params.getBoostQueries())
+                .containsExactly("{!field f=periodo op=Contains v='NOW/HOUR'}^5");
+    }
 }
