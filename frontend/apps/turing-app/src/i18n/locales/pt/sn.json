@@ -159,6 +159,7 @@
       "notSaved": "A regra de busca não foi salva",
       "updated": "A regra de busca foi atualizada",
       "notUpdated": "A regra de busca não foi atualizada",
+      "savedWithWarnings": "Salva, mas algumas boost queries não puderam ser validadas",
       "details": "Detalhes da Regra",
       "detailsDesc": "Defina o nome, prioridade e descrição para esta regra de busca.",
       "nameRequired": "O nome é obrigatório.",

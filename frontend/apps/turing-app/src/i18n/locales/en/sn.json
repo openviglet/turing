@@ -159,6 +159,7 @@
       "notSaved": "The search rule was not saved",
       "updated": "The search rule was updated",
       "notUpdated": "The search rule was not updated",
+      "savedWithWarnings": "Saved, but some boost queries could not be validated",
       "details": "Rule Details",
       "detailsDesc": "Define the name, priority, and description for this search rule.",
       "nameRequired": "Name is required.",

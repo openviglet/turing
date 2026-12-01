@@ -26,6 +26,8 @@ export interface TurSNSiteSearchRule {
   enabled: boolean;
   conditions: TurSNSiteSearchRuleCondition[];
   actions: TurSNSiteSearchRuleAction[];
+  /** Response only: boost queries saved without being validated (and why). */
+  warnings?: string[];
 }
 
 export interface TurSNSiteSearchRuleFieldOption {
