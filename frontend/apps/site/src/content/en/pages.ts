@@ -242,6 +242,29 @@ export const WKND_PLAYGROUND = {
   sample: "sample",
 };
 
+/**
+ * T1391: the reader personas the playground offers when the live demo is unreachable. The
+ * scripted mode shows them; their ids never reach a backend. Live, the demo site's own
+ * personas replace them, named as the backend names them.
+ */
+export const PLAYGROUND_PERSONAS: { id: string; name: string; description: string }[] = [
+  {
+    id: "sample-skeptical-developer",
+    name: "Skeptical Developer",
+    description: "Senior engineer. Wants precise, verifiable answers and distrusts hype.",
+  },
+  {
+    id: "sample-enterprise-buyer",
+    name: "Enterprise Buyer",
+    description: "Decision-maker scanning for business value, security and compliance.",
+  },
+  {
+    id: "sample-first-time-user",
+    name: "First-time User",
+    description: "New to the product. Needs plain, jargon-free explanations.",
+  },
+];
+
 /** T1378: the words of the content-fit demo, its offline sample verdict included. */
 export const CONTENT_FIT_DEMO = {
   // Scripted offline verdict (keeps the tab alive without a backend), for its sample text.

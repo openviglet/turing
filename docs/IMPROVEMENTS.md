@@ -2187,14 +2187,6 @@ or give it what only it says (the matching docs.viglet.org pages are the source)
 /persona/ and /migrate/ from the pages and posts that discuss their subject, and re-read
 the Search Console a month after.
 
-### CXV.21 Offline sample personas in the copy (T1391)
-
-OFFLINE_SAMPLE_PERSONAS (lib/playground-personas.ts) names three reader personas in
-English, shown by the content-fit and chat demos when the live demo is unreachable. Move
-their names and descriptions into a PLAYGROUND_PERSONAS piece of content/en/pages.ts
-read through usePages, give it a pt-BR twin, and the drift gate then covers them. The
-live personas come from the demo backend and stay as it names them.
-
 ## CLIII The quality gate stops at the package boundary
 
 ## CLIV Persona as a first-class actionable surface (§XXXII)

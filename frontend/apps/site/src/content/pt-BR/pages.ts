@@ -1360,4 +1360,18 @@ export const ptBR: Partial<PagesContent> = {
     live: "ao vivo",
     sample: "amostra",
   },
+  PLAYGROUND_PERSONAS: words(en.PLAYGROUND_PERSONAS, [
+    {
+      name: "Desenvolvedor cético",
+      description: "Engenheiro sênior. Quer respostas precisas e verificáveis e desconfia de exageros.",
+    },
+    {
+      name: "Comprador corporativo",
+      description: "Quem decide a compra, atrás de valor para o negócio, segurança e conformidade.",
+    },
+    {
+      name: "Usuário iniciante",
+      description: "Novo no produto. Precisa de explicações simples, sem jargão.",
+    },
+  ]),
 };

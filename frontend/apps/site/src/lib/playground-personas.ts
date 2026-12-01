@@ -1,31 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchSitePersonas, type TuringClient } from "@viglet/turing-sdk";
 import type { TuringPersonaOption } from "@viglet/turing-react-ui";
-
-/**
- * T1193: the personas the playground offers ("same question, different eyes" +
- * "validate content as persona X"). Live, they are exactly what the demo site's
- * `GET /api/sn/{site}/personas` returns (T1143), the ids its content-fit accepts,
- * so the picker never offers an id the backend refuses. Offline, the scripted mode
- * shows these samples; they never reach a backend.
- */
-export const OFFLINE_SAMPLE_PERSONAS: TuringPersonaOption[] = [
-  {
-    id: "sample-skeptical-developer",
-    name: "Skeptical Developer",
-    description: "Senior engineer. Wants precise, verifiable answers and distrusts hype.",
-  },
-  {
-    id: "sample-enterprise-buyer",
-    name: "Enterprise Buyer",
-    description: "Decision-maker scanning for business value, security and compliance.",
-  },
-  {
-    id: "sample-first-time-user",
-    name: "First-time User",
-    description: "New to the product. Needs plain, jargon-free explanations.",
-  },
-];
+import { usePages } from "@/content/use-pages";
 
 /** The site's personas, or none when the call fails: a failure offers nothing rather than a guess. */
 export async function loadSitePersonas(client: TuringClient, site: string): Promise<TuringPersonaOption[]> {
@@ -41,13 +17,18 @@ export async function loadSitePersonas(client: TuringClient, site: string): Prom
 }
 
 /**
- * The playground's personas: the site's own while live (`null` until they load),
- * the offline samples otherwise. An empty live list means the persona features hide.
+ * T1193: the personas the playground offers ("same question, different eyes" +
+ * "validate content as persona X"). Live, they are exactly what the demo site's
+ * `GET /api/sn/{site}/personas` returns (T1143), the ids its content-fit accepts,
+ * so the picker never offers an id the backend refuses. Offline, the scripted mode
+ * shows the samples of the page's language (PLAYGROUND_PERSONAS, T1391); they never
+ * reach a backend.
  */
 export function usePlaygroundPersonas(
   client: TuringClient | null,
   site: string | null,
 ): TuringPersonaOption[] | null {
+  const { PLAYGROUND_PERSONAS: samples } = usePages();
   const live = Boolean(client && site);
   const [loaded, setLoaded] = useState<{ site: string; personas: TuringPersonaOption[] } | null>(null);
 
@@ -62,6 +43,6 @@ export function usePlaygroundPersonas(
     };
   }, [client, site]);
 
-  if (!live) return OFFLINE_SAMPLE_PERSONAS;
+  if (!live) return samples;
   return loaded?.site === site ? loaded.personas : null;
 }

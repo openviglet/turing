@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { fetchPersonaContentFit, type TurContentFit } from "@viglet/turing-sdk";
 import { TuringContentFit, TuringPersonaPicker } from "@viglet/turing-react-ui";
-import { OFFLINE_SAMPLE_PERSONAS, usePlaygroundPersonas } from "@/lib/playground-personas";
+import { usePlaygroundPersonas } from "@/lib/playground-personas";
 import { useTuringDemo } from "@/lib/turing-demo";
 import { cn } from "@/lib/utils";
 import { usePages } from "@/content/use-pages";
@@ -13,8 +13,12 @@ import type { PagesContent } from "@/content/pages";
 // live demo. Offline it shows a scripted verdict so the tab never looks broken.
 
 // Scripted offline verdict (keeps the tab alive without a backend).
-function scriptedFit(personaId: string, sample: PagesContent["CONTENT_FIT_DEMO"]["sample"]): TurContentFit {
-  const persona = OFFLINE_SAMPLE_PERSONAS.find((p) => p.id === personaId) ?? OFFLINE_SAMPLE_PERSONAS[0];
+function scriptedFit(
+  personaId: string,
+  sample: PagesContent["CONTENT_FIT_DEMO"]["sample"],
+  personas: PagesContent["PLAYGROUND_PERSONAS"],
+): TurContentFit {
+  const persona = personas.find((p) => p.id === personaId) ?? personas[0];
   return {
     personaId: persona.id,
     personaName: persona.name,
@@ -32,7 +36,7 @@ export interface ContentFitDemoProps {
 }
 
 export function ContentFitDemo({ bare = false }: Readonly<ContentFitDemoProps>) {
-  const { CONTENT_FIT_DEMO: t } = usePages();
+  const { CONTENT_FIT_DEMO: t, PLAYGROUND_PERSONAS: samples } = usePages();
   const { client, site, live } = useTuringDemo();
   const personas = usePlaygroundPersonas(client, site);
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -63,7 +67,7 @@ export function ContentFitDemo({ bare = false }: Readonly<ContentFitDemoProps>) 
       } else {
         // Offline: brief pause then a scripted verdict.
         await new Promise((r) => setTimeout(r, 400));
-        setResult(scriptedFit(personaId, t.sample));
+        setResult(scriptedFit(personaId, t.sample, samples));
       }
     } catch {
       setError(t.failed);
