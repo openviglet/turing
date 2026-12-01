@@ -1620,7 +1620,7 @@
 - **T1379** — Every page lists its hreflang alternates and x-default beside its own canonical; sitemap.xml is generated from the routes with them; check-contract fails a non-reciprocal alternate or an unnamed pt-BR page (design §CXV.13 recorded in `frontend/apps/site/src/lib/alternates.ts`).
 - **T1380** — The nav and mobile menu link a page to its twin in the other language, EN or PT, wherever the twin is built; the address is the state, with no redirect and nothing stored.
 - **T1381** — The four feature pages have Portuguese twins under /br/features/, with Portuguese meta, hreflang and the switcher, and llms.txt names them.
-- **T1382 (security)** — /br/security/ serves the security page in Portuguese, its FAQ structured data included, with Portuguese meta, hreflang and the switcher.
+- **T1382** — /br/wordpress/ serves the WordPress page in Portuguese and plays the pt-BR cut first, so all six solution pages now have Portuguese twins with FAQ structured data in Portuguese.
 - **T1382b** — /br/migrate/ serves the migrate page in Portuguese, its concept map and CLI notes included; the six const pieces were widened so a locale can translate them.
 - **T1382c** — /br/compare/ serves the comparison in Portuguese: the matrices with their values, the vendor cards and the FAQ, whose structured data is Portuguese too.
 - **T1382d** — /br/aem-search/ serves the AEM page in Portuguese: steps, matrix values, depth cards and the FAQ with its structured data; the WKND demo corpus stays Adobe's English.

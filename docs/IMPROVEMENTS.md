@@ -2187,12 +2187,6 @@ or give it what only it says (the matching docs.viglet.org pages are the source)
 /persona/ and /migrate/ from the pages and posts that discuss their subject, and re-read
 the Search Console a month after.
 
-### CXV.16 Portuguese solution pages (T1382)
-
-Translate aem, persona, wordpress, security, compare and migrate into content/pt-BR. The
-WordPress page plays its pt-BR video cut first on /br/ and opens the Portuguese
-transcript. FAQ structured data is emitted in the page language.
-
 ### CXV.17 The education page joins /br/ (T1383)
 
 Move it to /br/educacao/ and leave /educacao/ as a redirect stub (the meta refresh

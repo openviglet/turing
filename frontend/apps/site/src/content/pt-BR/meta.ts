@@ -53,4 +53,9 @@ export const PT_BR_META: Readonly<Record<string, Readonly<{ title: string; descr
     description:
       "Dê aos seus agentes de IA uma voz de marca governada: vocabulário obrigatório e proibido garantido em duas camadas, fatos da marca ao vivo por MCP, avaliação de adequação do conteúdo ao público, Persona Match e pesquisa sintética com usuários. Defina uma vez, associe a qualquer agente e mantenha a voz ao trocar de LLM. Open source, nos seus servidores.",
   },
+  "/wordpress/": {
+    title: "Busca com IA para WordPress e WooCommerce | Viglet Turing",
+    description:
+      "Um plugin de WordPress que indexa posts, páginas e produtos do WooCommerce no Viglet Turing: busca enquanto se digita, filtros a partir de uma frase, respostas com fontes, um copiloto de compras e relatórios de busca. Veja a loja demo ou teste no navegador. Open source.",
+  },
 };

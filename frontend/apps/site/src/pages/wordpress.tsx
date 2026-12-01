@@ -9,6 +9,7 @@ import { Container } from "@/components/brand";
 import { LINKS } from "@/components/brand-links";
 import { type WordPressVideoLang } from "@/content/en/pages";
 import { usePages } from "@/content/use-pages";
+import { useLocale } from "@/lib/locale-context";
 import { cn } from "@/lib/utils";
 import { siteUrl, withBase } from "@/lib/site-url";
 import { PUBLISHED_VIDEO_LANGS as PUBLISHED, videoLangFor } from "@/lib/wordpress-video";
@@ -84,9 +85,11 @@ function VideoFacade() {
   const { WORDPRESS_VIDEOS, WORDPRESS_VIDEO: t } = usePages();
   // The browser's language picks the cut after hydration, until the visitor chooses one.
   const browserLang = useSyncExternalStore(noSubscription, browserVideoLang, serverVideoLang);
+  // T1382: a page in Portuguese plays the pt-BR cut first, whatever the browser says.
+  const pageLang = useLocale() === "pt-BR" ? videoLangFor("pt-BR") : null;
   const [chosen, setLang] = useState<WordPressVideoLang | null>(null);
   const [playing, setPlaying] = useState(false);
-  const lang = chosen ?? browserLang;
+  const lang = chosen ?? pageLang ?? browserLang;
   const video = WORDPRESS_VIDEOS[lang];
 
   return (

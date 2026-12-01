@@ -30,6 +30,7 @@ export const BR_ROUTES: readonly string[] = [
   "/compare/",
   "/aem-search/",
   "/persona/",
+  "/wordpress/",
 ];
 
 /**

@@ -1105,4 +1105,106 @@ export const ptBR: Partial<PagesContent> = {
       a: "Não. As personas são configuradas inteiramente no admin, e um assistente de autoria com IA rascunha cada campo a partir de um briefing em linguagem simples, então alguém de marketing consegue criar uma. Uma API REST (/api/persona e companhia) existe para quem integra por código, mas a operação do dia a dia não precisa dela.",
     },
   ],
+  WORDPRESS_PAGE: {
+    eyebrow: "Viglet Turing para WordPress e WooCommerce",
+    title: "Uma busca que entende o que o cliente quer, respondida com o seu próprio catálogo",
+    description:
+      "Um plugin de WordPress que indexa posts, páginas e produtos do WooCommerce no Viglet Turing e coloca no site busca enquanto se digita, filtros, respostas com fontes, um copiloto de compras e relatórios de busca. Open source, Apache 2.0.",
+    installCta: "Instale o plugin (documentação em inglês)",
+    docsCta: "Leia a documentação do plugin (em inglês)",
+    runCta: "Rode o Viglet Turing (em inglês)",
+    dumontCta: "Viglet Dumont",
+    aemCta: "Busca com IA para AEM",
+    chapter: "Capítulo",
+    beyondTitle: "Além do WordPress",
+    demoCta: "Experimente a loja demo no navegador",
+    storyEyebrow: "Uma cliente, uma visita",
+    storyTitle: "Os dois primeiros dias dela nas montanhas, em oito passos",
+    storyLead:
+      "A Tarnfell é uma loja de demonstração de artigos para trilha: todo produto e todo guia são inventados, e todo o resto é o plugin e o Viglet Turing funcionando. Cada imagem é tirada da história gravada, em inglês.",
+    installEyebrow: "Na sua própria loja",
+    installTitle: "Instale, aponte para o Viglet Turing, reindexe",
+    installBody:
+      "O plugin indexa posts, páginas, tipos de post personalizados e produtos do WooCommerce, provisiona os campos deles como facetas e mantém o índice em dia conforme o conteúdo muda. As respostas, o copiloto e o assistente usam o modelo de linguagem configurado no Viglet Turing, e ficam ocultos num Viglet Turing que não tenha um.",
+    faqTitle: "Times de WordPress nos perguntam",
+    beyondBody:
+      "Busca em mais de um site? O Viglet Dumont indexa Adobe Experience Manager, bancos de dados, compartilhamentos de arquivos e fontes REST no mesmo Viglet Turing, para que uma resposta cite junto um produto, um PDF de política e uma página.",
+  },
+  WORDPRESS_VIDEO: {
+    play: "Assista ao vídeo:",
+    languages: "Idioma do vídeo",
+    privacy: "Toca a partir do YouTube (youtube-nocookie.com) depois que você aperta o play.",
+  },
+  WORDPRESS_STORY: words(en.WORDPRESS_STORY, [
+    {
+      title: "Chega",
+      feature: "Buscas populares",
+      body: "Antes de digitar, as buscas da semana que encontraram algo aparecem sob a caixa como chips, e o catálogo se mostra de relance. Uma busca que não encontrou nada nunca vira chip.",
+      alt: "A página de busca da loja demo com chips de buscas populares sob a caixa.",
+    },
+    {
+      title: "Diz o que precisa",
+      feature: "Uma frase vira filtros",
+      body: "“jaqueta leve de chuva até $400” aplica o filtro de preço, devolve Entendido: Preço ≤ 400 e deixa na caixa as palavras que sobraram. Um nome escrito errado ganha a correção.",
+      alt: "Resultados de busca para uma frase, com o filtro de preço que ela aplicou mostrado como entendido.",
+    },
+    {
+      title: "Pergunta",
+      feature: "Respostas com as fontes",
+      body: "O Assistente do site responde com os guias e os produtos da própria loja e lista o que leu. Perguntado sobre o tamanho de mochila para uma noite num refúgio, ele cita o guia de mochilas.",
+      alt: "A resposta do Assistente do site a uma pergunta, com o guia que ele cita abaixo.",
+    },
+    {
+      title: "Compara",
+      feature: "Lado a lado, com um resumo",
+      body: "Comparar, marcado nos resultados, abre os produtos juntos: as linhas que diferem ficam destacadas, e um resumo escrito por IA a partir da tabela fica acima dela, identificado como tal.",
+      alt: "Uma jaqueta de chuva, luvas e calças comparadas numa tabela, com um resumo de IA acima.",
+    },
+    {
+      title: "Monta o kit",
+      feature: "Um plano vira um kit",
+      body: "Ela descreve a viagem, e o copiloto do catálogo separa os produtos por necessidade, cada um com preço e estoque do WooCommerce, junto com os guias que cobrem o plano. Um clique põe o kit no carrinho.",
+      alt: "Um kit separado por necessidade para uma viagem de dois dias, cada produto com o seu preço.",
+    },
+    {
+      title: "Confere um item",
+      feature: "Relacionados, pelo sentido",
+      body: "Na página de um produto, Relacionados mostra os produtos e guias mais parecidos, e o copiloto abaixo do produto responde à pergunta dela com os produtos que cita.",
+      alt: "Uma página de produto com produtos e guias relacionados e o copiloto do catálogo.",
+    },
+    {
+      title: "Compra",
+      feature: "O checkout do próprio WooCommerce",
+      body: "O carrinho e o checkout são os da loja: preços e total vêm do WooCommerce, nunca do modelo. A demo paga com um método offline, então o pedido é feito e nada é cobrado.",
+      alt: "O checkout do WooCommerce com o kit no resumo do pedido.",
+    },
+    {
+      title: "Bastidores",
+      feature: "O que o dono da loja vê",
+      body: "A busca do próprio WordPress não encontra nada para “raincoat”; o Viglet Turing encontra as jaquetas de chuva por um sinônimo. Os relatórios de busca listam o que foi buscado e o que não encontrou nada, e um clique transforma uma falha num sinônimo.",
+      alt: "O ajuste de busca no wp-admin com o sinônimo recém-adicionado a partir dos relatórios de busca.",
+    },
+  ]),
+  WORDPRESS_FAQ: [
+    {
+      q: "O plugin precisa do Viglet Dumont?",
+      a: "Não. O plugin fala direto com o Viglet Turing: indexa posts, páginas, tipos de post personalizados e produtos do WooCommerce num site do Viglet Turing e busca nele a partir do WordPress. O Viglet Dumont é a plataforma de conectores para as fontes que não são WordPress, como AEM, bancos de dados e compartilhamentos de arquivos.",
+    },
+    {
+      q: "O que ele indexa?",
+      a: "Posts, páginas, tipos de post personalizados e produtos do WooCommerce, com as taxonomias e os campos de produto provisionados como facetas. Ele mantém o índice em dia conforme o conteúdo é publicado, atualizado e excluído.",
+    },
+    {
+      q: "As respostas precisam de um modelo de linguagem?",
+      a: "As respostas com fontes, o copiloto de compras e o Assistente do site usam o modelo de linguagem configurado no Viglet Turing, e ficam ocultos num Viglet Turing que não tenha um. Busca enquanto se digita, filtros, produtos relacionados e relatórios de busca funcionam sem ele.",
+    },
+    {
+      q: "O modelo pode mudar um preço?",
+      a: "Não. Preços, estoque e o total do carrinho vêm sempre do WooCommerce. O copiloto separa produtos que o catálogo tem; ele nunca escreve um preço.",
+    },
+    {
+      q: "Dá para testar sem instalar nada?",
+      a: "Sim. A loja demo abre no WordPress Playground, no seu navegador, com o plugin instalado e apontado para um Viglet Turing que tem o catálogo de demonstração.",
+    },
+  ],
 };
