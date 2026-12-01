@@ -22,7 +22,7 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, WordPress.org: first review approved and SVN access granted) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 🛠 **T1375** (deps: T1390 ✅) **The search block has no AI mode: asking the site opens a modal, never turns the results page into a chat** — AI mode lacks a browser e2e spec driving it end to end; its question filters ship as chips in T1375d. → §CLXXXII.32
-- ⏳ **T1388** (deps: —) **A search the site starts itself, like a 404's, cannot say where it came from, so Insights mixes it with typed ones** — The WordPress block cannot yet send an origin, nor its Insights page filter by one: T1388b. → §CLXXXII.34
+- ⏳ **T1388** (deps: —) **A search the site starts itself, like a 404's, cannot say where it came from, so Insights mixes it with typed ones** — The plugin's Insights page cannot yet filter by origin; the block sends it since T1388c. → §CLXXXII.34
 
 ## Block CY — Filters from a sentence say what visitors say
 
@@ -49,10 +49,6 @@
 
 ## Done when — T1388
 
-- **The search block sends an origin a theme sets** A block attribute and a PHP filter
-  give the origin; the server-drawn first page and the script's searches of the
-  site-given query send origin=, so a 404 page's search is stored with origin 404 and a
-  search the visitor types after it is not.
 - **The plugin's Insights page filters by origin** Search insights in wp-admin can show
   one origin's terms, with and without results, read from searched-terms and
   failed-searches with origin=; the SDK's insight calls take origin.

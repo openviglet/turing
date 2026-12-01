@@ -34,14 +34,14 @@ const PAIRS: readonly MirrorPair[] = [
   {
     name: "ChatDisabledReason",
     // T1087 moved the enum out of the controller into its own file (T1136).
-    javaFile: "turing-app/src/main/java/com/viglet/turing/genai/TurSNChatDisabledReason.java",
+    javaFile: "turing-app/src/main/java/com/viglet/turing/rag/TurSNChatDisabledReason.java",
     javaEnum: "TurSNChatDisabledReason",
     tsFile: "frontend/packages/sdk/src/api.ts",
     tsType: "ChatDisabledReason",
   },
   {
     name: "TurAnswerSignal",
-    javaFile: "turing-app/src/main/java/com/viglet/turing/genai/answer/TurAnswerSignal.java",
+    javaFile: "turing-app/src/main/java/com/viglet/turing/rag/answer/TurAnswerSignal.java",
     javaEnum: "TurAnswerSignal",
     tsFile: "frontend/packages/sdk/src/api.ts",
     tsType: "TurAnswerSignalKind",

@@ -238,6 +238,27 @@ class Viglet_Turing_Search_Block {
 	}
 
 	/**
+	 * Where the block's own search comes from (T1388): a short tag, such as `404` on a 404 page
+	 * that searches what its broken address said, sent with the search the site starts so
+	 * Turing's search insights read it apart from the searches visitors type. The block's
+	 * `origin` attribute, or what a theme gives through `viglet_turing_search_origin`; empty
+	 * for a block whose query is the address bar's, which a visitor typed.
+	 *
+	 * @param array $attributes The block's attributes.
+	 * @return string Letters, digits, `-` and `_`, lower case, at most 64; or empty.
+	 */
+	public static function origin( array $attributes = array() ): string {
+		/**
+		 * Filters the origin the search block's own search is sent with (T1388).
+		 *
+		 * @param string $origin     The block's `origin` attribute, or empty.
+		 * @param array  $attributes The block's attributes.
+		 */
+		$origin = (string) apply_filters( 'viglet_turing_search_origin', (string) ( $attributes['origin'] ?? '' ), $attributes );
+		return substr( sanitize_key( $origin ), 0, 64 );
+	}
+
+	/**
 	 * The query the page was opened with (?q=, or WordPress's ?s=), unfiltered.
 	 */
 	public static function address_query(): string {

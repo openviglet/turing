@@ -398,4 +398,20 @@ class TurSNSiteSearchServiceTest {
         assertThat(withOrigin(null).getTurSNSitePostParamsBean().getOrigin()).isNull();
         assertThat(withOrigin("<b>404</b>").getTurSNSitePostParamsBean().getOrigin()).isNull();
     }
+
+    @Test
+    void aPostNativeSearchCarriesItsOriginFromTheQueryString() {
+        TurSNSearchProcess searchProcess = mock(TurSNSearchProcess.class);
+        TurSNSiteSearchService service = new TurSNSiteSearchService(searchProcess,
+                mock(TurSNSiteSearchCachedAPI.class), mock(TurSNSiteSearchSnapshotService.class));
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/sn/site/search/query");
+        request.setParameter("origin", "404");
+        TurSNSearchParams params = new TurSNSearchParams();
+        params.setLocale(Locale.US);
+
+        TurSNSiteSearchContext context = service.publicPostSearchContext(new com.viglet.turing.commons.sn.bean.TurSNSearchRequest(), params,
+                request, "site");
+
+        assertThat(context.getTurSNSitePostParamsBean().getOrigin()).isEqualTo("404");
+    }
 }

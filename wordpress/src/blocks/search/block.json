@@ -33,6 +33,10 @@
 			"type": "string",
 			"default": ""
 		},
+		"origin": {
+			"type": "string",
+			"default": ""
+		},
 		"showFacets": {
 			"type": "boolean",
 			"default": true

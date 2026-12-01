@@ -55,6 +55,7 @@ Every filter the plugin applies, alphabetically.
 | `viglet_turing_render_timeout` | `$seconds` | 3 | How long a page waits for Viglet Turing before rendering without it |
 | `viglet_turing_result_card` | `$card`, `$document` | | A result card the search block draws on the server |
 | `viglet_turing_search_initial_query` | `$query`, `$attributes` | The address's `q`, else `s` | The query the **Viglet Turing search** block starts with, such as the words of a 404's address. The block draws its results on the server, and while the address has no `q` of its own the script keeps that query, writes nothing into the address, and comes back to it on Back |
+| `viglet_turing_search_origin` | `$origin`, `$attributes` | The block's **origin** attribute, else empty | Where the search block's own search comes from, such as `404` on a 404 page. It is sent with the search that runs the query `viglet_turing_search_initial_query` gave, never with one the visitor types, and Viglet Turing (2026.3.8 or later) stores it with the search, so the search insights can list those searches apart (`origin=404`). Letters, digits, `-` and `_`, up to 64 |
 | `viglet_turing_should_index` | `$index`, `$post` | | Whether a post is in search; it has the last word |
 | `viglet_turing_tracking_consent` | `$consent` | `false` | Whether search events are sent when no WP Consent API plugin is installed. Off by default, so nothing is sent; return `true` only when the site gathers the visitor's consent another way. With a consent plugin, the visitor's choice decides |
 

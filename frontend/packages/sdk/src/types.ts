@@ -289,6 +289,13 @@ export interface TurSearchRequest {
    * echoed back on `request`, so the search you refine from it is counted.
    */
   populateMetrics?: boolean;
+  /**
+   * T1388 — where the search came from, such as `"404"` for a 404 page searching
+   * what its broken address said: stored with it, so the search insights can read
+   * those searches apart. Sent as `?origin=`, never in the body, and never carried
+   * into the next request.
+   */
+  origin?: string;
 }
 
 /** T1120 — `"standard"` (the default) or `"instant"` for an as-you-type search. */

@@ -1735,15 +1735,22 @@ function send( changes ) {
 	// The controller keeps a provisional search's `populateMetrics: false` on its own copy of the
 	// request (Turing never echoes it, T1200): a search built from that copy is counted unless it
 	// asks not to be (D267).
-	const { populateMetrics, ...request } = search.getState().request || {};
-	search.searchRequest( {
+	const { populateMetrics, origin, ...request } =
+		search.getState().request || {};
+	const next = {
 		locale: config.locale,
 		...request,
 		rows: state.perPage,
 		sort: state.sort,
 		mode: 'standard',
 		...changes,
-	} );
+	};
+	// The site's own search (T1388), a 404's say, says where it came from while its query is
+	// still the one the site gave; once the visitor types, the search is theirs.
+	if ( state.origin && next.q === state.initialQuery ) {
+		next.origin = state.origin;
+	}
+	search.searchRequest( next );
 }
 
 /**

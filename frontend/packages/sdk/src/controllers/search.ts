@@ -466,7 +466,8 @@ export function createSearchController(
     const signal = nextSignal();
     // T1200 — the opt-out applies to this call only: the request the next
     // toggle starts from never carries it.
-    const { populateMetrics, ...carried } = searchRequest;
+    // T1388: and so does its origin, which labels this search alone.
+    const { populateMetrics, origin: _origin, ...carried } = searchRequest;
     store.setState({
       status: "loading",
       error: null,

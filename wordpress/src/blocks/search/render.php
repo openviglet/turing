@@ -50,6 +50,9 @@ $viglet_turing_state = array(
 	// A query the theme gave (T1368), not the address bar's: the script keeps it, and its
 	// results, while the address bar has no query, and writes nothing there for it.
 	'initialQuery'    => Viglet_Turing_Search_Block::address_query() !== $viglet_turing_query ? $viglet_turing_query : '',
+	// Where that query's search comes from (T1388), `404` say: sent with it, never with one the
+	// visitor types.
+	'origin'          => Viglet_Turing_Search_Block::address_query() !== $viglet_turing_query ? Viglet_Turing_Search_Block::origin( $attributes ) : '',
 	'status'          => 'idle',
 	'results'         => array(),
 	'spotlights'      => array(),

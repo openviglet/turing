@@ -86,6 +86,16 @@ describe("POST-native search (T709)", () => {
     expect(postCalls(c)[0][2]).toMatchObject({ csrf: false });
   });
 
+  /** T1388 — where the search came from rides on the query string, never in the body. */
+  it("sends a search's origin as ?origin= and keeps it out of the body", async () => {
+    const c = makeClient();
+    await postStructuredSearch(c, "wknd", { q: "exposicao casarao", origin: "404" });
+
+    const [url, body] = postCalls(c)[0];
+    expect(url).toBe("/sn/wknd/search/query?origin=404");
+    expect(body).not.toHaveProperty("origin");
+  });
+
   it("forces responseFormat STRUCTURED on the structured helper", async () => {
     const c = makeClient();
     await postStructuredSearch(c, "wknd", { q: "hello" });

@@ -151,10 +151,16 @@ export function postSearch(
   request: TurSearchRequest,
   options: TuringCallOptions = {},
 ): Promise<TurSearchResponse> {
-  return client.post<TurSearchResponse>(`/sn/${site}/search/query`, request, {
+  const { origin, ...body } = request;
+  return client.post<TurSearchResponse>(`/sn/${site}/search/query${originQuery(origin)}`, body, {
     csrf: false,
     signal: options.signal,
   });
+}
+
+/** T1388 — a search's origin as the query string Turing reads it from (`?origin=404`). */
+function originQuery(origin: string | undefined): string {
+  return origin ? `?origin=${encodeURIComponent(origin)}` : "";
 }
 
 /**
@@ -170,9 +176,10 @@ export function postStructuredSearch(
   request: TurSearchRequest,
   options: TuringCallOptions = {},
 ): Promise<TurStructuredSearchResponse> {
+  const { origin, ...body } = request;
   return client.post<TurStructuredSearchResponse>(
-    `/sn/${site}/search/query`,
-    { ...request, responseFormat: "STRUCTURED" },
+    `/sn/${site}/search/query${originQuery(origin)}`,
+    { ...body, responseFormat: "STRUCTURED" },
     { csrf: false, signal: options.signal },
   );
 }

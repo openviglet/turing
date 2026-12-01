@@ -157,6 +157,27 @@ final class SearchBlockTest extends PluginTestCase {
 		$this->assertSame( '', Viglet_Turing_Search_Block::hidden_fields( 'https://example.org/busca/', 's', array() ) );
 	}
 
+	/**
+	 * T1388: the block's own search says where it came from, from its attribute or a theme's
+	 * filter, as a short slug Turing stores.
+	 */
+	public function test_the_origin_comes_from_the_attribute_or_a_themes_filter(): void {
+		Functions\when( 'sanitize_key' )->alias(
+			static fn ( $key ) => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) )
+		);
+		$this->assertSame( '404', Viglet_Turing_Search_Block::origin( array( 'origin' => '404' ) ) );
+		$this->assertSame( '', Viglet_Turing_Search_Block::origin() );
+
+		Functions\when( 'apply_filters' )->alias(
+			static fn ( $hook, $value ) => 'viglet_turing_search_origin' === $hook ? 'Not Found Page!' : $value
+		);
+		$this->assertSame( 'notfoundpage', Viglet_Turing_Search_Block::origin() );
+		Functions\when( 'apply_filters' )->alias(
+			static fn ( $hook, $value ) => 'viglet_turing_search_origin' === $hook ? str_repeat( 'a', 80 ) : $value
+		);
+		$this->assertSame( 64, strlen( Viglet_Turing_Search_Block::origin() ) );
+	}
+
 	/** The block's fixed filters keep only `field:value` queries, once each (D306). */
 	public function test_fixed_filters_keep_only_field_value_queries(): void {
 		$this->assertSame(
