@@ -1,5 +1,5 @@
 /**
- * The copy of /educacao/: Viglet Turing on the website of a school, college or
+ * The copy of /br/educacao/: Viglet Turing on the website of a school, college or
  * university, in Brazilian Portuguese.
  *
  * Every feature named here already ships: the WordPress plugin's blocks and its

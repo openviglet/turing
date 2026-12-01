@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PT_BR_PATHS, localeOf, localePath, splitLocale, twinOf } from "@/lib/i18n";
+import { BR_ROUTES, localeOf, localePath, splitLocale, twinOf } from "@/lib/i18n";
 import { CONTENT } from "@/content";
 import { localizedRoutes, render, routes } from "@/entry-server";
 import { matchRoute, resolveRoute } from "@/route-match";
@@ -14,9 +14,11 @@ function leaves(value: unknown, at = ""): Array<[string, string]> {
 }
 
 describe("site languages", () => {
-  it("routes /educacao/ to pt-BR, with or without the trailing slash, and the rest to English", () => {
-    expect(localeOf("/educacao/")).toBe("pt-BR");
-    expect(localeOf("/educacao")).toBe("pt-BR");
+  it("routes /br/educacao/ to pt-BR, with or without the trailing slash, and the rest to English (T1383)", () => {
+    expect(localeOf("/br/educacao/")).toBe("pt-BR");
+    expect(localeOf("/br/educacao")).toBe("pt-BR");
+    // The old address is a redirect stub now, not a page.
+    expect(routes.find((r) => r.path === "/educacao/")).toBeUndefined();
     expect(localeOf("/")).toBe("en");
     expect(localeOf("/wordpress/")).toBe("en");
   });
@@ -51,10 +53,10 @@ describe("site languages", () => {
     expect(twinOf("/", twins)).toBe("/br/");
     expect(twinOf("/wordpress/", twins)).toBeNull();
     // A page written only in Portuguese, outside /br/, has no English twin.
-    expect(twinOf("/educacao/", [...twins, "/educacao/"])).toBeNull();
+    expect(twinOf("/br/educacao/", twins)).toBeNull();
     // A page with no twin shows no switcher to a page that was not built.
-    expect(twinOf("/educacao/")).toBeNull();
-    expect(render("/educacao/")).not.toContain("hrefLang");
+    expect(twinOf("/br/educacao/")).toBeNull();
+    expect(render("/br/educacao/")).not.toContain("hrefLang");
     // A page with one links to it, in the other language.
     expect(render("/compare/")).toContain('href="/br/compare/" hrefLang="pt-BR"');
   });
@@ -84,7 +86,7 @@ describe("site languages", () => {
   });
 
   it("gives the chrome the page's language from the path, with no prop (T1376)", () => {
-    const pt = render("/educacao/");
+    const pt = render("/br/educacao/");
     expect(pt).toContain(CONTENT["pt-BR"].chrome.footer.license);
     expect(pt).not.toContain(CONTENT.en.chrome.footer.license);
     const en = render("/compare/");
@@ -92,7 +94,7 @@ describe("site languages", () => {
   });
 
   it("prerenders every pt-BR path, marked with its language", () => {
-    for (const path of PT_BR_PATHS) {
+    for (const path of [...BR_ROUTES.map((r) => `/br${r}`), "/br/educacao/"]) {
       expect(routes.find((r) => r.path === path)?.lang).toBe("pt-BR");
     }
     expect(routes.find((r) => r.path === "/")?.lang).toBe("en");

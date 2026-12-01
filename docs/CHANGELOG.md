@@ -1625,6 +1625,7 @@
 - **T1382c** — /br/compare/ serves the comparison in Portuguese: the matrices with their values, the vendor cards and the FAQ, whose structured data is Portuguese too.
 - **T1382d** — /br/aem-search/ serves the AEM page in Portuguese: steps, matrix values, depth cards and the FAQ with its structured data; the WKND demo corpus stays Adobe's English.
 - **T1382e** — /br/persona/ serves the persona page in Portuguese: the three voices, steps, surfaces, matrix values and the FAQ with its structured data.
+- **T1383** — The education page lives at /br/educacao/ with the other Portuguese pages, Portuguese only (no English twin), hreflang pt-BR; /educacao/ redirects there so old links work.
 
 ## Block CE — Semantic retrieval for SN sites
 

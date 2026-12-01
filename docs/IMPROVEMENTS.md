@@ -2187,13 +2187,6 @@ or give it what only it says (the matching docs.viglet.org pages are the source)
 /persona/ and /migrate/ from the pages and posts that discuss their subject, and re-read
 the Search Console a month after.
 
-### CXV.17 The education page joins /br/ (T1383)
-
-Move it to /br/educacao/ and leave /educacao/ as a redirect stub (the meta refresh
-pattern of /aem/ and /wp-demo/), so links already published keep working. Decide whether
-it gets an English twin at /education/ or stays Portuguese only; without a twin its
-hreflang lists pt-BR alone.
-
 ### CXV.18 Portuguese share image and static files (T1384)
 
 og-image.mjs renders a pt-BR og.png from a translated og.svg, and /br/ pages point

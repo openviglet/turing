@@ -33,12 +33,6 @@ export const BR_ROUTES: readonly string[] = [
   "/wordpress/",
 ];
 
-/**
- * The routes written in Brazilian Portuguese outside /br/, from before it existed;
- * T1383 moves them under it and keeps their address answering.
- */
-export const PT_BR_PATHS = ["/educacao/"] as const;
-
 /** A path with its trailing slash, the form the route lists use. */
 function slashed(path: string): string {
   return path.endsWith("/") ? path : `${path}/`;
@@ -47,26 +41,25 @@ function slashed(path: string): string {
 /**
  * The language a path is in and the route below its prefix (T1376): "/br/compare/"
  * is pt-BR's "/compare/", "/br" is pt-BR's "/", and any other path is itself, in
- * English unless it is one of PT_BR_PATHS. The one rule the prerender and the client
- * read.
+ * English. Every Portuguese page lives under /br/ (T1383 moved /educacao/ there). The one
+ * rule the prerender and the client read.
  */
 export function splitLocale(path: string): { locale: Locale; path: string } {
   if (path === PT_BR_PREFIX || path.startsWith(`${PT_BR_PREFIX}/`)) {
     return { locale: "pt-BR", path: path.slice(PT_BR_PREFIX.length) || "/" };
   }
-  const legacy = (PT_BR_PATHS as readonly string[]).includes(slashed(path.split("#")[0]));
-  return { locale: legacy ? "pt-BR" : "en", path };
+  return { locale: "en", path };
 }
 
-/** The language of a path ("/educacao/" or "/br/compare/" → "pt-BR"). */
+/** The language of a path ("/br/compare/" → "pt-BR"). */
 export function localeOf(path: string): Locale {
   return splitLocale(path).locale;
 }
 
 /**
  * The same page in the other language (T1380): "/compare/" ↔ "/br/compare/" when the route
- * has a /br/ twin, else null, so a switcher never links to a page that was not built. The
- * pages written only in Portuguese outside /br/ (PT_BR_PATHS) have no English twin.
+ * has a /br/ twin, else null, so a switcher never links to a page that was not built. A
+ * page written only in Portuguese (/br/educacao/) has no English twin.
  */
 export function twinOf(path: string, twins: readonly string[] = BR_ROUTES): string | null {
   const { locale, path: route } = splitLocale(path);

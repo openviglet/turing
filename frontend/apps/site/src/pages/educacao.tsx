@@ -38,14 +38,14 @@ function EducacaoJsonLd() {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Viglet Turing", item: siteUrl("/") },
-          { "@type": "ListItem", position: 2, name: "Educação", item: siteUrl("/educacao/") },
+          { "@type": "ListItem", position: 2, name: "Educação", item: siteUrl("/br/educacao/") },
         ],
       },
       {
         "@type": "WebPage",
         name: EDUCACAO_META.title,
         description: EDUCACAO_META.description,
-        url: siteUrl("/educacao/"),
+        url: siteUrl("/br/educacao/"),
         inLanguage: "pt-BR",
         audience: { "@type": "EducationalAudience", educationalRole: "administrator" },
       },
@@ -95,7 +95,7 @@ function Eyebrow({ children }: Readonly<{ children: string }>) {
 }
 
 /**
- * Educação (/educacao/): Viglet Turing on the website of a school, college or
+ * Educação (/br/educacao/): Viglet Turing on the website of a school, college or
  * university, in Brazilian Portuguese. A search box on such a site can link its
  * "Powered by Viglet Turing" here, so the page speaks to the institution's
  * communication and IT teams in their language, chrome included.

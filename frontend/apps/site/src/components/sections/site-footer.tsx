@@ -22,7 +22,7 @@ function columns(content: SiteContent, locale: Locale): { heading: string; links
         { label: nav.migrate, href: localeHref("/migrate/", locale) },
         { label: t.aemSearch, href: localeHref("/aem-search/", locale) },
         { label: "WordPress", href: localeHref("/wordpress/", locale) },
-        { label: nav.education, href: localeHref("/educacao/", locale) },
+        { label: nav.education, href: localeHref("/br/educacao/", locale) },
         { label: nav.security, href: localeHref("/security/", locale) },
         { label: t.selfHost, href: localeHref("/#self-host", locale) },
         { label: nav.marketplace, href: localeHref("/#marketplace", locale) },

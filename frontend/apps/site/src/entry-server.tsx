@@ -70,7 +70,8 @@ const copy: RouteCopy[] = [
     description:
       "A WordPress plugin that indexes posts, pages and WooCommerce products into Viglet Turing: search as you type, filters from a sentence, cited answers, a shopping copilot and search insights. Watch the demo store, or try it in your browser. Open source.",
   },
-  { path: "/educacao/", title: EDUCACAO_META.title, description: EDUCACAO_META.description },
+  // T1383: Portuguese only, under /br/ with the other Portuguese pages; /educacao/ redirects.
+  { path: "/br/educacao/", title: EDUCACAO_META.title, description: EDUCACAO_META.description },
 ];
 
 /**

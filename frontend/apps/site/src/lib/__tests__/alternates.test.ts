@@ -10,7 +10,7 @@ describe("hreflang alternates and the sitemap (T1379)", () => {
     [
       { path: "/", title: "Home", description: "d" },
       { path: "/compare/", title: "Compare", description: "d" },
-      { path: "/educacao/", title: "Educação", description: "d" },
+      { path: "/br/educacao/", title: "Educação", description: "d" },
     ],
     ["/compare/"],
     { "/compare/": { title: "Comparativo", description: "d" } }
@@ -31,9 +31,9 @@ describe("hreflang alternates and the sitemap (T1379)", () => {
       { hreflang: "en", href: `${ORIGIN}/` },
       { hreflang: "x-default", href: `${ORIGIN}/` },
     ]);
-    expect(alternatesOf("/educacao/", listed)).toEqual([
-      { hreflang: "pt-BR", href: `${ORIGIN}/educacao/` },
-      { hreflang: "x-default", href: `${ORIGIN}/educacao/` },
+    expect(alternatesOf("/br/educacao/", listed)).toEqual([
+      { hreflang: "pt-BR", href: `${ORIGIN}/br/educacao/` },
+      { hreflang: "x-default", href: `${ORIGIN}/br/educacao/` },
     ]);
   });
 

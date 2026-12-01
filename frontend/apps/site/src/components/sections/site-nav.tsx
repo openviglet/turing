@@ -48,7 +48,7 @@ function navGroups(t: ChromeStrings["nav"], locale: Locale) {
       label: t.solutions,
       items: [
         { label: t.wordpress, href: localeHref("/wordpress/", locale) },
-        { label: t.education, href: localeHref("/educacao/", locale) },
+        { label: t.education, href: localeHref("/br/educacao/", locale) },
         { label: t.security, href: localeHref("/security/", locale) },
         { label: t.compare, href: localeHref("/compare/", locale) },
         { label: t.migrate, href: localeHref("/migrate/", locale) },

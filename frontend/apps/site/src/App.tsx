@@ -20,7 +20,7 @@ export const AEM_PATH = "/aem-search/";
 export const PERSONA_PATH = "/persona/";
 export const SECURITY_PATH = "/security/";
 export const WORDPRESS_PATH = "/wordpress/";
-export const EDUCACAO_PATH = "/educacao/";
+export const EDUCACAO_PATH = "/br/educacao/";
 
 export default function App({ path = "/" }: Readonly<{ path?: string }>) {
   // Cross-page links to a home anchor (e.g. "/#playground") full-load "/" and
