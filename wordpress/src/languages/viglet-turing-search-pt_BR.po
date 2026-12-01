@@ -32,7 +32,8 @@ msgstr "Indexação"
 #: src/blocks/search/parts/box.php:23
 #: src/includes/class-viglet-turing-native-search.php:344
 #: src/includes/class-viglet-turing-post-state.php:110
-#: assets/admin/insights.js:165
+#: assets/admin/insights.js:166
+#: assets/admin/insights.js:355
 #: assets/admin/tuning.js:399
 #: src/admin/js/editor-panel.js:324
 #: src/admin/js/search-block-editor.js:113
@@ -40,7 +41,7 @@ msgid "Search"
 msgstr "Busca"
 
 #: src/admin/views/settings-page.php:52
-#: assets/admin/insights.js:175
+#: assets/admin/insights.js:176
 #: assets/admin/mapping.js:943
 #: assets/admin/tuning.js:276
 #: assets/admin/tuning.js:409
@@ -303,13 +304,13 @@ msgstr "Visão geral do conteúdo"
 msgid "Loading stats..."
 msgstr "Carregando estatísticas..."
 
-#: src/blocks/search/render.php:153
+#: src/blocks/search/render.php:156
 #: src/includes/class-viglet-turing-native-search.php:355
 #: src/templates/search-results.php:113
 msgid "No results found. Try different keywords."
 msgstr "Nenhum resultado. Tente outras palavras."
 
-#: src/blocks/search/render.php:158
+#: src/blocks/search/render.php:161
 #: src/includes/class-viglet-turing-native-search.php:356
 msgid "Search is unavailable right now."
 msgstr "A busca está indisponível no momento."
@@ -337,7 +338,7 @@ msgid "Clear all filters"
 msgstr "Limpar todos os filtros"
 
 #: src/blocks/search/parts/facets.php:22
-#: src/blocks/search/render.php:80
+#: src/blocks/search/render.php:83
 msgid "Filters"
 msgstr "Filtros"
 
@@ -651,7 +652,7 @@ msgstr "Indexação concluída. %d documentos indexados."
 msgid "Indexed %1$d of %2$d documents..."
 msgstr "%1$d de %2$d documentos indexados..."
 
-#: src/blocks/search/render.php:134
+#: src/blocks/search/render.php:137
 #: src/includes/class-viglet-turing-mapping.php:469
 #: src/includes/class-viglet-turing-native-search.php:912
 msgid "Site"
@@ -773,11 +774,11 @@ msgstr "Anterior"
 msgid "Next"
 msgstr "Próxima"
 
-#: src/viglet-turing.php:1034
+#: src/viglet-turing.php:1060
 msgid "No published post of this type to preview."
 msgstr "Não há post publicado deste tipo para pré-visualizar."
 
-#: src/viglet-turing.php:1059
+#: src/viglet-turing.php:1085
 msgid "The body needs a mapping object keyed by post type."
 msgstr "O corpo precisa de um objeto mapping com uma chave por tipo de post."
 
@@ -930,7 +931,7 @@ msgstr "Origem"
 msgid "Viglet Turing field"
 msgstr "Campo no Viglet Turing"
 
-#: src/blocks/search/render.php:131
+#: src/blocks/search/render.php:134
 #: assets/admin/mapping.js:330
 #: assets/admin/mapping.js:587
 #: assets/admin/mapping.js:924
@@ -1192,18 +1193,18 @@ msgid "Clear recent searches"
 msgstr "Limpar buscas recentes"
 
 #. translators: %d: how many filters are applied.
-#: src/blocks/search/render.php:82
+#: src/blocks/search/render.php:85
 #, php-format
 msgid "Filters (%d)"
 msgstr "Filtros (%d)"
 
 #. translators: %d: how many more values the facet has.
-#: src/blocks/search/render.php:84
+#: src/blocks/search/render.php:87
 #, php-format
 msgid "Show %d more"
 msgstr "Mostrar mais %d"
 
-#: src/blocks/search/render.php:85
+#: src/blocks/search/render.php:88
 msgid "Show fewer"
 msgstr "Mostrar menos"
 
@@ -1211,15 +1212,15 @@ msgstr "Mostrar menos"
 msgid "Show results"
 msgstr "Ver resultados"
 
-#: src/includes/class-viglet-turing-search-block.php:255
+#: src/includes/class-viglet-turing-search-block.php:276
 msgid "Relevance"
 msgstr "Relevância"
 
-#: src/includes/class-viglet-turing-search-block.php:256
+#: src/includes/class-viglet-turing-search-block.php:277
 msgid "Newest"
 msgstr "Mais recentes"
 
-#: src/includes/class-viglet-turing-search-block.php:257
+#: src/includes/class-viglet-turing-search-block.php:278
 msgid "Oldest"
 msgstr "Mais antigos"
 
@@ -1809,8 +1810,8 @@ msgid "similar"
 msgstr "semelhante"
 
 #. translators: %d: how many suggestions the search box offers.
-#: src/blocks/search/render.php:74
-#: src/blocks/search/render.php:76
+#: src/blocks/search/render.php:77
+#: src/blocks/search/render.php:79
 #, php-format
 msgid "%d suggestion. Use the up and down arrows to choose it."
 msgid_plural "%d suggestions. Use the up and down arrows to choose one."
@@ -1818,8 +1819,8 @@ msgstr[0] "%d sugestão. Use as setas para cima e para baixo para escolhê-la."
 msgstr[1] "%d sugestões. Use as setas para cima e para baixo para escolher uma."
 
 #. translators: %d: how many results Turing found.
-#: src/blocks/search/render.php:149
-#: src/blocks/search/render.php:151
+#: src/blocks/search/render.php:152
+#: src/blocks/search/render.php:154
 #: src/includes/class-viglet-turing-native-search.php:351
 #: src/includes/class-viglet-turing-native-search.php:353
 #: src/includes/class-viglet-turing-native-search.php:815
@@ -1896,12 +1897,12 @@ msgid "Upcoming"
 msgstr "Próximos"
 
 #: src/includes/class-viglet-turing-mapping.php:741
-#: assets/admin/insights.js:23
+#: assets/admin/insights.js:24
 msgid "Last 7 days"
 msgstr "Últimos 7 dias"
 
 #: src/includes/class-viglet-turing-mapping.php:746
-#: assets/admin/insights.js:26
+#: assets/admin/insights.js:27
 msgid "Last 30 days"
 msgstr "Últimos 30 dias"
 
@@ -1975,7 +1976,7 @@ msgstr "Filtrar pelo que você pediu:"
 msgid "Apply this filter"
 msgstr "Aplicar este filtro"
 
-#: src/blocks/search/render.php:132
+#: src/blocks/search/render.php:135
 msgid "Published"
 msgstr "Publicado"
 
@@ -2020,7 +2021,7 @@ msgid "Written by Viglet Turing’s language model from the saved post. Nothing 
 msgstr "Escrito pelo modelo de linguagem do Viglet Turing a partir do post salvo. Nada muda até você usá-lo e salvar."
 
 #: src/includes/class-viglet-turing-compare.php:71
-#: src/includes/class-viglet-turing-search-block.php:284
+#: src/includes/class-viglet-turing-search-block.php:305
 #: src/includes/class-viglet-turing-woocommerce.php:106
 #: src/includes/class-viglet-turing-woocommerce.php:138
 msgid "Price"
@@ -2068,18 +2069,18 @@ msgstr "Adicionar ao carrinho"
 
 #. translators: %s: the product's name.
 #: src/blocks/copilot/render.php:104
-#: src/blocks/search/render.php:122
+#: src/blocks/search/render.php:125
 #, php-format
 msgid "Add to cart: %s"
 msgstr "Adicionar ao carrinho: %s"
 
 #: src/blocks/copilot/render.php:110
-#: src/blocks/search/render.php:127
+#: src/blocks/search/render.php:130
 msgid "Added to your cart."
 msgstr "Adicionado ao seu carrinho."
 
 #: src/blocks/copilot/render.php:111
-#: src/blocks/search/render.php:128
+#: src/blocks/search/render.php:131
 msgid "It could not be added to the cart."
 msgstr "Não foi possível adicionar ao carrinho."
 
@@ -2092,81 +2093,81 @@ msgstr "Insights de busca"
 msgid "Insights"
 msgstr "Insights"
 
-#: assets/admin/insights.js:22
+#: assets/admin/insights.js:23
 msgid "Last 24 hours"
 msgstr "Últimas 24 horas"
 
-#: assets/admin/insights.js:28
+#: assets/admin/insights.js:29
 msgid "All time"
 msgstr "Todo o período"
 
 #. translators: %s: a search visitors made.
-#: assets/admin/insights.js:199
+#: assets/admin/insights.js:200
 #, js-format
 msgid "Write about this: “%s”"
 msgstr "Escrever sobre isto: “%s”"
 
-#: assets/admin/insights.js:206
+#: assets/admin/insights.js:207
 msgid "Write about this"
 msgstr "Escrever sobre isto"
 
-#: assets/admin/insights.js:285
+#: assets/admin/insights.js:286
 msgid "Searches"
 msgstr "Buscas"
 
-#: assets/admin/insights.js:317
+#: assets/admin/insights.js:424
 msgid "What visitors searched for on this site, what found nothing and what they never opened, from Viglet Turing’s search metrics. Searches made while typing are left out."
 msgstr "O que os visitantes buscaram neste site, o que não encontrou nada e o que nunca abriram, a partir das métricas de busca do Viglet Turing. Buscas feitas durante a digitação ficam de fora."
 
-#: assets/admin/insights.js:324
+#: assets/admin/insights.js:431
 msgid "Period"
 msgstr "Período"
 
-#: assets/admin/insights.js:362
+#: assets/admin/insights.js:469
 msgid "No searches in this period yet. They appear here once visitors use the site’s search."
 msgstr "Ainda não há buscas neste período. Elas aparecem aqui quando os visitantes usam a busca do site."
 
 #. translators: 1: how many searches, 2: how many clicks, 3: the share of searches that led to a click.
-#: assets/admin/insights.js:373
+#: assets/admin/insights.js:480
 #, js-format
 msgid "%1$s searches, %2$s clicks, %3$s click-through."
 msgstr "%1$s buscas, %2$s cliques, %3$s de taxa de clique."
 
-#: src/includes/class-viglet-turing-insights.php:188
-#: assets/admin/insights.js:384
+#: src/includes/class-viglet-turing-insights.php:228
+#: assets/admin/insights.js:491
 msgid "Top searches"
 msgstr "Buscas mais feitas"
 
-#: assets/admin/insights.js:385
+#: assets/admin/insights.js:492
 msgid "No searches in this period."
 msgstr "Nenhuma busca neste período."
 
-#: assets/admin/insights.js:393
+#: assets/admin/insights.js:500
 msgid "Clicks"
 msgstr "Cliques"
 
-#: assets/admin/insights.js:397
+#: assets/admin/insights.js:504
 msgid "Click-through"
 msgstr "Taxa de clique"
 
-#: src/includes/class-viglet-turing-insights.php:189
-#: assets/admin/insights.js:407
+#: src/includes/class-viglet-turing-insights.php:229
+#: assets/admin/insights.js:514
 msgid "Searches that found nothing"
 msgstr "Buscas que não encontraram nada"
 
-#: assets/admin/insights.js:411
+#: assets/admin/insights.js:518
 msgid "Every search found something."
 msgstr "Toda busca encontrou algo."
 
-#: assets/admin/insights.js:419
+#: assets/admin/insights.js:526
 msgid "Last searched"
 msgstr "Última busca"
 
-#: assets/admin/insights.js:435
+#: assets/admin/insights.js:542
 msgid "Found, but never opened"
 msgstr "Encontradas, mas nunca abertas"
 
-#: assets/admin/insights.js:439
+#: assets/admin/insights.js:546
 msgid "Every search that found results led to a click."
 msgstr "Toda busca com resultados levou a um clique."
 
@@ -2174,21 +2175,21 @@ msgstr "Toda busca com resultados levou a um clique."
 msgid "Site search this week"
 msgstr "Busca do site nesta semana"
 
-#: src/includes/class-viglet-turing-insights.php:195
+#: src/includes/class-viglet-turing-insights.php:235
 msgid "No searches this week yet."
 msgstr "Ainda não há buscas nesta semana."
 
-#: src/includes/class-viglet-turing-insights.php:211
+#: src/includes/class-viglet-turing-insights.php:251
 msgid "All search insights"
 msgstr "Todos os insights de busca"
 
 #. translators: %s: a search that found nothing.
-#: assets/admin/insights.js:220
+#: assets/admin/insights.js:221
 #, js-format
 msgid "Add a synonym: “%s”"
 msgstr "Adicionar um sinônimo: “%s”"
 
-#: assets/admin/insights.js:227
+#: assets/admin/insights.js:228
 msgid "Add a synonym"
 msgstr "Adicionar um sinônimo"
 
@@ -2307,36 +2308,36 @@ msgstr "Abaixo"
 msgid "Save boosts"
 msgstr "Salvar impulsos"
 
-#: src/includes/class-viglet-turing-insights.php:193
+#: src/includes/class-viglet-turing-insights.php:233
 msgid "Viglet Turing is not keeping search metrics, so no new searches are recorded."
 msgstr "O Viglet Turing não está guardando métricas de busca, então nenhuma busca nova é registrada."
 
-#: assets/admin/insights.js:337
+#: assets/admin/insights.js:444
 msgid "Viglet Turing is not keeping search metrics, so no new searches or clicks are recorded. Its administrator turns them on with turing.search.metrics.enabled (TURING_SEARCH_METRICS_ENABLED)."
 msgstr "O Viglet Turing não está guardando métricas de busca, então nenhuma busca ou clique novo é registrado. O administrador do Viglet Turing as ativa com turing.search.metrics.enabled (TURING_SEARCH_METRICS_ENABLED)."
 
-#: src/includes/class-viglet-turing-insights.php:125
+#: src/includes/class-viglet-turing-insights.php:165
 msgid "There are no searches in this period to summarize."
 msgstr "Não há buscas neste período para resumir."
 
 #: src/includes/class-viglet-turing-compare.php:146
-#: src/includes/class-viglet-turing-insights.php:160
+#: src/includes/class-viglet-turing-insights.php:200
 msgid "Viglet Turing wrote no summary."
 msgstr "O Viglet Turing não escreveu um resumo."
 
-#: assets/admin/insights.js:98
+#: assets/admin/insights.js:99
 msgid "Summary"
 msgstr "Resumo"
 
-#: assets/admin/insights.js:116
+#: assets/admin/insights.js:117
 msgid "Viglet Turing’s language model reads this period’s searches and says what visitors looked for and what is worth writing. Each summary is an LLM call."
 msgstr "O modelo de linguagem do Viglet Turing lê as buscas deste período e diz o que os visitantes procuraram e o que vale a pena escrever. Cada resumo é uma chamada a um LLM."
 
-#: assets/admin/insights.js:129
+#: assets/admin/insights.js:130
 msgid "Write another"
 msgstr "Escrever outro"
 
-#: assets/admin/insights.js:130
+#: assets/admin/insights.js:131
 msgid "Summarize this period"
 msgstr "Resumir este período"
 
@@ -2368,7 +2369,7 @@ msgstr "Comparar"
 #. translators: %d: how many products, two to four.
 #: src/blocks/copilot/render.php:109
 #: src/blocks/related/render.php:56
-#: src/blocks/search/render.php:124
+#: src/blocks/search/render.php:127
 #, php-format
 msgid "Compare %d products"
 msgstr "Comparar %d produtos"
@@ -2376,7 +2377,7 @@ msgstr "Comparar %d produtos"
 #. translators: %s: a product's name.
 #: src/blocks/copilot/render.php:107
 #: src/blocks/related/render.php:150
-#: src/blocks/search/render.php:126
+#: src/blocks/search/render.php:129
 #, php-format
 msgid "Compare %s"
 msgstr "Comparar %s"
@@ -2475,27 +2476,27 @@ msgstr "Enquanto não houver nenhuma"
 msgid "One search per line, shown while the site has no popular searches of its own. Each is still checked to find something."
 msgstr "Uma busca por linha, mostrada enquanto o site não tem buscas populares próprias. Cada uma ainda é conferida para encontrar algo."
 
-#: assets/admin/insights.js:258
+#: assets/admin/insights.js:259
 msgid "New"
 msgstr "Nova"
 
-#: assets/admin/insights.js:262
+#: assets/admin/insights.js:263
 msgid "Steady"
 msgstr "Estável"
 
 #. translators: %s: how much more it was searched than in the period before, e.g. 40%.
-#: assets/admin/insights.js:268
+#: assets/admin/insights.js:269
 #, js-format
 msgid "Up %s"
 msgstr "Subiu %s"
 
 #. translators: %s: how much less it was searched than in the period before, e.g. 40%.
-#: assets/admin/insights.js:270
+#: assets/admin/insights.js:271
 #, js-format
 msgid "Down %s"
 msgstr "Caiu %s"
 
-#: assets/admin/insights.js:280
+#: assets/admin/insights.js:281
 msgid "Against the period before"
 msgstr "Em relação ao período anterior"
 
@@ -2566,7 +2567,7 @@ msgid "Ask this site"
 msgstr "Pergunte a este site"
 
 #: src/blocks/assistant/render.php:36
-#: src/blocks/search/render.php:108
+#: src/blocks/search/render.php:111
 msgid "The assistant could not answer right now. Try again in a moment."
 msgstr "O assistente não conseguiu responder agora. Tente de novo em instantes."
 
@@ -2723,7 +2724,7 @@ msgid "Undo"
 msgstr "Desfazer"
 
 #. translators: %s: the filters read from the visitor's sentence, comma-separated.
-#: src/blocks/search/render.php:119
+#: src/blocks/search/render.php:122
 #, php-format
 msgid "Understood: %s"
 msgstr "Entendido: %s"
@@ -2776,7 +2777,7 @@ msgstr "O site SN %s responde a buscas sem chave."
 msgid "Ask about %s"
 msgstr "Pergunte sobre %s"
 
-#: src/blocks/search/render.php:155
+#: src/blocks/search/render.php:158
 msgid "Reading your search…"
 msgstr "Lendo sua busca…"
 
@@ -3242,7 +3243,7 @@ msgstr "Uma reindexação já está rodando."
 msgid "Posts of type %s are not indexed."
 msgstr "Posts do tipo %s não são indexados."
 
-#: src/viglet-turing.php:873
+#: src/viglet-turing.php:899
 msgid "Name the content to index: post_type is all, or one post type."
 msgstr "Diga o que indexar: post_type é all, ou um tipo de post."
 
@@ -3515,7 +3516,7 @@ msgid "Choices"
 msgstr "Opções"
 
 #. translators: %d: how many searches were left out.
-#: assets/admin/insights.js:347
+#: assets/admin/insights.js:454
 #, js-format
 msgid "%d search holding personal data (an e-mail, a CPF or a long number) is hidden."
 msgid_plural "%d searches holding personal data (an e-mail, a CPF or a long number) are hidden."
@@ -3539,7 +3540,7 @@ msgid "A button in the corner of every page opens a chat that answers from this 
 msgstr "Um botão no canto de todas as páginas abre um chat que responde a partir do conteúdo deste site e lista as fontes que usou. Ele só aparece enquanto o chat do Viglet Turing estiver ligado para este site. Sem isso, coloque o bloco Assistente do site onde quiser."
 
 #: src/blocks/assistant/render.php:35
-#: src/blocks/search/render.php:107
+#: src/blocks/search/render.php:110
 msgid "Reading this site’s content…"
 msgstr "Lendo o conteúdo deste site…"
 
@@ -3569,7 +3570,7 @@ msgctxt "block description"
 msgid "A button that opens a conversation with Viglet Turing's chat: visitors ask in their own words and get an answer generated from this site's content, with the sources it used."
 msgstr "Um botão que abre uma conversa com o chat do Viglet Turing: os visitantes perguntam com suas próprias palavras e recebem uma resposta gerada a partir do conteúdo deste site, com as fontes que ela usou."
 
-#: src/includes/class-viglet-turing-search-block.php:303
+#: src/includes/class-viglet-turing-search-block.php:324
 #: src/admin/js/search-block-editor.js:123
 msgctxt "submit button"
 msgid "Search"
@@ -3619,3 +3620,27 @@ msgstr "Ver estes resultados"
 #: src/blocks/search/parts/aimode.php:39
 msgid "Ask again without this filter"
 msgstr "Perguntar de novo sem este filtro"
+
+#: assets/admin/insights.js:322
+msgid "Searches a page started"
+msgstr "Buscas que uma página iniciou"
+
+#: assets/admin/insights.js:329
+msgid "Origin"
+msgstr "Origem"
+
+#: assets/admin/insights.js:330
+msgid "The origin the search block sent, such as 404 for a 404 page that searches the words of its address. Those that found nothing are the addresses still owed a redirect. Needs Viglet Turing 2026.3.8 or later."
+msgstr "A origem que o bloco de busca enviou, como 404 para uma página 404 que busca as palavras do seu endereço. As que não encontraram nada são os endereços que ainda precisam de um redirecionamento. Requer o Viglet Turing 2026.3.8 ou mais recente."
+
+#: assets/admin/insights.js:345
+msgid "No search with this origin in this period."
+msgstr "Nenhuma busca com esta origem neste período."
+
+#: assets/admin/insights.js:364
+msgid "Results on average"
+msgstr "Resultados em média"
+
+#: assets/admin/insights.js:381
+msgid "None: owed a redirect"
+msgstr "Nenhum: precisa de redirecionamento"

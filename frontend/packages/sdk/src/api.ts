@@ -33,7 +33,7 @@ import type {
   TurSearchSuggestions,
   TurSortOption,
   TurSearchInsightReport,
-  TurSearchInsightWindow,
+  TurSearchOriginWindow,
   TurClickThroughReport,
   TurClickThroughWindow,
   TurAiCapabilities,
@@ -1785,8 +1785,9 @@ export function fetchAiCapabilities(
 
 // ── T1119: Search insights ─────────────────────────────────────────────────
 
-function insightQuery(window: TurClickThroughWindow): string {
+function insightQuery(window: TurClickThroughWindow & { origin?: string }): string {
   const params = new URLSearchParams();
+  if (window.origin) params.set("origin", window.origin);
   if (window.period) params.set("period", window.period);
   if (window.from) params.set("from", window.from);
   if (window.to) params.set("to", window.to);
@@ -1806,7 +1807,7 @@ function insightQuery(window: TurClickThroughWindow): string {
 export function fetchFailedSearches(
   client: TuringClient,
   siteId: string,
-  window: TurSearchInsightWindow = {},
+  window: TurSearchOriginWindow = {},
   options: TuringCallOptions = {},
 ): Promise<TurSearchInsightReport> {
   return client.get<TurSearchInsightReport>(
@@ -1824,11 +1825,31 @@ export function fetchFailedSearches(
 export function fetchContentGaps(
   client: TuringClient,
   siteId: string,
-  window: TurSearchInsightWindow = {},
+  window: TurSearchOriginWindow = {},
   options: TuringCallOptions = {},
 ): Promise<TurSearchInsightReport> {
   return client.get<TurSearchInsightReport>(
     `/sn/${encodeURIComponent(siteId)}/metrics/content-gaps` + insightQuery(window),
+    { signal: options.signal },
+  );
+}
+
+/**
+ * T1388 — every query searched in the window, how often and what it found on
+ * average, most searched first. With `origin`, only the searches a page started
+ * with that tag: a 404 page's, with and without results, are the redirects a site
+ * still needs. Same key as {@link fetchFailedSearches}; Turing 2026.3.8 or later.
+ *
+ * Server endpoint: {@code GET /api/sn/{siteId}/metrics/searched-terms}.
+ */
+export function fetchSearchedTerms(
+  client: TuringClient,
+  siteId: string,
+  window: TurSearchOriginWindow = {},
+  options: TuringCallOptions = {},
+): Promise<TurSearchInsightReport> {
+  return client.get<TurSearchInsightReport>(
+    `/sn/${encodeURIComponent(siteId)}/metrics/searched-terms` + insightQuery(window),
     { signal: options.signal },
   );
 }

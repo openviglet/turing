@@ -14,6 +14,7 @@ import {
 	Notice,
 	SelectControl,
 	Spinner,
+	TextControl,
 } from '@wordpress/components';
 import { createRoot, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -286,6 +287,112 @@ const searchesColumn = {
 	cell: ( term ) => count.format( term.searches ),
 };
 
+/**
+ * The searches a page started itself, by origin (T1388): a 404 page's search for the words of
+ * its broken address. The ones that found nothing are the redirects still owed.
+ *
+ * @param {Object} props
+ * @param {string} props.period The period shown.
+ */
+function OriginSearches( { period } ) {
+	const [ origin, setOrigin ] = useState( '404' );
+	const [ answer, setAnswer ] = useState( null );
+
+	useEffect( () => {
+		let current = true;
+		apiFetch( {
+			path: `/viglet-turing/v1/insights/origin?period=${ period }&origin=${ encodeURIComponent(
+				origin
+			) }`,
+		} )
+			.then( ( report ) => current && setAnswer( { report } ) )
+			.catch(
+				( error ) =>
+					current && setAnswer( { error: error.message || '' } )
+			);
+		return () => {
+			current = false;
+		};
+	}, [ period, origin ] );
+
+	return (
+		<Card>
+			<CardHeader>
+				<h2>
+					{ __( 'Searches a page started', 'viglet-turing-search' ) }
+				</h2>
+			</CardHeader>
+			<CardBody>
+				<TextControl
+					__nextHasNoMarginBottom
+					__next40pxDefaultSize
+					label={ __( 'Origin', 'viglet-turing-search' ) }
+					help={ __(
+						'The origin the search block sent, such as 404 for a 404 page that searches the words of its address. Those that found nothing are the addresses still owed a redirect. Needs Viglet Turing 2026.3.8 or later.',
+						'viglet-turing-search'
+					) }
+					value={ origin }
+					onChange={ ( value ) => setOrigin( value.trim() ) }
+				/>
+				{ answer?.error !== undefined && (
+					<Notice status="warning" isDismissible={ false }>
+						{ answer.error }
+					</Notice>
+				) }
+				{ answer?.report &&
+					( answer.report.terms.length === 0 ? (
+						<p>
+							{ __(
+								'No search with this origin in this period.',
+								'viglet-turing-search'
+							) }
+						</p>
+					) : (
+						<table className="widefat striped">
+							<thead>
+								<tr>
+									<th scope="col">
+										{ __(
+											'Search',
+											'viglet-turing-search'
+										) }
+									</th>
+									<th scope="col">
+										{ searchesColumn.label }
+									</th>
+									<th scope="col">
+										{ __(
+											'Results on average',
+											'viglet-turing-search'
+										) }
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								{ answer.report.terms.map( ( term ) => (
+									<tr key={ term.term }>
+										<td>{ term.term }</td>
+										<td>{ searchesColumn.cell( term ) }</td>
+										<td>
+											{ term.avgResults > 0
+												? count.format(
+														term.avgResults
+													)
+												: __(
+														'None: owed a redirect',
+														'viglet-turing-search'
+													) }
+										</td>
+									</tr>
+								) ) }
+							</tbody>
+						</table>
+					) ) }
+			</CardBody>
+		</Card>
+	);
+}
+
 function Insights() {
 	const [ period, setPeriod ] = useState( 'this-week' );
 	// The answer, kept with the period it answers, so a slower one for another is not shown.
@@ -444,6 +551,7 @@ function Insights() {
 						columns={ [ searchesColumn ] }
 						write
 					/>
+					<OriginSearches period={ period } />
 				</>
 			) }
 		</Flex>

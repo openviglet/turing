@@ -39,6 +39,54 @@ final class InsightsTest extends PluginTestCase {
 	}
 
 	/**
+	 * T1388: the searches a 404 page started are read by their origin, each with what it found,
+	 * personal ones hidden; the origin is sent cleaned.
+	 */
+	public function test_a_404_pages_searches_are_read_by_their_origin(): void {
+		Functions\when( 'sanitize_key' )->alias(
+			static fn ( $key ) => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) )
+		);
+		$this->turing(
+			array(
+				'/metrics/searched-terms' => array(
+					'terms' => array(
+						array(
+							'term'       => 'aluno@fespsp.org.br',
+							'searches'   => 2,
+							'avgResults' => 0,
+						),
+						array(
+							'term'       => 'noticias 2019',
+							'searches'   => 7,
+							'avgResults' => 12,
+						),
+						array(
+							'term'       => 'exposicao casarao anos',
+							'searches'   => 3,
+							'avgResults' => 0,
+						),
+					),
+				),
+				'/api/sn'                 => array(
+					array(
+						'id'   => 'site-uuid',
+						'name' => 'Sample Site',
+					),
+				),
+			)
+		);
+
+		$report = ( new Viglet_Turing_Insights( $this->settings() ) )->origin_report( 'this-month', ' 404 ' );
+
+		$this->assertSame( '404', $report['origin'] );
+		$this->assertSame( array( 'noticias 2019', 'exposicao casarao anos' ), array_column( $report['terms'], 'term' ) );
+		$this->assertSame( array( 12, 0 ), array_column( $report['terms'], 'avgResults' ) );
+		$this->assertSame( 1, $report['personalHidden'] );
+		$asked = array_values( array_filter( array_column( $this->requests, 0 ), static fn ( $url ) => str_contains( $url, 'searched-terms' ) ) );
+		$this->assertStringContainsString( 'origin=404', $asked[0] );
+	}
+
+	/**
 	 * Turing T1298: an e-mail, a CPF and a student number are never listed, whether Turing stored
 	 * them as typed or masked; a date and a long search are.
 	 */

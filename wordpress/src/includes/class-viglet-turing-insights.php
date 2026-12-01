@@ -103,6 +103,46 @@ class Viglet_Turing_Insights {
 	}
 
 	/**
+	 * The searches the site started itself with one origin (T1388), such as a 404 page's search
+	 * for the words of its broken address: every term with how often it ran and what it found on
+	 * average. Those that found nothing are the addresses a redirect is still owed to.
+	 *
+	 * @param string $period One of self::PERIODS.
+	 * @param string $origin The origin, as the search block sent it (`404`).
+	 * @return array{period: string, origin: string, terms: array, personalHidden: int}|WP_Error
+	 */
+	public function origin_report( string $period, string $origin ) {
+		$period = in_array( $period, self::PERIODS, true ) ? $period : 'this-week';
+		$origin = substr( sanitize_key( $origin ), 0, 64 );
+		$site   = ( new Viglet_Turing_Tuning( $this->settings ) )->site_id();
+		if ( is_wp_error( $site ) ) {
+			return $site;
+		}
+		$hidden = 0;
+		$terms  = array();
+		if ( '' !== $origin ) {
+			$query    = '?period=' . rawurlencode( $period ) . '&rows=' . ( self::ROWS * 3 ) . '&origin=' . rawurlencode( $origin );
+			$searched = $this->client->call( 'GET', "/api/sn/{$site}/metrics/searched-terms{$query}" );
+			if ( is_wp_error( $searched ) ) {
+				return $searched;
+			}
+			$rows = (array) ( $searched['terms'] ?? array() );
+			// What each term found, by term: terms() leaves out wildcard and personal ones.
+			$found = array_column( $rows, 'avgResults', 'term' );
+			foreach ( self::terms( $rows, $hidden ) as $term ) {
+				$terms[] = $term + array( 'avgResults' => (int) ( $found[ $term['term'] ] ?? 0 ) );
+			}
+		}
+
+		return array(
+			'period'         => $period,
+			'origin'         => $origin,
+			'terms'          => $terms,
+			'personalHidden' => $hidden,
+		);
+	}
+
+	/**
 	 * A few sentences on the period by Turing's language model: what visitors looked for, what
 	 * the site lacks and what to write. Written from the report's own terms, cached by Turing
 	 * under a key of what it read, so an unchanged period answers from the cache.

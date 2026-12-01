@@ -1776,7 +1776,7 @@
 - **T1375b** — AI mode draws in a search block built from parts, hiding the filters, results and pages parts while it shows, and answers only inside the block's Always filter by scope.
 - **T1375c** — The Site assistant offers Continue in AI mode when the search page's block has it on, and AI mode opens with the conversation's turns under a token of its own.
 - **T1387** — A box that sends its searches to the search page now has that page as its GET form action, with the query parameter and hidden scope[] and page fields, so it works without JavaScript.
-- **T1388 (Turing half)** — A search sent with origin=404 stores it on its metric (sn_site_metric_access.origin), and failed-searches, content-gaps and the new searched-terms report filter by origin.
+- **T1388** — A search sent with origin=404 is stored with it; Insights reports filter by origin; the block sends it (T1388c), and wp-admin Insights lists a 404 page's searches with what each found.
 - **T1389** — The overlay's hint, result count and address use a solid --viglet-turing-overlay-muted colour (color-mix toward the text) instead of opacity, so a theme's grey keeps AA contrast.
 - **T1375d** — AI mode shows the filters Turing read from a question as chips under it, with a See these results link; removing a chip asks again with the others pinned and its words dropped.
 - **T1388c** — The block's origin attribute or the viglet_turing_search_origin filter tags the site's own search; the SDK sends it as ?origin= on POST search/query, which Turing now reads too.

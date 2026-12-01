@@ -89,6 +89,13 @@ Searches the block makes while the visitor is still typing are left out. The das
 **Site search this week** widget shows the week's five top searches and five that found
 nothing.
 
+**Searches a page started** lists the searches the site made itself with one origin, `404`
+by default. A 404 page that searches the words of its broken address sends that origin
+(see `viglet_turing_search_origin` in the [reference](/docs/integrations/wordpress/reference/)).
+Each search shows how often it ran and how many results it found on average. Those that
+found nothing are the addresses that still need a redirect. Type another origin to read
+its searches. This needs Viglet Turing 2026.3.8 or later.
+
 A search holding personal data (an e-mail address, a CPF or CNPJ, or a run of seven or
 more digits such as an enrolment or phone number) is never listed, on the screen, in the
 widget or in the summary the language model writes; the screen says how many were

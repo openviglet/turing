@@ -680,6 +680,32 @@ function viglet_turing_register_rest_routes(): void {
 			),
 		)
 	);
+	// The searches a page started itself, by origin (T1388): a 404 page's, say.
+	register_rest_route(
+		'viglet-turing/v1',
+		'/insights/origin',
+		array(
+			'methods'             => 'GET',
+			'callback'            => static function ( WP_REST_Request $request ) {
+				$report = ( new Viglet_Turing_Insights() )->origin_report( (string) $request['period'], (string) $request['origin'] );
+				return is_wp_error( $report )
+					? new WP_REST_Response( array( 'message' => $report->get_error_message() ), 502 )
+					: new WP_REST_Response( $report, 200 );
+			},
+			'permission_callback' => $can_manage,
+			'args'                => array(
+				'period' => array(
+					'type'    => 'string',
+					'enum'    => Viglet_Turing_Insights::PERIODS,
+					'default' => 'this-week',
+				),
+				'origin' => array(
+					'type'    => 'string',
+					'default' => '404',
+				),
+			),
+		)
+	);
 	// The compare block's summary (D200), asked for by its page once the table is drawn. Public:
 	// it reads published products only, and Turing caches it by the products and their dates.
 	register_rest_route(

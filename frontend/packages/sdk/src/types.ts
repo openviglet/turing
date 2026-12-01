@@ -500,6 +500,14 @@ export interface TurSearchInsightWindow {
   rows?: number;
 }
 
+/**
+ * T1388 — a search-insights window narrowed to the searches of one origin, such
+ * as `"404"` for a 404 page's own search. Without it every search counts.
+ */
+export interface TurSearchOriginWindow extends TurSearchInsightWindow {
+  origin?: string;
+}
+
 /** One query of a search-insights report. */
 export interface TurSearchInsightTerm {
   term: string;

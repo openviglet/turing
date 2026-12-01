@@ -4,6 +4,7 @@ import {
   fetchClickThrough,
   fetchContentGaps,
   fetchFailedSearches,
+  fetchSearchedTerms,
   postClick,
 } from "../api.js";
 import type { TuringClient } from "../client.js";
@@ -33,6 +34,17 @@ describe("search insights (T1119)", () => {
     await expect(fetchFailedSearches(c, "site-1")).resolves.toEqual(report);
 
     expect(get.mock.calls[0][0]).toBe("/sn/site-1/metrics/failed-searches");
+  });
+
+  /** T1388 — a report narrowed to the searches a page started, such as a 404's. */
+  it("reads one origin's searches, with and without results", async () => {
+    const { get, client: c } = client();
+
+    await fetchSearchedTerms(c, "site-1", { period: "this-month", origin: "404" });
+    await fetchFailedSearches(c, "site-1", { origin: "404" });
+
+    expect(get.mock.calls[0][0]).toBe("/sn/site-1/metrics/searched-terms?origin=404&period=this-month");
+    expect(get.mock.calls[1][0]).toBe("/sn/site-1/metrics/failed-searches?origin=404");
   });
 
   it("T1128 - sends a result click with keepalive and no CSRF prime", async () => {
