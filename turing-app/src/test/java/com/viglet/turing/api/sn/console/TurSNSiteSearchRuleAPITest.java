@@ -28,6 +28,7 @@ import com.viglet.turing.persistence.repository.sn.searchrule.TurSNSiteSearchRul
 import com.viglet.turing.plugins.se.TurSEQueryValidation;
 import com.viglet.turing.plugins.se.TurSearchEnginePlugin;
 import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
+import com.viglet.turing.sn.TurSNSiteQueryValidationService;
 
 /**
  * Unit tests for {@link TurSNSiteSearchRuleAPI} — the {@code validate-boost-query} endpoint.
@@ -63,7 +64,8 @@ class TurSNSiteSearchRuleAPITest {
     @BeforeEach
     void setUp() {
         api = new TurSNSiteSearchRuleAPI(turSNSiteRepository, turSNSiteSearchRuleRepository,
-                turSNSiteFieldExtRepository, turSNSiteLocaleRepository, turSEInstanceRepository, pluginFactory);
+                turSNSiteFieldExtRepository, new TurSNSiteQueryValidationService(turSNSiteLocaleRepository,
+                        turSEInstanceRepository, pluginFactory));
         seInstance = new TurSEInstance();
         seInstance.setId("se1");
         site = new TurSNSite();

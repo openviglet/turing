@@ -40,6 +40,7 @@ import com.viglet.turing.persistence.repository.sn.sort.TurSNSiteCustomSortRepos
 import com.viglet.turing.plugins.se.TurSEQueryValidation;
 import com.viglet.turing.plugins.se.TurSearchEnginePlugin;
 import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
+import com.viglet.turing.sn.TurSNSiteQueryValidationService;
 
 /**
  * Unit tests for {@link TurSNSiteCustomSortAPI} — sort expression levels.
@@ -75,7 +76,8 @@ class TurSNSiteCustomSortAPITest {
     @BeforeEach
     void setUp() {
         api = new TurSNSiteCustomSortAPI(turSNSiteRepository, turSNSiteCustomSortRepository,
-                turSNSiteFieldExtRepository, turSNSiteLocaleRepository, turSEInstanceRepository, pluginFactory);
+                turSNSiteFieldExtRepository, new TurSNSiteQueryValidationService(turSNSiteLocaleRepository,
+                        turSEInstanceRepository, pluginFactory));
         seInstance = new TurSEInstance();
         seInstance.setId("se1");
         site = new TurSNSite();

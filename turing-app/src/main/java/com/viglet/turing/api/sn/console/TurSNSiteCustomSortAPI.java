@@ -46,21 +46,17 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.viglet.turing.api.exception.TurValidationException;
 import com.viglet.turing.commons.se.field.TurSEFieldType;
-import com.viglet.turing.persistence.model.se.TurSEInstance;
 import com.viglet.turing.persistence.model.sn.TurSNSite;
-import com.viglet.turing.persistence.model.sn.locale.TurSNSiteLocale;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSort;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSortItem;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSortItemTypeEnum;
 import com.viglet.turing.persistence.model.sn.sort.TurSNSiteCustomSortOrderEnum;
 import com.viglet.turing.persistence.model.sn.field.TurSNSiteFieldExt;
-import com.viglet.turing.persistence.repository.se.TurSEInstanceRepository;
 import com.viglet.turing.persistence.repository.sn.TurSNSiteRepository;
-import com.viglet.turing.persistence.repository.sn.locale.TurSNSiteLocaleRepository;
 import com.viglet.turing.persistence.repository.sn.sort.TurSNSiteCustomSortRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
 import com.viglet.turing.plugins.se.TurSEQueryValidation;
-import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
+import com.viglet.turing.sn.TurSNSiteQueryValidationService;
 import com.viglet.turing.sn.field.TurSNDateRangeFieldRules;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -85,22 +81,16 @@ public class TurSNSiteCustomSortAPI {
     private final TurSNSiteRepository turSNSiteRepository;
     private final TurSNSiteCustomSortRepository turSNSiteCustomSortRepository;
     private final TurSNSiteFieldExtRepository turSNSiteFieldExtRepository;
-    private final TurSNSiteLocaleRepository turSNSiteLocaleRepository;
-    private final TurSEInstanceRepository turSEInstanceRepository;
-    private final TurSearchEnginePluginFactory pluginFactory;
+    private final TurSNSiteQueryValidationService queryValidationService;
 
     public TurSNSiteCustomSortAPI(TurSNSiteRepository turSNSiteRepository,
                                    TurSNSiteCustomSortRepository turSNSiteCustomSortRepository,
                                    TurSNSiteFieldExtRepository turSNSiteFieldExtRepository,
-                                   TurSNSiteLocaleRepository turSNSiteLocaleRepository,
-                                   TurSEInstanceRepository turSEInstanceRepository,
-                                   TurSearchEnginePluginFactory pluginFactory) {
+                                   TurSNSiteQueryValidationService queryValidationService) {
         this.turSNSiteRepository = turSNSiteRepository;
         this.turSNSiteCustomSortRepository = turSNSiteCustomSortRepository;
         this.turSNSiteFieldExtRepository = turSNSiteFieldExtRepository;
-        this.turSNSiteLocaleRepository = turSNSiteLocaleRepository;
-        this.turSEInstanceRepository = turSEInstanceRepository;
-        this.pluginFactory = pluginFactory;
+        this.queryValidationService = queryValidationService;
     }
 
     @Operation(summary = "Semantic Navigation Site Custom Sort List")
@@ -224,18 +214,7 @@ public class TurSNSiteCustomSortAPI {
     }
 
     private Optional<String> validateExpression(TurSNSite turSNSite, int level, String expression) {
-        Optional<TurSEInstance> seInstance = Optional.ofNullable(turSNSite.getTurSEInstance())
-                .flatMap(instance -> turSEInstanceRepository.findById(instance.getId()));
-        Optional<String> core = turSNSiteLocaleRepository.findByTurSNSite(turSNSite).stream()
-                .map(TurSNSiteLocale::getCore)
-                .filter(name -> name != null && !name.isBlank())
-                .findFirst();
-        if (seInstance.isEmpty() || core.isEmpty()) {
-            return Optional.of("Sort level %d was not validated: the site has no search engine index."
-                    .formatted(level));
-        }
-        TurSEQueryValidation validation = pluginFactory.getPluginForSite(turSNSite)
-                .validateSort(seInstance.get(), core.get(), expression + " asc");
+        TurSEQueryValidation validation = queryValidationService.validateSort(turSNSite, expression + " asc");
         return switch (validation.status()) {
             case VALID -> Optional.empty();
             case INVALID -> throw new TurValidationException(
