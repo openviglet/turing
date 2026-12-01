@@ -43,4 +43,9 @@ export const PT_BR_META: Readonly<Record<string, Readonly<{ title: string; descr
     description:
       "Uma comparação honesta do Viglet Turing com Algolia, Coveo, Lucidworks Fusion, Elasticsearch e uma stack de RAG feita com LangChain: matriz de recursos, Coveo vs Lucidworks, onde cada um vence e perguntas frequentes. Open source, nos seus servidores.",
   },
+  "/aem-search/": {
+    title: "Componente de busca para AEM e busca com IA no AEM | Viglet Turing",
+    description:
+      "Busca com IA e componente de busca para o Adobe Experience Manager (AEM 6.5 + Cloud Service): respostas com fontes em streaming, busca semântica e por palavra-chave, agentes, MCP, o LLM que você escolher, nos seus servidores. Demonstração ao vivo no site WKND da Adobe.",
+  },
 };

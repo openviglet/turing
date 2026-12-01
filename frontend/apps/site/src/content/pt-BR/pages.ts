@@ -786,4 +786,164 @@ export const ptBR: Partial<PagesContent> = {
       a: "Sim. Métricas Micrometer, analytics de chat e conversão, medidores de acerto de cache e percentis de latência por ferramenta vêm de fábrica, o multi-tenant está disponível atrás de uma feature flag, e suítes de avaliação em YAML deixam você barrar no CI mudanças de agentes e prompts.",
     },
   ],
+  AEM_PAGE: {
+    eyebrow: "Viglet Turing para Adobe Experience Manager",
+    title: "Busca no AEM com IA: um mecanismo e um componente de busca para o AEM",
+    description:
+      "O argumento das soluções nativas do AEM é ser “nativo do Cloud Service”. Esse também é o limite delas. O Viglet Turing dá ao AEM as mesmas respostas de IA com fontes, em streaming, e mais: busca além do AEM, acrescenta agentes, ferramentas, skills e MCP, roda no provedor de LLM que você escolher e no Solr, no Elasticsearch ou no Lucene embutido, e mantém cada página e cada consulta na sua própria infraestrutura. Open source, Apache 2.0.",
+    tryCta: "Experimente ao vivo",
+    getStartedCta: "Primeiros passos (em inglês)",
+    compareCta: "Compare as alternativas",
+    connectorCta: "Documentação do conector AEM (em inglês)",
+    demoEyebrow: "Ao vivo, sobre conteúdo real do AEM",
+    demoTitle: "Busque e pergunte no site WKND da Adobe",
+    demoLead:
+      "Este é o WKND, o site de referência da Adobe, com páginas e assets indexados ao vivo pelo conector AEM do Viglet Dumont. Busque com facetas e tolerância a erros, ou faça uma pergunta e receba uma resposta fundamentada e com fontes. Cada resultado e cada citação levam ao site público do WKND, que está em inglês. Mesmo SDK, mesmo acervo, duas visões.",
+    howEyebrow: "Como se encaixa",
+    howTitle: "Fica ao lado do AEM, sem trocar de plataforma",
+    howLead:
+      "O AEM continua sendo a fonte de verdade do seu conteúdo. O Viglet Turing se conecta, indexa no mecanismo que você escolher e coloca uma interface de respostas com fontes onde os seus usuários estão.",
+    matrixTitle: "Tudo o que uma busca com IA para AEM faz, e o que ela não alcança",
+    matrixLead:
+      "O Viglet Turing empata com um complemento nativo do Cloud Service no essencial das respostas de IA. A diferença de profundidade aparece em tudo ao redor.",
+    matrixNote:
+      "Comparação geral, de 2026; confira os recursos atuais de cada fornecedor. “Complemento de IA nativo do AEM” = um produto de busca com IA nativo do Cloud Service; “busca nativa da Adobe” = Query Builder / Omnisearch de fábrica.",
+    depthTitle: "Temos mais profundidade",
+    depthLead: "Onde um complemento só para AEM chega ao teto, o Viglet Turing continua.",
+    faqTitle: "Times de AEM nos perguntam",
+    faqLead: "As objeções que vale levantar antes de acrescentar busca com IA ao AEM, com respostas diretas.",
+    ctaTitle: "Busca com IA para o AEM na sua própria infraestrutura",
+    ctaBody:
+      "Instale sob Apache 2.0, conecte o seu AEM numa sessão, traga o seu LLM e o seu mecanismo de busca, e mantenha cada página e cada consulta na sua infraestrutura.",
+  },
+  AEM_COLUMNS: { ...en.AEM_COLUMNS, aemAi: "Complemento de IA nativo do AEM", adobe: "Busca nativa da Adobe" },
+  AEM_MATRIX: words(
+    en.AEM_MATRIX,
+    [
+      "Respostas geradas por IA com citações",
+      "Busca vetorial / semântica",
+      "Streaming em tempo real por SSE",
+      "Busca facetada e tolerante a erros",
+      "Indexa AEM 6.5 + AEM as a Cloud Service",
+      "Extração de texto de PDFs e assets do DAM",
+      "Busca além do AEM (CMS, bancos de dados, arquivos)",
+      "Agentes de IA, ferramentas e skills",
+      "Servidor e cliente MCP",
+      "Ferramentas nativas dos provedores (busca na web, código, uso do computador)",
+      "Provedores de LLM",
+      "Traga o seu próprio mecanismo de busca",
+      "Reranqueamento plugável (LLM / cross-encoder / Cohere)",
+      "Checagem de fundamentação e recusa honesta",
+      "Open source (Apache 2.0)",
+      "Onde ficam o conteúdo e as consultas",
+      "Modelo de preço",
+    ].map((capability) => ({ capability }))
+  ).map((row) => {
+    // "yes" and "no" are drawn as icons; the other values are words to translate.
+    const pt: Record<string, string> = {
+      partial: "parcial",
+      connector: "conector",
+      native: "nativo",
+      none: "nenhum",
+      "no (Oak)": "não (Oak)",
+      "your infra": "sua infraestrutura",
+      "Adobe cloud": "nuvem da Adobe",
+      "free / self-host": "gratuito / nos seus servidores",
+      "license + consulting": "licença + consultoria",
+      "bundled w/ AEM": "incluída no AEM",
+    };
+    const t = (v: string) => pt[v] ?? v;
+    return { ...row, turing: t(row.turing), aemAi: t(row.aemAi), adobe: t(row.adobe) };
+  }),
+  AEM_STEPS: words(en.AEM_STEPS, [
+    {
+      title: "Conecte o seu AEM",
+      body: "Aponte o conector AEM do Viglet Turing para a sua instância de autoria ou de publicação. Ele percorre páginas, componentes e assets do DAM para um site de Navegação Semântica, extraindo o texto de PDFs e arquivos do Office. Funciona com AEM 6.5+ e AEM as a Cloud Service, sem mudar os seus templates.",
+    },
+    {
+      title: "Indexe no mecanismo que você escolher",
+      body: "O conteúdo vai para o Apache Solr, o Elasticsearch ou um índice Lucene embutido com embeddings vetoriais, fora do repositório Oak do AEM. Os campos são descritos como código num manifesto versionado, e o RRF híbrido funde a relevância por palavra-chave e a semântica em cada consulta.",
+    },
+    {
+      title: "Coloque a interface onde quiser",
+      body: "Monte a busca com IA e o chat com fontes num componente de página do AEM, num bloco do Adobe Edge Delivery Services (EDS) ou na sua própria SPA, com o SDK em JavaScript puro, sem dependências, ou com o React SDK. As respostas chegam token a token por SSE, com citações que levam à página de origem.",
+    },
+    {
+      title: "Transforme a busca num agente",
+      body: "Vá além das respostas: configure um agente que chama as suas ferramentas, preenche slots de formulário, executa skills no padrão da Anthropic num sandbox Docker, se federa por MCP e usa as ferramentas nativas de cada LLM.",
+    },
+  ]),
+  AEM_DEPTH: words(en.AEM_DEPTH, [
+    {
+      title: "Um índice para todos os repositórios",
+      body: "O AEM raramente é a sua única fonte. O Viglet Turing reúne páginas e assets do AEM com WordPress, bancos de dados, compartilhamentos de arquivos e fontes REST num único índice, para que uma resposta cite junto um PDF de política, um registro de produto e uma página do AEM. Uma ferramenta nativa do AEM para na fronteira do AEM.",
+    },
+    {
+      title: "Agentes, não só respostas",
+      body: "Além do RAG, configure agentes que chamam as suas ferramentas, preenchem slots de formulário, executam skills num sandbox e passam a conversa para um humano. Uma caixa de busca do AEM vira um assistente que agenda, consulta ou encaminha, não só resume uma página.",
+    },
+    {
+      title: "O LLM e o mecanismo que você escolher",
+      body: "OpenAI, Anthropic, Gemini, Mistral, Bedrock, Vertex AI e Ollama local, rodando no Solr, no Elasticsearch ou no Lucene. Troque por agente, guarde as chaves criptografadas e não amarre nada à nuvem de um único fornecedor.",
+    },
+    {
+      title: "Seu conteúdo fica na sua infraestrutura",
+      body: "Um complemento nativo do Cloud Service roda, e raciocina sobre o seu conteúdo, dentro da nuvem da Adobe. O Viglet Turing é instalado por você, sob Apache 2.0: páginas, embeddings e logs de consulta ficam guardados na sua própria infraestrutura; os prompts chegam só ao provedor de modelo que você configurar, e um modelo totalmente local mantém até o LLM dentro de casa.",
+    },
+    {
+      title: "MCP + ferramentas nativas dos provedores",
+      body: "Exponha a busca do AEM como servidor MCP para clientes de IA, federe com outros servidores MCP e ligue a busca na web, a execução de código e o uso do computador de cada provedor. Cada um é ligado agente por agente e aparece na mesma interface de respostas com fontes.",
+    },
+    {
+      title: "Respostas em que uma marca governada pode confiar",
+      body: "Um reranqueamento plugável, um filtro de relevância configurável, uma checagem opcional de fundamentação e uma recusa determinística quando o site não tem a resposta impedem que um site AEM regulado publique alucinações confiantes.",
+    },
+    {
+      title: "Meça no GA4 / GTM, sem configuração no EDS",
+      body: "A busca e o chat com fontes emitem um evento de analytics neutro para cada etapa do funil: consulta, clique num resultado, chat, conversão, abandono. O destino para GA4 / Google Tag Manager detecta o gtag / dataLayer que as suas páginas AEM ou blocos do Edge Delivery Services já carregam, e o funil aparece no analytics que o seu time de marketing já usa. Segment, Matomo e Plausible são cobertos por uma saída genérica, e nada é enviado a um fornecedor.",
+    },
+  ]),
+  AEM_CODE: { ...en.AEM_CODE, caption: "Busca com IA e fontes numa página do AEM ou num bloco do EDS" },
+  AEM_FAQ: [
+    {
+      q: "O que é a busca do AEM?",
+      a: "A busca do AEM é como visitantes e funcionários encontram o conteúdo gerenciado no Adobe Experience Manager: páginas, componentes e assets do DAM. O Query Builder / Omnisearch de fábrica da Adobe cobre buscas básicas por palavra-chave. Para busca tolerante a erros, facetada e com IA (resultados semânticos e respostas com fontes), você acrescenta uma camada de busca dedicada. O Viglet Turing indexa o seu conteúdo do AEM e entrega essa camada, sem sair do AEM.",
+    },
+    {
+      q: "Como ativo a busca com IA no AEM?",
+      a: "Aponte o conector AEM do Viglet Turing para a sua instância de autoria ou de publicação. Ele percorre páginas e assets do DAM (PDFs incluídos) para um índice no Solr, no Elasticsearch ou no Lucene embutido. Depois coloque a busca e o chat com fontes num componente do AEM, num bloco do Edge Delivery Services (EDS) ou na sua SPA, com o SDK em JavaScript sem dependências. Funciona com AEM 6.5 e AEM as a Cloud Service, sem mudar os templates.",
+    },
+    {
+      q: "Existe um componente de busca para AEM que eu possa colocar numa página?",
+      a: "Sim. A caixa de busca, as facetas, o autocompletar e o chat de IA com fontes entram num componente de página do AEM ou num bloco do Edge Delivery Services com o SDK em JavaScript sem dependências, ou numa SPA em React com o React SDK. O componente usa o Viglet Turing como mecanismo de busca do AEM, então resultados, ranqueamento e respostas vêm do seu próprio índice, e não do Query Builder da Adobe.",
+    },
+    {
+      q: "Preciso sair do AEM?",
+      a: "Não. O Viglet Turing fica ao lado do AEM. O conector indexa AEM 6.5+ e AEM as a Cloud Service (páginas, componentes e assets do DAM) sem mexer nos templates nem no fluxo de autoria. O AEM continua sendo a fonte de verdade do conteúdo; o Viglet Turing acrescenta a camada de busca com IA e de agentes.",
+    },
+    {
+      q: "Ele não fica limitado ao conteúdo do AEM, como as ferramentas nativas?",
+      a: "Não. Um complemento nativo do AEM para no repositório do AEM. O Viglet Turing reúne o AEM com WordPress, bancos de dados, compartilhamentos de arquivos e fontes REST num índice, para que uma única resposta com fontes cubra todo o seu acervo, não só o que está no Oak.",
+    },
+    {
+      q: "Para onde vão o meu conteúdo e as consultas dos meus usuários?",
+      a: "Para a sua própria infraestrutura. O Viglet Turing é instalado por você, sob Apache 2.0: o conteúdo indexado do AEM, os embeddings e os logs de consulta ficam no seu hardware. Um complemento nativo do Cloud Service raciocina sobre o seu conteúdo dentro da nuvem da Adobe; o Viglet Turing não. Rode modelos locais no Ollama e até o LLM fica dentro de casa.",
+    },
+    {
+      q: "Quais LLMs ele usa? Só OpenAI e Anthropic?",
+      a: "Mais que isso. OpenAI, Anthropic Claude, Google Gemini, Mistral, Cohere, AWS Bedrock, Google Vertex AI, Ollama local e endpoints compatíveis com a OpenAI se conectam atrás de uma única interface, trocáveis por agente, com chaves criptografadas. Reranqueamento e embeddings também são plugáveis.",
+    },
+    {
+      q: "Preciso de uma consultoria de várias semanas para instalar?",
+      a: "Não. É open source, com uma CLI sem dependências: crie um projeto, suba um ambiente local e aponte o conector para o AEM numa sessão. Não é preciso um projeto pago de implantação.",
+    },
+    {
+      q: "Dá para colocar nas páginas do AEM ou no Edge Delivery Services?",
+      a: "Sim. O SDK em JavaScript puro não tem dependências e não depende de framework. Ele roda num componente do AEM, numa tag <script> comum ou num bloco do Adobe EDS (há blocos de exemplo no repositório). Há também um React SDK com hooks e componentes headless para busca, facetas, autocompletar e chat com fontes.",
+    },
+    {
+      q: "Ele lida com PDFs e assets do DAM?",
+      a: "Sim. O conector extrai o texto de PDFs e documentos do Office no DAM e os indexa junto com as páginas, para que as respostas citem um asset do mesmo jeito que citam uma página.",
+    },
+  ],
 };
