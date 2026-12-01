@@ -22,6 +22,7 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, WordPress.org: first review approved and SVN access granted) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 📋 **T1392** (deps: —) **A search posted to search/query with origin 404 is recorded without its origin, so the origin report stays empty** — The 404 report is the list of redirects a migration still owes, and it never fills while the origin is lost on the block's own path. → §CLXXXII.36
+- 📋 **T1393** (deps: —) **In STRICT_RAG a declined question answers a generic sorry, with no way to send out-of-scope topics to an official link** — Tuition and admissions questions are the most asked, and a dead end there costs the visit the operator wanted to route. → §CLXXXII.37
 
 ## Block CY — Filters from a sentence say what visitors say
 

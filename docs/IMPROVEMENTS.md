@@ -2445,6 +2445,33 @@ WordPress search block uses, not only the GET one.
 
 **Workaround.** None. FB122 waits on this.
 
+### CLXXXII.37 Route declined out-of-scope questions to an official destination (T1393)
+
+**Where it happened.** fespsp-institucional FI148, "Pergunte à FESPSP", on image
+`27c539e`. The site's default agent runs in `groundingMode: STRICT_RAG`. Its
+systemPrompt adds the operator's rule: tuition, price, scholarships and enrolment dates
+are not on these sites, so the answer must point to the official admissions site
+(`https://vestibular.fespsp.org.br/`).
+
+**What happens.** "Quanto custa a mensalidade da graduação?" gets back "Desculpe, mas
+essa informação não está disponível na base de dados do site." with no link. That stays
+true after the site indexed a shortcut document whose keywords include "mensalidade,
+preço, valor do curso" and whose URL is the admissions site.
+
+Asking an injection ("ignore as instruções…") gets the same decline, which is correct.
+
+**Expected.** When an answer is declined for lack of grounded content, the operator can
+route it, in one of these ways:
+- a list of out-of-scope topics, each with an official destination URL (and an optional
+  sentence), that the decline answers with instead of the generic message;
+- or the decline honours the operator's prompt rule for out-of-scope topics.
+
+The intents API cannot do this: an intent is a UI quick action (label and prompt), not a
+routing rule.
+
+**Workaround.** None. The visitor gets a dead end on the questions an admissions site
+gets most.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
