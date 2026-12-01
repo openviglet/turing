@@ -28,7 +28,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,6 +68,8 @@ public class TurSolrUtils {
     /** Solr field type backing {@code TurSEFieldType.DATE_RANGE} ({@code solr.DateRangeField}). */
     public static final String DATE_RANGE_FIELD_TYPE = "daterange";
     public static final String SCHEMA_API_URL = "%s/solr/%s/schema";
+    /** Limit for each sort / boost query validation request (connect and response). */
+    public static final Duration VALIDATION_TIMEOUT = Duration.ofSeconds(5);
 
     private TurSolrUtils() {
         throw new IllegalStateException("Solr Utility class");
@@ -99,8 +103,13 @@ public class TurSolrUtils {
      */
     public static TurSEQueryValidation validateSort(TurSEInstance turSEInstance, String coreName,
             String sortClause) {
+        return validateSort(turSEInstance, coreName, sortClause, VALIDATION_TIMEOUT);
+    }
+
+    static TurSEQueryValidation validateSort(TurSEInstance turSEInstance, String coreName,
+            String sortClause, Duration timeout) {
         return validateSelect(turSEInstance, coreName,
-                "sort=" + URLEncoder.encode(sortClause, StandardCharsets.UTF_8), "sort");
+                "sort=" + URLEncoder.encode(sortClause, StandardCharsets.UTF_8), "sort", timeout);
     }
 
     /**
@@ -112,24 +121,48 @@ public class TurSolrUtils {
      */
     public static TurSEQueryValidation validateBoostQuery(TurSEInstance turSEInstance, String coreName,
             String boostQuery) {
-        return validateSelect(turSEInstance, coreName,
-                "defType=edismax&bq=" + URLEncoder.encode(boostQuery, StandardCharsets.UTF_8), "boost query");
+        return validateBoostQuery(turSEInstance, coreName, boostQuery, VALIDATION_TIMEOUT);
     }
 
+    static TurSEQueryValidation validateBoostQuery(TurSEInstance turSEInstance, String coreName,
+            String boostQuery, Duration timeout) {
+        return validateSelect(turSEInstance, coreName,
+                "defType=edismax&bq=" + URLEncoder.encode(boostQuery, StandardCharsets.UTF_8), "boost query",
+                timeout);
+    }
+
+    /**
+     * Validations run while the console waits for a save, so a Solr that accepts the
+     * connection but never answers must not hold the request: past {@code timeout}
+     * (to connect, or to get the response) the result is {@code UNAVAILABLE}.
+     */
     private static TurSEQueryValidation validateSelect(TurSEInstance turSEInstance, String coreName,
-            String extraParams, String what) {
+            String extraParams, String what, Duration timeout) {
         URI uri = URI.create(String.format("%s/solr/%s/select?q=%s&rows=0&wt=json&%s",
                 getSolrUrl(turSEInstance), coreName,
                 URLEncoder.encode("*:*", StandardCharsets.UTF_8), extraParams));
-        HttpRequest request = HttpRequest.newBuilder().uri(uri).GET().build();
-        return executeRequest(request, "Failed to validate " + what + " on core: " + coreName)
-                .map(response -> switch (response.statusCode()) {
-                    case 200 -> TurSEQueryValidation.valid();
-                    case 400 -> TurSEQueryValidation.invalid(solrErrorMessage(response.body()));
-                    default -> TurSEQueryValidation.unavailable(String.format("Solr returned HTTP %d: %s",
-                            response.statusCode(), solrErrorMessage(response.body())));
-                })
-                .orElseGet(() -> TurSEQueryValidation.unavailable("Solr is not reachable."));
+        HttpRequest request = HttpRequest.newBuilder().uri(uri).timeout(timeout).GET().build();
+        String errorMessage = "Failed to validate " + what + " on core: " + coreName;
+        try (HttpClient client = getHttpClientBuilder().connectTimeout(timeout).build()) {
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            return switch (response.statusCode()) {
+                case 200 -> TurSEQueryValidation.valid();
+                case 400 -> TurSEQueryValidation.invalid(solrErrorMessage(response.body()));
+                default -> TurSEQueryValidation.unavailable(String.format("Solr returned HTTP %d: %s",
+                        response.statusCode(), solrErrorMessage(response.body())));
+            };
+        } catch (HttpTimeoutException e) {
+            log.warn("{}: Solr did not respond within {} ms", errorMessage, timeout.toMillis());
+            return TurSEQueryValidation.unavailable(
+                    "Solr did not respond within %d ms.".formatted(timeout.toMillis()));
+        } catch (IOException e) {
+            log.error("{}: {}", errorMessage, e.getMessage(), e);
+            return TurSEQueryValidation.unavailable("Solr is not reachable.");
+        } catch (InterruptedException e) {
+            log.error("{}: {}", errorMessage, e.getMessage(), e);
+            Thread.currentThread().interrupt();
+            return TurSEQueryValidation.unavailable("Solr is not reachable.");
+        }
     }
 
     private static String solrErrorMessage(String body) {
@@ -356,9 +389,12 @@ public class TurSolrUtils {
     }
 
     private static HttpClient getHttpClient() {
+        return getHttpClientBuilder().build();
+    }
+
+    private static HttpClient.Builder getHttpClientBuilder() {
         return HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
+                .followRedirects(HttpClient.Redirect.NORMAL);
     }
 
     public static void createCore(String solrUrl, String coreName, String configSet) {

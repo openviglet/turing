@@ -9,8 +9,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
+import com.sun.net.httpserver.HttpServer;
 import com.viglet.turing.api.exception.TurValidationException;
 import com.viglet.turing.api.sn.console.TurSNSiteCustomSortAPI.TurSNSiteCustomSortDto;
 import com.viglet.turing.api.sn.console.TurSNSiteCustomSortAPI.TurSNSiteCustomSortItemDto;
@@ -41,6 +49,7 @@ import com.viglet.turing.plugins.se.TurSEQueryValidation;
 import com.viglet.turing.plugins.se.TurSearchEnginePlugin;
 import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
 import com.viglet.turing.sn.TurSNSiteQueryValidationService;
+import com.viglet.turing.solr.TurSolrUtils;
 
 /**
  * Unit tests for {@link TurSNSiteCustomSortAPI} — sort expression levels.
@@ -171,6 +180,50 @@ class TurSNSiteCustomSortAPITest {
         assertThat(result.getWarnings()).singleElement().asString()
                 .contains("level 1").contains("Solr is not reachable.");
         verify(turSNSiteCustomSortRepository).save(any(TurSNSiteCustomSort.class));
+    }
+
+    /**
+     * End to end with the real Solr validation: a Solr that accepts the connection
+     * but never answers must not hold the save past the validation timeout.
+     */
+    @Test
+    void expressionIsSavedWithWarningWhenSolrDoesNotAnswerInTime() throws IOException {
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService executor = Executors.newCachedThreadPool();
+        HttpServer hangingSolr = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        hangingSolr.setExecutor(executor);
+        hangingSolr.createContext("/solr/site1_pt/select", exchange -> {
+            try {
+                release.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.close();
+        });
+        hangingSolr.start();
+        try {
+            seInstance.setEndpointUrl("http://127.0.0.1:" + hangingSolr.getAddress().getPort());
+            withSolrCore();
+            savesAsIs();
+            when(plugin.validateSort(any(TurSEInstance.class), any(String.class), any(String.class)))
+                    .thenAnswer(invocation -> TurSolrUtils.validateSort(invocation.getArgument(0),
+                            invocation.getArgument(1), invocation.getArgument(2)));
+
+            long start = System.nanoTime();
+            TurSNSiteCustomSortDto result = api.create(SITE_ID, payload(
+                    item(TurSNSiteCustomSortItemTypeEnum.EXPRESSION, EXPRESSION,
+                            TurSNSiteCustomSortOrderEnum.DESC, 0)));
+            Duration elapsed = Duration.ofNanos(System.nanoTime() - start);
+
+            assertThat(elapsed).isLessThan(TurSolrUtils.VALIDATION_TIMEOUT.plusSeconds(3));
+            assertThat(result.getWarnings()).singleElement().asString()
+                    .contains("level 1").contains("did not respond");
+            verify(turSNSiteCustomSortRepository).save(any(TurSNSiteCustomSort.class));
+        } finally {
+            release.countDown();
+            hangingSolr.stop(0);
+            executor.shutdownNow();
+        }
     }
 
     @Test
