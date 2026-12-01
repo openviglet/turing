@@ -68,6 +68,8 @@ function buildHtml(route) {
       `<meta property="og:locale" content="${lang.replace("-", "_")}" />\n    $1`,
       "og:type meta"
     );
+    // T1384: a Portuguese page previews with the Portuguese card (og-image.mjs renders it).
+    html = html.replaceAll(`${SITE_URL}/og.png`, `${SITE_URL}/og-${lang}.png`);
   }
   html = replaceOrThrow(html, /<title>[\s\S]*?<\/title>/, `<title>${title}</title>`, "<title>");
   html = replaceOrThrow(

@@ -144,6 +144,11 @@ for (const file of pages) {
   if (meta("property", "og:title") !== title) fail(route, `og:title differs from <title>`);
   if (meta("property", "og:url") !== canonical) fail(route, `og:url differs from the canonical`);
   if (!meta("name", "description")) fail(route, "no meta description");
+  // T1384: a page in Portuguese previews with the Portuguese card, which was built.
+  const lang = html.match(/<html lang="([^"]+)"/)?.[1] ?? "en";
+  const card = lang === "en" ? `${ORIGIN}/og.png` : `${ORIGIN}/og-${lang}.png`;
+  if (meta("property", "og:image") !== card) fail(route, `og:image is ${meta("property", "og:image")}, expected ${card}`);
+  if (meta("name", "twitter:image") !== card) fail(route, `twitter:image is not ${card}`);
   for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
     try {
       JSON.parse(m[1]);

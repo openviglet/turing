@@ -7,6 +7,7 @@ import llmsTxt from "../../../public/llms.txt?raw";
 import aemSearchMd from "../../../public/aem-search.md?raw";
 import personaMd from "../../../public/persona.md?raw";
 import ogSvg from "../../../public/og.svg?raw";
+import ogSvgPtBr from "../../../public/og-pt-BR.svg?raw";
 
 /**
  * T1272 — the hub's rule against invented or universal claims. The site names
@@ -51,6 +52,7 @@ describe("bounded claims (T1272)", () => {
     ["aem-search.md", aemSearchMd],
     ["persona.md", personaMd],
     ["og.svg", ogSvg],
+    ["og-pt-BR.svg", ogSvgPtBr],
   ])("public/%s makes no universal or delivery-time claim", (_file, text) => {
     const hits = text.split("\n").filter((line: string) => UNIVERSAL.some((re) => re.test(line)));
     expect(hits).toEqual([]);

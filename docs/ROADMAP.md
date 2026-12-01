@@ -8,7 +8,7 @@
 
 ## Block CD — turing.viglet.org relevance pass (2026-10)
 
-- 📋 **T1384** (deps: T1381 ✅) **Link previews of a /br/ page show the English share image and title card** — A Portuguese page shared on WhatsApp or LinkedIn should preview in Portuguese. → §CXV.18
+- ⏳ **T1384** (deps: T1381 ✅) **Link previews of a /br/ page show the English share image and title card** — aem-search.md and persona.md have no Portuguese versions, though both pages they mirror now have /br/ twins. → §CXV.18
 - 📋 **T1385** (deps: T1381 ✅) **The /br/ playground suggests English queries and its search box speaks English** — The corpus stays the English docs, but the invitation and the UI should be Portuguese. → §CXV.19
 - 📋 **T1386** (deps: T1377 ✅, T1379 ✅) **Nothing stops a new page or string from shipping in English only** — A bilingual site drifts the first time a page ships in one language; the build must say so. → §CXV.20
 
@@ -57,6 +57,12 @@
 - **AI mode shows the filters a question names as chips** The filters Turing reads from
   a question (T1359/T1360) show as chips over the thread, and removing one asks again
   without it.
+
+## Done when — T1384
+
+- **The AEM and persona Markdown mirrors have Portuguese versions** br/aem-search.md and
+  br/persona.md mirror the Portuguese pages, llms.txt names them, and the claim and
+  naming tests read them.
 
 ## Non-goals (do NOT add as tasks)
 

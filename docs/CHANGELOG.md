@@ -1626,6 +1626,7 @@
 - **T1382d** — /br/aem-search/ serves the AEM page in Portuguese: steps, matrix values, depth cards and the FAQ with its structured data; the WKND demo corpus stays Adobe's English.
 - **T1382e** — /br/persona/ serves the persona page in Portuguese: the three voices, steps, surfaces, matrix values and the FAQ with its structured data.
 - **T1383** — The education page lives at /br/educacao/ with the other Portuguese pages, Portuguese only (no English twin), hreflang pt-BR; /educacao/ redirects there so old links work.
+- **T1384 (share card)** — /br/ pages preview with a Portuguese share card (og-pt-BR.png, rendered from og-pt-BR.svg), and check-contract fails a page whose og:image is not its language's card.
 
 ## Block CE — Semantic retrieval for SN sites
 

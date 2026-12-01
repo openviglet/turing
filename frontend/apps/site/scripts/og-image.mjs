@@ -1,4 +1,4 @@
-// Rasterize public/og.svg -> dist/og.png for social-share cards.
+// Rasterize public/og.svg -> dist/og.png (and og-pt-BR.svg -> og-pt-BR.png) for social-share cards.
 //
 // X / LinkedIn / Slack / Facebook do NOT render SVG og:images, so we ship a
 // real PNG. This runs after the Vite build (see package.json build script).
@@ -30,11 +30,17 @@ try {
   process.exit(0);
 }
 
-const svg = readFileSync(svgPath, "utf-8");
-const resvg = new Resvg(svg, {
-  fitTo: { mode: "width", value: 1200 },
-  font: { loadSystemFonts: true },
-});
-const png = resvg.render().asPng();
-writeFileSync(outPath, png);
-console.log(`og-image: wrote dist/og.png (${(png.length / 1024).toFixed(0)} KB)`);
+// T1384: the English card, and the Portuguese one the /br/ pages point at.
+for (const [svgFile, pngFile] of [
+  [svgPath, outPath],
+  [resolve(process.cwd(), "public", "og-pt-BR.svg"), resolve(process.cwd(), "dist", "og-pt-BR.png")],
+]) {
+  const svg = readFileSync(svgFile, "utf-8");
+  const resvg = new Resvg(svg, {
+    fitTo: { mode: "width", value: 1200 },
+    font: { loadSystemFonts: true },
+  });
+  const png = resvg.render().asPng();
+  writeFileSync(pngFile, png);
+  console.log(`og-image: wrote ${pngFile.replace(process.cwd(), "").slice(1)} (${(png.length / 1024).toFixed(0)} KB)`);
+}
