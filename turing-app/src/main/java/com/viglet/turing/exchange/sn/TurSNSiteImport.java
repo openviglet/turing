@@ -68,6 +68,8 @@ import com.viglet.turing.persistence.repository.embedding.TurEmbeddingModelRepos
 import com.viglet.turing.persistence.repository.store.TurStoreVendorRepository;
 import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import lombok.extern.slf4j.Slf4j;
@@ -138,8 +140,15 @@ public class TurSNSiteImport {
 		this.cacheManager = cacheManager;
 	}
 
+	/**
+	 * Imports the sites of the exchange.
+	 *
+	 * @return the warnings for corrections applied to the imported data (for example
+	 *         DATE_RANGE restrictions); empty when the export was imported as is
+	 */
 	@Transactional
-	public void importSNSite(TurExchange turExchange) {
+	public List<String> importSNSite(TurExchange turExchange) {
+		List<String> warnings = new ArrayList<>();
 		importReferencedInstances(turExchange);
 
 		for (TurSNSiteExchange turSNSiteExchange : turExchange.getSnSites()) {
@@ -180,13 +189,18 @@ public class TurSNSiteImport {
 							? turSNSiteExchange.getTurSNRankingExpressions().size()
 							: "null");
 
+			var dateRangeCorrection = TurSNSiteImportDateRangeCorrector.correct(savedSite.getName(),
+					turSNSiteExchange.getTurSNSiteFieldExts(), turSNSiteExchange.getTurSNSiteCustomSorts());
+			dateRangeCorrection.warnings().forEach(warning -> log.warn("{}", warning));
+			warnings.addAll(dateRangeCorrection.warnings());
+
 			saveSNSiteFields(turSNSiteExchange, savedSite);
 			saveSNSiteFieldExts(turSNSiteExchange, savedSite);
 			saveSNSiteLocales(turSNSiteExchange, savedSite);
 			saveSNSiteSpotlights(turSNSiteExchange, savedSite);
 			saveSNRankingExpressions(turSNSiteExchange, savedSite);
 			saveSNSiteMergeProviders(turSNSiteExchange, savedSite);
-			saveSNSiteCustomSorts(turSNSiteExchange, savedSite);
+			saveSNSiteCustomSorts(dateRangeCorrection.customSorts(), savedSite);
 
 			// The default "Padrão" profile ordering is seeded per site from the legacy
 			// facetPosition columns by TurProfileMigrationOnStartup on the next boot; until
@@ -196,6 +210,7 @@ public class TurSNSiteImport {
 			log.info("Imported SN Site: {} ({})", savedSite.getName(), savedSite.getId());
 		}
 		clearSemanticNavigationCaches();
+		return warnings;
 	}
 
 	private void importReferencedInstances(TurExchange turExchange) {
@@ -732,17 +747,15 @@ public class TurSNSiteImport {
 		}
 	}
 
-	private void saveSNSiteCustomSorts(TurSNSiteExchange turSNSiteExchange, TurSNSite turSNSite) {
-		if (turSNSiteExchange.getTurSNSiteCustomSorts() != null) {
-			for (TurSNSiteCustomSort customSort : turSNSiteExchange.getTurSNSiteCustomSorts()) {
-				customSort.setTurSNSite(turSNSite);
-				if (customSort.getItems() != null) {
-					for (TurSNSiteCustomSortItem item : customSort.getItems()) {
-						item.setTurSNSiteCustomSort(customSort);
-					}
+	private void saveSNSiteCustomSorts(List<TurSNSiteCustomSort> customSorts, TurSNSite turSNSite) {
+		for (TurSNSiteCustomSort customSort : customSorts) {
+			customSort.setTurSNSite(turSNSite);
+			if (customSort.getItems() != null) {
+				for (TurSNSiteCustomSortItem item : customSort.getItems()) {
+					item.setTurSNSiteCustomSort(customSort);
 				}
-				turSNSiteCustomSortRepository.save(customSort);
 			}
+			turSNSiteCustomSortRepository.save(customSort);
 		}
 	}
 

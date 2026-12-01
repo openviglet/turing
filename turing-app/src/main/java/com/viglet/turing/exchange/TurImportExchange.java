@@ -68,16 +68,17 @@ public class TurImportExchange {
 							   List<SiteConflict> conflicts,
 							   boolean searchEngineAvailable,
 							   AgentImportSummary agentSummary,
-							   List<AgentConflict> agentConflicts) {
+							   List<AgentConflict> agentConflicts,
+							   List<String> warnings) {
 
 		public static ImportResult error(String error) {
 			return new ImportResult(false, null, 0, 0, false, null, 0, error,
-					List.of(), true, null, List.of());
+					List.of(), true, null, List.of(), List.of());
 		}
 
 		public static ImportResult conflict(List<SiteConflict> conflicts) {
 			return new ImportResult(false, null, 0, 0, false, null, 0, null,
-					conflicts, true, null, List.of());
+					conflicts, true, null, List.of(), List.of());
 		}
 	}
 
@@ -175,18 +176,21 @@ public class TurImportExchange {
 
 		String siteName;
 		boolean siteImported;
+		List<String> warnings = List.of();
 		if (skipStructure) {
 			siteName = conflicts.getFirst().name();
 			siteImported = false;
 			log.info("Skipping structural import for {} existing site(s); overwrite=false.",
 					conflicts.size());
 		} else {
-			siteName = importSNSiteFromExportFile(extractFolder);
-			siteImported = siteName != null;
+			SiteImportOutcome siteOutcome = importSNSiteFromExportFile(extractFolder);
+			siteImported = siteOutcome != null;
 			if (!siteImported) {
 				cleanupSafely(extractFolder, parentExtractFolder);
 				return ImportResult.error("Failed to import SN Site from export.json");
 			}
+			siteName = siteOutcome.siteName();
+			warnings = siteOutcome.warnings();
 		}
 
 		// content is optional
@@ -228,7 +232,7 @@ public class TurImportExchange {
 				contentDocuments, contentFiles,
 				templateImported, templateName, templateFileCount,
 				null, conflicts, searchEngineAvailable,
-				agentSummary, List.of());
+				agentSummary, List.of(), warnings);
 	}
 
 	/**
@@ -533,21 +537,25 @@ public class TurImportExchange {
 		return false;
 	}
 
+	/** The imported site name and the warnings for corrections applied while importing it. */
+	private record SiteImportOutcome(String siteName, List<String> warnings) {
+	}
+
 	/**
-	 * @return the imported site name, or null on failure
+	 * @return the imported site name with its warnings, or null on failure
 	 */
-	private String importSNSiteFromExportFile(File extractFolder) {
+	private SiteImportOutcome importSNSiteFromExportFile(File extractFolder) {
 		ObjectMapper mapper = JsonMapper.builder().build();
 
 		try (FileInputStream fis = new FileInputStream(
 				extractFolder.getAbsolutePath().concat(File.separator).concat(EXPORT_FILE))) {
 
 			TurExchange turExchange = mapper.readValue(fis, TurExchange.class);
-			processTurExchange(turExchange);
+			List<String> warnings = processTurExchange(turExchange);
 			if (turExchange.getSnSites() != null && !turExchange.getSnSites().isEmpty()) {
-				return turExchange.getSnSites().getFirst().getName();
+				return new SiteImportOutcome(turExchange.getSnSites().getFirst().getName(), warnings);
 			}
-			return "unknown";
+			return new SiteImportOutcome("unknown", warnings);
 		} catch (Exception e) {
 			log.error("Error importing SN Site: {}", e.getMessage(), e);
 			return null;
@@ -562,13 +570,14 @@ public class TurImportExchange {
 		}
 	}
 
-	private void processTurExchange(TurExchange turExchange) {
+	private List<String> processTurExchange(TurExchange turExchange) {
 		if (turExchange.getSnSites() != null && !turExchange.getSnSites().isEmpty()) {
 			logSNSites(turExchange.getSnSites());
-			turSNSiteImport.importSNSite(turExchange);
-		} else {
-			log.warn("No SN Sites found in export file");
+			List<String> warnings = turSNSiteImport.importSNSite(turExchange);
+			return warnings != null ? warnings : List.of();
 		}
+		log.warn("No SN Sites found in export file");
+		return List.of();
 	}
 
 	private void logSNSites(java.util.List<TurSNSiteExchange> sites) {

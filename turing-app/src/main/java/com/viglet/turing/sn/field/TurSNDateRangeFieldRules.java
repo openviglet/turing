@@ -58,15 +58,23 @@ public final class TurSNDateRangeFieldRules {
      * for per-profile facet overrides, where {@code null} means "not overridden".
      */
     public static void validateFacet(TurSEFieldType type, Integer facet, TurSNSiteFacetRangeEnum facetRange) {
-        if (type != TurSEFieldType.DATE_RANGE) {
-            return;
-        }
-        if (facet != null && facet == 1) {
+        if (isInvalidFacet(type, facet)) {
             throw badRequest("A DATE_RANGE field cannot be a facet.");
         }
-        if (facetRange != null && facetRange != TurSNSiteFacetRangeEnum.DISABLED) {
+        if (isInvalidFacetRange(type, facetRange)) {
             throw badRequest("A DATE_RANGE field cannot have a facet range.");
         }
+    }
+
+    /** Whether the facet flag is switched on for a DATE_RANGE field, which is not allowed. */
+    public static boolean isInvalidFacet(TurSEFieldType type, Integer facet) {
+        return type == TurSEFieldType.DATE_RANGE && facet != null && facet == 1;
+    }
+
+    /** Whether a facet range other than DISABLED is set on a DATE_RANGE field, which is not allowed. */
+    public static boolean isInvalidFacetRange(TurSEFieldType type, TurSNSiteFacetRangeEnum facetRange) {
+        return type == TurSEFieldType.DATE_RANGE && facetRange != null
+                && facetRange != TurSNSiteFacetRangeEnum.DISABLED;
     }
 
     /**
@@ -97,15 +105,19 @@ public final class TurSNDateRangeFieldRules {
 
     /** Rejects a DATE_RANGE field as a field-based custom sort level. */
     public static void validateSortField(String fieldName, Collection<TurSNSiteFieldExt> siteFieldExts) {
-        if (fieldName == null || siteFieldExts == null) {
-            return;
-        }
-        boolean isDateRange = siteFieldExts.stream()
-                .anyMatch(fieldExt -> fieldName.equals(fieldExt.getName())
-                        && fieldExt.getType() == TurSEFieldType.DATE_RANGE);
-        if (isDateRange) {
+        if (isInvalidSortField(fieldName, siteFieldExts)) {
             throw badRequest("Cannot sort directly on DATE_RANGE field '" + fieldName + "'.");
         }
+    }
+
+    /** Whether {@code fieldName} names a DATE_RANGE field, which cannot be a field-based sort level. */
+    public static boolean isInvalidSortField(String fieldName, Collection<TurSNSiteFieldExt> siteFieldExts) {
+        if (fieldName == null || siteFieldExts == null) {
+            return false;
+        }
+        return siteFieldExts.stream()
+                .anyMatch(fieldExt -> fieldName.equals(fieldExt.getName())
+                        && fieldExt.getType() == TurSEFieldType.DATE_RANGE);
     }
 
     /** Rendered by the global handler as HTTP 400 with the message in {@code detail}. */

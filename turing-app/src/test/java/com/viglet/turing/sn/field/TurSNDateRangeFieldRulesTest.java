@@ -1,5 +1,6 @@
 package com.viglet.turing.sn.field;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -113,5 +114,22 @@ class TurSNDateRangeFieldRulesTest {
                 .isInstanceOf(TurValidationException.class);
         assertThatCode(() -> TurSNDateRangeFieldRules.validateSortField("title", fieldExts))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void predicatesReportViolationsWithoutThrowing() {
+        assertThat(TurSNDateRangeFieldRules.isInvalidFacet(TurSEFieldType.DATE_RANGE, 1)).isTrue();
+        assertThat(TurSNDateRangeFieldRules.isInvalidFacet(TurSEFieldType.DATE_RANGE, 0)).isFalse();
+        assertThat(TurSNDateRangeFieldRules.isInvalidFacet(TurSEFieldType.STRING, 1)).isFalse();
+        assertThat(TurSNDateRangeFieldRules
+                .isInvalidFacetRange(TurSEFieldType.DATE_RANGE, TurSNSiteFacetRangeEnum.MONTH)).isTrue();
+        assertThat(TurSNDateRangeFieldRules
+                .isInvalidFacetRange(TurSEFieldType.DATE_RANGE, TurSNSiteFacetRangeEnum.DISABLED)).isFalse();
+        assertThat(TurSNDateRangeFieldRules
+                .isInvalidFacetRange(TurSEFieldType.DATE, TurSNSiteFacetRangeEnum.MONTH)).isFalse();
+        List<TurSNSiteFieldExt> fieldExts = List.of(fieldExt(TurSEFieldType.DATE_RANGE, 0, null));
+        assertThat(TurSNDateRangeFieldRules.isInvalidSortField("periodo", fieldExts)).isTrue();
+        assertThat(TurSNDateRangeFieldRules.isInvalidSortField("title", fieldExts)).isFalse();
+        assertThat(TurSNDateRangeFieldRules.isInvalidSortField(null, fieldExts)).isFalse();
     }
 }
