@@ -34,6 +34,8 @@ const seeded = new Set();
 let announced = null;
 // The visitor's question box: a flow's form (T1259) has inputs of its own.
 const QUESTION = '.viglet-turing-assistant__form input';
+// Where the conversation waits for the search page's AI mode to take it over (T1375).
+const AI_HANDOFF = 'viglet-turing-aimode-handoff';
 
 /**
  * What a turn asked on this page carries (D242): the indexed post it shows, which Turing reads
@@ -415,6 +417,14 @@ function dialogOf() {
 
 const { state } = store( 'viglet-turing/assistant', {
 	state: {
+		// T1375: a conversation under way can go on in the search page's AI mode.
+		get canContinue() {
+			return (
+				!! state.aiModePage &&
+				state.messages.length > 0 &&
+				! state.streaming
+			);
+		},
 		get suggesting() {
 			return (
 				! state.messages.length && !! getContext().suggestions.length
@@ -480,6 +490,33 @@ const { state } = store( 'viglet-turing/assistant', {
 			clearTurSession();
 			rated.clear();
 			dialogOf().querySelector( QUESTION ).focus();
+		},
+		// T1375: the search page's AI mode takes the conversation over, its turns included,
+		// under a token of its own; the search asks the conversation's first question.
+		continueInAiMode() {
+			const messages = chat.getState().messages;
+			const first = messages.find( ( m ) => 'user' === m.role )?.content;
+			if ( ! first || ! state.aiModePage ) {
+				return;
+			}
+			const bytes = new Uint8Array( 6 );
+			window.crypto.getRandomValues( bytes );
+			const token = Array.from( bytes, ( b ) =>
+				b.toString( 36 ).padStart( 2, '0' )
+			)
+				.join( '' )
+				.slice( 0, 8 );
+			try {
+				window.sessionStorage.setItem(
+					AI_HANDOFF,
+					JSON.stringify( { token, messages } )
+				);
+			} catch {}
+			const url = new URL( state.aiModePage, window.location.href );
+			url.searchParams.set( 'q', first );
+			url.searchParams.set( 'mode', 'ai' );
+			url.searchParams.set( 'c', token );
+			window.location.assign( url.href );
 		},
 		helpful() {
 			rate( 'THUMBS_UP' );

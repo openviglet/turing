@@ -152,7 +152,39 @@ final class NativeSearchTest extends PluginTestCase {
 		$_GET = array();
 	}
 
+	/**
+	 * T1375: the search page says whether its search block has AI mode on, nested in other
+	 * blocks or not, so the Site assistant offers to continue there only when it does.
+	 */
+	public function test_the_search_page_says_whether_its_block_has_ai_mode(): void {
+		Functions\when( 'get_permalink' )->alias( static fn ( $id ) => "https://example.org/?page_id=$id" );
+		Functions\when( 'get_post_status' )->justReturn( 'publish' );
+		Functions\when( 'get_post_field' )->justReturn( '<!-- the page -->' );
+		$parsed = array(
+			array(
+				'blockName'   => 'core/group',
+				'attrs'       => array(),
+				'innerBlocks' => array(
+					array(
+						'blockName'   => 'viglet-turing/search',
+						'attrs'       => array( 'aiMode' => true ),
+						'innerBlocks' => array(),
+					),
+				),
+			),
+		);
+		Functions\when( 'parse_blocks' )->justReturn( $parsed );
+		$search = new Viglet_Turing_Native_Search( $this->settings( array( 'search_page' => 12 ) ) );
+		$this->assertTrue( $search->search_page()['aiMode'] );
+
+		$parsed[0]['innerBlocks'][0]['attrs'] = array();
+		Functions\when( 'parse_blocks' )->justReturn( $parsed );
+		$this->assertFalse( $search->search_page()['aiMode'] );
+	}
+
 	public function test_the_overlay_sends_enter_to_the_chosen_page_then_the_block_page_then_wordpress_search(): void {
+		Functions\when( 'get_post_field' )->justReturn( '' );
+		Functions\when( 'parse_blocks' )->justReturn( array() );
 		Functions\when( 'get_permalink' )->alias( static fn ( $id ) => "https://example.org/?page_id=$id" );
 		Functions\when( 'home_url' )->justReturn( 'https://example.org/' );
 		Functions\when( 'get_post_status' )->justReturn( 'publish' );
@@ -163,6 +195,7 @@ final class NativeSearchTest extends PluginTestCase {
 			array(
 				'searchPage' => 'https://example.org/?page_id=12',
 				'queryParam' => 'q',
+				'aiMode'     => false,
 			),
 			$chosen->search_page()
 		);
@@ -175,6 +208,7 @@ final class NativeSearchTest extends PluginTestCase {
 			array(
 				'searchPage' => 'https://example.org/',
 				'queryParam' => 's',
+				'aiMode'     => false,
 			),
 			$found->search_page()
 		);
@@ -194,6 +228,7 @@ final class NativeSearchTest extends PluginTestCase {
 			array(
 				'searchPage' => 'https://www.example.org/busca/',
 				'queryParam' => 'q',
+				'aiMode'     => false,
 			),
 			$remote->search_page()
 		);

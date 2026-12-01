@@ -220,3 +220,13 @@
 .viglet-turing-assistant__status:empty {
 	display: none;
 }
+
+/* T1375: the conversation can go on in the search page's AI mode. */
+.viglet-turing-assistant__continue {
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	margin: 0.5rem 0 0;
+}
+
+.viglet-turing-assistant__continue[hidden] {
+	display: none;
+}

@@ -1764,6 +1764,7 @@
 - **T1374** — The search block's button says Search as a verb in its own msgid context, Buscar in pt_BR, and a Button text attribute lets a site write its own; the noun stays Busca.
 - **T1375 (tab, thread and URL)** — An opt-in AI mode tab beside All turns the default search layout into a thread: cited sources beside each answer, follow-up chips and box, mode=ai&c=token kept in sessionStorage.
 - **T1375b** — AI mode draws in a search block built from parts, hiding the filters, results and pages parts while it shows, and answers only inside the block's Always filter by scope.
+- **T1375c** — The Site assistant offers Continue in AI mode when the search page's block has it on, and AI mode opens with the conversation's turns under a token of its own.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

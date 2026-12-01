@@ -42,6 +42,9 @@ wp_interactivity_state(
 		'sendLabel'  => __( 'Send', 'viglet-turing-search' ),
 		'searchPage' => $viglet_turing_results['searchPage'],
 		'queryParam' => $viglet_turing_results['queryParam'],
+		// The search page in AI mode (T1375): the conversation can go on there, with room for
+		// its sources and an address of its own. Empty when that page has no AI mode.
+		'aiModePage' => $viglet_turing_results['aiMode'] ? $viglet_turing_results['searchPage'] : '',
 	)
 );
 $viglet_turing_context = (string) wp_json_encode(
@@ -117,5 +120,8 @@ $viglet_turing_context = (string) wp_json_encode(
 			<button type="submit" class="wp-element-button" data-wp-bind--disabled="state.streaming"><?php esc_html_e( 'Send', 'viglet-turing-search' ); ?></button>
 		</form>
 		<p class="viglet-turing-assistant__status" role="status" data-wp-text="state.status"></p>
+		<p class="viglet-turing-assistant__continue" hidden data-wp-bind--hidden="!state.canContinue">
+			<button type="button" class="viglet-turing-assistant__link" data-wp-on--click="actions.continueInAiMode"><?php esc_html_e( 'Continue in AI mode', 'viglet-turing-search' ); ?></button>
+		</p>
 	</dialog>
 </div>

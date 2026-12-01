@@ -81,6 +81,8 @@ let scopedSuggestions = true;
 let aiChat = null;
 let aiToken = '';
 let aiPending = '';
+// A conversation the Site assistant handed over (T1375), waiting under its token.
+const AI_HANDOFF = 'viglet-turing-aimode-handoff';
 
 /**
  * Every filter this block's searches stay inside: the site's scope (scopeFilters, or the
@@ -2298,6 +2300,18 @@ function newAiToken() {
 function startAi( token ) {
 	aiChat?.destroy();
 	aiToken = token;
+	// The Site assistant's turns (T1375), when it handed this conversation over: they open
+	// the thread, read once and forgotten.
+	let initialMessages;
+	try {
+		const handoff = JSON.parse(
+			window.sessionStorage.getItem( AI_HANDOFF ) || 'null'
+		);
+		if ( handoff?.token === token && Array.isArray( handoff.messages ) ) {
+			initialMessages = handoff.messages;
+			window.sessionStorage.removeItem( AI_HANDOFF );
+		}
+	} catch {}
 	aiChat = createChatController(
 		createClient( { getCsrfToken: () => null } ),
 		{
@@ -2306,6 +2320,7 @@ function startAi( token ) {
 			// This site's documents only (D287), inside the block's own scope (D306).
 			filters: aiFilters(),
 			persist: `aimode-${ token }`,
+			initialMessages,
 		}
 	);
 	aiChat.subscribe( aiSync );

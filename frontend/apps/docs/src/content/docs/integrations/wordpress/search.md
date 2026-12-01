@@ -76,7 +76,9 @@ the query again, since Viglet Turing keeps no transcript of an anonymous visitor
 in the box starts a new conversation. A block with **Always filter by** answers only from what
 it scopes to. In a block built from its parts, the tab sits under the search box and the
 filters, results and pages parts step aside while AI mode shows. With chat off, there is no
-tab, and an AI mode link shows the results. Each answer is an LLM call.
+tab, and an AI mode link shows the results. Each answer is an LLM call. When the site's search
+page has AI mode on, the **Site assistant** offers **Continue in AI mode**: it opens that page
+in AI mode with the conversation so far, where each answer has room for its sources.
 
 **Placeholder** sets the box's hint, and **Button text** the words on its button. The button
 says "Search" by default, as a verb, so it reads "Buscar" in Portuguese.

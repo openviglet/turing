@@ -7,7 +7,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T21:33:32+00:00\n"
+"POT-Creation-Date: 2026-12-01T15:46:15+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: viglet-turing-search\n"
@@ -524,63 +524,67 @@ msgid "Choose one"
 msgstr ""
 
 #: src/blocks/assistant/render.php:42
-#: src/blocks/assistant/render.php:117
+#: src/blocks/assistant/render.php:120
 #: src/blocks/search/parts/aimode.php:61
 msgid "Send"
 msgstr ""
 
-#: src/blocks/assistant/render.php:71
+#: src/blocks/assistant/render.php:74
 msgid "New conversation"
 msgstr ""
 
-#: src/blocks/assistant/render.php:72
+#: src/blocks/assistant/render.php:75
 #: src/includes/class-viglet-turing-native-search.php:345
 msgid "Close"
 msgstr ""
 
-#: src/blocks/assistant/render.php:75
+#: src/blocks/assistant/render.php:78
 #: src/blocks/search/parts/aimode.php:27
 msgid "Conversation"
 msgstr ""
 
-#: src/blocks/assistant/render.php:79
+#: src/blocks/assistant/render.php:82
 msgid "Sources it used"
 msgstr ""
 
-#: src/blocks/assistant/render.php:84
+#: src/blocks/assistant/render.php:87
 msgid "Choices"
 msgstr ""
 
-#: src/blocks/assistant/render.php:90
+#: src/blocks/assistant/render.php:93
 msgid "See every result for this question"
 msgstr ""
 
-#: src/blocks/assistant/render.php:92
+#: src/blocks/assistant/render.php:95
 #: src/blocks/search/parts/answer.php:31
 msgid "Was this helpful?"
 msgstr ""
 
-#: src/blocks/assistant/render.php:93
+#: src/blocks/assistant/render.php:96
 #: src/blocks/search/parts/answer.php:32
 msgid "Yes"
 msgstr ""
 
-#: src/blocks/assistant/render.php:94
+#: src/blocks/assistant/render.php:97
 #: src/blocks/search/parts/answer.php:33
 msgid "No"
 msgstr ""
 
-#: src/blocks/assistant/render.php:96
+#: src/blocks/assistant/render.php:99
 #: src/blocks/search/parts/answer.php:35
 msgid "Thank you."
 msgstr ""
 
-#: src/blocks/assistant/render.php:101
+#: src/blocks/assistant/render.php:104
 msgid "Try asking"
 msgstr ""
 
-#: src/blocks/assistant/render.php:109
+#: src/blocks/assistant/render.php:112
 msgid "Your question"
+msgstr ""
+
+#: src/blocks/assistant/render.php:124
+msgid "Continue in AI mode"
 msgstr ""
 
 #: src/blocks/compare/render.php:21
@@ -1008,7 +1012,7 @@ msgstr ""
 
 #: src/blocks/search/render.php:134
 #: src/includes/class-viglet-turing-mapping.php:469
-#: src/includes/class-viglet-turing-native-search.php:889
+#: src/includes/class-viglet-turing-native-search.php:912
 msgid "Site"
 msgstr ""
 
@@ -1017,8 +1021,8 @@ msgstr ""
 #: src/blocks/search/render.php:151
 #: src/includes/class-viglet-turing-native-search.php:351
 #: src/includes/class-viglet-turing-native-search.php:353
-#: src/includes/class-viglet-turing-native-search.php:792
-#: src/includes/class-viglet-turing-native-search.php:1041
+#: src/includes/class-viglet-turing-native-search.php:815
+#: src/includes/class-viglet-turing-native-search.php:1064
 #, php-format
 msgid "%d result"
 msgid_plural "%d results"

@@ -653,7 +653,7 @@ msgstr "%1$d de %2$d documentos indexados..."
 
 #: src/blocks/search/render.php:134
 #: src/includes/class-viglet-turing-mapping.php:469
-#: src/includes/class-viglet-turing-native-search.php:889
+#: src/includes/class-viglet-turing-native-search.php:912
 msgid "Site"
 msgstr "Site"
 
@@ -1259,7 +1259,7 @@ msgstr "Para onde o Enter da busca instantânea leva, com a busca. Sem uma pági
 msgid "Search this site"
 msgstr "Buscar neste site"
 
-#: src/blocks/assistant/render.php:72
+#: src/blocks/assistant/render.php:75
 #: src/includes/class-viglet-turing-native-search.php:345
 msgid "Close"
 msgstr "Fechar"
@@ -1435,22 +1435,22 @@ msgstr "Resposta gerada a partir deste site"
 msgid "Sources"
 msgstr "Fontes"
 
-#: src/blocks/assistant/render.php:92
+#: src/blocks/assistant/render.php:95
 #: src/blocks/search/parts/answer.php:31
 msgid "Was this helpful?"
 msgstr "Isto ajudou?"
 
-#: src/blocks/assistant/render.php:93
+#: src/blocks/assistant/render.php:96
 #: src/blocks/search/parts/answer.php:32
 msgid "Yes"
 msgstr "Sim"
 
-#: src/blocks/assistant/render.php:94
+#: src/blocks/assistant/render.php:97
 #: src/blocks/search/parts/answer.php:33
 msgid "No"
 msgstr "Não"
 
-#: src/blocks/assistant/render.php:96
+#: src/blocks/assistant/render.php:99
 #: src/blocks/search/parts/answer.php:35
 msgid "Thank you."
 msgstr "Obrigado."
@@ -1822,8 +1822,8 @@ msgstr[1] "%d sugestões. Use as setas para cima e para baixo para escolher uma.
 #: src/blocks/search/render.php:151
 #: src/includes/class-viglet-turing-native-search.php:351
 #: src/includes/class-viglet-turing-native-search.php:353
-#: src/includes/class-viglet-turing-native-search.php:792
-#: src/includes/class-viglet-turing-native-search.php:1041
+#: src/includes/class-viglet-turing-native-search.php:815
+#: src/includes/class-viglet-turing-native-search.php:1064
 #, php-format
 msgid "%d result"
 msgid_plural "%d results"
@@ -2570,25 +2570,25 @@ msgstr "Pergunte a este site"
 msgid "The assistant could not answer right now. Try again in a moment."
 msgstr "O assistente não conseguiu responder agora. Tente de novo em instantes."
 
-#: src/blocks/assistant/render.php:71
+#: src/blocks/assistant/render.php:74
 msgid "New conversation"
 msgstr "Nova conversa"
 
-#: src/blocks/assistant/render.php:75
+#: src/blocks/assistant/render.php:78
 #: src/blocks/search/parts/aimode.php:27
 msgid "Conversation"
 msgstr "Conversa"
 
-#: src/blocks/assistant/render.php:101
+#: src/blocks/assistant/render.php:104
 msgid "Try asking"
 msgstr "Experimente perguntar"
 
-#: src/blocks/assistant/render.php:109
+#: src/blocks/assistant/render.php:112
 msgid "Your question"
 msgstr "Sua pergunta"
 
 #: src/blocks/assistant/render.php:42
-#: src/blocks/assistant/render.php:117
+#: src/blocks/assistant/render.php:120
 #: src/blocks/search/parts/aimode.php:61
 msgid "Send"
 msgstr "Enviar"
@@ -3498,7 +3498,7 @@ msgstr "Somente o plano"
 msgid "Opens on the plan, without Ask a question beside it: for a page of its own."
 msgstr "Abre direto no plano, sem Fazer uma pergunta ao lado: para uma página própria."
 
-#: src/blocks/assistant/render.php:90
+#: src/blocks/assistant/render.php:93
 msgid "See every result for this question"
 msgstr "Ver todos os resultados desta pergunta"
 
@@ -3510,7 +3510,7 @@ msgstr "Continuar a conversa no assistente"
 msgid "Choose one"
 msgstr "Escolha uma opção"
 
-#: src/blocks/assistant/render.php:84
+#: src/blocks/assistant/render.php:87
 msgid "Choices"
 msgstr "Opções"
 
@@ -3543,7 +3543,7 @@ msgstr "Um botão no canto de todas as páginas abre um chat que responde a part
 msgid "Reading this site’s content…"
 msgstr "Lendo o conteúdo deste site…"
 
-#: src/blocks/assistant/render.php:79
+#: src/blocks/assistant/render.php:82
 msgid "Sources it used"
 msgstr "Fontes que usou"
 
@@ -3603,3 +3603,7 @@ msgstr "Faça outra pergunta"
 #: src/admin/js/search-block-editor.js:188
 msgid "An AI mode tab beside the results turns the search into a conversation with Viglet Turing: answers with their sources beside them, and follow-up questions. It shows only while Viglet Turing’s chat is on. Each answer is an LLM call."
 msgstr "Uma aba Modo IA ao lado dos resultados transforma a busca numa conversa com o Viglet Turing: respostas com as fontes ao lado e perguntas de continuação. Ela só aparece enquanto o chat do Viglet Turing estiver ligado. Cada resposta é uma chamada a um LLM."
+
+#: src/blocks/assistant/render.php:124
+msgid "Continue in AI mode"
+msgstr "Continuar no Modo IA"

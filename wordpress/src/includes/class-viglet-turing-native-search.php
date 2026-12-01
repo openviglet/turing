@@ -367,9 +367,11 @@ class Viglet_Turing_Native_Search {
 	 * Where a query typed on this site goes: the results page on another site when one is set
 	 * (D304), else the chosen page, else the first published page holding the Turing search
 	 * block (it reads `q`), else the theme's search page (`s`). The overlay's Enter, the
-	 * box-only search block and the theme's search forms all read it.
+	 * box-only search block and the theme's search forms all read it. `aiMode` says whether
+	 * that page's search block has AI mode on (T1375), for the Site assistant to hand a
+	 * conversation over to it; a page on another site is never assumed to.
 	 *
-	 * @return array{searchPage: string, queryParam: string}
+	 * @return array{searchPage: string, queryParam: string, aiMode: bool}
 	 */
 	public function search_page(): array {
 		$remote = $this->remote_search_url();
@@ -380,6 +382,7 @@ class Viglet_Turing_Native_Search {
 				'searchPage' => $remote,
 				// A theme's own search page (`?s=`) keeps its parameter; anything else is the block's.
 				'queryParam' => array_key_exists( 's', $query ) ? 's' : 'q',
+				'aiMode'     => false,
 			);
 		}
 
@@ -405,11 +408,31 @@ class Viglet_Turing_Native_Search {
 			? array(
 				'searchPage' => (string) get_permalink( $page_id ),
 				'queryParam' => 'q',
+				'aiMode'     => self::holds_ai_mode( parse_blocks( (string) get_post_field( 'post_content', $page_id ) ) ),
 			)
 			: array(
 				'searchPage' => home_url( '/' ),
 				'queryParam' => 's',
+				'aiMode'     => false,
 			);
+	}
+
+	/**
+	 * Whether these parsed blocks hold a Turing search block with AI mode on (T1375).
+	 *
+	 * @param array $blocks Parsed blocks.
+	 */
+	private static function holds_ai_mode( array $blocks ): bool {
+		foreach ( $blocks as $block ) {
+			if ( 'viglet-turing/search' === ( $block['blockName'] ?? '' ) && ! empty( $block['attrs']['aiMode'] ) ) {
+				return true;
+			}
+			if ( self::holds_ai_mode( (array) ( $block['innerBlocks'] ?? array() ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
