@@ -7,6 +7,8 @@ import { PRODUCTS } from "@/components/products";
 import llmsTxt from "../../../public/llms.txt?raw";
 import aemSearchMd from "../../../public/aem-search.md?raw";
 import personaMd from "../../../public/persona.md?raw";
+import aemSearchMdPtBr from "../../../public/br/aem-search.md?raw";
+import personaMdPtBr from "../../../public/br/persona.md?raw";
 
 /**
  * T1268 — the hub's naming decision: every visitor-facing mention is the full
@@ -47,6 +49,8 @@ describe("product names (T1268)", () => {
     ["llms.txt", llmsTxt],
     ["aem-search.md", aemSearchMd],
     ["persona.md", personaMd],
+    ["br/aem-search.md", aemSearchMdPtBr],
+    ["br/persona.md", personaMdPtBr],
   ])("public/%s never uses a bare product name", (_file, text) => {
     const bare = text.split("\n").filter((line: string) => BARE.test(line));
     expect(bare).toEqual([]);

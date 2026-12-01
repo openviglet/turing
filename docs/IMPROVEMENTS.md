@@ -2187,12 +2187,6 @@ or give it what only it says (the matching docs.viglet.org pages are the source)
 /persona/ and /migrate/ from the pages and posts that discuss their subject, and re-read
 the Search Console a month after.
 
-### CXV.18 Portuguese share image and static files (T1384)
-
-og-image.mjs renders a pt-BR og.png from a translated og.svg, and /br/ pages point
-og:image and twitter:image at it. The machine-readable files (aem-search.md, persona.md)
-get Portuguese versions only if the pages they mirror do.
-
 ### CXV.19 Playground in Portuguese (T1385)
 
 On /br/, the search and chat demos show Portuguese placeholders, labels and suggested

@@ -6,6 +6,8 @@ import { CONTENT } from "@/content";
 import llmsTxt from "../../../public/llms.txt?raw";
 import aemSearchMd from "../../../public/aem-search.md?raw";
 import personaMd from "../../../public/persona.md?raw";
+import aemSearchMdPtBr from "../../../public/br/aem-search.md?raw";
+import personaMdPtBr from "../../../public/br/persona.md?raw";
 import ogSvg from "../../../public/og.svg?raw";
 import ogSvgPtBr from "../../../public/og-pt-BR.svg?raw";
 
@@ -51,6 +53,8 @@ describe("bounded claims (T1272)", () => {
     ["llms.txt", llmsTxt],
     ["aem-search.md", aemSearchMd],
     ["persona.md", personaMd],
+    ["br/aem-search.md", aemSearchMdPtBr],
+    ["br/persona.md", personaMdPtBr],
     ["og.svg", ogSvg],
     ["og-pt-BR.svg", ogSvgPtBr],
   ])("public/%s makes no universal or delivery-time claim", (_file, text) => {
