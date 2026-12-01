@@ -632,4 +632,158 @@ export const ptBR: Partial<PagesContent> = {
       body: "--overrides-file renomeia, muda o tipo ou descarta qualquer campo, e o seu índice de origem continua intacto.",
     },
   ],
+  COMPARE_PAGE: {
+    matrixTitle: "Uma plataforma, medida contra as alternativas",
+    matrixLead:
+      "Um SaaS hospedado prende os seus dados na nuvem de outra empresa. Um mecanismo cru ou uma stack feita em casa são meses de código de aplicação. O Viglet Turing entrega busca de produção e IA auditável num só produto implantável.",
+    matrixNote:
+      "Comparação geral, de 2026; confira os recursos atuais de cada fornecedor. “Faça você mesmo” = montar LangChain/LlamaIndex com um banco vetorial por conta própria.",
+    portalTitle: "Coveo vs Lucidworks Fusion, e a opção open source",
+    portalLead:
+      "O Coveo é um SaaS gerenciado, cobrado por consulta; o Lucidworks Fusion é licenciado, baseado em Solr e roda no seu perímetro. Veja onde cada um está, com o Viglet Turing ao lado.",
+    postLink: "Coveo vs. Lucidworks Fusion (e uma opção open source), em inglês",
+    vendorsTitle: "Onde cada alternativa vence, e onde o Viglet Turing se encaixa",
+    vendorsLead: "A versão justa. Cada uma é uma ferramenta forte; a questão é quais concessões combinam com o seu time.",
+    shines: "Onde se destaca",
+    fits: "Onde o Viglet Turing se encaixa",
+    faqTitle: "Perguntas frequentes",
+    faqLead: "As objeções que vale levantar antes de se comprometer, com respostas diretas.",
+    ctaTitle: "Veja com o seu próprio conteúdo",
+    ctaBody:
+      "Instale sob Apache 2.0, traga o seu LLM e o seu mecanismo de busca, e mantenha cada documento na sua infraestrutura.",
+    eyebrow: "Como o Viglet Turing se compara",
+    title: "Viglet Turing vs Algolia, Coveo, Lucidworks, Elasticsearch e RAG feito em casa",
+    description:
+      "Onde cada alternativa vence, e onde cabe uma plataforma open source, instalada por você, para busca, RAG e agentes. O Viglet Turing roda no mecanismo que você já opera, mantém os seus dados na sua infraestrutura e está sob Apache 2.0.",
+    tryCta: "Experimente ao vivo",
+    migrateCta: "Vindo do Algolia ou do Elastic?",
+    getStartedCta: "Primeiros passos (em inglês)",
+    postLead: "Preço, residência de dados, conectores e RAG em mais detalhe:",
+  },
+  COMPARE_COLUMNS: { ...en.COMPARE_COLUMNS, diy: "Faça você mesmo (LangChain + banco vetorial)" },
+  COMPARE_MATRIX: words(
+    en.COMPARE_MATRIX,
+    [
+      "Open source (Apache 2.0)",
+      "Instalado por você: os dados ficam na sua infraestrutura",
+      "Busca facetada e tolerante a erros",
+      "Analisadores multilíngues de fábrica",
+      "Busca vetorial / semântica",
+      "Híbrido palavra-chave + vetor (RRF)",
+      "RAG com respostas citando as fontes",
+      "Reranqueamento plugável (LLM / cross-encoder / Cohere)",
+      "Agentes, ferramentas e skills de fábrica",
+      "Servidor e cliente MCP",
+      "Ferramentas nativas dos provedores (busca na web, código, uso do computador)",
+      "Traga o seu próprio LLM",
+      "Traga o seu próprio mecanismo de busca",
+      "Conectores corporativos prontos",
+      "Modelo de preço",
+    ].map((capability) => ({ capability }))
+  ).map((row) => {
+    // "yes" and "no" are drawn as icons; the other values are words to translate.
+    const pt: Record<string, string> = {
+      partial: "parcial",
+      "build it": "construa você",
+      "paid add-on": "adicional pago",
+      "hosted beta": "beta hospedado",
+      "built-in ML": "ML embutido",
+      "you wire it": "você conecta",
+      "n/a": "n/a",
+      "free / self-host": "gratuito / nos seus servidores",
+      "per-record + per-search": "por registro + por busca",
+      "enterprise subscription": "assinatura corporativa",
+      "infra / Elastic Cloud": "infraestrutura / Elastic Cloud",
+      "infra + build time": "infraestrutura + tempo de construção",
+    };
+    const t = (v: string) => pt[v] ?? v;
+    return { ...row, turing: t(row.turing), algolia: t(row.algolia), coveo: t(row.coveo), elastic: t(row.elastic), diy: t(row.diy) };
+  }),
+  COVEO_LUCIDWORKS_MATRIX: [
+    {
+      capability: "Modelo",
+      coveo: "SaaS (totalmente gerenciado)",
+      lucidworks: "Licença + infraestrutura (nos seus servidores ou na nuvem)",
+      turing: "Open source (Apache 2.0)",
+    },
+    { capability: "Preço", coveo: "Por consulta / por usuário", lucidworks: "Licença + infraestrutura", turing: "Gratuito, suporte opcional" },
+    { capability: "Onde os dados ficam", coveo: "Na nuvem do Coveo", lucidworks: "No seu perímetro", turing: "Na sua infraestrutura" },
+    { capability: "Mecanismo de busca", coveo: "Índice proprietário", lucidworks: "Baseado no Apache Solr", turing: "Solr, Elasticsearch ou Lucene" },
+  ],
+  COMPARE_VENDORS: [
+    {
+      name: "vs Algolia",
+      tagline: "Um SaaS de busca totalmente hospedado, com ótima experiência de desenvolvimento e relevância imediata.",
+      shines:
+        "O Algolia é difícil de bater em busca por palavra-chave puramente hospedada e de pouca operação, com os widgets InstantSearch entre os melhores do mercado, se mandar o seu índice para a nuvem de um fornecedor e pagar por registro e por busca forem aceitáveis.",
+      turingFit:
+        "Troque quando residência de dados, custo por registro em escala ou ter RAG, chat com fontes e agentes na mesma plataforma importarem. O Viglet Turing roda busca facetada e tolerante a erros, mais IA, na sua própria infraestrutura, sob Apache 2.0.",
+    },
+    {
+      name: "vs Coveo",
+      tagline: "Um SaaS corporativo de busca com IA para comércio, atendimento e intranet.",
+      shines:
+        "O Coveo é forte quando uma grande organização quer relevância gerenciada: ranqueamento por machine learning ajustado no próprio tráfego, respostas generativas com citações e uma longa lista de conectores prontos para Salesforce, ServiceNow, SharePoint e as grandes plataformas de comércio. É vendido e suportado como assinatura corporativa.",
+      turingFit:
+        "Troque quando o conteúdo precisar ficar na sua própria infraestrutura, quando você quiser escolher o LLM e o mecanismo de busca, ou quando um contrato corporativo for desproporcional ao projeto. O Viglet Turing entrega RAG com fontes, agentes e busca facetada, instalado por você, sob Apache 2.0.",
+    },
+    {
+      name: "vs Lucidworks Fusion",
+      tagline: "Uma plataforma corporativa de busca licenciada, baseada em Solr, que você pode instalar.",
+      shines:
+        "O Fusion é construído sobre o Apache Solr e oferece pipelines poderosos de indexação e consulta com módulos de ML. Pode rodar dentro do seu próprio perímetro, o que resolve a residência de dados, e serve a um time dedicado de busca com orçamento para uma plataforma licenciada.",
+      turingFit:
+        "Troque quando quiser a mesma instalação própria sem licença: o Viglet Turing está sob Apache 2.0, roda no Solr, no Elasticsearch ou no Lucene, e traz busca facetada, busca semântica, RAG com fontes e agentes juntos, em vez de uma camada de IA à parte.",
+    },
+    {
+      name: "vs Elasticsearch",
+      tagline: "O mecanismo de busca que se instala por padrão: poderoso e de baixo nível.",
+      shines:
+        "O Elasticsearch (e o OpenSearch) é um mecanismo maduro, com agregações profundas, kNN e ferramentas de cluster. Se você tem o time para operá-lo e construir a camada de aplicação, ele vai longe.",
+      turingFit:
+        "O Viglet Turing roda sobre o Elasticsearch, um dos seus três mecanismos suportados, e acrescenta a camada de aplicação que você teria de construir: esquema como código, RRF híbrido, RAG, chat com fontes, agentes, conectores e um SDK.",
+    },
+    {
+      name: "vs RAG feito em casa (LangChain + banco vetorial)",
+      tagline: "Monte a stack você mesmo a partir das peças de um framework.",
+      shines:
+        "Uma stack montada à mão com LangChain/LlamaIndex dá controle total e nenhuma opinião de produto. Serve a um pipeline de pesquisa sob medida, ou a um time que quer ser dono de cada camada.",
+      turingFit:
+        "O Viglet Turing é a alternativa que já vem completa: recuperação, reranqueamento, citações, agentes, ferramentas, skills, MCP, streaming, analytics e interface de administração já estão conectados e testados. Você mantém a liberdade de escolha (o provedor de LLM e o mecanismo de busca que quiser) sem manter o encanamento.",
+    },
+  ],
+  FAQ: [
+    {
+      q: "O Viglet Turing é mesmo gratuito e open source?",
+      a: "Sim. A plataforma é open source sob a licença Apache 2.0: o backend, o frontend e os SDKs. Não há cobrança por registro nem por busca. Você roda na sua própria infraestrutura e paga só por ela e pelo provedor de LLM que escolher.",
+    },
+    {
+      q: "O meu conteúdo ou as consultas dos meus usuários saem da minha rede?",
+      a: "Não. O Viglet Turing é instalado por você: documentos, embeddings e logs de consulta ficam na sua própria infraestrutura. O que sai é só o que você enviar explicitamente a um provedor de LLM externo, e você pode rodar modelos totalmente locais (Ollama) para manter até isso dentro de casa.",
+    },
+    {
+      q: "Preciso trocar o meu mecanismo de busca?",
+      a: "Não. O Viglet Turing roda no Apache Solr, no Elasticsearch ou num índice Lucene embutido, atrás de uma única API de consulta. Se você já opera Elasticsearch ou Solr, o Viglet Turing fica por cima e acrescenta a camada de IA e de aplicação.",
+    },
+    {
+      q: "Fico preso a um fornecedor de LLM?",
+      a: "Não. Os provedores suportados (OpenAI, Anthropic, Google Gemini, Mistral, Cohere, AWS Bedrock, Google Vertex AI, Ollama local e endpoints compatíveis com a OpenAI) se conectam atrás de uma única interface, trocáveis por agente. As chaves de API ficam guardadas criptografadas, e reranqueamento e embeddings também são plugáveis.",
+    },
+    {
+      q: "Isso não é só LangChain com uma interface?",
+      a: "Não. O Viglet Turing é um produto implantável, não um framework para montar. Recuperação, ranqueamento híbrido, reranqueamento, citações, checagem de fundamentação, agentes, ferramentas, skills, MCP, streaming, conectores, analytics e uma interface de administração já estão construídos, testados e conectados. Você tem a liberdade de uma stack feita em casa sem a manutenção dela.",
+    },
+    {
+      q: "O que é preciso para ter o primeiro resultado?",
+      a: "A CLI cria um projeto e sobe um ambiente local com um comando, você provisiona os campos a partir de um manifesto (ou deriva um de documentos de exemplo), indexa os registros em lote e consulta pela API REST ou pelo SDK.",
+    },
+    {
+      q: "Posso confiar nas respostas da IA?",
+      a: "As respostas são fundamentadas no seu conteúdo e chegam com citações no texto que você confere até o trecho de origem. Um filtro de relevância configurável descarta correspondências fracas, uma checagem opcional de fundamentação sinaliza respostas sem apoio, e quando nada passa o chat responde de forma determinística que o assunto não é tratado ali, em vez de inventar.",
+    },
+    {
+      q: "Está pronto para produção e é observável?",
+      a: "Sim. Métricas Micrometer, analytics de chat e conversão, medidores de acerto de cache e percentis de latência por ferramenta vêm de fábrica, o multi-tenant está disponível atrás de uma feature flag, e suítes de avaliação em YAML deixam você barrar no CI mudanças de agentes e prompts.",
+    },
+  ],
 };

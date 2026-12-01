@@ -38,4 +38,9 @@ export const PT_BR_META: Readonly<Record<string, Readonly<{ title: string; descr
     description:
       "Migre do Algolia ou do Elasticsearch para o Viglet Turing: um mapa de conceitos, um caminho de importação em três passos (esquema como código, importação em lote, troca do SDK) e busca nos seus servidores, com dados e embeddings na sua própria infraestrutura.",
   },
+  "/compare/": {
+    title: "Viglet Turing vs Algolia, Coveo, Lucidworks, Elasticsearch e RAG feito em casa | Viglet Turing",
+    description:
+      "Uma comparação honesta do Viglet Turing com Algolia, Coveo, Lucidworks Fusion, Elasticsearch e uma stack de RAG feita com LangChain: matriz de recursos, Coveo vs Lucidworks, onde cada um vence e perguntas frequentes. Open source, nos seus servidores.",
+  },
 };

@@ -39,8 +39,8 @@ describe("site languages", () => {
     expect(localePath("/wordpress/", "pt-BR", twins)).toBe("/wordpress/");
     expect(localePath("/compare/", "en", twins)).toBe("/compare/");
     expect(localePath("https://example.org/", "pt-BR", twins)).toBe("https://example.org/");
-    // Nothing has a twin yet, so no page links into an empty /br/ tree.
-    expect(localePath("/compare/", "pt-BR")).toBe("/compare/");
+    // A route with no twin is linked in English, so no page links into a missing /br/ page.
+    expect(localePath("/not-translated/", "pt-BR")).toBe("/not-translated/");
   });
 
   it("finds a page's twin in the other language only where one is built (T1380)", () => {
@@ -52,10 +52,11 @@ describe("site languages", () => {
     expect(twinOf("/wordpress/", twins)).toBeNull();
     // A page written only in Portuguese, outside /br/, has no English twin.
     expect(twinOf("/educacao/", [...twins, "/educacao/"])).toBeNull();
-    // No page has a twin yet, so no page shows a switcher to a page that was not built.
-    expect(twinOf("/compare/")).toBeNull();
-    expect(render("/compare/")).not.toContain("hrefLang");
-    expect(render("/compare/")).not.toContain('hreflang="pt-BR"');
+    // A page with no twin shows no switcher to a page that was not built.
+    expect(twinOf("/educacao/")).toBeNull();
+    expect(render("/educacao/")).not.toContain("hrefLang");
+    // A page with one links to it, in the other language.
+    expect(render("/compare/")).toContain('href="/br/compare/" hrefLang="pt-BR"');
   });
 
   it("prerenders a /br/ twin, in pt-BR, for each route that has one (T1376)", () => {

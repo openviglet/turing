@@ -27,6 +27,7 @@ export const BR_ROUTES: readonly string[] = [
   "/features/run/",
   "/security/",
   "/migrate/",
+  "/compare/",
 ];
 
 /**
