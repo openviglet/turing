@@ -258,6 +258,13 @@ the docs. (`_documentation-update-plan.md` is retired — do not resurrect it;
    Public links point at `openviglet/turing`, and the Docker image is
    `ghcr.io/openviglet/turing`.
 
+**The marketing site (`frontend/apps/site`) is bilingual: write both locales in the same
+commit.** A new page gets its `/br/` twin (`BR_ROUTES`, `content/pt-BR/meta.ts`) and a new
+string its Portuguese piece in `content/pt-BR/`. `src/lib/__tests__/translation-drift.test.ts`
+(T1386) fails on an English route with no twin, a Portuguese string equal to its English
+source, or an English sentence on a rendered `/br/` page. Widen its allowlists only for a
+name or corpus data, with the reason beside it, never to let a sentence through.
+
 **The page ships in the task's own commit.** Code, what `ship` wrote, the end-user page
 and the `COVERAGE.md` row are one Turing commit — there is no second repo any more. Run
 `pnpm --filter turing-docs test` (the docs-style lint) and

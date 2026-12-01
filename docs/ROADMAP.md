@@ -8,7 +8,7 @@
 
 ## Block CD — turing.viglet.org relevance pass (2026-10)
 
-- 📋 **T1386** (deps: T1377 ✅, T1379 ✅) **Nothing stops a new page or string from shipping in English only** — A bilingual site drifts the first time a page ships in one language; the build must say so. → §CXV.20
+- 📋 **T1391** (deps: —) **The /br/ playground's offline sample personas are named and described in English, outside the copy the drift gate reads** — lib/playground-personas.ts holds them in code, so translation-drift.test.ts never sees them; they belong in the pages' copy. → §CXV.21
 
 ## Block BV — The quality gate stops at the package boundary
 

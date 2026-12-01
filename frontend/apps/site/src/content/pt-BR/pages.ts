@@ -1309,4 +1309,55 @@ export const ptBR: Partial<PagesContent> = {
     liveHint: "Veja o mesmo conteúdo pelos olhos de uma persona: uma nota de adequação, o que funciona e os trechos exatos que não funcionam.",
     offlineHint: "Veredito de amostra exibido sem conexão. Conecte a demonstração ao vivo para uma avaliação real com IA.",
   },
+  COPY_COMMAND: { copy: "Copiar comando" },
+  // T1386: the AEM page's WKND playground. The WKND site and its page titles stay English
+  // (the page says so); the widget's own words and its offline answers are Portuguese.
+  WKND_PLAYGROUND: {
+    ...en.WKND_PLAYGROUND,
+    searchPlaceholder: "Busque no WKND, em inglês…  (tente “surf”, “ski”, “Bali”, “Yosemite”)",
+    greeting: "Olá! Pergunte sobre as aventuras, viagens e matérias do WKND. As respostas se baseiam no conteúdo do WKND, em inglês, que o Viglet Turing indexou do AEM.",
+    suggestions: [
+      "Onde posso surfar?",
+      "Recomende uma aventura de esqui",
+      "Sobre o que é o WKND?",
+    ],
+    script: [
+      {
+        match: /surf|bali|wave|beach|costa rica|onda|praia/i,
+        answer:
+          "Experimente o **Bali Surf Camp**: as direitas de Nusa Dua são famosas pelas ondas grandes (melhor para surfistas experientes). Para ondas de água fria, o **Arctic Surfing** vai atrás delas dentro do Círculo Polar Ártico.",
+        sources: ["Bali Surf Camp", "Arctic Surfing"],
+      },
+      {
+        match: /ski|esqui|snow|neve|mountain|montanha|winter|inverno|slope|touring/i,
+        answer:
+          "O **Ski Touring Mont Blanc** é esqui de travessia fora de pista pelo vale de Chamonix, aos pés do pico mais alto da Europa Ocidental.",
+        sources: ["Ski Touring Mont Blanc"],
+      },
+      {
+        match: /wine|vinho|napa|food|comida|beer|cerveja|portland/i,
+        answer:
+          "Para comida e bebida, o **Napa Wine Tasting** faz degustações nas vinícolas da região vinícola da Califórnia, e o **Beervana in Portland** percorre a cena de cervejas artesanais do Oregon.",
+        sources: ["Napa Wine Tasting", "Beervana in Portland"],
+      },
+      {
+        match: /wknd|about|sobre|who|quem|brand|marca|company|empresa/i,
+        answer:
+          "O WKND é um coletivo de entusiastas de atividades ao ar livre, música, artesanato, esportes de aventura e viagens que compartilham suas experiências.",
+        sources: ["About WKND"],
+      },
+    ],
+    fallback: {
+      answer:
+        "O WKND cobre aventuras de surf, esqui, ciclismo, camping e viagens pelo mundo. Pergunte sobre um destino ou uma atividade (surfe, esqui, região de vinhos) ou sobre o que é o WKND.",
+      sources: ["WKND Adventures & Travel"],
+    },
+    askAbout: "Fale sobre:",
+    searchTab: "Buscar no WKND",
+    askTab: "Perguntar ao WKND",
+    provenance: "Conteúdo WKND da Adobe · indexado do AEM pelo conector do Viglet Dumont",
+    corpus: "WKND no AEM",
+    live: "ao vivo",
+    sample: "amostra",
+  },
 };
