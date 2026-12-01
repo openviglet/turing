@@ -22,7 +22,7 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, WordPress.org: first review approved and SVN access granted) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 🛠 **T1375** (deps: T1390) **The search block has no AI mode: asking the site opens a modal, never turns the results page into a chat** — AI mode lacks the question's filters as chips, which wait on T1390, and a browser e2e spec. → §CLXXXII.32
-- 📋 **T1388** (deps: —) **A search the site starts itself, like a 404's, cannot say where it came from, so Insights mixes it with typed ones** — A 404 searching the broken URL is the list of missing redirects, and without an origin it cannot be read apart. → §CLXXXII.34
+- ⏳ **T1388** (deps: —) **A search the site starts itself, like a 404's, cannot say where it came from, so Insights mixes it with typed ones** — The WordPress block cannot yet send an origin, nor its Insights page filter by one: T1388b. → §CLXXXII.34
 - 📋 **T1389** (deps: —) **The instant-search overlay dims its hint, result count and result address with opacity, which fails WCAG AA contrast** — axe flags the open overlay as serious on every site that uses it, and a theme colour cannot fix it without also resetting the opacity. → §CLXXXII.35
 
 ## Block CY — Filters from a sentence say what visitors say
@@ -52,6 +52,16 @@
 - **AI mode shows the filters a question names as chips** The filters Turing reads from
   a question (T1359/T1360) show as chips over the thread, and removing one asks again
   without it.
+
+## Done when — T1388
+
+- **The search block sends an origin a theme sets** A block attribute and a PHP filter
+  give the origin; the server-drawn first page and the script's searches of the
+  site-given query send origin=, so a 404 page's search is stored with origin 404 and a
+  search the visitor types after it is not.
+- **The plugin's Insights page filters by origin** Search insights in wp-admin can show
+  one origin's terms, with and without results, read from searched-terms and
+  failed-searches with origin=; the SDK's insight calls take origin.
 
 ## Non-goals (do NOT add as tasks)
 

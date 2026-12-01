@@ -237,11 +237,12 @@ public class TurSNSiteMetricsAPI {
 			@RequestParam(required = false) String period,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
-			@RequestParam(required = false) Integer rows) {
+			@RequestParam(required = false) Integer rows,
+			@RequestParam(required = false) String origin) {
 		TurSNSite site = requireSite(snSiteId);
 		TurSNSearchInsightsService.Window window = turSNSearchInsightsService.window(period, from, to);
 		return TurSNSearchInsightsService.Report.of(window,
-				turSNSearchInsightsService.failedSearches(site, window, rows),
+				turSNSearchInsightsService.failedSearches(site, window, rows, origin),
 				turSNSearchInsightsService.metricsEnabled());
 	}
 
@@ -257,11 +258,33 @@ public class TurSNSiteMetricsAPI {
 			@RequestParam(required = false) String period,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
-			@RequestParam(required = false) Integer rows) {
+			@RequestParam(required = false) Integer rows,
+			@RequestParam(required = false) String origin) {
 		TurSNSite site = requireSite(snSiteId);
 		TurSNSearchInsightsService.Window window = turSNSearchInsightsService.window(period, from, to);
 		return TurSNSearchInsightsService.Report.of(window,
-				turSNSearchInsightsService.contentGaps(site, window, rows),
+				turSNSearchInsightsService.contentGaps(site, window, rows, origin),
+				turSNSearchInsightsService.metricsEnabled());
+	}
+
+	/**
+	 * T1388 — every query searched in the window, how often and what it found on
+	 * average, most searched first. With {@code origin} ({@code origin=404}), only the
+	 * searches a page started with that tag: a 404 page's terms, with and without
+	 * results, are the redirects a site still needs.
+	 */
+	@Operation(summary = "Semantic Navigation Site searched terms, optionally of one origin")
+	@GetMapping("searched-terms")
+	public TurSNSearchInsightsService.Report turSNSiteMetricsSearchedTerms(@PathVariable String snSiteId,
+			@RequestParam(required = false) String period,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+			@RequestParam(required = false) Integer rows,
+			@RequestParam(required = false) String origin) {
+		TurSNSite site = requireSite(snSiteId);
+		TurSNSearchInsightsService.Window window = turSNSearchInsightsService.window(period, from, to);
+		return TurSNSearchInsightsService.Report.of(window,
+				turSNSearchInsightsService.searchedTerms(site, window, rows, origin),
 				turSNSearchInsightsService.metricsEnabled());
 	}
 

@@ -26,6 +26,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -33,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.viglet.turing.sn.persistence.model.TurSNSite;
+import com.viglet.turing.sn.persistence.model.metric.TurSNSearchOrigin;
 import com.viglet.turing.sn.persistence.repository.metric.TurSNSiteMetricAccessRepository;
 import com.viglet.turing.sn.api.TurSNSiteMetricAccessTerm;
 import com.viglet.turing.sn.persistence.repository.metric.TurSNSiteMetricTerms;
@@ -133,7 +135,21 @@ public class TurSNSearchInsightsService {
     /** Queries that returned nothing every time they ran, most searched first. */
     @Transactional(readOnly = true)
     public List<Term> failedSearches(TurSNSite site, Window window, Integer rows) {
+        return failedSearches(site, window, rows, null);
+    }
+
+    /**
+     * T1388 — {@link #failedSearches(TurSNSite, Window, Integer)} for the searches of
+     * one origin ({@code 404}), or for all of them when {@code origin} is
+     * {@code null}. An origin that is not a valid tag matches nothing.
+     */
+    @Transactional(readOnly = true)
+    public List<Term> failedSearches(TurSNSite site, Window window, Integer rows, String origin) {
         PageRequest page = PageRequest.of(0, clamp(rows));
+        if (origin != null) {
+            return ofOrigin(site, origin, tag -> metricAccessRepository.zeroResultTermsBetweenDatesOfOrigin(site,
+                    start(window), window.to(), tag, partitionKey().orElse(null), page));
+        }
         // T1133 — a key bound to a partition of a shared site reads its partition's searches.
         List<TurSNSiteMetricAccessTerm> terms = partitionKey()
                 .map(partition -> metricAccessRepository.zeroResultTermsBetweenDatesInPartition(site,
@@ -142,6 +158,37 @@ public class TurSNSearchInsightsService {
                         window.to(), page));
         // T1179 — each search reads as visitors typed it, not as its grouping key.
         return TurSNSiteMetricTerms.asTyped(metricAccessRepository, site, terms).stream().map(Term::of).toList();
+    }
+
+    /**
+     * T1388 — every term searched in the window with how often and what it found,
+     * most searched first, for the searches of one origin or all of them: a 404
+     * page's list, with and without results, is the redirects still missing.
+     */
+    @Transactional(readOnly = true)
+    public List<Term> searchedTerms(TurSNSite site, Window window, Integer rows, String origin) {
+        PageRequest page = PageRequest.of(0, clamp(rows));
+        if (origin != null) {
+            return ofOrigin(site, origin, tag -> metricAccessRepository.termsWithLastSeenBetweenDatesOfOrigin(site,
+                    start(window), window.to(), tag, partitionKey().orElse(null), page));
+        }
+        List<TurSNSiteMetricAccessTerm> terms = partitionKey()
+                .map(partition -> metricAccessRepository.termsWithLastSeenBetweenDatesInPartition(site,
+                        start(window), window.to(), partition, page))
+                .orElseGet(() -> metricAccessRepository.termsWithLastSeenBetweenDates(site, start(window),
+                        window.to(), page));
+        return TurSNSiteMetricTerms.asTyped(metricAccessRepository, site, terms).stream().map(Term::of).toList();
+    }
+
+    /** The report of one origin, cleaned as it was stored; a tag never stored matches nothing. */
+    private List<Term> ofOrigin(TurSNSite site, String origin,
+            Function<String, List<TurSNSiteMetricAccessTerm>> query) {
+        String tag = TurSNSearchOrigin.clean(origin);
+        if (tag == null) {
+            return List.of();
+        }
+        return TurSNSiteMetricTerms.asTyped(metricAccessRepository, site, query.apply(tag)).stream()
+                .map(Term::of).toList();
     }
 
     private static java.util.Optional<String> partitionKey() {
@@ -155,7 +202,19 @@ public class TurSNSearchInsightsService {
      */
     @Transactional(readOnly = true)
     public List<Term> contentGaps(TurSNSite site, Window window, Integer rows) {
+        return contentGaps(site, window, rows, null);
+    }
+
+    /** T1388 — {@link #contentGaps(TurSNSite, Window, Integer)} for one origin, or all when {@code null}. */
+    @Transactional(readOnly = true)
+    public List<Term> contentGaps(TurSNSite site, Window window, Integer rows, String origin) {
         int limit = clamp(rows);
+        if (origin != null) {
+            PageRequest scan = PageRequest.of(0, limit * GAP_SCAN_MULTIPLIER);
+            return ofOrigin(site, origin, tag -> metricAccessRepository.termsWithLastSeenBetweenDatesOfOrigin(site,
+                    start(window), window.to(), tag, partitionKey().orElse(null), scan)).stream()
+                    .filter(term -> term.avgResults() < LOW_COVERAGE_THRESHOLD).limit(limit).toList();
+        }
         List<Term> gaps = new ArrayList<>();
         PageRequest page = PageRequest.of(0, limit * GAP_SCAN_MULTIPLIER);
         List<TurSNSiteMetricAccessTerm> searched = partitionKey()

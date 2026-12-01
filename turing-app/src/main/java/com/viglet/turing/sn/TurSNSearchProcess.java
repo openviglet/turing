@@ -68,6 +68,7 @@ import com.viglet.turing.sn.persistence.model.TurSNSite;
 import com.viglet.turing.sn.persistence.model.field.TurSNSiteFieldExt;
 import com.viglet.turing.sn.persistence.model.field.TurSNSiteFieldExtFacet;
 import com.viglet.turing.sn.persistence.model.locale.TurSNSiteLocale;
+import com.viglet.turing.sn.persistence.model.metric.TurSNSearchOrigin;
 import com.viglet.turing.sn.persistence.model.metric.TurSNSiteMetricAccess;
 import com.viglet.turing.sn.persistence.repository.TurSNSiteRepository;
 import com.viglet.turing.sn.persistence.repository.metric.TurSNSiteMetricAccessRepository;
@@ -655,6 +656,8 @@ public class TurSNSearchProcess {
                                                                 .map(HashSet::new)
                                                                 .orElse(new HashSet<>()));
                                                 turSNSiteMetricAccess.setUserId(p.getUserId());
+                                                // T1388 — where the search came from (a 404 page's).
+                                                turSNSiteMetricAccess.setOrigin(TurSNSearchOrigin.clean(p.getOrigin()));
                                         });
                         // T1244 — recording a search never fails it: a metric row the
                         // database refuses is logged and the visitor still gets results.

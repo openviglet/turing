@@ -96,6 +96,24 @@ public interface TurSNSiteMetricAccessRepository extends JpaRepository<TurSNSite
 	long countSearchesForLocale(@Param("site") TurSNSite site, @Param("start") Instant start,
 			@Param("end") Instant end, @Param("locale") Locale locale, @Param("partition") String partitionKey);
 
+	// T1388 — the T1119 reports for the searches of one origin (a 404 page's), in the
+	// key's partition when it has one.
+	@Query(value = "select new com.viglet.turing.sn.api.TurSNSiteMetricAccessTerm(sanatizedTerm, COUNT(sanatizedTerm), AVG(CAST(numFound as double)), MAX(accessDate)) from "
+			+ "TurSNSiteMetricAccess where turSNSite = :site AND accessDate BETWEEN :start AND :end "
+			+ "AND origin = :origin AND (:partition is null or partitionKey = :partition) "
+			+ "GROUP BY sanatizedTerm HAVING MAX(numFound) = 0 ORDER BY COUNT(sanatizedTerm) DESC, MAX(accessDate) DESC")
+	List<TurSNSiteMetricAccessTerm> zeroResultTermsBetweenDatesOfOrigin(@Param("site") TurSNSite site,
+			@Param("start") Instant start, @Param("end") Instant end, @Param("origin") String origin,
+			@Param("partition") String partitionKey, Pageable pageable);
+
+	@Query(value = "select new com.viglet.turing.sn.api.TurSNSiteMetricAccessTerm(sanatizedTerm, COUNT(sanatizedTerm), AVG(CAST(numFound as double)), MAX(accessDate)) from "
+			+ "TurSNSiteMetricAccess where turSNSite = :site AND accessDate BETWEEN :start AND :end "
+			+ "AND origin = :origin AND (:partition is null or partitionKey = :partition) "
+			+ "GROUP BY sanatizedTerm ORDER BY COUNT(sanatizedTerm) DESC, MAX(accessDate) DESC")
+	List<TurSNSiteMetricAccessTerm> termsWithLastSeenBetweenDatesOfOrigin(@Param("site") TurSNSite site,
+			@Param("start") Instant start, @Param("end") Instant end, @Param("origin") String origin,
+			@Param("partition") String partitionKey, Pageable pageable);
+
 	// T1133 — the T1119 reports for one partition of a shared site.
 	@Query(value = "select new com.viglet.turing.sn.api.TurSNSiteMetricAccessTerm(sanatizedTerm, COUNT(sanatizedTerm), AVG(CAST(numFound as double)), MAX(accessDate)) from "
 			+ "TurSNSiteMetricAccess where turSNSite = :site AND accessDate BETWEEN :start AND :end "

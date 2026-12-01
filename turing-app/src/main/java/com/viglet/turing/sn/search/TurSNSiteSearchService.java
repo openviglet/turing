@@ -21,6 +21,7 @@ import com.viglet.turing.commons.sn.bean.TurSNSearchParams;
 import com.viglet.turing.commons.sn.bean.TurSNSearchRequest;
 import com.viglet.turing.commons.sn.bean.TurSNSiteLocaleBean;
 import com.viglet.turing.commons.sn.bean.TurSNSitePostParamsBean;
+import com.viglet.turing.sn.persistence.model.metric.TurSNSearchOrigin;
 import com.viglet.turing.commons.sn.bean.TurSNSiteSearchBean;
 import com.viglet.turing.commons.sn.search.TurSNFilterQueryOperator;
 import com.viglet.turing.commons.sn.search.TurSNSearchCacheKey;
@@ -69,6 +70,7 @@ public class TurSNSiteSearchService {
 
         TurSNSiteSearchContext searchContext = getTurSNSiteSearchContext(turSNSearchParams, request, siteName);
         applyMetricsOptOut(searchContext, request);
+        applyOrigin(searchContext, request);
         return useCache()
                 ? executeSearchWithCache(searchContext)
                 : executeSearch(searchContext);
@@ -91,6 +93,23 @@ public class TurSNSiteSearchService {
                 ? searchContext.getTurSNSitePostParamsBean()
                 : new TurSNSitePostParamsBean();
         postParams.setPopulateMetrics(false);
+        searchContext.setTurSNSitePostParamsBean(postParams);
+    }
+
+    /**
+     * T1388 — the GET search's {@code origin} ({@code origin=404}): where the search
+     * came from, recorded on its metric. Any caller may say it, as it only labels
+     * the search and hides nothing.
+     */
+    static void applyOrigin(TurSNSiteSearchContext searchContext, HttpServletRequest request) {
+        String origin = TurSNSearchOrigin.clean(request.getParameter(TurSNSearchOrigin.PARAMETER));
+        if (origin == null) {
+            return;
+        }
+        TurSNSitePostParamsBean postParams = searchContext.getTurSNSitePostParamsBean() != null
+                ? searchContext.getTurSNSitePostParamsBean()
+                : new TurSNSitePostParamsBean();
+        postParams.setOrigin(origin);
         searchContext.setTurSNSitePostParamsBean(postParams);
     }
 

@@ -124,4 +124,25 @@ class TurSNSiteMetricAccessTieOrderIT extends AbstractTuringSpringIT {
         assertThat(terms(repository.termsWithLastSeenBetweenDatesInPartition(site, start, end, PARTITION,
                 PageRequest.of(0, ROWS)))).containsExactlyElementsOf(NEWEST);
     }
+
+    /** T1388 — the origin column exists, and its reports read only that origin's searches. */
+    @Test
+    void reportsOfOneOriginReadOnlyItsSearches() {
+        tx.executeWithoutResult(status -> {
+            TurSNSiteMetricAccess fromA404 = access(site, "broken-address", start.plus(30, ChronoUnit.MINUTES), null);
+            fromA404.setOrigin("404");
+            entityManager.persist(fromA404);
+            TurSNSiteMetricAccess partitioned = access(site, "partitioned-404", start.plus(31, ChronoUnit.MINUTES),
+                    PARTITION);
+            partitioned.setOrigin("404");
+            entityManager.persist(partitioned);
+        });
+        Instant end = Instant.now();
+        assertThat(terms(repository.zeroResultTermsBetweenDatesOfOrigin(site, start, end, "404", null,
+                PageRequest.of(0, ROWS)))).containsExactlyInAnyOrder("broken-address", "partitioned-404");
+        assertThat(terms(repository.termsWithLastSeenBetweenDatesOfOrigin(site, start, end, "404", PARTITION,
+                PageRequest.of(0, ROWS)))).containsExactly("partitioned-404");
+        assertThat(repository.zeroResultTermsBetweenDatesOfOrigin(site, start, end, "other", null,
+                PageRequest.of(0, ROWS))).isEmpty();
+    }
 }

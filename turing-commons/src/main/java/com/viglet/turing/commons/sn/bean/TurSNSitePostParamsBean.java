@@ -42,6 +42,11 @@ import lombok.ToString;
 public class TurSNSitePostParamsBean implements Serializable {
 	private String userId;
 	private boolean populateMetrics = true;
+	/**
+	 * T1388 — where the search came from, such as {@code 404}, recorded on its
+	 * search metric so Insights can read it apart from the searches people typed.
+	 */
+	private String origin;
 	private String sort;
 	private String query;
 	private List<String> fq;

@@ -100,6 +100,15 @@ public class TurSNSiteMetricAccess implements Serializable {
 	@Column(length = 512)
 	private String partitionKey;
 
+	/**
+	 * T1388 — where the search came from, as the page that started it said
+	 * ({@code 404}), cleaned by {@link TurSNSearchOrigin#clean}; {@code null} for a
+	 * search that said nothing, which is one a visitor typed.
+	 */
+	@Setter
+	@Column(length = TurSNSearchOrigin.MAX_LENGTH)
+	private String origin;
+
 	public void setTerm(String term) {
 		// T1244 — capped to the column, so a long query never fails the search that logs it.
 		// T1298 — the writer masks personal data first (T1329: by its site's setting).

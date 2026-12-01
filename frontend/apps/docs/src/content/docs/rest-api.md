@@ -46,7 +46,7 @@ The server then confines that key, whatever the request asks for:
 | `GET /api/sn/{site}/ac`, `POST /ac/query` | Suggestions are the site's terms that occur in the partition's documents, never another partition's |
 | `GET /api/sn/{site}/{locale}/spell-check` | No correction: the dictionary is built from the whole site |
 | `GET /api/sn/{site}/{locale}/related-terms` | As for any key: the thesaurus is site configuration |
-| `GET /api/sn/{siteId}/metrics/failed-searches`, `/content-gaps`, `/clicks` | Read from the partition's searches and clicks only. Searches and clicks logged before the logs carried the partition are not counted |
+| `GET /api/sn/{siteId}/metrics/failed-searches`, `/content-gaps`, `/searched-terms`, `/clicks` | Read from the partition's searches and clicks only. Searches and clicks logged before the logs carried the partition are not counted |
 | `POST /api/sn/import`, `/import/bulk` | Each document gets the partition value stamped on. A `CREATE` or `DELETE` whose id already belongs to another partition, or to a document stored without one, is refused with `403`, and so is a document that carries a different value. A [delete by field](/docs/import-export/#deleting-documents) gets the partition added, so it stays inside the partition; a delete by type is refused. |
 | `GET /api/sn`, `GET /api/sn/{siteId}` | Read-only, as for any key: the site's configuration is shared by every partition. Changing or deleting a site, and the site export, are refused |
 | `POST /api/sn/manifest/plan` | As for any key |
@@ -236,6 +236,12 @@ GET /api/sn/{siteName}/search?q=annual+report&_setlocale=pt_BR
 GET /api/sn/{siteName}/search?q=annual+report&populateMetrics=false
 ```
 
+**Saying where a search came from:** a page that starts a search itself, rather than a visitor typing it, can add `origin` with a short tag. A 404 page that searches the words of its broken address sends `origin=404`. The tag is stored with the search, and the [search insights](#search-insights-api) can read those searches apart from the typed ones. It takes letters, digits, `-` and `_`, up to 64 characters, and is stored in lower case. A value that is not such a tag is ignored, and the search still runs.
+
+```http
+GET /api/sn/{siteName}/search?q=exposicao+casarao&origin=404
+```
+
 #### POST body parameters
 
 The POST endpoint accepts the same query parameters plus additional fields in the JSON body:
@@ -257,6 +263,7 @@ The POST endpoint accepts the same query parameters plus additional fields in th
 | `fieldList` | `string[]` | Restrict which fields are returned |
 | `disableAutoComplete` | `boolean` | Disable autocomplete suggestions (default: `false`) |
 | `populateMetrics` | `boolean` | Enable search metrics recording (default: `true`) |
+| `origin` | `string` | Where the search came from, such as `404`, recorded with it for the search insights (see above) |
 | `targetingRules` | `string[]` | Targeting rules: see [Targeting Rules](/docs/targeting-rules/) |
 | `targetingRulesWithCondition` | `map` | Targeting rules with conditions |
 | `targetingRulesWithConditionAND` | `map` | Targeting rules with AND conditions |
@@ -827,11 +834,12 @@ Authentication required. See [Token Usage](/docs/token-usage/) for details.
 
 ## Search insights API
 
-What visitors searched for and did not find. Both endpoints take the site's **id** and the same window, and need authentication (a `Key` header or a session).
+What visitors searched for, and what they did not find. The endpoints take the site's **id** and the same window, and need authentication (a `Key` header or a session).
 
 ```http
-GET /api/sn/{siteId}/metrics/failed-searches?from=&to=&period=&rows=
-GET /api/sn/{siteId}/metrics/content-gaps?from=&to=&period=&rows=
+GET /api/sn/{siteId}/metrics/failed-searches?from=&to=&period=&rows=&origin=
+GET /api/sn/{siteId}/metrics/content-gaps?from=&to=&period=&rows=&origin=
+GET /api/sn/{siteId}/metrics/searched-terms?from=&to=&period=&rows=&origin=
 ```
 
 | Parameter | Meaning |
@@ -839,8 +847,9 @@ GET /api/sn/{siteId}/metrics/content-gaps?from=&to=&period=&rows=
 | `from`, `to` | ISO-8601 instants. `to` defaults to now; without `from` the report covers all time |
 | `period` | Shorthand for `from`: `today`, `this-week`, `this-month` or `all-time` |
 | `rows` | How many terms, 1 to 50 (default 10) |
+| `origin` | Only the searches sent with this [origin](#search), such as `404`. Without it, every search counts |
 
-`failed-searches` lists the queries that returned nothing every time they ran. `content-gaps` lists the queries searched often whose average result count is under 3: what to write next. Both answer `{ from, to, terms: [{ term, searches, avgResults, lastSeen }], metricsEnabled }`, most searched first; terms searched equally often come back most recently searched first, so a new gap is not cut off by older ones. These are the same reports the MCP tools `top_failed_searches` and `content_gaps` read.
+`failed-searches` lists the queries that returned nothing every time they ran. `content-gaps` lists the queries searched often whose average result count is under 3: what to write next. `searched-terms` lists every query searched in the window, with and without results. With `origin=404` it is the list of broken addresses a site still has to redirect. All three answer `{ from, to, terms: [{ term, searches, avgResults, lastSeen }], metricsEnabled }`, most searched first; terms searched equally often come back most recently searched first, so a new gap is not cut off by older ones. These are the same reports the MCP tools `top_failed_searches` and `content_gaps` read.
 
 Searches are counted together when they differ only by case, spacing or accents (`emergência` and `emergencia` are one term), and each term is shown in the spelling visitors typed most, accents included. Letters are never dropped, so a search in Cyrillic, Greek, Arabic or Japanese is listed as typed. Searches logged by an earlier version keep the grouping key they were logged with, which dropped every letter outside basic Latin.
 

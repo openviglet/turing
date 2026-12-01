@@ -379,4 +379,23 @@ class TurSNSiteSearchServiceTest {
     void anAnonymousGetSearchIsAlwaysCounted() {
         assertThat(counted("false", null)).isTrue();
     }
+
+    // ---- T1388: a GET search says where it came from ----
+
+    private static TurSNSiteSearchContext withOrigin(String origin) {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/sn/site/search");
+        if (origin != null) {
+            request.setParameter("origin", origin);
+        }
+        TurSNSiteSearchContext context = new TurSNSiteSearchContext("site", null, null, Locale.US, null);
+        TurSNSiteSearchService.applyOrigin(context, request);
+        return context;
+    }
+
+    @Test
+    void aGetSearchCarriesItsOriginToTheMetric() {
+        assertThat(withOrigin(" 404 ").getTurSNSitePostParamsBean().getOrigin()).isEqualTo("404");
+        assertThat(withOrigin(null).getTurSNSitePostParamsBean().getOrigin()).isNull();
+        assertThat(withOrigin("<b>404</b>").getTurSNSitePostParamsBean().getOrigin()).isNull();
+    }
 }

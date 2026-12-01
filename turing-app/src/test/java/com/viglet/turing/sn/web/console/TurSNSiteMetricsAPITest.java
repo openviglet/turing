@@ -257,7 +257,7 @@ class TurSNSiteMetricsAPITest {
                 org.mockito.ArgumentMatchers.any()))
                 .thenReturn(List.of(new TurSNSiteMetricAccessTerm("wordpress php 9", 4, 0, lastSeen)));
 
-        TurSNSearchInsightsService.Report report = api.turSNSiteMetricsFailedSearches("site", null, from, to, 5);
+        TurSNSearchInsightsService.Report report = api.turSNSiteMetricsFailedSearches("site", null, from, to, 5, null);
 
         assertThat(report.from()).isEqualTo(from);
         assertThat(report.to()).isEqualTo(to);
@@ -279,8 +279,8 @@ class TurSNSiteMetricsAPITest {
         TurSNSiteMetricsAPI api = new TurSNSiteMetricsAPI(siteRepository, metricRepository, insights, null);
         when(siteRepository.findById("site")).thenReturn(Optional.of(new TurSNSite()));
 
-        assertThat(api.turSNSiteMetricsFailedSearches("site", "today", null, null, 5).metricsEnabled()).isTrue();
-        assertThat(api.turSNSiteMetricsContentGaps("site", "today", null, null, 5).metricsEnabled()).isTrue();
+        assertThat(api.turSNSiteMetricsFailedSearches("site", "today", null, null, 5, null).metricsEnabled()).isTrue();
+        assertThat(api.turSNSiteMetricsContentGaps("site", "today", null, null, 5, null).metricsEnabled()).isTrue();
     }
 
     /** T1119 — a content gap is a popular query whose average results stay low. */
@@ -299,7 +299,7 @@ class TurSNSiteMetricsAPITest {
                         new TurSNSiteMetricAccessTerm("thin", 50, 1, Instant.EPOCH)));
 
         TurSNSearchInsightsService.Report report = api.turSNSiteMetricsContentGaps("site", "this-week", null,
-                null, null);
+                null, null, null);
 
         assertThat(report.from()).isNotNull();
         assertThat(report.terms()).extracting(TurSNSearchInsightsService.Term::term).containsExactly("thin");
@@ -315,13 +315,51 @@ class TurSNSiteMetricsAPITest {
         when(siteRepository.findById("site")).thenReturn(Optional.of(new TurSNSite()));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(
-                () -> api.turSNSiteMetricsFailedSearches("ghost", null, null, null, null))
+                () -> api.turSNSiteMetricsFailedSearches("ghost", null, null, null, null, null))
                 .isInstanceOf(TurNotFoundException.class);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> api.turSNSiteMetricsContentGaps("site", null,
-                Instant.parse("2026-10-24T00:00:00Z"), Instant.parse("2026-10-01T00:00:00Z"), null))
+                Instant.parse("2026-10-24T00:00:00Z"), Instant.parse("2026-10-01T00:00:00Z"), null, null))
                 .isInstanceOf(IllegalArgumentException.class);
         org.assertj.core.api.Assertions.assertThatThrownBy(
-                () -> api.turSNSiteMetricsContentGaps("site", "fortnight", null, null, null))
+                () -> api.turSNSiteMetricsContentGaps("site", "fortnight", null, null, null, null))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /**
+     * T1388 — with an origin, the reports read only the searches a page started with
+     * that tag, in a key's partition when it has one; a tag that is not a slug matches
+     * nothing, and the searched terms list them with and without results.
+     */
+    @Test
+    void testReportsOfOneOriginReadOnlyItsSearches() {
+        TurSNSiteRepository siteRepository = mock(TurSNSiteRepository.class);
+        TurSNSiteMetricAccessRepository metricRepository = mock(TurSNSiteMetricAccessRepository.class);
+        TurSNSiteMetricsAPI api = new TurSNSiteMetricsAPI(siteRepository, metricRepository,
+                new TurSNSearchInsightsService(metricRepository), null);
+        TurSNSite site = new TurSNSite();
+        when(siteRepository.findById("site")).thenReturn(Optional.of(site));
+        when(metricRepository.zeroResultTermsBetweenDatesOfOrigin(org.mockito.ArgumentMatchers.eq(site),
+                org.mockito.ArgumentMatchers.any(Instant.class), org.mockito.ArgumentMatchers.any(Instant.class),
+                org.mockito.ArgumentMatchers.eq("404"), org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(new TurSNSiteMetricAccessTerm("exposicao casarao anos", 3, 0, Instant.EPOCH)));
+        when(metricRepository.termsWithLastSeenBetweenDatesOfOrigin(org.mockito.ArgumentMatchers.eq(site),
+                org.mockito.ArgumentMatchers.any(Instant.class), org.mockito.ArgumentMatchers.any(Instant.class),
+                org.mockito.ArgumentMatchers.eq("404"), org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(new TurSNSiteMetricAccessTerm("noticias 2019", 7, 12, Instant.EPOCH),
+                        new TurSNSiteMetricAccessTerm("exposicao casarao anos", 3, 0, Instant.EPOCH)));
+
+        assertThat(api.turSNSiteMetricsFailedSearches("site", null, null, null, 5, " 404 ").terms())
+                .extracting(TurSNSearchInsightsService.Term::term).containsExactly("exposicao casarao anos");
+        assertThat(api.turSNSiteMetricsSearchedTerms("site", null, null, null, 5, "404").terms())
+                .extracting(TurSNSearchInsightsService.Term::term)
+                .containsExactly("noticias 2019", "exposicao casarao anos");
+        assertThat(api.turSNSiteMetricsContentGaps("site", null, null, null, 5, "404").terms())
+                .extracting(TurSNSearchInsightsService.Term::term).containsExactly("exposicao casarao anos");
+        assertThat(api.turSNSiteMetricsFailedSearches("site", null, null, null, 5, "<script>").terms()).isEmpty();
+        org.mockito.Mockito.verify(metricRepository, org.mockito.Mockito.never())
+                .zeroResultTermsBetweenDates(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 }
