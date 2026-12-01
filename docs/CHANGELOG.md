@@ -1620,6 +1620,7 @@
 - **T1379** — Every page lists its hreflang alternates and x-default beside its own canonical; sitemap.xml is generated from the routes with them; check-contract fails a non-reciprocal alternate or an unnamed pt-BR page (design §CXV.13 recorded in `frontend/apps/site/src/lib/alternates.ts`).
 - **T1380** — The nav and mobile menu link a page to its twin in the other language, EN or PT, wherever the twin is built; the address is the state, with no redirect and nothing stored.
 - **T1381** — The four feature pages have Portuguese twins under /br/features/, with Portuguese meta, hreflang and the switcher, and llms.txt names them.
+- **T1382 (security)** — /br/security/ serves the security page in Portuguese, its FAQ structured data included, with Portuguese meta, hreflang and the switcher.
 
 ## Block CE — Semantic retrieval for SN sites
 

@@ -28,4 +28,9 @@ export const PT_BR_META: Readonly<Record<string, Readonly<{ title: string; descr
     description:
       "Busca corporativa com IA na sua própria infraestrutura: OpenAI, Anthropic, Gemini, Bedrock, Ollama ou endpoints compatíveis com a OpenAI; Solr, Elasticsearch ou Lucene embutido; armazenamento plugável, multi-tenant e observável, com CLI e SDKs. Open source sob Apache 2.0.",
   },
+  "/security/": {
+    title: "Busca com IA e RAG nos seus servidores, com residência de dados | Viglet Turing",
+    description:
+      "Busca com IA, RAG e agentes nos seus servidores para setores regulados: conteúdo, embeddings e consultas ficam na sua rede e na sua região. Residência de dados por construção, SSO, segredos criptografados, o LLM que você escolher (inclusive modelos locais), Apache 2.0.",
+  },
 };

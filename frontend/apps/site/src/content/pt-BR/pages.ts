@@ -454,4 +454,78 @@ export const ptBR: Partial<PagesContent> = {
       },
     },
   },
+  SECURITY_PAGE: {
+    eyebrow: "Residência de dados para setores regulados",
+    title: "Busca com IA e RAG nos seus servidores: o seu conteúdo fica na sua própria infraestrutura",
+    description:
+      "Um SaaS de busca pede que você confie nos selos de conformidade dele com o seu conteúdo e as consultas dos seus usuários. O Viglet Turing é instalado por você: o índice e os dados ficam guardados na sua infraestrutura, então a segurança herda os controles que você já opera. Open source, com o LLM que você escolher (modelos locais incluídos), na sua região.",
+    docsCta: "Documentação de implantação e segurança (em inglês)",
+    selfHostCta: "Instale com um comando",
+    boundaryTitle: "Não confie na fronteira de um fornecedor. Elimine-a",
+    boundaryBody:
+      "A papelada de SOC 2 e LGPD existe porque um fornecedor hospedado guarda os seus dados. Quando você instala o sistema, essa fronteira desaparece: o seu conteúdo, os embeddings e os logs de consulta ficam dentro da conta, da região e dos controles que você já opera. Nada é transferido, e nada precisa ser auditado com base na palavra de outra empresa.",
+    pointsTitle: "Como o Viglet Turing deixa o controle com você",
+    pointsLead: "O que o software faz, e o que você pode conferir no código.",
+    faqTitle: "Perguntas sobre residência de dados",
+    faqLead: "O que times de setores regulados perguntam antes de colocar busca com IA sobre o seu conteúdo.",
+    scopeTitle: "O que instalar nos seus servidores significa para a sua conformidade",
+    scopeBody:
+      "O Viglet Turing é um software que você roda, não um serviço que nós operamos, então ele não tem um relatório SOC 2 próprio para lhe entregar, e não precisa de um. Implantado no seu ambiente, ele roda sob as certificações, os controles de rede, os logs e as garantias de residência de dados que a sua infraestrutura já tem. A trilha de auditoria fica com você; o código continua aberto para que o seu time confira cada afirmação desta página.",
+    scopeList: [
+      "Instalado por você, sob Apache 2.0",
+      "Conteúdo, embeddings e logs de consulta ficam nos seus servidores",
+      "Traga o seu LLM, ou rode tudo localmente",
+      "Sem telemetria, sem envio de dados para fora",
+    ],
+    aemCta: "Veja no AEM (em inglês)",
+    compareCta: "Compare as alternativas (em inglês)",
+  },
+  SECURITY_POINTS: words(en.SECURITY_POINTS, [
+    {
+      title: "Seus dados ficam guardados na sua própria infraestrutura",
+      body: "O Viglet Turing é instalado por você. Conteúdo indexado, embeddings e logs de consulta ficam na sua própria infraestrutura. Nenhum plano SaaS os coleta e nenhuma telemetria os envia para fora. Prompts e trechos recuperados vão só para o provedor de modelo que você configurar, ou para lugar nenhum com um modelo local.",
+    },
+    {
+      title: "Residência de dados por construção",
+      body: "Você roda o sistema, então os seus dados ficam na região e na conta que você já controla. Não há adendo de tratamento de dados para negociar nem transferência internacional para analisar.",
+    },
+    {
+      title: "SSO e segredos criptografados",
+      body: "Coloque o console de administração atrás do seu provedor de identidade, com single sign-on OIDC (baseado em Keycloak). Chaves de API e credenciais dos provedores ficam guardadas criptografadas.",
+    },
+    {
+      title: "Mantenha até o LLM dentro de casa",
+      body: "Rode modelos totalmente locais (Ollama) ou um endpoint compatível com a OpenAI dentro da sua rede, para que prompts e conteúdo não cheguem a um provedor de modelos de terceiros.",
+    },
+    {
+      title: "Auditável e open source",
+      body: "Cada linha está sob Apache 2.0. O seu time de segurança pode ler o que o sistema faz, fixar uma versão e compilá-lo por conta própria.",
+    },
+    {
+      title: "Pouca superfície de ataque",
+      body: "Proteção contra CSRF, uma superfície pública de busca e chat só de leitura, com toda escrita e todo endpoint de administração atrás de autenticação, e execução de código e skills em sandbox (Docker).",
+    },
+  ]),
+  SECURITY_FAQ: [
+    {
+      q: "Existe uma plataforma de agentes de IA que preserve a residência de dados?",
+      a: "Sim. O Viglet Turing é instalado por você, então o índice de busca, os embeddings, as conversas dos agentes e os logs de consulta ficam na infraestrutura e na região em que você o implanta. Agentes, ferramentas, skills e servidores MCP rodam dentro dessa implantação, e um agente só chama um serviço externo que você configurar.",
+    },
+    {
+      q: "Que LLM um setor regulado deve usar quando a residência de dados é exigida?",
+      a: "O Viglet Turing não é um provedor de inferência; ele deixa você escolher um por agente. Mantenha os prompts dentro de casa com um modelo local pelo Ollama ou um endpoint compatível com a OpenAI que você hospede, ou use um provedor de nuvem que você possa fixar numa região, como o AWS Bedrock ou o Google Vertex AI. Trocar de provedor não muda onde ficam o seu conteúdo e o seu índice.",
+    },
+    {
+      q: "Dá para rodar RAG e busca com IA sem mandar conteúdo para a nuvem de um fornecedor?",
+      a: "Sim. Os conectores indexam o seu conteúdo no Solr, no Elasticsearch ou num índice Lucene embutido nos seus servidores, e a recuperação, o ranqueamento e as citações acontecem ali. Com um modelo local, nada no caminho da resposta passa por fora da sua rede.",
+    },
+    {
+      q: "O Viglet Turing envia telemetria ou dados de uso para a Viglet?",
+      a: "Não. Não há telemetria nem envio de dados para fora. O código está sob Apache 2.0, então o seu time de segurança pode lê-lo, fixar uma versão e compilá-lo por conta própria.",
+    },
+    {
+      q: "O Viglet Turing tem certificação SOC 2 ou adequação à LGPD?",
+      a: "O Viglet Turing é um software que você roda, não um serviço que nós operamos, então não há ambiente hospedado para certificar. Implantado no seu ambiente, ele roda sob as certificações, os controles de rede e os termos de tratamento de dados que a sua infraestrutura já tem.",
+    },
+  ],
 };

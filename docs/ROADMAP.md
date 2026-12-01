@@ -8,7 +8,7 @@
 
 ## Block CD — turing.viglet.org relevance pass (2026-10)
 
-- 📋 **T1382** (deps: T1378 ✅, T1381 ✅) **The solution pages exist only in English, so a /br/ visitor following the menu falls back to it** — They are where a buyer judges fit, and each needs its Portuguese twin. → §CXV.16
+- ⏳ **T1382** (deps: T1378 ✅, T1381 ✅) **The solution pages exist only in English, so a /br/ visitor following the menu falls back to it** — The aem, persona, wordpress, compare and migrate pages have no Portuguese twins yet. → §CXV.16
 - 📋 **T1383** (deps: T1376 ✅, T1379 ✅) **The education page lives at /educacao/, outside the /br/ tree every other Portuguese page will share** — One Portuguese tree keeps switcher and hreflang rules uniform; published links must keep working. → §CXV.17
 - 📋 **T1384** (deps: T1381 ✅) **Link previews of a /br/ page show the English share image and title card** — A Portuguese page shared on WhatsApp or LinkedIn should preview in Portuguese. → §CXV.18
 - 📋 **T1385** (deps: T1381 ✅) **The /br/ playground suggests English queries and its search box speaks English** — The corpus stays the English docs, but the invitation and the UI should be Portuguese. → §CXV.19
@@ -59,6 +59,13 @@
 - **AI mode shows the filters a question names as chips** The filters Turing reads from
   a question (T1359/T1360) show as chips over the thread, and removing one asks again
   without it.
+
+## Done when — T1382
+
+- **Every solution page has a Portuguese twin under /br/** aem-search, persona,
+  wordpress, compare and migrate have pt-BR pieces and meta and are in BR_ROUTES;
+  /br/wordpress/ plays the pt-BR video first with its transcript; FAQ structured data is
+  in the page language.
 
 ## Non-goals (do NOT add as tasks)
 
