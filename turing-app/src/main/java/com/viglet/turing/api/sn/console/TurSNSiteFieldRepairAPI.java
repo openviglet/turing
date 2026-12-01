@@ -39,6 +39,7 @@ import com.viglet.turing.persistence.model.sn.field.TurSNSiteFieldExt;
 import com.viglet.turing.persistence.repository.se.TurSEInstanceRepository;
 import com.viglet.turing.persistence.repository.sn.TurSNSiteRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
+import com.viglet.turing.sn.field.TurSNDateRangeFieldRules;
 import com.viglet.turing.solr.TurSolrFieldAction;
 import com.viglet.turing.solr.TurSolrUtils;
 import com.viglet.turing.solr.bean.TurSolrFieldBean;
@@ -146,8 +147,12 @@ public class TurSNSiteFieldRepairAPI {
      * TEXT field), normalize the Turing type to STRING so the facet works.
      * The Solr schema is not touched here — pair with {@code SE_CHANGE_TYPE}
      * (or {@code REPAIR_ALL}) to re-align the Solr field afterwards.
+     *
+     * <p>A {@code DATE_RANGE} field is refused (HTTP 400): changing its type would
+     * make the Solr field change class on an index that may hold documents.
      */
     private void changeTuringTypeToString(TurSNSiteFieldExt fieldExt) {
+        TurSNDateRangeFieldRules.validateTypeChange(fieldExt.getType(), TurSEFieldType.STRING);
         fieldExt.setType(TurSEFieldType.STRING);
         turSNSiteFieldExtRepository.save(fieldExt);
     }

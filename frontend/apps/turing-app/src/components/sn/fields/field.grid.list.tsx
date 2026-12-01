@@ -10,6 +10,7 @@ import {
     useReactTable,
     type VisibilityState,
 } from "@tanstack/react-table"
+import axios from "axios"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 
@@ -575,7 +576,12 @@ export const SNSiteFieldGridList: React.FC<PropsWithChildren<Props>> = ({ status
                 toast.success(t("forms.fieldGrid.repairSuccess"));
             } catch (error) {
                 console.error("Failed to repair SN field", error);
-                toast.error(t("forms.fieldGrid.repairError"));
+                // A refused repair (e.g. changing the type of a DATE_RANGE field) comes as a
+                // 400 ProblemDetail whose `detail` explains why.
+                const detail = axios.isAxiosError(error) && error.response?.status === 400
+                    ? (error.response.data as { detail?: string } | undefined)?.detail
+                    : undefined;
+                toast.error(detail ?? t("forms.fieldGrid.repairError"));
             } finally {
                 setFieldRepairing(payload.id, false);
             }
