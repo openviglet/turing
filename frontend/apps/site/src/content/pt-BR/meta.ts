@@ -8,4 +8,24 @@ export const PT_BR_META: Readonly<Record<string, Readonly<{ title: string; descr
     description:
       "Plataforma open source de busca corporativa com IA: agentes, ferramentas, skills, MCP e RAG sobre o seu conteúdo, com navegação semântica, IA generativa e busca avançada numa só plataforma, instalada nos seus servidores.",
   },
+  "/features/search/": {
+    title: "Busca corporativa no Solr, Elasticsearch e Lucene | Viglet Turing",
+    description:
+      "Busca corporativa facetada, multilíngue e tolerante a erros no Solr, no Elasticsearch ou no Lucene embutido: uma API de consulta, esquema como código e ranqueamento híbrido de palavra-chave e vetor, tudo instalado nos seus servidores.",
+  },
+  "/features/ask/": {
+    title: "RAG e chat com IA citando as fontes do seu conteúdo | Viglet Turing",
+    description:
+      "Geração aumentada por recuperação com citações no texto, reranqueamento plugável (LLM, cross-encoder ou Cohere), filtro de relevância, checagem de fundamentação e streaming por SSE. RAG auditável, nos seus servidores.",
+  },
+  "/features/automate/": {
+    title: "Agentes de IA com ferramentas, skills, MCP e ferramentas nativas | Viglet Turing",
+    description:
+      "Agentes de IA que chamam ferramentas próprias, executam skills no padrão da Anthropic num sandbox Docker, se federam por MCP e usam as ferramentas nativas da OpenAI, Anthropic e Gemini, ligadas agente por agente. Instalado nos seus servidores.",
+  },
+  "/features/run/": {
+    title: "Nos seus servidores, com o LLM que você escolher, open source | Viglet Turing",
+    description:
+      "Busca corporativa com IA na sua própria infraestrutura: OpenAI, Anthropic, Gemini, Bedrock, Ollama ou endpoints compatíveis com a OpenAI; Solr, Elasticsearch ou Lucene embutido; armazenamento plugável, multi-tenant e observável, com CLI e SDKs. Open source sob Apache 2.0.",
+  },
 };

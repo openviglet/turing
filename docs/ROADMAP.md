@@ -8,11 +8,10 @@
 
 ## Block CD — turing.viglet.org relevance pass (2026-10)
 
-- ⏳ **T1381** (deps: T1377 ✅, T1379 ✅, T1380 ✅) **/br/ has no Portuguese home or feature pages, so a Brazilian visitor meets the site in English** — The four /features/ pages have no Portuguese twins yet, so /br/ links to them fall back to English. → §CXV.15
-- 📋 **T1382** (deps: T1378 ✅, T1381 ⏳) **The solution pages exist only in English, so a /br/ visitor following the menu falls back to it** — They are where a buyer judges fit, and each needs its Portuguese twin. → §CXV.16
+- 📋 **T1382** (deps: T1378 ✅, T1381 ✅) **The solution pages exist only in English, so a /br/ visitor following the menu falls back to it** — They are where a buyer judges fit, and each needs its Portuguese twin. → §CXV.16
 - 📋 **T1383** (deps: T1376 ✅, T1379 ✅) **The education page lives at /educacao/, outside the /br/ tree every other Portuguese page will share** — One Portuguese tree keeps switcher and hreflang rules uniform; published links must keep working. → §CXV.17
-- 📋 **T1384** (deps: T1381 ⏳) **Link previews of a /br/ page show the English share image and title card** — A Portuguese page shared on WhatsApp or LinkedIn should preview in Portuguese. → §CXV.18
-- 📋 **T1385** (deps: T1381 ⏳) **The /br/ playground suggests English queries and its search box speaks English** — The corpus stays the English docs, but the invitation and the UI should be Portuguese. → §CXV.19
+- 📋 **T1384** (deps: T1381 ✅) **Link previews of a /br/ page show the English share image and title card** — A Portuguese page shared on WhatsApp or LinkedIn should preview in Portuguese. → §CXV.18
+- 📋 **T1385** (deps: T1381 ✅) **The /br/ playground suggests English queries and its search box speaks English** — The corpus stays the English docs, but the invitation and the UI should be Portuguese. → §CXV.19
 - 📋 **T1386** (deps: T1377 ✅, T1379 ✅) **Nothing stops a new page or string from shipping in English only** — A bilingual site drifts the first time a page ships in one language; the build must say so. → §CXV.20
 
 ## Block BV — The quality gate stops at the package boundary
@@ -60,12 +59,6 @@
 - **AI mode shows the filters a question names as chips** The filters Turing reads from
   a question (T1359/T1360) show as chips over the thread, and removing one asks again
   without it.
-
-## Done when — T1381
-
-- **The four feature pages have Portuguese twins under /br/features/** FEATURE_DETAILS
-  for search, ask, automate and run have pt-BR pieces and meta, the routes are in
-  BR_ROUTES, and check-contract finds their alternates reciprocal.
 
 ## Non-goals (do NOT add as tasks)
 

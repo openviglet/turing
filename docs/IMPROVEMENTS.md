@@ -2187,13 +2187,6 @@ or give it what only it says (the matching docs.viglet.org pages are the source)
 /persona/ and /migrate/ from the pages and posts that discuss their subject, and re-read
 the Search Console a month after.
 
-### CXV.15 Portuguese home and feature pages (T1381)
-
-Translate the landing page sections and the four /features/ pages into content/pt-BR,
-written for a Brazilian reader rather than word for word, with the same bounded-claims
-rule (no universal or delivery-time claim) and the full product names. Meta titles and
-descriptions are written for Portuguese searches.
-
 ### CXV.16 Portuguese solution pages (T1382)
 
 Translate aem, persona, wordpress, security, compare and migrate into content/pt-BR. The

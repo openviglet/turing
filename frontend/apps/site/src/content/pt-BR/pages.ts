@@ -193,4 +193,265 @@ export const ptBR: Partial<PagesContent> = {
     docsCta: "Leia a documentação (em inglês)",
     tryCta: "Experimente ao vivo",
   },
+  NATIVE_TOOLS_SECTION: {
+    note: "Ligadas só por escolha, com uma liberação em dois níveis, para que os agentes que você já tem não mudem. Disponibilidade por provedor na versão 2026.3.",
+    eyebrow: "Ferramentas nativas dos provedores",
+    title: "Ligue as ferramentas que o seu modelo já tem",
+    description:
+      "A OpenAI, a Anthropic e o Gemini oferecem ferramentas que rodam na infraestrutura deles. O Viglet Turing as conecta ao ciclo do agente (por escolha, agente por agente, sem código de cola e sem crawler extra) e leva as citações delas para os mesmos chips de fonte da sua própria busca.",
+    agentsCta: "Veja como os agentes as usam",
+  },
+  NATIVE_TOOLS: words(en.NATIVE_TOOLS, [
+    {
+      name: "Busca na web e grounding",
+      description:
+        "O modelo busca na web ao vivo (e usa o grounding do Google no Gemini) e fundamenta a resposta. As citações aparecem nos mesmos chips de fonte do seu próprio RAG.",
+    },
+    {
+      name: "Execução de código",
+      description:
+        "Um sandbox Python gerenciado roda ao lado do seu próprio interpretador de código, para gráficos, tratamento de dados e respostas calculadas, exibidos na resposta.",
+    },
+    {
+      name: "Uso do computador",
+      description:
+        "Um ciclo de capturas de tela e ações em vários turnos, atrás de um driver plugável. O modelo navega e opera uma interface para concluir uma tarefa, com o mesmo contrato nos três fornecedores.",
+    },
+    {
+      name: "Busca de URL / web fetch",
+      description:
+        "O modelo lê uma URL ou um PDF citado no prompt direto na infraestrutura do provedor, sem crawler do Viglet Turing no caminho.",
+    },
+    {
+      name: "Geração de imagens",
+      description:
+        "As imagens são geradas dentro da resposta como data URIs autocontidas, sem um endpoint de artefatos separado para hospedar.",
+    },
+    {
+      name: "Busca em arquivos",
+      description:
+        "Recuperação sobre um vector store hospedado pelo provedor, disponível como ferramenta pronta ao lado da busca do próprio Viglet Turing.",
+    },
+  ]),
+  FEATURE_PAGE: {
+    faqTitle: "Perguntas que os times fazem",
+    goDeeper: "Para ir mais fundo",
+    exploreTitle: "Conheça o resto da plataforma",
+    learnMore: "Saiba mais",
+  },
+  FEATURE_DETAILS: {
+    search: {
+      ...en.FEATURE_DETAILS.search,
+      eyebrow: "Busque",
+      title: "Busca corporativa de produção sobre o seu próprio conteúdo",
+      lede: "Busca facetada, multilíngue e tolerante a erros de digitação no mecanismo que você já opera (Apache Solr, Elasticsearch ou um índice Lucene embutido), atrás de uma única API de consulta. O índice e os logs de consulta ficam na sua infraestrutura.",
+      sections: [
+        {
+          title: "Uma API de consulta, três mecanismos",
+          body: "Aponte cada site de busca para o Solr, o Elasticsearch ou o índice Lucene embutido e consulte todos pela mesma API REST. Troque de mecanismo por site sem mexer no front-end; a camada de plugins de busca absorve a diferença.",
+        },
+        {
+          title: "Facetada, multilíngue e tolerante a erros",
+          body: "Facetas, analisadores por idioma (inglês, português, espanhol, catalão), autocompletar, correção ortográfica e números e moedas no formato de cada idioma vêm de fábrica.",
+        },
+        {
+          title: "Esquema como código",
+          body: "Descreva os campos de um site num manifesto versionado e envie com um POST. O Viglet Turing ajusta o esquema em produção para bater com ele, com um planejador de diferenças que aponta mudanças incompatíveis antes de aplicá-las. Ainda sem esquema? Gere um rascunho a partir de documentos de exemplo.",
+        },
+        {
+          title: "Ranqueamento híbrido que funde palavra-chave e vetor",
+          body: "Ative o ranqueamento híbrido e o Viglet Turing reordena os resultados com Reciprocal Rank Fusion sobre o BM25 e os vetores do site, para que as correspondências semânticas subam e as exatas continuem contando.",
+        },
+        {
+          title: "Cobertura à vista",
+          body: "Uma visão de cobertura mostra que porcentagem dos documentos de fato preenche cada campo, para você notar um catálogo indexado pela metade antes dos seus usuários.",
+        },
+      ],
+      code: { ...en.FEATURE_DETAILS.search.code!, caption: "Busca num site com facetas, paginação e idioma" },
+      docs: { ...en.FEATURE_DETAILS.search.docs, label: "Documentação de busca e conectores (em inglês)" },
+      demo: { ...en.FEATURE_DETAILS.search.demo!, label: "Experimente uma demonstração facetada" },
+      faq: [
+        {
+          q: "Preciso de Solr ou Elasticsearch para começar?",
+          a: "Não. Um site pode usar o índice Lucene embutido, que roda dentro do Viglet Turing, então um único contêiner já é uma stack de busca funcionando. Mova o site para o Solr ou o Elasticsearch depois; a API de consulta e o seu front-end continuam os mesmos.",
+        },
+        {
+          q: "Como funciona o ranqueamento híbrido de palavra-chave e vetor?",
+          a: "Ele é ativado site a site. Com o ranqueamento híbrido ligado, o Viglet Turing roda a consulta por palavra-chave e uma consulta vetorial sobre os embeddings do próprio site e junta as duas listas com Reciprocal Rank Fusion. Os sites que o deixam desligado mantêm o ranqueamento por palavra-chave.",
+        },
+        {
+          q: "Consigo manter meus sinônimos ao sair do Algolia?",
+          a: "Sim. Os sinônimos são nativos, aplicados na consulta e não pedem reindexação, e o admin importa uma exportação de sinônimos do Algolia. Sinônimos de várias palavras, como \"home office\", se expandem como frases.",
+        },
+        {
+          q: "Como defino os campos de um site?",
+          a: "Escreva-os num manifesto versionado e envie com um POST. O Viglet Turing planeja a mudança, mostra o que quebraria e ajusta o esquema em produção. Sem esquema ainda, ele pode rascunhar um manifesto a partir de documentos de exemplo para você revisar.",
+        },
+      ],
+      related: {
+        ...en.FEATURE_DETAILS.search.related,
+        label: "Vindo do Algolia ou do Elasticsearch? (em inglês)",
+        body: "Mapa de conceitos, um caminho de importação em três passos e o que muda no seu front-end.",
+      },
+    },
+    ask: {
+      ...en.FEATURE_DETAILS.ask,
+      eyebrow: "Pergunte",
+      title: "RAG e chat com respostas que você audita",
+      lede: "Geração aumentada por recuperação, fundamentada no seu conteúdo. Cada resposta chega com citações no texto que levam ao trecho exato de origem. Filtros de relevância, uma checagem opcional de fundamentação e uma recusa determinística cobrem o caso em que a resposta não está nos seus dados.",
+      sections: [
+        {
+          title: "Respostas fundamentadas, com citações de verdade",
+          body: "Os metadados da recuperação vão até o fim: cada trecho citado leva fonte, título, URL e pontuação até a interface como chips de fonte, e o leitor clica para ver o trecho que o modelo usou. Funciona com todos os provedores suportados, porque as citações vêm da sua recuperação e não da API de citações de um fornecedor.",
+        },
+        {
+          title: "Reranqueamento plugável",
+          body: "Escolha o reranqueador que cabe no seu orçamento: um LLM, um cross-encoder local ou um serviço gerenciado como o Cohere. Todos ficam atrás de uma interface que falha aberta, então uma queda do reranqueador não derruba a busca.",
+        },
+        {
+          title: "Filtro de relevância e recusa honesta",
+          body: "Um piso de similaridade configurável descarta correspondências fracas. Quando nada passa, o chat responde, no idioma do visitante, que o assunto não é tratado ali, sem chamar o LLM.",
+        },
+        {
+          title: "Checagem opcional de fundamentação",
+          body: "Ligue uma auditoria de fidelidade depois da geração, e toda resposta que a checagem não sustenta ganha um aviso de baixa confiança.",
+        },
+        {
+          title: "Vector store embutido e respostas em streaming",
+          body: "Use o vector store KNN do Lucene embutido ou os vetores do seu mecanismo, fundidos com a busca por palavra-chave via RRF. As respostas chegam token a token por SSE.",
+        },
+      ],
+      code: { ...en.FEATURE_DETAILS.ask.code!, caption: "Uma resposta fundamentada e com fontes, em streaming, com o React SDK" },
+      docs: { ...en.FEATURE_DETAILS.ask.docs, label: "Documentação de RAG e chat (em inglês)" },
+      faq: [
+        {
+          q: "De onde vêm as citações?",
+          a: "Da sua própria recuperação, não de um recurso de citação de um fornecedor de modelos. Cada trecho que a resposta usou leva fonte, título, URL e pontuação até a interface, então as citações funcionam igual com todos os provedores de LLM suportados.",
+        },
+        {
+          q: "O que acontece quando a resposta não está no meu conteúdo?",
+          a: "Se nenhum trecho passa do piso de similaridade, o chat responde que o assunto não é tratado ali, no idioma do visitante, sem chamar o LLM. Um modo de fundamentação estrita impede que o agente responda fora do conteúdo recuperado.",
+        },
+        {
+          q: "Dá para fazer RAG sem embeddings?",
+          a: "Sim, para conteúdo estruturado. No modo sem vetores, a pergunta vira filtros sobre os campos que você declarou e é respondida com citações dos registros encontrados, sem embeddings para calcular ou guardar.",
+        },
+        {
+          q: "Quais reranqueadores posso usar?",
+          a: "Um reranqueador por LLM, um cross-encoder local ou o reranqueador gerenciado do Cohere. Eles ficam atrás de uma interface que falha aberta: se o reranqueador cair, os resultados voltam na ordem da recuperação em vez de falhar.",
+        },
+      ],
+      related: {
+        ...en.FEATURE_DETAILS.ask.related,
+        label: "Viglet Turing vs uma stack de RAG feita com LangChain (em inglês)",
+        body: "O que você teria de construir e operar por conta própria, lado a lado com Algolia, Coveo e Elasticsearch.",
+      },
+    },
+    automate: {
+      ...en.FEATURE_DETAILS.automate,
+      eyebrow: "Automatize",
+      title: "Agentes com ferramentas, skills, MCP e ferramentas nativas dos provedores",
+      lede: "Agentes de IA configuráveis que chamam as suas ferramentas, executam skills no padrão da Anthropic num sandbox Docker e se federam entre servidores MCP. As ferramentas que cada provedor roda do lado dele podem ser ligadas agente por agente.",
+      sections: [
+        {
+          title: "Suas ferramentas, sua lógica",
+          body: "Defina ferramentas em Groovy, com auxiliares para chamadas HTTP, busca no próprio Viglet Turing e slots da conversa. As ferramentas recarregam a quente e são testadas no admin sem reiniciar nada.",
+        },
+        {
+          title: "Skills no padrão da Anthropic, num sandbox",
+          body: "Coloque uma pasta de skill (SKILL.md + scripts) e o Viglet Turing a executa num sandbox Docker isolado, com revelação progressiva. É o mesmo formato de skill que o Claude usa, rodando sobre um workspace por conversa.",
+        },
+        {
+          title: "MCP nos dois sentidos",
+          body: "Conecte os agentes a servidores Model Context Protocol (com federação entre fornecedores) e exponha a busca do Viglet Turing como servidor MCP, para que um cliente compatível com MCP consulte o seu conteúdo.",
+        },
+        {
+          title: "Interpretador de código e fluxos de conversa de fábrica",
+          body: "Rode Python num sandbox protegido (nativo ou Docker) e orquestre conversas de várias etapas com uma DSL declarativa de fluxos, com slots, captura de formulários, testes A/B e transferência para um humano.",
+        },
+      ],
+      code: { ...en.FEATURE_DETAILS.automate.code!, caption: "Crie, rode e publique um agente com a CLI" },
+      docs: { ...en.FEATURE_DETAILS.automate.docs, label: "Documentação de agentes, ferramentas e skills (em inglês)" },
+      faq: [
+        {
+          q: "Qual a diferença entre uma ferramenta e uma skill?",
+          a: "Uma ferramenta é uma função que o agente chama, escrita em Groovy e executada no próprio processo. Uma skill é uma pasta (um SKILL.md com scripts) que o agente descobre e executa num sandbox Docker isolado, no mesmo formato que o Claude usa.",
+        },
+        {
+          q: "Uma aplicação que já usa a OpenAI consegue falar com um agente do Viglet Turing?",
+          a: "Sim, pelo gateway compatível com a OpenAI, depois de ativado. Aponte a URL base da aplicação para o Viglet Turing e peça o modelo turing-agent:<id>; o agente responde com o próprio prompt, ferramentas e fundamentação.",
+        },
+        {
+          q: "Um agente mantém a voz da nossa marca ao trocar de provedor de LLM?",
+          a: "Associe uma persona a ele. Ela carrega o vocabulário obrigatório e o proibido e os fatos da marca, e continua com o agente quando você troca o LLM.",
+        },
+        {
+          q: "As ferramentas do lado do provedor pedem código?",
+          a: "Não. Busca na web, leitura de URLs, execução de código e uso do computador são ligados agente por agente, depois que um admin os habilita na instância do modelo.",
+        },
+      ],
+      related: {
+        ...en.FEATURE_DETAILS.automate.related,
+        label: "Personas de IA: dê aos seus agentes a voz da marca (em inglês)",
+        body: "Vocabulário governado, fatos da marca ao vivo por MCP e avaliação de adequação do conteúdo ao público.",
+      },
+    },
+    run: {
+      ...en.FEATURE_DETAILS.run,
+      eyebrow: "Opere",
+      title: "Nos seus servidores, com o LLM e os dados que você escolher",
+      lede: "Open source sob Apache 2.0. Escolha o provedor de LLM de cada agente, rode no Solr, no Elasticsearch ou no Lucene embutido e mantenha o seu próprio armazenamento. Multi-tenant e observável, na sua própria infraestrutura.",
+      sections: [
+        {
+          title: "Traga o seu provedor de LLM",
+          body: "OpenAI, Anthropic Claude, Google Gemini (SDK nativo ou compatível com a OpenAI), Mistral, Cohere, AWS Bedrock, Google Vertex AI, modelos locais no Ollama e endpoints compatíveis com a OpenAI, atrás de uma única interface de provedores plugável. Troque de provedor por agente; as chaves de API ficam guardadas criptografadas.",
+        },
+        {
+          title: "Traga o seu mecanismo de busca e o seu armazenamento",
+          body: "Rode no Apache Solr, no Elasticsearch ou no Lucene embutido, e guarde os arquivos no MinIO, no sistema de arquivos ou em lugar nenhum. O Viglet Turing roda na infraestrutura que você já opera.",
+        },
+        {
+          title: "Multi-tenant desde a concepção",
+          body: "Isole tenants atrás de um único realm de identidade, com infraestrutura de cada tenant, liberado por uma feature flag para que uma instalação de um só tenant continue simples.",
+        },
+        {
+          title: "Observável e operável",
+          body: "O Viglet Turing expõe métricas Micrometer, analytics de chat e conversão, medidores de acerto de cache e percentis de latência por ferramenta.",
+        },
+        {
+          title: "Meça o funil na stack de analytics que você já usa",
+          body: "As métricas do servidor dizem que a plataforma está saudável; o SDK diz o que os seus usuários fazem. Ele emite um evento neutro para cada etapa do funil: consulta, sem resultados, clique num resultado, início de chat, conversão e abandono. Um destino para GA4 / Google Tag Manager detecta o gtag / dataLayer que a sua página já carrega (Adobe Edge Delivery Services incluído), então funciona sem configuração extra, e uma saída genérica cobre Segment, Matomo ou Plausible. A sessão é costurada entre as superfícies, ligando um lead do chat à busca que o originou. É a sua própria tag, na sua página, então você decide o que é coletado.",
+        },
+        {
+          title: "Ferramentas para desenvolvedores",
+          body: "Uma CLI sem dependências (init / dev / deploy / eval / logs), SDKs oficiais para React e JavaScript puro e suítes de avaliação em YAML para barrar no CI mudanças de agentes e prompts.",
+        },
+      ],
+      code: { ...en.FEATURE_DETAILS.run.code!, caption: "Configuração de armazenamento e provedores plugáveis (application.yaml)" },
+      docs: { ...en.FEATURE_DETAILS.run.docs, label: "Documentação de implantação e configuração (em inglês)" },
+      faq: [
+        {
+          q: "Como rodo o Viglet Turing na minha máquina?",
+          a: "Com um comando: docker run -p 2700:2700 ghcr.io/openviglet/turing, e abra o console na porta 2700. Um arquivo docker compose no repositório sobe a stack completa, com Solr, MariaDB e monitoramento.",
+        },
+        {
+          q: "Ele roda sem nenhum LLM na nuvem?",
+          a: "Sim. Aponte os agentes para modelos locais no Ollama ou para um servidor compatível com a OpenAI dentro da sua rede, e nada no caminho da resposta passa por fora dela.",
+        },
+        {
+          q: "O multi-tenant vem ligado?",
+          a: "Não. Ele fica atrás de uma feature flag, então uma instalação de um só time continua sendo uma só aplicação. Ligue-o para isolar tenants atrás de um realm de identidade.",
+        },
+        {
+          q: "Como barro mudanças de prompts e agentes?",
+          a: "Escreva suítes de avaliação em YAML e rode-as com o comando eval da CLI no CI, para que uma mudança que piora as respostas quebre o build antes de ir ao ar.",
+        },
+      ],
+      related: {
+        ...en.FEATURE_DETAILS.run.related,
+        label: "Segurança e residência de dados (em inglês)",
+        body: "Por que instalar nos seus servidores remove a fronteira do fornecedor, e as perguntas que times regulados fazem primeiro.",
+      },
+    },
+  },
 };
