@@ -76,7 +76,11 @@ reads `?q=` (or `?s=`), so a page holding it can serve as the site's search page
 With **AI mode** on, an **AI mode** tab shows beside **All** once Viglet Turing reports chat on
 for the site. It turns the page into a conversation over the same query: each answer with the
 sources it cites beside it (below it on a phone), suggested follow-ups as buttons, and a box for
-the next question. The address carries `mode=ai` and a token for the conversation, which this
+the next question. When a question names filters Viglet Turing can read ("events in Recife next
+week"), they show as chips under it, with a **See these results** link to the results page
+with those filters applied. Removing a chip asks the question again without that filter.
+This needs Viglet Turing 2026.3.8 or later, which reads a question's filters inside the
+site's scope. The address carries `mode=ai` and a token for the conversation, which this
 browser tab keeps, so reloading and Back find it again. Opened in another tab, the link asks
 the query again, since Viglet Turing keeps no transcript of an anonymous visitor. A new search
 in the box starts a new conversation. A block with **Always filter by** answers only from what

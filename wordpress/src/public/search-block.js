@@ -685,6 +685,10 @@ const { state, actions } = store( 'viglet-turing/search', {
 				state.aiQuestion = '';
 			}
 		},
+		aiDropFilter() {
+			const { turn, chip } = getContext();
+			aiDropFilter( turn, chip.index );
+		},
 		aiFollowup() {
 			aiAsk( getContext().followup );
 		},
@@ -2300,6 +2304,7 @@ function newAiToken() {
 function startAi( token ) {
 	aiChat?.destroy();
 	aiToken = token;
+	aiChips = {};
 	// The Site assistant's turns (T1375), when it handed this conversation over: they open
 	// the thread, read once and forgotten.
 	let initialMessages;
@@ -2321,9 +2326,114 @@ function startAi( token ) {
 			filters: aiFilters(),
 			persist: `aimode-${ token }`,
 			initialMessages,
+			// The filters Turing read from a list-style question (T1375, T1390), as chips.
+			onFilters: aiReadFilters,
 		}
 	);
 	aiChat.subscribe( aiSync );
+	aiSync( aiChat.getState() );
+}
+
+/**
+ * The filters Turing read from the question being answered (T1375), kept by the question's
+ * message id, so each turn shows its own chips and a link to those results.
+ */
+let aiChips = {};
+
+/**
+ * Keep the filters Turing read from the latest question (T1375), under its message id: the
+ * event arrives ahead of the answer, after the question is in the conversation.
+ *
+ * @param {Object} nl The TurNLFilters the chat's filters event carried.
+ */
+function aiReadFilters( nl ) {
+	const question = [ ...( aiChat?.getState().messages || [] ) ]
+		.reverse()
+		.find( ( message ) => 'user' === message.role );
+	if ( ! question || ! nl?.available ) {
+		return;
+	}
+	aiChips = { ...aiChips, [ question.id ]: aiChipsOf( nl ) };
+	aiSync( aiChat.getState() );
+}
+
+/**
+ * The chips of one question's filters and the address of those results (T1375): each value
+ * filter reads as its values, a range as its bounds; the link searches what was left of the
+ * question with every filter applied, on this page.
+ *
+ * @param {Object} nl The TurNLFilters.
+ * @return {Object} The chips and the results' address; no chips when nothing was read.
+ */
+function aiChipsOf( nl ) {
+	const chips = ( nl.filters || [] ).map( ( filter, i ) => ( {
+		key: `${ filter.field }#${ i }`,
+		index: i,
+		label: filter.values?.length
+			? filter.values.join( ' · ' )
+			: [ filter.rangeStart, filter.rangeEnd ]
+					.map( ( bound ) => bound ?? '' )
+					.join( '–' ),
+	} ) );
+	const url = new URL( window.location.href );
+	[ 'q', 's', 'fq[]', 'pg', 'sort', 'mode', 'c' ].forEach( ( key ) =>
+		url.searchParams.delete( key )
+	);
+	url.searchParams.set( 'q', nl.q || nl.text || '' );
+	( nl.fq || [] ).forEach( ( fq ) => url.searchParams.append( 'fq[]', fq ) );
+	return { chips, href: url.href, nl };
+}
+
+/**
+ * Ask a turn's question again without one of the filters read from it (T1375): the others are
+ * sent as the turn's own filters, so they hold, and the words the removed one was read from
+ * leave the question, so Turing does not read it again.
+ *
+ * @param {Object} turn  The turn whose chip was removed.
+ * @param {number} index Which of its filters.
+ */
+function aiDropFilter( turn, index ) {
+	const nl = aiChips[ turn.id ]?.nl;
+	if ( ! nl || ! aiChat || state.aiStreaming ) {
+		return;
+	}
+	const removed = nl.filters[ index ];
+	const kept = nl.filters.filter( ( _, i ) => i !== index );
+	const filters = aiFilters();
+	kept.forEach( ( filter ) => {
+		if ( filter.values?.length ) {
+			( filters[ filter.field ] ||= [] ).push( ...filter.values );
+		}
+	} );
+	let question = turn.question;
+	( removed?.sourceWords || [] ).forEach( ( words ) => {
+		question = question.replace(
+			new RegExp( words.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ), 'i' ),
+			' '
+		);
+	} );
+	question = question.replace( /\s+/g, ' ' ).trim() || turn.question;
+	void aiChat.send( question, { filters } );
+	// The turn just added carries what it was asked with: no filters event comes for it.
+	const asked = [ ...aiChat.getState().messages ]
+		.reverse()
+		.find( ( message ) => 'user' === message.role );
+	if ( asked ) {
+		const fields = new Set( kept.map( ( filter ) => filter.field ) );
+		aiChips = {
+			...aiChips,
+			[ asked.id ]: aiChipsOf( {
+				...nl,
+				q: question,
+				filters: kept,
+				fq: ( nl.fq || [] ).filter( ( fq ) =>
+					fields.has(
+						String( fq ).slice( 0, String( fq ).indexOf( ':' ) )
+					)
+				),
+			} ),
+		};
+	}
 	aiSync( aiChat.getState() );
 }
 
@@ -2405,6 +2515,8 @@ function aiSync( s ) {
 				question: message.content,
 				answer: '',
 				sources: [],
+				chips: aiChips[ message.id ]?.chips || [],
+				resultsHref: aiChips[ message.id ]?.href || '',
 			} );
 			return;
 		}
@@ -2414,6 +2526,8 @@ function aiSync( s ) {
 				question: '',
 				answer: '',
 				sources: [],
+				chips: [],
+				resultsHref: '',
 			} );
 		}
 		const turn = turns[ turns.length - 1 ];

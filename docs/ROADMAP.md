@@ -21,7 +21,7 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, WordPress.org: first review approved and SVN access granted) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 🛠 **T1375** (deps: T1390 ✅) **The search block has no AI mode: asking the site opens a modal, never turns the results page into a chat** — AI mode lacks the question's filters as chips, which wait on T1390, and a browser e2e spec. → §CLXXXII.32
+- 🛠 **T1375** (deps: T1390 ✅) **The search block has no AI mode: asking the site opens a modal, never turns the results page into a chat** — AI mode lacks a browser e2e spec driving it end to end; its question filters ship as chips in T1375d. → §CLXXXII.32
 - ⏳ **T1388** (deps: —) **A search the site starts itself, like a 404's, cannot say where it came from, so Insights mixes it with typed ones** — The WordPress block cannot yet send an origin, nor its Insights page filter by one: T1388b. → §CLXXXII.34
 
 ## Block CY — Filters from a sentence say what visitors say
@@ -46,9 +46,6 @@
 - **A browser spec drives AI mode end to end** A Playwright spec in tests/e2e opens a
   search, switches to AI mode, sees an answer with sources, asks a follow-up, reloads
   and finds the thread, and sees no tab with chat off.
-- **AI mode shows the filters a question names as chips** The filters Turing reads from
-  a question (T1359/T1360) show as chips over the thread, and removing one asks again
-  without it.
 
 ## Done when — T1388
 

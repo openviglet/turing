@@ -1211,15 +1211,15 @@ msgstr "Mostrar menos"
 msgid "Show results"
 msgstr "Ver resultados"
 
-#: src/includes/class-viglet-turing-search-block.php:191
+#: src/includes/class-viglet-turing-search-block.php:255
 msgid "Relevance"
 msgstr "Relevância"
 
-#: src/includes/class-viglet-turing-search-block.php:192
+#: src/includes/class-viglet-turing-search-block.php:256
 msgid "Newest"
 msgstr "Mais recentes"
 
-#: src/includes/class-viglet-turing-search-block.php:193
+#: src/includes/class-viglet-turing-search-block.php:257
 msgid "Oldest"
 msgstr "Mais antigos"
 
@@ -1430,7 +1430,7 @@ msgstr "Verificar recursos de IA"
 msgid "Answer generated from this site"
 msgstr "Resposta gerada a partir deste site"
 
-#: src/blocks/search/parts/aimode.php:33
+#: src/blocks/search/parts/aimode.php:48
 #: src/blocks/search/parts/answer.php:23
 msgid "Sources"
 msgstr "Fontes"
@@ -2020,7 +2020,7 @@ msgid "Written by Viglet Turing’s language model from the saved post. Nothing 
 msgstr "Escrito pelo modelo de linguagem do Viglet Turing a partir do post salvo. Nada muda até você usá-lo e salvar."
 
 #: src/includes/class-viglet-turing-compare.php:71
-#: src/includes/class-viglet-turing-search-block.php:220
+#: src/includes/class-viglet-turing-search-block.php:284
 #: src/includes/class-viglet-turing-woocommerce.php:106
 #: src/includes/class-viglet-turing-woocommerce.php:138
 msgid "Price"
@@ -2589,7 +2589,7 @@ msgstr "Sua pergunta"
 
 #: src/blocks/assistant/render.php:42
 #: src/blocks/assistant/render.php:120
-#: src/blocks/search/parts/aimode.php:61
+#: src/blocks/search/parts/aimode.php:76
 msgid "Send"
 msgstr "Enviar"
 
@@ -3569,7 +3569,7 @@ msgctxt "block description"
 msgid "A button that opens a conversation with Viglet Turing's chat: visitors ask in their own words and get an answer generated from this site's content, with the sources it used."
 msgstr "Um botão que abre uma conversa com o chat do Viglet Turing: os visitantes perguntam com suas próprias palavras e recebem uma resposta gerada a partir do conteúdo deste site, com as fontes que ela usou."
 
-#: src/includes/class-viglet-turing-search-block.php:239
+#: src/includes/class-viglet-turing-search-block.php:303
 #: src/admin/js/search-block-editor.js:123
 msgctxt "submit button"
 msgid "Search"
@@ -3592,11 +3592,11 @@ msgstr "Tudo"
 msgid "AI mode"
 msgstr "Modo IA"
 
-#: src/blocks/search/parts/aimode.php:47
+#: src/blocks/search/parts/aimode.php:62
 msgid "Suggested follow-ups"
 msgstr "Perguntas sugeridas"
 
-#: src/blocks/search/parts/aimode.php:53
+#: src/blocks/search/parts/aimode.php:68
 msgid "Ask a follow-up"
 msgstr "Faça outra pergunta"
 
@@ -3607,3 +3607,15 @@ msgstr "Uma aba Modo IA ao lado dos resultados transforma a busca numa conversa 
 #: src/blocks/assistant/render.php:124
 msgid "Continue in AI mode"
 msgstr "Continuar no Modo IA"
+
+#: src/blocks/search/parts/aimode.php:32
+msgid "Filters read from the question:"
+msgstr "Filtros lidos na pergunta:"
+
+#: src/blocks/search/parts/aimode.php:44
+msgid "See these results"
+msgstr "Ver estes resultados"
+
+#: src/blocks/search/parts/aimode.php:39
+msgid "Ask again without this filter"
+msgstr "Perguntar de novo sem este filtro"

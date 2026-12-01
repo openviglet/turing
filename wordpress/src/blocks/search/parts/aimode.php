@@ -28,6 +28,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<template data-wp-each--turn="state.aiTurns" data-wp-each-key="context.turn.id">
 				<li class="viglet-turing-search__ai-turn">
 					<p class="viglet-turing-search__ai-question" data-wp-text="context.turn.question"></p>
+					<div class="viglet-turing-search__ai-filters" hidden data-wp-bind--hidden="!context.turn.chips.length">
+						<span class="screen-reader-text"><?php esc_html_e( 'Filters read from the question:', 'viglet-turing-search' ); ?></span>
+						<ul class="viglet-turing-search__ai-chips">
+							<template data-wp-each--chip="context.turn.chips" data-wp-each-key="context.chip.key">
+								<li>
+									<button type="button" class="viglet-turing-search__chip viglet-turing-search__ai-chip" data-wp-on--click="actions.aiDropFilter" data-wp-bind--disabled="state.aiStreaming">
+										<span data-wp-text="context.chip.label"></span>
+										<span aria-hidden="true">×</span>
+										<span class="screen-reader-text"><?php esc_html_e( 'Ask again without this filter', 'viglet-turing-search' ); ?></span>
+									</button>
+								</li>
+							</template>
+						</ul>
+						<a class="viglet-turing-search__ai-results" data-wp-bind--href="context.turn.resultsHref"><?php esc_html_e( 'See these results', 'viglet-turing-search' ); ?></a>
+					</div>
 					<div class="viglet-turing-search__ai-body">
 						<div class="viglet-turing-search__ai-answer" data-wp-watch="callbacks.renderAiAnswer"></div>
 						<ol class="viglet-turing-search__ai-sources" aria-label="<?php esc_attr_e( 'Sources', 'viglet-turing-search' ); ?>" hidden data-wp-bind--hidden="!context.turn.sources.length">
