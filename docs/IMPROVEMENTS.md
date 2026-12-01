@@ -2419,6 +2419,32 @@ conversational.
 **Reference.** turing-insper's AI mode (turing-react-sdk: AIModePanel,
 /chat/conversation over SSE, sessionStorage history); it hides the sources. FI202 waits.
 
+### CLXXXII.36 Origin lost on the structured search/query path (T1392)
+
+**Where it happened.** fespsp-base FB122, using the T1388 delivery in image `27c539e`.
+The lab's 404 page renders `viglet-turing/search` with `"origin":"404"`.
+
+**What the browser sends.** `POST /api/sn/fespsp/search/query` with this body:
+`{"locale":"pt_BR","q":"exposicao casarao
+anos",…,"mode":"standard","origin":"404","responseFormat":"STRUCTURED","fqItemOperator":"OR"}`.
+
+**What comes back:**
+- `GET /api/sn/{siteId}/metrics/searched-terms?period=all-time&rows=200` lists
+  "exposicao casarao anos" among 50 terms, so the search is recorded;
+- the same call with `&origin=404` returns no terms at all, and
+  `Viglet_Turing_Insights::origin_report( 'all-time', '404' )` comes back empty.
+
+So the origin is either not stored on the metric row on the structured POST path
+(`TurSNSearchProcess::populateMetrics` takes it from `getTurSNSitePostParamsBean()`, and
+the structured `search/query` request may not fill that bean), or the `…OfOrigin` query
+does not match what was stored.
+
+**Expected.** A search posted with `origin` is stored with that origin, and the origin
+report lists its term. A test should cover the structured `search/query` path that the
+WordPress search block uses, not only the GET one.
+
+**Workaround.** None. FB122 waits on this.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
