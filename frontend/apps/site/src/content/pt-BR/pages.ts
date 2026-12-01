@@ -946,4 +946,163 @@ export const ptBR: Partial<PagesContent> = {
       a: "Sim. O conector extrai o texto de PDFs e documentos do Office no DAM e os indexa junto com as páginas, para que as respostas citem um asset do mesmo jeito que citam uma página.",
     },
   ],
+  PERSONA_PAGE: {
+    eyebrow: "Personas · a voz da marca para a IA",
+    title: "Seu cliente não quer falar com um LLM. Ele quer falar com a sua empresa.",
+    description:
+      "Uma voz de IA genérica é indistinguível da das próximas dez empresas que fizeram a mesma pergunta ao mesmo modelo, e cita preços que você nunca aprovou. Uma Persona é o perfil de voz da sua IA: defina uma vez no Viglet Turing, associe a qualquer agente, e cada resposta soa como a sua empresa. Troque o LLM ou as ferramentas e a voz continua. Open source, Apache 2.0.",
+    tryCta: "Experimente ao vivo",
+    bookCta: "Leia o Persona Book (em inglês)",
+    getStartedCta: "Primeiros passos (em inglês)",
+    matchEyebrow: "Ao vivo · uma persona como público",
+    matchTitle: "Este conteúdo combina com quem vai lê-lo?",
+    matchLead:
+      "Uma persona também pode ser um leitor com quem você mede o conteúdo. Escolha um público, cole um texto e receba um veredito: uma nota de legibilidade mais uma revisão de IA ancorada no texto, que aponta os trechos exatos que não funcionam, cada um com uma sugestão de reescrita. Isto roda ao vivo contra o backend de demonstração.",
+    voicesTitle: "Um modelo, três vozes",
+    voicesQuestion: "A mesma pergunta: “vale a pena o plano anual?”",
+    voicesLead:
+      "A mesma IA, o mesmo modelo, a mesma pergunta. Só a persona muda, e com ela a forma como a sua empresa soa.",
+    howEyebrow: "Como funciona",
+    howTitle: "Defina uma vez, governe em todo lugar",
+    howLead: "A persona é separada do modelo e das ferramentas, então ela é o único lugar onde mora a voz da sua marca.",
+    surfacesTitle: "Mais que um prompt de sistema",
+    surfacesLead: "Uma Persona é algo que você opera diretamente: uma voz, um público e um participante de pesquisa, tudo reutilizável.",
+    matrixTitle: "Por que não escrever só um bom prompt?",
+    matrixLead:
+      "Dá para ir até certo ponto com engenharia de prompts. Reuso, garantia e medição são onde uma Persona governada fica à frente.",
+    matrixNote:
+      "“Engenharia de prompts” = prompts de sistema escritos à mão e mantidos agente por agente; “chatbot pronto” = um assistente hospedado com um único prompt de sistema. Visão geral, de 2026.",
+    faqTitle: "Times nos perguntam",
+    faqLead: "As perguntas que vale levantar antes de dar à sua IA a voz da marca, com respostas diretas.",
+    ctaTitle: "Dê a todos os agentes uma só voz: a sua",
+    ctaBody:
+      "Instale sob Apache 2.0, defina uma persona no admin e associe-a a qualquer Agente de IA. O passo a passo completo, com um exemplo para cada recurso, está no Persona Book.",
+  },
+  PERSONA_COLUMNS: { turing: "Persona do Viglet Turing", prompt: "Engenharia de prompts", chatbot: "Chatbot pronto" },
+  PERSONA_MATRIX: words(
+    en.PERSONA_MATRIX,
+    [
+      "Uma voz da marca, reutilizada em todos os agentes",
+      "Vocabulário obrigatório e proibido, garantido",
+      "Mascaramento de tom depois da resposta (PT · EN · ES)",
+      "Ensinar a voz por exemplos (acervo few-shot)",
+      "Fatos da marca ao vivo por MCP, sem reimplantar",
+      "Respostas fundamentadas no seu conteúdo indexado",
+      "Controle de personalidade Big Five (OCEAN)",
+      "Troque o LLM, mantenha a voz",
+      "Personas de público + avaliação de adequação do conteúdo",
+      "Persona Match: N×N conteúdo × público",
+      "Pesquisa sintética com usuários em escala",
+      "Rascunhar uma persona a partir de uma gravação de voz",
+      "Configurado por quem não é engenheiro, sem código",
+    ].map((capability) => ({ capability }))
+  ).map((row) => {
+    // "yes" and "no" are drawn as icons; the other values are words to translate.
+    const pt: Record<string, string> = {
+      partial: "parcial",
+      "copy-paste": "copiar e colar",
+      "two layers": "duas camadas",
+      manual: "manual",
+      rewrite: "reescrever",
+    };
+    const t = (v: string) => pt[v] ?? v;
+    return { ...row, turing: t(row.turing), prompt: t(row.prompt), chatbot: t(row.chatbot) };
+  }),
+  PERSONA_STEPS: words(en.PERSONA_STEPS, [
+    {
+      title: "Defina a voz uma vez",
+      body: "Em Administração → Personas, descreva quem é a persona (uma instrução de sistema em texto livre), ajuste o tom, a extensão e o estilo de linguagem, e fixe o vocabulário que você exige e o que você proíbe. Um assistente de autoria com IA rascunha cada campo a partir de um briefing em linguagem simples, e nada é salvo até você aprovar.",
+    },
+    {
+      title: "Associe a qualquer agente",
+      body: "Dê a um Agente de IA um catálogo de personas e marque uma como padrão. A voz é separada do cérebro (o LLM) e das mãos (as ferramentas): troque qualquer um, e a persona mantém cada agente associado soando como o mesmo representante da marca. Um fluxo pode até trocar de persona no meio da conversa.",
+    },
+    {
+      title: "Governe em duas camadas",
+      body: "Os termos proibidos são barrados duas vezes: no prompt, para que o modelo não pretenda dizê-los, e de novo depois da resposta, onde qualquer escorregão é mascarado como [***] antes de chegar ao usuário. Entende português, inglês e espanhol, e reconhece variações das palavras e frases inteiras. Os auditores de conformidade revisam uma lista, não cada resposta.",
+    },
+    {
+      title: "Meça o público",
+      body: "Uma persona também pode ser um perfil de leitor. Avalie se um documento combina com quem deve lê-lo: legibilidade mais uma revisão de IA ancorada no texto. O Persona Match roda isso para muitos conteúdos × muitos públicos numa agenda; a Pesquisa Sintética com Usuários entrevista um grupo antes de você gastar o tempo de um participante real.",
+    },
+  ]),
+  PERSONA_SURFACES: words(en.PERSONA_SURFACES, [
+    {
+      title: "Uma voz para cada agente",
+      body: "Associe uma persona e o agente fala no seu tom, usa as palavras pelas quais você quer ser lembrado e evita as que trazem problema. Converse com uma persona direto numa URL compartilhável para aprovar a voz antes de ir ao ar, sem precisar de um agente.",
+    },
+    {
+      title: "Públicos e adequação do conteúdo",
+      body: "Modele um leitor-alvo (nível de leitura, conhecimento do assunto, teto de vocabulário) e meça se uma página combina com ele. Você recebe uma nota de legibilidade (sem IA) mais uma revisão de IA ancorada no texto, que aponta os trechos exatos que não funcionam, cada um com uma sugestão de reescrita.",
+    },
+    {
+      title: "Persona Match (N×N)",
+      body: "Um projeto reutilizável que avalia muitos conteúdos contra muitos públicos de uma vez, preenchendo ao vivo um mapa de calor colorido. Ele roda de novo numa agenda diária ou semanal e relê só o que mudou. Exporta para PDF.",
+    },
+    {
+      title: "Persona Dialogue",
+      body: "Coloque duas ou mais vozes da marca numa sala e deixe que debatam um tema, turno a turno, ao vivo. Você ouve onde as vozes divergem (um \"diff de vozes\") antes de decidir qual associar a qual agente. Salvo como projetos reutilizáveis.",
+    },
+    {
+      title: "Pesquisa sintética com usuários",
+      body: "Entreviste um grupo de personas com um roteiro de pesquisa e resuma os achados por tema, com citações literais e um sinal de saturação \"bom o suficiente\" que avisa quando mais entrevistas deixam de acrescentar. Uma ajuda de descoberta, nunca um substituto para usuários reais.",
+    },
+    {
+      title: "Rascunho a partir de uma gravação",
+      body: "Entregue ao Viglet Turing cinco minutos de \"é assim que soa o nosso representante ideal\" e ele transcreve, classifica os campos de estilo e escreve uma instrução de sistema. Você recebe um rascunho de persona para revisar e salvar. Ele sugere, nunca aplica sozinho.",
+    },
+  ]),
+  PERSONA_VOICES: words(en.PERSONA_VOICES, [
+    {
+      style: "O fechador",
+      answer:
+        "\"Vale: você trava o preço deste ano e ganha dois meses grátis. A maioria dos times que muda recupera o custo em 90 dias. Quer que eu faça a conta para o seu volume?\"",
+      use: "Chat de vendas num site corporativo",
+    },
+    {
+      style: "O consultor",
+      answer:
+        "Um parágrafo curto que percorre a conta da economia mês a mês, com os limites de cada plano em tópicos, para o leitor conferir por conta própria.",
+      use: "Relações com desenvolvedores ou pré-vendas",
+    },
+    {
+      style: "O amigo",
+      answer: "\"Bem mais barato no anual 😊 sai 16% a menos. Bora?\"",
+      use: "Chat dentro do app de um produto mobile",
+    },
+  ]),
+  PERSONA_FAQ: [
+    {
+      q: "O que é uma persona de IA?",
+      a: "Uma persona é o perfil de voz da sua IA: um pequeno conjunto reutilizável de decisões (instrução de sistema, tom, extensão, vocabulário obrigatório e proibido, personalidade e base de conhecimento opcionais) que troca a voz genérica de um LLM pela da sua empresa. Você a configura uma vez no Viglet Turing e associa a qualquer Agente de IA, e a mesma persona mantém cada agente soando como o mesmo representante da marca.",
+    },
+    {
+      q: "Qual a diferença entre uma persona e um prompt de sistema?",
+      a: "Um prompt de sistema é um texto que você escreve à mão dentro de um agente. Uma persona é um objeto governado e reutilizável: é aplicada em duas camadas (os termos proibidos são retirados no prompt e depois da resposta), ensina a voz por exemplos a partir de um acervo few-shot, puxa fatos da marca ao vivo de um servidor MCP e é separada do modelo, então você troca o LLM e mantém a voz. Também é editável por quem não é engenheiro, e a mesma persona é reusada em todos os agentes, em vez de copiada e colada.",
+    },
+    {
+      q: "Uma persona impede a IA de dizer a coisa errada?",
+      a: "Sim. É para isso que servem os termos proibidos. Eles são aplicados duas vezes: no prompt, para que o modelo não pretenda dizê-los, e de novo depois da resposta, onde qualquer ocorrência é mascarada como [***] antes de o usuário ver. Funciona em português, inglês e espanhol e reconhece variações e frases inteiras, então 'promoção', 'promoções' e 'promover' são todas pegas. A conformidade revisa uma lista em vez de cada resposta.",
+    },
+    {
+      q: "Preciso reescrever prompts quando troco de LLM?",
+      a: "Não. A persona é a voz; o LLM é o cérebro e as ferramentas são as mãos. Como os três são separados, você troca de um provedor para outro (OpenAI, Anthropic, Gemini, Bedrock, Ollama local) e a persona mantém cada agente associado falando do mesmo jeito.",
+    },
+    {
+      q: "Como mantenho preços e promoções atualizados sem engenharia?",
+      a: "Aponte a persona para um servidor MCP de Contexto da Marca que você controla. Em cada conversa o Viglet Turing o chama e injeta os fatos atuais num bloco de 'fatos da marca', então o marketing atualiza uma promoção no próprio painel e a próxima mensagem já a reflete, sem editar prompt nem reimplantar. O mesmo MCP alimenta todas as personas de uma vez.",
+    },
+    {
+      q: "Uma persona me diz se o meu conteúdo combina com o público dela?",
+      a: "Sim. Modele um leitor-alvo como persona de PÚBLICO (nível de leitura, conhecimento do assunto, teto de vocabulário) e avalie qualquer documento contra ela. Você recebe uma nota de legibilidade fixa mais uma revisão de IA ancorada no texto, que lista o que funciona e o que não, com o trecho exato, o motivo e uma sugestão de reescrita. O Persona Match leva isso a muitos conteúdos × muitos públicos numa agenda.",
+    },
+    {
+      q: "A pesquisa sintética com usuários substitui conversar com usuários reais?",
+      a: "Não, e o Viglet Turing diz isso explicitamente. A pesquisa sintética entrevista um grupo de personas para afiar as suas perguntas, levantar temas prováveis e testar uma ideia antes de você gastar o tempo de um participante real. Um sinal de saturação 'bom o suficiente' avisa quando mais entrevistas deixam de acrescentar, e todo estudo se apresenta como ajuda de descoberta. Valide sempre com usuários reais antes de agir.",
+    },
+    {
+      q: "Preciso escrever código para usar personas?",
+      a: "Não. As personas são configuradas inteiramente no admin, e um assistente de autoria com IA rascunha cada campo a partir de um briefing em linguagem simples, então alguém de marketing consegue criar uma. Uma API REST (/api/persona e companhia) existe para quem integra por código, mas a operação do dia a dia não precisa dela.",
+    },
+  ],
 };

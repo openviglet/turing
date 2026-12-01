@@ -29,6 +29,7 @@ export const BR_ROUTES: readonly string[] = [
   "/migrate/",
   "/compare/",
   "/aem-search/",
+  "/persona/",
 ];
 
 /**

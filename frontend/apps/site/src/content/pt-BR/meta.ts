@@ -48,4 +48,9 @@ export const PT_BR_META: Readonly<Record<string, Readonly<{ title: string; descr
     description:
       "Busca com IA e componente de busca para o Adobe Experience Manager (AEM 6.5 + Cloud Service): respostas com fontes em streaming, busca semântica e por palavra-chave, agentes, MCP, o LLM que você escolher, nos seus servidores. Demonstração ao vivo no site WKND da Adobe.",
   },
+  "/persona/": {
+    title: "Personas de IA · Dê à sua IA a voz da marca | Viglet Turing",
+    description:
+      "Dê aos seus agentes de IA uma voz de marca governada: vocabulário obrigatório e proibido garantido em duas camadas, fatos da marca ao vivo por MCP, avaliação de adequação do conteúdo ao público, Persona Match e pesquisa sintética com usuários. Defina uma vez, associe a qualquer agente e mantenha a voz ao trocar de LLM. Open source, nos seus servidores.",
+  },
 };

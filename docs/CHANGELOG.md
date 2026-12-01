@@ -1624,6 +1624,7 @@
 - **T1382b** — /br/migrate/ serves the migrate page in Portuguese, its concept map and CLI notes included; the six const pieces were widened so a locale can translate them.
 - **T1382c** — /br/compare/ serves the comparison in Portuguese: the matrices with their values, the vendor cards and the FAQ, whose structured data is Portuguese too.
 - **T1382d** — /br/aem-search/ serves the AEM page in Portuguese: steps, matrix values, depth cards and the FAQ with its structured data; the WKND demo corpus stays Adobe's English.
+- **T1382e** — /br/persona/ serves the persona page in Portuguese: the three voices, steps, surfaces, matrix values and the FAQ with its structured data.
 
 ## Block CE — Semantic retrieval for SN sites
 
