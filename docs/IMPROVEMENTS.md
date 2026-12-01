@@ -2443,28 +2443,6 @@ terms, with or without results.
 
 **Workaround.** None. The 404 searches go to Insights without any tag.
 
-### CLXXXII.35 Overlay supporting text: contrast without opacity (T1389)
-
-**Where it happened.** fespsp-institucional FI161, the immersive instant-search overlay
-(`overlay_layout: immersive`). axe-core (WCAG 2.1 AA) was run on the open dialog at
-1280px and 390px.
-
-**What came back.** `color-contrast` is flagged as serious on three parts:
-- `.viglet-turing-overlay__hint` (the "Enter: todos os resultados · Setas…" line);
-- `.viglet-turing-overlay__status` (the result count);
-- `.viglet-turing-overlay__url` (each result's address).
-
-`public/overlay.css` dims them with `opacity: 0.7` (hint, line 247) and `opacity: 0.75`
-(url, line 84). Opacity lowers the effective contrast whatever the text colour is, so a
-theme that sets an accessible grey still fails until it also resets the opacity.
-
-**Expected.** These parts use a colour that passes AA on the overlay background, for
-example `color-mix()` toward the text colour or a theme variable, and never opacity. An
-axe check on the open overlay belongs in the plugin's tests.
-
-**Workaround.** In fespsp-base `assets/css/busca.css`, the three parts get `opacity: 1`
-and the system text grey. The rule can go once the plugin stops using opacity.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

@@ -5,6 +5,12 @@
 	border: 1px solid currentColor;
 	border-radius: 8px;
 	color: var(--wp--preset--color--contrast, #111);
+	/*
+	 * The supporting text (hint, result count, address): a solid colour three quarters of the
+	 * way from the background to the text, never opacity, which lowers the contrast of
+	 * whatever colour a theme sets (T1389). A theme overrides it here.
+	 */
+	--viglet-turing-overlay-muted: color-mix(in srgb, currentColor 75%, var(--wp--preset--color--base, #fff));
 	margin: 10vh auto auto;
 	max-height: 80vh;
 	max-width: 40rem;
@@ -47,8 +53,8 @@
 
 .viglet-turing-overlay__status {
 	font-size: 0.875rem;
+	color: var(--viglet-turing-overlay-muted);
 	margin: 0.75rem 0 0.25rem;
-	opacity: 0.8;
 }
 
 .viglet-turing-overlay__results {
@@ -80,8 +86,8 @@
 }
 
 .viglet-turing-overlay__url {
+	color: var(--viglet-turing-overlay-muted);
 	font-size: 0.8rem;
-	opacity: 0.75;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -242,7 +248,7 @@
 }
 
 .viglet-turing-overlay__hint {
+	color: var(--viglet-turing-overlay-muted);
 	font-size: 0.8rem;
 	margin: 0.75rem 0 0;
-	opacity: 0.7;
 }

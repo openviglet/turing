@@ -54,6 +54,12 @@ search page. **Instant search layout** picks how it looks:
   by default, and it needs the site's answers working in Viglet Turing (Health shows whether they
   are).
 
+The instant search takes its background and text colours from the theme's `base` and
+`contrast` colours. Its supporting text (the keyboard hint, the result count and each
+result's address) is a solid grey mixed three quarters of the way from the background to
+the text, so it keeps its contrast with a theme's own colours. A theme can set another in
+`--viglet-turing-overlay-muted` on `.viglet-turing-overlay`.
+
 A query of three words or more, or one that reads as a question, often finds nothing as
 typed, because Viglet Turing requires every word. The instant search then searches again for any
 of its words and puts the best matches first, in both layouts, as the search block does.

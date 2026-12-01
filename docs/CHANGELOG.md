@@ -1777,6 +1777,7 @@
 - **T1375c** — The Site assistant offers Continue in AI mode when the search page's block has it on, and AI mode opens with the conversation's turns under a token of its own.
 - **T1387** — A box that sends its searches to the search page now has that page as its GET form action, with the query parameter and hidden scope[] and page fields, so it works without JavaScript.
 - **T1388 (Turing half)** — A search sent with origin=404 stores it on its metric (sn_site_metric_access.origin), and failed-searches, content-gaps and the new searched-terms report filter by origin.
+- **T1389** — The overlay's hint, result count and address use a solid --viglet-turing-overlay-muted colour (color-mix toward the text) instead of opacity, so a theme's grey keeps AA contrast.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 
