@@ -156,6 +156,70 @@ class Viglet_Turing_Search_Block {
 	}
 
 	/**
+	 * The search form in a block's drawn parts, submitting to the page its searches go to
+	 * without JavaScript too (T1387): the script sends a box without results of its own to the
+	 * search page with the block's scope (D208, D306), and with the script off or still
+	 * loading, Enter used to send `?q=` to the page the box sat on, which shows no results and
+	 * drops the scope. The form now names that page, reads its query parameter, and carries
+	 * the scope and the page's own query arguments as hidden fields, so both land on one URL.
+	 *
+	 * @param string   $html      The block's inner blocks, drawn.
+	 * @param string   $page      The search page.
+	 * @param string   $query_arg The parameter it reads the query from.
+	 * @param string[] $scope     The block's fixed filters.
+	 * @return string The same HTML, with the form pointed at that page.
+	 */
+	public static function form_to( string $html, string $page, string $query_arg, array $scope ): string {
+		$tags = new WP_HTML_Tag_Processor( $html );
+		if ( ! $tags->next_tag(
+			array(
+				'tag_name'   => 'FORM',
+				'class_name' => 'viglet-turing-search__form',
+			)
+		) ) {
+			return $html;
+		}
+		// A GET form drops its action's query string: the page's own arguments travel as fields.
+		$tags->set_attribute( 'action', (string) strtok( $page, '?' ) );
+		$tags->set_attribute( 'method', 'get' );
+		while ( $tags->next_tag( array( 'tag_name' => 'INPUT' ) ) ) {
+			if ( 'q' === $tags->get_attribute( 'name' ) ) {
+				$tags->set_attribute( 'name', $query_arg );
+				break;
+			}
+		}
+
+		$fields  = self::hidden_fields( $page, $query_arg, $scope );
+		$updated = $tags->get_updated_html();
+		if ( '' === $fields ) {
+			return $updated;
+		}
+		return (string) preg_replace( '/<form\b[^>]*\bviglet-turing-search__form\b[^>]*>/', '$0' . str_replace( array( '\\', '$' ), array( '\\\\', '\\$' ), $fields ), $updated, 1 );
+	}
+
+	/**
+	 * The hidden fields a search form sent to `$page` carries without JavaScript (T1387): the
+	 * page's own query arguments, which a GET form would drop from its action (a plain
+	 * permalink's `?page_id=`), then one `scope[]` per fixed filter, as the script sends them.
+	 *
+	 * @param string   $page      The search page.
+	 * @param string   $query_arg The parameter it reads the query from, which the field carries.
+	 * @param string[] $scope     The block's fixed filters.
+	 */
+	public static function hidden_fields( string $page, string $query_arg, array $scope ): string {
+		$fields = '';
+		foreach ( wp_parse_args( (string) wp_parse_url( $page, PHP_URL_QUERY ) ) as $name => $value ) {
+			if ( is_scalar( $value ) && $name !== $query_arg ) {
+				$fields .= sprintf( '<input type="hidden" name="%s" value="%s" />', esc_attr( (string) $name ), esc_attr( (string) $value ) );
+			}
+		}
+		foreach ( $scope as $filter ) {
+			$fields .= sprintf( '<input type="hidden" name="scope[]" value="%s" />', esc_attr( (string) $filter ) );
+		}
+		return $fields;
+	}
+
+	/**
 	 * The query the block starts with: the one the page was opened with (?q=, or WordPress's
 	 * ?s=), or what a theme gives through `viglet_turing_search_initial_query` (T1368), such
 	 * as the words of a 404's failed address.

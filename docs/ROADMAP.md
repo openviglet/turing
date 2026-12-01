@@ -22,7 +22,6 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, WordPress.org: first review approved and SVN access granted) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 🛠 **T1375** (deps: T1390) **The search block has no AI mode: asking the site opens a modal, never turns the results page into a chat** — AI mode lacks the question's filters as chips, which wait on T1390, and a browser e2e spec. → §CLXXXII.32
-- 📋 **T1387** (deps: —) **A search box that sends its query to the search page has no form action or scope field, so it fails without JavaScript** — A scoped section box falls back to its own page with no results and drops the scope when the script is off or still loading. → §CLXXXII.33
 - 📋 **T1388** (deps: —) **A search the site starts itself, like a 404's, cannot say where it came from, so Insights mixes it with typed ones** — A 404 searching the broken URL is the list of missing redirects, and without an origin it cannot be read apart. → §CLXXXII.34
 - 📋 **T1389** (deps: —) **The instant-search overlay dims its hint, result count and result address with opacity, which fails WCAG AA contrast** — axe flags the open overlay as serious on every site that uses it, and a theme colour cannot fix it without also resetting the opacity. → §CLXXXII.35
 

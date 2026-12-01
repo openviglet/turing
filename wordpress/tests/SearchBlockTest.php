@@ -136,6 +136,27 @@ final class SearchBlockTest extends PluginTestCase {
 		$this->assertSame( '', Viglet_Turing_Search_Block::address_query(), 'the address bar holds none' );
 	}
 
+	/**
+	 * T1387: a box sending its searches to the search page carries, without JavaScript, the
+	 * page's own query arguments (a GET form drops them from its action) and the scope.
+	 */
+	public function test_a_box_sent_elsewhere_carries_the_pages_arguments_and_the_scope_as_fields(): void {
+		Functions\stubEscapeFunctions();
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
+		Functions\when( 'wp_parse_args' )->alias(
+			static function ( $query ) {
+				parse_str( (string) $query, $args );
+				return $args;
+			}
+		);
+
+		$this->assertSame(
+			'<input type="hidden" name="page_id" value="7" /><input type="hidden" name="scope[]" value="type:evento" />',
+			Viglet_Turing_Search_Block::hidden_fields( 'https://example.org/?page_id=7&q=old', 'q', array( 'type:evento' ) )
+		);
+		$this->assertSame( '', Viglet_Turing_Search_Block::hidden_fields( 'https://example.org/busca/', 's', array() ) );
+	}
+
 	/** The block's fixed filters keep only `field:value` queries, once each (D306). */
 	public function test_fixed_filters_keep_only_field_value_queries(): void {
 		$this->assertSame(

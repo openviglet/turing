@@ -93,7 +93,8 @@ terms (2026.3.9 or later); an earlier one answers it with document titles. Visit
 never see them as a filter they can remove. Under the box a line names the scope ("In
 Events") with a **Search the whole site** link to the site's search page, keeping the query.
 A scoped block with only a search box takes its scope to the search page, where the same
-line shows. A scoped block shows no popular searches, since they may find nothing inside it.
+line shows. Its form names that page and carries the scope, so it does this before its
+script loads and with JavaScript off. A scoped block shows no popular searches, since they may find nothing inside it.
 
 With **Suggest the filters a sentence names** on, a search that reads as a sentence ("posts
 about php from last year") also asks Viglet Turing's natural-language filters which filters it
