@@ -8,7 +8,6 @@
 
 ## Block CD — turing.viglet.org relevance pass (2026-10)
 
-- 📋 **T1385** (deps: T1381 ✅) **The /br/ playground suggests English queries and its search box speaks English** — The corpus stays the English docs, but the invitation and the UI should be Portuguese. → §CXV.19
 - 📋 **T1386** (deps: T1377 ✅, T1379 ✅) **Nothing stops a new page or string from shipping in English only** — A bilingual site drifts the first time a page ships in one language; the build must say so. → §CXV.20
 
 ## Block BV — The quality gate stops at the package boundary

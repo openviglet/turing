@@ -1627,6 +1627,7 @@
 - **T1382e** — /br/persona/ serves the persona page in Portuguese: the three voices, steps, surfaces, matrix values and the FAQ with its structured data.
 - **T1383** — The education page lives at /br/educacao/ with the other Portuguese pages, Portuguese only (no English twin), hreflang pt-BR; /educacao/ redirects there so old links work.
 - **T1384** — The AEM and persona Markdown mirrors have Portuguese versions under /br/, named in llms.txt and read by the claim and naming tests, beside the Portuguese share card.
+- **T1385** — On /br/ the playground, search, chat and content-fit demos speak Portuguese and say the corpus is the English documentation; the offline script matches Portuguese questions.
 
 ## Block CE — Semantic retrieval for SN sites
 

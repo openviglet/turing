@@ -1207,4 +1207,106 @@ export const ptBR: Partial<PagesContent> = {
       a: "Sim. A loja demo abre no WordPress Playground, no seu navegador, com o plugin instalado e apontado para um Viglet Turing que tem o catálogo de demonstração.",
     },
   ],
+  // T1385: the playground on /br/ speaks Portuguese, and says the corpus is the English
+  // documentation. The offline script also matches the Portuguese suggestions.
+  PLAYGROUND: {
+    searchTab: "Buscar",
+    askTab: "Perguntar",
+    validateTab: "Validar",
+    srAsk: "Exemplo: pergunte ao assistente “O Viglet Turing pode ser instalado nos meus servidores?”. O Viglet Turing busca na própria documentação, que está em inglês, e responde com uma resposta gerada com recuperação (RAG) que cita as páginas da documentação que usou.",
+    srSearch: "A aba Buscar faz uma busca facetada por palavra-chave na mesma documentação, e cada resultado oferece “Perguntar sobre isto” para continuar no chat com fontes. A aba Validar verifica se um texto combina com uma persona de leitor escolhida.",
+    askAbout: "Fale sobre:",
+    corpus: "Documentação do Viglet Turing (em inglês)",
+    live: "ao vivo",
+    sample: "amostra",
+    exitFullscreen: "Sair da tela cheia",
+    expand: "Abrir em tela cheia",
+    exitFullscreenEsc: "Sair da tela cheia (Esc)",
+    close: "Fechar",
+    eyebrow: "Teste ao vivo",
+    title: "Busque, pergunte e valide, sobre o mesmo conteúdo",
+    description: "As três demonstrações rodam no SDK do próprio Viglet Turing, sem dependências, sobre o mesmo acervo: a documentação do Viglet Turing, que está em inglês. A busca encontra a página; o assistente responde com uma resposta RAG com fontes. Troque a persona para ouvir a mesma resposta por outros olhos, ou valide se o seu próprio texto funciona para um leitor. Experimente o “Perguntar sobre isto” de um resultado.",
+  },
+  SEARCH_DEMO: {
+    all: "Todos",
+    clearFilters: "Limpar filtros",
+    relatedByAi: "Relacionados pela IA",
+    relatedFailed: "Não foi possível carregar os documentos relacionados.",
+    related: "Relacionados",
+    placeholder: "Busque na documentação, em inglês…  (tente “SSO”, “RAG”, “API”)",
+    searchLabel: "Demonstração de busca",
+    filters: "Filtros",
+    closeRelated: "Fechar os documentos relacionados",
+    searching: "Buscando…",
+    noResults: "Nenhum resultado. Tente outro termo, em inglês.",
+    askAbout: "Perguntar sobre isto",
+    builtWith: "Feito com @viglet/turing-sdk",
+    result: "Resultado",
+  },
+  CHAT_DEMO: {
+    ...en.CHAT_DEMO,
+    greeting: "Olá! Sou o assistente do Viglet Turing. Pergunte o que quiser sobre a plataforma; eu busco a resposta na documentação, que está em inglês.",
+    personaHint: "A voz do próprio agente, sem persona.",
+    suggestions: [
+      "O Viglet Turing pode ser instalado nos meus servidores?",
+      "Quais provedores de LLM funcionam?",
+      "O que os agentes fazem?",
+    ],
+    script: [
+      {
+        match: /self.?host|host|infra|data|servidor|instal|dados/i,
+        answer:
+          "Sim. O Viglet Turing é open source (Apache 2.0) e roda inteiro na sua infraestrutura. Seu conteúdo e os embeddings ficam guardados na sua própria infraestrutura.\n\n```bash\ndocker compose up -d --wait\n```",
+        sources: ["Self-hosting guide", "Security & data residency"],
+      },
+      {
+        match: /llm|model|openai|anthropic|gemini|ollama|provider|provedor/i,
+        answer:
+          "O Viglet Turing não depende de um provedor: **OpenAI**, **Anthropic Claude**, **Google Gemini**, Mistral, AWS Bedrock, Google Vertex AI e modelos locais no **Ollama** se conectam; escolha um por agente.",
+        sources: ["LLM providers"],
+      },
+      {
+        match: /agent|tool|ferrament|mcp|skill/i,
+        answer:
+          "Os agentes chamam ferramentas, executam skills no padrão da Anthropic num sandbox Docker e acessam servidores MCP (com federação entre fornecedores), tudo configurável por agente.",
+        sources: ["AI agents", "MCP server"],
+      },
+    ],
+    fallback: {
+      answer:
+        "O Viglet Turing reúne busca corporativa, RAG e agentes de IA numa única plataforma instalada nos seus servidores. Pergunte sobre instalação, provedores de LLM ou agentes e ferramentas.",
+      sources: ["Platform overview"],
+    },
+    personaLead: "Ouça a mesma resposta por outros olhos. Escolha uma persona para responder.",
+    findingRelated: "Buscando páginas relacionadas…",
+    relatedPages: "Páginas relacionadas",
+    placeholder: "Pergunte sobre o Viglet Turing…",
+    inputLabel: "Pergunte ao assistente",
+    send: "Enviar",
+  },
+  CONTENT_FIT_DEMO: {
+    sample: {
+      content:
+        "Nossa plataforma alavanca sinergias best-in-class para operacionalizar uma malha " +
+        "cloud-native disruptiva que destrava valor turnkey e mission-critical em escala.",
+      summary: "Cheio de jargão e de afirmações abstratas; este leitor quer fatos concretos e verificáveis.",
+      fits: ["Transmite ambição e escala"],
+      misfits: [
+        { span: "alavanca sinergias best-in-class", reason: "jargon", suggestion: "funciona bem em conjunto" },
+        { span: "disruptiva", reason: "jargon", suggestion: "uma abordagem de fato nova" },
+        { span: "valor turnkey e mission-critical", reason: "too-complex", suggestion: "resultados importantes, prontos para usar" },
+      ],
+    },
+    noPersonas: "Este site de demonstração não oferece personas para validar.",
+    failed: "Não foi possível validar este conteúdo agora. Tente de novo.",
+    validateAs: "Validar como",
+    contentLabel: "Conteúdo a validar",
+    placeholder: "Cole um parágrafo e veja se ele funciona para este leitor…",
+    validate: "Validar conteúdo",
+    fitsHeading: "O que funciona",
+    misfitsHeading: "O que não funciona",
+    fallbackNote: "Nota só de legibilidade (veredito de IA ao vivo indisponível).",
+    liveHint: "Veja o mesmo conteúdo pelos olhos de uma persona: uma nota de adequação, o que funciona e os trechos exatos que não funcionam.",
+    offlineHint: "Veredito de amostra exibido sem conexão. Conecte a demonstração ao vivo para uma avaliação real com IA.",
+  },
 };

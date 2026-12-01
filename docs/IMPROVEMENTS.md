@@ -2187,13 +2187,6 @@ or give it what only it says (the matching docs.viglet.org pages are the source)
 /persona/ and /migrate/ from the pages and posts that discuss their subject, and re-read
 the Search Console a month after.
 
-### CXV.19 Playground in Portuguese (T1385)
-
-On /br/, the search and chat demos show Portuguese placeholders, labels and suggested
-questions, and say the corpus is the English documentation. A Portuguese question to the
-chat is answered over the English corpus; check that the answer comes back in Portuguese
-before promising it.
-
 ### CXV.20 Translation drift guard (T1386)
 
 A test fails when a route has no /br/ twin (unless listed as English-only with a
