@@ -553,7 +553,9 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
 
     /**
      * T1085 — the filters the shared extractor reads from a list-style question,
-     * or {@code null} when it does not run: the caller sent filters (they win),
+     * or {@code null} when it does not run: the caller sent a filter the extractor
+     * could write itself (it wins; T1390: a filter on any other field, such as the
+     * {@code site_key} a shared site is scoped by, is a fence the extraction runs inside),
      * the request names no site, or the question is neither list-style nor dated
      * (T1360: "o que tem esta semana" asks for a period, not a list). A failure is
      * logged and reads as no filters, as the extractor before it did.
@@ -561,8 +563,8 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     private com.viglet.turing.sn.nl.TurSNNLFilters siteNlFilters(TurSNGenAiChatRequest request,
             java.util.Map<String, List<String>> callerFilters, String query) {
         if (nlFilterService == null || request.siteName() == null
-                || (callerFilters != null && !callerFilters.isEmpty())
-                || !(looksLikeEnumerationIntent(query) || namesADate(query))) {
+                || !(looksLikeEnumerationIntent(query) || namesADate(query))
+                || !onlyFences(callerFilters, () -> nlFilterService.filterableFields(request.siteName()))) {
             return null;
         }
         try {
@@ -573,6 +575,30 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
                     request.siteName(), e.getMessage());
             return com.viglet.turing.sn.nl.TurSNNLFilters.unavailable(query);
         }
+    }
+
+    /**
+     * T1390 — whether every caller filter is a fence: none, or each on a field the
+     * extractor never writes. {@code filterable} is read only when there are filters.
+     */
+    static boolean onlyFences(java.util.Map<String, List<String>> callerFilters,
+            java.util.function.Supplier<java.util.Set<String>> filterable) {
+        if (callerFilters == null || callerFilters.isEmpty()) {
+            return true;
+        }
+        java.util.Set<String> fields = filterable.get();
+        return callerFilters.keySet().stream().noneMatch(fields::contains);
+    }
+
+    /**
+     * T1390 — the question's own filters inside the caller's fence: the fence's
+     * fields kept as sent, the extracted ones added beside them.
+     */
+    static java.util.Map<String, List<String>> insideFence(java.util.Map<String, List<String>> fence,
+            java.util.Map<String, List<String>> extracted) {
+        java.util.Map<String, List<String>> merged = new java.util.LinkedHashMap<>(extracted);
+        merged.putAll(fence);
+        return merged;
     }
 
     /**
@@ -1116,7 +1142,16 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
      *
      * @since 2026.3.4
      */
-    private record ResolvedFilters(java.util.Map<String, List<String>> filters, boolean autoExtracted) {
+    /**
+     * @param fence T1390 — the caller's fence the filters were extracted inside, which a
+     *              widening after an empty pass keeps; {@code null} when there is none
+     */
+    private record ResolvedFilters(java.util.Map<String, List<String>> filters, boolean autoExtracted,
+            java.util.Map<String, List<String>> fence) {
+
+        ResolvedFilters(java.util.Map<String, List<String>> filters, boolean autoExtracted) {
+            this(filters, autoExtracted, null);
+        }
     }
 
     /**
@@ -1128,6 +1163,11 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             java.util.Map<String, List<String>> callerFilters,
             java.util.Map<String, List<String>> preExtracted) {
         if (callerFilters != null && !callerFilters.isEmpty()) {
+            // T1390 — the shared extractor ran inside the caller's fence (siteNlFilters
+            // runs it only then), so what it read narrows retrieval inside the fence.
+            if (preExtracted != null && !preExtracted.isEmpty()) {
+                return new ResolvedFilters(insideFence(callerFilters, preExtracted), true, callerFilters);
+            }
             return new ResolvedFilters(callerFilters, false);
         }
         // T1360 — the shared extractor ran because the question is list-style or
@@ -1296,7 +1336,8 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         if (relevantDocuments.isEmpty() && widensOnEmpty(resolved.autoExtracted(), resolved.filters())) {
             log.info("RAG chat auto-extracted filter returned 0 documents for '{}' — "
                     + "retrying without filter (fallback)", latestUserQuery);
-            relevantDocuments = similaritySearch(context, latestUserQuery, null);
+            // T1390 — widening drops what was extracted, never the caller's fence.
+            relevantDocuments = similaritySearch(context, latestUserQuery, resolved.fence());
         }
 
         // T1294 — the vector pass can keep one off-topic page (ten chunks of it

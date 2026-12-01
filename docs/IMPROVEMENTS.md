@@ -2504,21 +2504,3 @@ a 5,500-character page and a question about one sentence expects it as a source.
 fix the cause the metadata shows.
 
 **Workaround.** None; FI148 waits on this.
-
-### CXCII.8 Scope filters are a fence, not the caller's choice (T1375) (T1390)
-
-**Where it happened.** T1375 (WordPress AI mode). The plugin sends every chat turn with
-the site's scope, `{ site_key: [...] }` (D287), plus a block's fixed filters. Those are
-a fence, not the visitor's choice.
-
-**What the code does.** `TurSNGenAi.siteNlFilters` returns null when the caller sent any
-filters ("they win"), so a scoped turn never has the filters a question names read, and
-no `filters` event reaches the client. The SDK's `onFilters` is never called for the
-WordPress assistant or AI mode.
-
-**What it should do.** Filters on the site's scope field (the SN site's `site_key`, and
-the partition field) are a fence: the extractor still runs inside them and its filters
-are added to them; any other caller filter keeps winning. Unit test: a list-style
-question with only `site_key` sent gets its extracted filters and the scope, and the
-`filters` event; one with `type:event` sent gets none. Then T1375 shows those filters as
-chips.

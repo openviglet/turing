@@ -118,6 +118,25 @@ public class TurSNNLFilterService {
     }
 
     /**
+     * T1390 — the fields {@link #parse} can write a filter on: the site's enabled
+     * facets, numbers (a range) and dates (a period). A caller's filter on any other
+     * field, such as the {@code site_key} a shared site is scoped by, is a fence the
+     * question's own filters go inside, never a choice they would override. Empty for
+     * a site that does not exist.
+     */
+    @Transactional(readOnly = true)
+    public Set<String> filterableFields(String siteName) {
+        return turSNSiteRepository.findByNameIgnoreCase(siteName)
+                .map(site -> turSNSiteFieldExtRepository.findByTurSNSiteAndEnabled(site, 1).stream()
+                        .map(TurNLFacetField::of)
+                        .filter(field -> field.facet() || field.numeric()
+                                || field.type() == com.viglet.turing.commons.se.field.TurSEFieldType.DATE)
+                        .map(TurNLFacetField::name)
+                        .collect(Collectors.toUnmodifiableSet()))
+                .orElseGet(Set::of);
+    }
+
+    /**
      * @param locale the search locale; {@code null} means the site's first locale
      * @throws IllegalArgumentException when {@code text} is blank
      * @throws TurNotFoundException     when the site does not exist

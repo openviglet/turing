@@ -758,4 +758,20 @@ class TurSNNLFilterServiceTest {
         assertThat(result.fq()).containsExactly("tipo_evento:Palestra");
         assertThat(result.q()).isEqualTo("debates");
     }
+
+    /** T1390 — the fields the extractor writes: facets, numbers and dates; a scope field is none. */
+    @Test
+    void filterableFieldsAreTheFacetsNumbersAndDates() {
+        when(turSNSiteRepository.findByNameIgnoreCase("vagas")).thenReturn(Optional.of(site));
+        when(turSNSiteRepository.findByNameIgnoreCase("nowhere")).thenReturn(Optional.empty());
+        when(turSNSiteFieldExtRepository.findByTurSNSiteAndEnabled(site, 1)).thenReturn(List.of(
+                field("city", TurSEFieldType.STRING, true),
+                field("salary", TurSEFieldType.FLOAT, false),
+                field("published", TurSEFieldType.DATE, false),
+                field("site_key", TurSEFieldType.STRING, false),
+                field("title", TurSEFieldType.TEXT, false)));
+
+        assertThat(service.filterableFields("vagas")).containsExactlyInAnyOrder("city", "salary", "published");
+        assertThat(service.filterableFields("nowhere")).isEmpty();
+    }
 }

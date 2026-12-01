@@ -1318,6 +1318,12 @@ class TurSNGenAiTest {
     private List<TurAgentChatExecutor.ChatResponse> streamListQuestion(
             com.viglet.turing.sn.nl.TurSNNLFilterService nlFilterService, boolean includeFilters,
             VectorStore vectorStore) {
+        return streamListQuestion(nlFilterService, includeFilters, vectorStore, null);
+    }
+
+    private List<TurAgentChatExecutor.ChatResponse> streamListQuestion(
+            com.viglet.turing.sn.nl.TurSNNLFilterService nlFilterService, boolean includeFilters,
+            VectorStore vectorStore, Map<String, List<String>> callerFilters) {
         TurSNGenAi withService = new TurSNGenAi(turSNSearchProcess, contextFactory, localeRepository,
                 ragContextBuilder, facetExtractor, agentChatExecutor, globalSettingsService, ragReranker,
                 chatFlowEngineService, moderationService, new TurSNFullContextService(), nlFilterService);
@@ -1329,9 +1335,59 @@ class TurSNGenAiTest {
         return withService.assistantConversationStreaming(context,
                 mock(com.viglet.turing.agent.persistence.model.TurAIAgent.class),
                 mock(com.viglet.turing.llm.persistence.model.TurLLMInstance.class),
-                new TurSNGenAiChatRequest(history, null, "conv-1", null, null,
+                new TurSNGenAiChatRequest(history, callerFilters, "conv-1", null, null,
                         Locale.forLanguageTag("pt-BR"), null, "vagas", includeFilters))
                 .collectList().block();
+    }
+
+    // ---- T1390: a filter on a field the extractor never writes is a fence, not a choice ----
+
+    @Test
+    void aScopedTurnStillReadsItsQuestionsFiltersInsideTheScope() {
+        var nlFilterService = mock(com.viglet.turing.sn.nl.TurSNNLFilterService.class);
+        when(nlFilterService.filterableFields("vagas")).thenReturn(java.util.Set.of("city", "type"));
+        when(nlFilterService.parse("vagas", "pt_BR", "quais vagas em sao paulo")).thenReturn(SAO_PAULO);
+        VectorStore vectorStore = mock(VectorStore.class);
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
+
+        List<TurAgentChatExecutor.ChatResponse> events = streamListQuestion(nlFilterService, true, vectorStore,
+                Map.of("site_key", List.of("blog")));
+
+        assertNotNull(events);
+        assertEquals(TurSNGenAi.FILTERS_EVENT, events.get(0).type());
+        org.mockito.ArgumentCaptor<SearchRequest> searches = org.mockito.ArgumentCaptor.forClass(SearchRequest.class);
+        verify(vectorStore, times(2)).similaritySearch(searches.capture());
+        // The first pass is inside the scope with the city; the widened one keeps the scope.
+        String first = String.valueOf(searches.getAllValues().get(0).getFilterExpression());
+        String widened = String.valueOf(searches.getAllValues().get(1).getFilterExpression());
+        assertTrue(first.contains("site_key") && first.contains("city"), first);
+        assertTrue(widened.contains("site_key") && !widened.contains("city"), widened);
+    }
+
+    @Test
+    void aTurnFilteredOnAFacetKeepsItsOwnChoiceAndReadsNoMore() {
+        var nlFilterService = mock(com.viglet.turing.sn.nl.TurSNNLFilterService.class);
+        when(nlFilterService.filterableFields("vagas")).thenReturn(java.util.Set.of("city", "type"));
+        VectorStore vectorStore = mock(VectorStore.class);
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
+
+        List<TurAgentChatExecutor.ChatResponse> events = streamListQuestion(nlFilterService, true, vectorStore,
+                Map.of("site_key", List.of("blog"), "type", List.of("event")));
+
+        assertNotNull(events);
+        assertTrue(events.stream().noneMatch(e -> TurSNGenAi.FILTERS_EVENT.equals(e.type())));
+        verify(nlFilterService, never()).parse(any(), any(), any());
+    }
+
+    @Test
+    void onlyFencesAndInsideFence() {
+        java.util.function.Supplier<java.util.Set<String>> facets = () -> java.util.Set.of("type");
+        assertTrue(TurSNGenAi.onlyFences(null, facets));
+        assertTrue(TurSNGenAi.onlyFences(Map.of("site_key", List.of("a")), facets));
+        assertFalse(TurSNGenAi.onlyFences(Map.of("site_key", List.of("a"), "type", List.of("event")), facets));
+        assertEquals(Map.of("site_key", List.of("a"), "city", List.of("Recife")),
+                TurSNGenAi.insideFence(Map.of("site_key", List.of("a")), Map.of("city", List.of("Recife"),
+                        "site_key", List.of("b"))));
     }
 
     @Test
