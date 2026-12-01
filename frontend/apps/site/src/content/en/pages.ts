@@ -1303,7 +1303,7 @@ export const MIGRATION_COLUMNS = {
   algolia: "Algolia",
   elastic: "Elasticsearch",
   turing: "Viglet Turing",
-} as const;
+};
 
 export interface MigrationOutcome {
   title: string;
@@ -1345,7 +1345,7 @@ turing migrate elasticsearch \\
 # Algolia: --use-llm infers types for schemaless data
 turing migrate algolia \\
   --index catalog --site Catalog --use-llm`,
-} as const;
+};
 
 export interface MigrationCliFeature {
   /** Short reassurance headline. */
@@ -1422,7 +1422,7 @@ export const COMPARE_COLUMNS = {
   coveo: "Coveo",
   elastic: "Elasticsearch",
   diy: "DIY (LangChain + vector DB)",
-} as const;
+};
 
 /**
  * Deep capability matrix. Honest and defensible: where an alternative ships
@@ -1647,7 +1647,7 @@ export const AEM_COLUMNS = {
   turing: "Viglet Turing",
   aemAi: "AEM-native AI add-on",
   adobe: "Adobe native search",
-} as const;
+};
 
 /**
  * Capability matrix vs a Cloud-Service-native AEM AI-search add-on and Adobe's
@@ -1793,7 +1793,7 @@ export const AEM_CODE = {
   search.subscribe((s) => render("#turing-search", s));
   search.query("surf camps in Bali");
 </script>`,
-} as const;
+};
 
 export interface AemFaqItem {
   q: string;
@@ -1867,7 +1867,7 @@ export const PERSONA_COLUMNS = {
   turing: "Viglet Turing Persona",
   prompt: "Prompt engineering",
   chatbot: "Off-the-shelf chatbot",
-} as const;
+};
 
 /**
  * What a governed Persona gives you that a hand-written prompt or a generic

@@ -1621,6 +1621,7 @@
 - **T1380** — The nav and mobile menu link a page to its twin in the other language, EN or PT, wherever the twin is built; the address is the state, with no redirect and nothing stored.
 - **T1381** — The four feature pages have Portuguese twins under /br/features/, with Portuguese meta, hreflang and the switcher, and llms.txt names them.
 - **T1382 (security)** — /br/security/ serves the security page in Portuguese, its FAQ structured data included, with Portuguese meta, hreflang and the switcher.
+- **T1382b** — /br/migrate/ serves the migrate page in Portuguese, its concept map and CLI notes included; the six const pieces were widened so a locale can translate them.
 
 ## Block CE — Semantic retrieval for SN sites
 

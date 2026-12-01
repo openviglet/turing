@@ -33,4 +33,9 @@ export const PT_BR_META: Readonly<Record<string, Readonly<{ title: string; descr
     description:
       "Busca com IA, RAG e agentes nos seus servidores para setores regulados: conteúdo, embeddings e consultas ficam na sua rede e na sua região. Residência de dados por construção, SSO, segredos criptografados, o LLM que você escolher (inclusive modelos locais), Apache 2.0.",
   },
+  "/migrate/": {
+    title: "Saindo do Algolia ou do Elasticsearch? | Viglet Turing",
+    description:
+      "Migre do Algolia ou do Elasticsearch para o Viglet Turing: um mapa de conceitos, um caminho de importação em três passos (esquema como código, importação em lote, troca do SDK) e busca nos seus servidores, com dados e embeddings na sua própria infraestrutura.",
+  },
 };

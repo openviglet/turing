@@ -528,4 +528,108 @@ export const ptBR: Partial<PagesContent> = {
       a: "O Viglet Turing é um software que você roda, não um serviço que nós operamos, então não há ambiente hospedado para certificar. Implantado no seu ambiente, ele roda sob as certificações, os controles de rede e os termos de tratamento de dados que a sua infraestrutura já tem.",
     },
   ],
+  MIGRATE_PAGE: {
+    commandTitle: "Aponte para o seu índice em produção",
+    commandBody:
+      "lê os mappings do Elasticsearch ou as configurações do Algolia, transforma tudo num esquema do Viglet Turing e transfere os registros num só passo. E é cauteloso por concepção:",
+    mapTitle: "Tudo de que você depende vem junto",
+    mapLead:
+      "Os conceitos se correspondem quase um a um. Onde um recurso hospedado é pago, beta ou preso ao fornecedor, o Viglet Turing traz o equivalente de fábrica, no mecanismo de busca que você já opera.",
+    mapNote: "Mapeamento geral, de 2026; confira os recursos atuais de cada fornecedor.",
+    outcomesTitle: "E você sai ganhando",
+    dataTitle: "E os seus dados ficam na sua própria infraestrutura",
+    dataBody:
+      "Um SaaS hospedado guarda o seu índice, e cada vez mais as consultas dos seus usuários, na nuvem de outra empresa. O Viglet Turing roda no seu próprio hardware: documentos, embeddings e logs de consulta ficam onde estão.",
+    eyebrow: "Migre para o Viglet Turing",
+    title: "Sair do Algolia ou do Elasticsearch é um comando",
+    description:
+      "Mantenha a busca facetada e tolerante a erros de que o seu time depende, acrescente RAG, chat com fontes e agentes, e rode tudo na sua própria infraestrutura. Sem reescrever, sem aprisionamento, sem cobrança por registro.",
+    guideCta: "Leia o guia de migração (em inglês)",
+    tryCta: "Experimente ao vivo",
+    keepList: [
+      "Instalado por você, sob Apache 2.0",
+      "Conteúdo e embeddings ficam nos seus servidores",
+      "Traga o seu LLM e o seu mecanismo de busca",
+      "Sem cobrança por registro ou por busca",
+    ],
+  },
+  MIGRATION_COLUMNS: { ...en.MIGRATION_COLUMNS, concept: "Conceito" },
+  MIGRATION_MAP: words(en.MIGRATION_MAP, [
+    { concept: "Onde os documentos ficam", algolia: "Índice", elastic: "Índice", turing: "Site de Navegação Semântica (SN)" },
+    {
+      concept: "Um registro",
+      algolia: "Registro (objeto JSON)",
+      elastic: "Documento (_source)",
+      turing: "Documento, indexado por REST ou por um conector",
+    },
+    {
+      concept: "Esquema e configuração de campos",
+      algolia: "Configurações do índice (searchableAttributes…)",
+      elastic: "Mappings",
+      turing: "Manifesto de campos como código (POST /api/sn/manifest)",
+    },
+    { concept: "Facetas", algolia: "attributesForFaceting", elastic: "Agregações", turing: "Campos de faceta nativos, sem DSL de consulta extra" },
+    { concept: "Tolerância a erros de digitação", algolia: "typoTolerance", elastic: "Consultas fuzzy", turing: "Tolerância a erros e correção ortográfica de fábrica" },
+    { concept: "Sinônimos", algolia: "API de sinônimos", elastic: "Filtro de sinônimos", turing: "Sinônimos do mecanismo (Solr / Elasticsearch)" },
+    {
+      concept: "Busca semântica / vetorial",
+      algolia: "NeuralSearch (adicional pago)",
+      elastic: "kNN sobre dense_vector",
+      turing: "KNN no Lucene embutido ou os vetores do seu mecanismo, fundidos por RRF híbrido",
+    },
+    {
+      concept: "Ajuste de relevância",
+      algolia: "Ranqueamento customizado + desempate",
+      elastic: "BM25 + function_score",
+      turing: "BM25 + RRF híbrido opcional (palavra-chave + vetor)",
+    },
+    {
+      concept: "Respostas de IA sobre o seu conteúdo",
+      algolia: "Ask AI (beta hospedado)",
+      elastic: "ELSER + a sua própria cola com um LLM",
+      turing: "RAG, chat com fontes e agentes de fábrica",
+    },
+    {
+      concept: "Interface do front-end",
+      algolia: "InstantSearch.js / React",
+      elastic: "Construa você (elasticsearch-js)",
+      turing: "React SDK + SDK em JavaScript puro sem dependências (headless)",
+    },
+    { concept: "API de consulta", algolia: "API de busca hospedada", elastic: "DSL _search", turing: "POST /api/sn/{site}/search no seu servidor" },
+    {
+      concept: "Hospedagem e residência de dados",
+      algolia: "SaaS totalmente hospedado",
+      elastic: "Elastic Cloud ou gerenciado por você",
+      turing: "Instalado por você: conteúdo e embeddings guardados na sua infraestrutura",
+    },
+  ]),
+  MIGRATION_OUTCOMES: [
+    {
+      title: "A mesma busca, com ranqueamento híbrido",
+      body: "Facetas, tolerância a erros e sinônimos vêm junto, com ranqueamento híbrido de palavra-chave e vetor por cima.",
+    },
+    {
+      title: "Respostas de IA, sem código de cola",
+      body: "RAG, chat com fontes e agentes sobre o seu próprio conteúdo vêm de fábrica, sem nada para montar ou hospedar à parte.",
+    },
+    {
+      title: "Seu front-end quase não muda",
+      body: "Troque o InstantSearch ou o elasticsearch-js pelo SDK para React ou pelo SDK em JavaScript puro, sem dependências. A mesma interface, na sua infraestrutura.",
+    },
+  ],
+  MIGRATION_CLI_CODE: { ...en.MIGRATION_CLI_CODE, caption: "Esquema e registros vão juntos" },
+  MIGRATION_CLI_FEATURES: [
+    {
+      title: "Confira antes de se comprometer",
+      body: "--dry-run mostra o esquema que o Viglet Turing derivou. Nada é gravado até você aprovar.",
+    },
+    {
+      title: "Prove a paridade, depois troque",
+      body: "compare reexecuta as suas consultas reais nos dois mecanismos e mostra a diferença de relevância.",
+    },
+    {
+      title: "Ajuste os campos no caminho",
+      body: "--overrides-file renomeia, muda o tipo ou descarta qualquer campo, e o seu índice de origem continua intacto.",
+    },
+  ],
 };
