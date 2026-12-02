@@ -664,6 +664,17 @@ public class TurAIAgent implements Serializable {
     private TurAgentGroundingMode groundingMode = TurAgentGroundingMode.OPEN;
 
     /**
+     * T1393 — what the agent answers when it declines a question for lack of
+     * grounded content: its own refusal text and routes that send an
+     * out-of-scope topic to an official link, as JSON read by
+     * {@code TurAgentDeclineRoutes}. {@code null} = the canonical refusal.
+     *
+     * @since 2026.3.8
+     */
+    @Column(name = "declineRoutesJson", columnDefinition = "longtext")
+    private String declineRoutesJson;
+
+    /**
      * T66 / §VII.6.g — age threshold in days used only when
      * {@link #submissionRetention} is {@code RETAIN_DAYS}. Null or
      * non-positive disables the time-based purge (effectively

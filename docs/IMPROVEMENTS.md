@@ -2419,33 +2419,6 @@ conversational.
 **Reference.** turing-insper's AI mode (turing-react-sdk: AIModePanel,
 /chat/conversation over SSE, sessionStorage history); it hides the sources. FI202 waits.
 
-### CLXXXII.37 Route declined out-of-scope questions to an official link (T1393)
-
-**Where it happened.** fespsp-institucional FI148, "Pergunte à FESPSP", on image
-`27c539e`, default agent in `STRICT_RAG`. Its prompt sends tuition and enrolment
-questions to the admissions site. "Quanto custa a mensalidade da graduação?" gets the
-fixed "Desculpe, mas essa informação não está disponível…" with no link, even after
-indexing a shortcut document for those words.
-
-**Why the prompt cannot do it.** Both declines in `TurSNGenAi` (the T329 gate when no
-document passes relevance, in any grounding mode, and the STRICT_RAG judge) return
-`localizedRefusal(locale)` without an LLM call, so the operator's prompt is never read.
-That is deliberate: the decline cannot be talked around, so it is not handed back to the
-model.
-
-**Fix (opt-in).** Each agent gets decline routes: keywords, an http(s) URL and an
-optional message per locale, plus an optional refusal text of its own. When a decline
-fires, the standalone question is matched by keyword, without an LLM; the first match
-answers with its message and link, and no match keeps the agent's text or the canonical
-one. A route replaces only the decline's words. An empty list keeps today's behaviour.
-Edited in the agent console, carried by export/import.
-
-**Tests.** A route on the T329 path in OPEN mode and on the judge path; no match keeps
-the canonical text; an active chat flow is untouched; locale fallback; a non-http URL is
-refused; an injection with no route keyword gets the plain decline.
-
-**Not covered.** A decline the model writes itself after the judge passed.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.viglet.turing.agent.decline.TurAgentDeclineRoutes;
 import com.viglet.turing.agent.persistence.dto.TurAIAgentDto;
 import com.viglet.turing.agent.persistence.mapper.TurAIAgentMapper;
 import com.viglet.turing.agent.persistence.model.TurAIAgent;
@@ -229,6 +230,10 @@ public class TurAIAgentAPI {
             if (turAIAgent.getGroundingMode() != null) {
                 agentEdit.setGroundingMode(turAIAgent.getGroundingMode());
             }
+            // T1393 — the decline's own text and its out-of-scope routes; refused
+            // when a route would not work (400), copied verbatim otherwise.
+            TurAgentDeclineRoutes.validate(turAIAgent.getDeclineRoutesJson());
+            agentEdit.setDeclineRoutesJson(turAIAgent.getDeclineRoutesJson());
             // T19/T24 reposition (2026.2.7) — ragBm25Fallback and
             // ragHybridSearch moved to TurSNSiteGenAi; no longer copied
             // here. See TurSNSiteGenAi field javadoc + TurSNSiteAPI for
@@ -279,6 +284,7 @@ public class TurAIAgentAPI {
         // provisioning, or need a flag threaded through to say "not this one".
         turTenantQuotaService.checkCanCreateAgent();
         TurAIAgent turAIAgent = turAIAgentMapper.toEntity(turAIAgentDto);
+        TurAgentDeclineRoutes.validate(turAIAgent.getDeclineRoutesJson());
         turAIAgent.setLlmInstanceIds(existingLlmInstanceIds(turAIAgent.getLlmInstanceIds()));
         turAIAgent.setMcpServerIds(existingMcpServerIds(turAIAgent.getMcpServerIds()));
         turAIAgent.setCustomTools(resolveRelations(

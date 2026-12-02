@@ -1009,6 +1009,56 @@ class TurSNGenAiTest {
         verifyNoInteractions(agentChatExecutor);
     }
 
+    // ---- T1393: a decline routes an out-of-scope topic to an official link ----
+
+    @Test
+    void streamingDeclineAnswersTheAgentsRouteForTheTopic() {
+        TurGenAiContext context = mock(TurGenAiContext.class);
+        when(context.isEnabled()).thenReturn(true);
+        VectorStore vectorStore = mock(VectorStore.class);
+        when(context.getVectorStore()).thenReturn(vectorStore);
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
+        var agent = mock(com.viglet.turing.agent.persistence.model.TurAIAgent.class);
+        when(agent.getDeclineRoutesJson()).thenReturn("""
+                {"routes": [{"keywords": ["mensalidade"], "url": "https://vestibular.example.org/",
+                 "message": {"pt": "Valores estão no site do vestibular:"}}]}""");
+
+        List<TurAgentChatExecutor.ChatResponse> events = turSNGenAi.assistantConversationStreaming(
+                context, agent, mock(com.viglet.turing.llm.persistence.model.TurLLMInstance.class),
+                new TurSNGenAiChatRequest(
+                        List.of(new TurSNGenAi.ConversationMessage("user", "Quanto custa a mensalidade?")),
+                        null, "conv-1", null, null, Locale.forLanguageTag("pt-BR"), null))
+                .collectList().block();
+
+        assertNotNull(events);
+        assertEquals(1, events.size());
+        assertEquals("Valores estão no site do vestibular:\n\n"
+                + "[https://vestibular.example.org/](https://vestibular.example.org/)", events.get(0).content());
+        verifyNoInteractions(agentChatExecutor);
+    }
+
+    @Test
+    void aDeclineKeepsTheCanonicalRefusalWithoutRoutes() {
+        Locale pt = Locale.forLanguageTag("pt-BR");
+        String canonical = "Desculpe, mas essa informação não está disponível na base de dados do site.";
+        assertEquals(canonical, TurSNGenAi.declined(null, "mensalidade", null, pt));
+        var agent = mock(com.viglet.turing.agent.persistence.model.TurAIAgent.class);
+        assertEquals(canonical, TurSNGenAi.declined(agent, "mensalidade", null, pt));
+        when(agent.getDeclineRoutesJson()).thenReturn("{\"message\": {\"default\": \"Fora do site.\"}}");
+        assertEquals("Fora do site.", TurSNGenAi.declined(agent, "mensalidade", null, pt));
+    }
+
+    @Test
+    void aDeclineMatchesTheStandaloneQuestionToo() {
+        var agent = mock(com.viglet.turing.agent.persistence.model.TurAIAgent.class);
+        when(agent.getDeclineRoutesJson()).thenReturn("""
+                {"routes": [{"keywords": ["tuition"], "url": "https://admissions.example.org"}]}""");
+        // "How much is it?" names nothing; its standalone form, after a turn on tuition, does.
+        assertEquals("That is answered on the official page:\n\n"
+                        + "[https://admissions.example.org](https://admissions.example.org)",
+                TurSNGenAi.declined(agent, "How much is it?", "How much is the tuition?", Locale.ENGLISH));
+    }
+
     // ---- T1178: a pinned document leads the context, never filters it ----
 
     @Test

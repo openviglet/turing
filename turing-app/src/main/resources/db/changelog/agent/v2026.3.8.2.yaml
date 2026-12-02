@@ -1,0 +1,20 @@
+# T1393 — what an agent answers when it declines a question for lack of grounded content:
+# its own refusal text and routes that send an out-of-scope topic to an official link, as
+# JSON. Null for an agent that keeps the canonical refusal.
+databaseChangeLog:
+  - changeSet:
+      id: v2026.3.8.2-agent-decline-routes
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: agent
+                columnName: declineRoutesJson
+      changes:
+        - addColumn:
+            tableName: agent
+            columns:
+              - column:
+                  name: declineRoutesJson
+                  type: longtext

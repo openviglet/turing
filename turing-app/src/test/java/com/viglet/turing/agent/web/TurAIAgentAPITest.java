@@ -244,6 +244,40 @@ class TurAIAgentAPITest {
         verify(turTenantQuotaService, times(1)).checkCanCreateAgent();
     }
 
+    /** T1393 — a decline route without an http(s) link is refused on save. */
+    @Test
+    void aDeclineRouteWithoutAWebLinkIsRefused() throws Exception {
+        TurAIAgent existingAgent = new TurAIAgent();
+        existingAgent.setId("1");
+        when(turAIAgentRepository.findById("1")).thenReturn(Optional.of(existingAgent));
+
+        mockMvc.perform(put("/api/ai-agent/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(java.util.Map.of("title", "A", "enabled", 1,
+                        "declineRoutesJson",
+                        "{\"routes\":[{\"keywords\":[\"fee\"],\"url\":\"javascript:alert(1)\"}]}"))))
+                .andExpect(status().isBadRequest());
+
+        verify(turAIAgentRepository, times(0)).save(any(TurAIAgent.class));
+    }
+
+    /** T1393 — valid decline routes are kept on save. */
+    @Test
+    void declineRoutesAreSaved() throws Exception {
+        TurAIAgent existingAgent = new TurAIAgent();
+        existingAgent.setId("1");
+        when(turAIAgentRepository.findById("1")).thenReturn(Optional.of(existingAgent));
+        when(turAIAgentRepository.save(any(TurAIAgent.class))).thenAnswer(inv -> inv.getArgument(0));
+        String routes = "{\"routes\":[{\"keywords\":[\"fee\"],\"url\":\"https://admissions.example.org\"}]}";
+
+        mockMvc.perform(put("/api/ai-agent/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(java.util.Map.of("title", "A", "enabled", 1,
+                        "declineRoutesJson", routes))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.declineRoutesJson").value(routes));
+    }
+
     /** T1315 — a default persona outside the agent's catalog is refused. */
     @Test
     void aDefaultPersonaOutsideTheCatalogIsRefused() throws Exception {

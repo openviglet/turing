@@ -239,6 +239,32 @@ A few patterns that work well:
 - **Match agent persona to site content.** A persona that says *"speak like a brand voice"* paired with an HR knowledge base will sound off. Pair brand-voice personas with marketing/product sites; pair instructional personas with internal docs.
 - **Combine SN search with Custom Tools for action.** Search returns information; a [Custom Tool](/docs/custom-tools/) (or MCP) takes action. *"Find me the right product"* → `search_site` → *"and book me a demo on it"* → custom tool that hits your CRM.
 
+### When the site has no answer
+
+On the Semantic Navigation chat, an agent declines a question in two cases: no indexed page passes the relevance check, in either grounding mode, or, under **Strict RAG**, the check that the retrieved pages hold the answer says no. The decline is fixed text and no model writes it, so nothing a visitor types can talk the agent past it. That is also why a rule in the system prompt such as *"send tuition questions to the admissions site"* never reaches it.
+
+To change what a decline says, open the agent's **Settings** and fill **When the site has no answer**:
+
+- **Reply when no topic matches** replaces the standard *"that information is not available"* sentence.
+- **Add a topic** for each subject the site does not cover. A topic has keywords, an official link and an optional message shown before the link. A declined question that names one of the keywords answers with that message and link. Keywords match whole words, ignoring case and accents, in the visitor's words or in the standalone question rewritten from the conversation. The first topic that matches answers.
+
+A topic changes only what the decline says, never whether the agent declines. A question the site's pages answer is still answered from them, and a decline the model writes itself after the check passed is not routed. The link must be an absolute `http` or `https` address; a save with any other link is refused. The setting is stored on the agent as `declineRoutesJson` and travels with it on export and import:
+
+```json
+{
+  "message": { "default": "I could not find that on our pages." },
+  "routes": [
+    {
+      "keywords": ["tuition", "fees", "scholarship"],
+      "url": "https://admissions.example.org/",
+      "message": { "en": "Tuition and scholarships are on the admissions site:" }
+    }
+  ]
+}
+```
+
+A message is keyed by language (`en`, `pt`, `es`) or `default`; a reply in another language falls back to `default`, then to English.
+
 ---
 
 ## The ANN search page: See your vectors

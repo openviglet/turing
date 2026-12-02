@@ -36,6 +36,7 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { toast } from "@viglet/viglet-design-system"
 import { FormItemTwoColumns } from "../ui/form-item-two-columns"
+import { AgentDeclineRoutesField } from "./agent-decline-routes.field"
 import { GradientSwitch } from "../ui/gradient-switch"
 import { IconPicker } from "../ui/icon-picker"
 import { SmartDescription } from "../ui/smart-description"
@@ -224,6 +225,8 @@ export const AIAgentSettingsForm: React.FC<Props> = ({ value, isNew, baseRoute }
       // STRICT_RAG locks the agent to the site's indexed content on the SN
       // chat path only.
       groundingMode: value.groundingMode ?? "OPEN",
+      // T1393 — null keeps the canonical refusal.
+      declineRoutesJson: value.declineRoutesJson ?? null,
       // T19/T24 reposition (2026.2.7): ragBm25Fallback and ragHybridSearch
       // moved from agent to TurSNSiteGenAi (RAG only runs in SN site
       // context; locale-aware retrieval needs SN site's locale config).
@@ -1492,6 +1495,26 @@ export const AIAgentSettingsForm: React.FC<Props> = ({ value, isNew, baseRoute }
                             <SelectItem value="STRICT_RAG">{t("forms.agentSettings.groundingModeStrict")}</SelectItem>
                           </SelectContent>
                         </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItemTwoColumns.Right>
+                  </FormItemTwoColumns>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="declineRoutesJson"
+                render={({ field }) => (
+                  <FormItemTwoColumns>
+                    <FormItemTwoColumns.Left>
+                      <FormItemTwoColumns.Label>{t("forms.agentSettings.declineRoutes")}</FormItemTwoColumns.Label>
+                      <FormItemTwoColumns.Description>
+                        {t("forms.agentSettings.declineRoutesDesc")}
+                      </FormItemTwoColumns.Description>
+                    </FormItemTwoColumns.Left>
+                    <FormItemTwoColumns.Right>
+                      <FormControl>
+                        <AgentDeclineRoutesField value={field.value} onChange={field.onChange} />
                       </FormControl>
                       <FormMessage />
                     </FormItemTwoColumns.Right>

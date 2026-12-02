@@ -59,6 +59,12 @@ export interface TurAIAgent {
   systemPrompt?: string;
   /** Per-agent grounding policy (OPEN / STRICT_RAG). Default OPEN. */
   groundingMode?: TurAgentGroundingMode;
+  /**
+   * T1393 — what the agent answers when it declines a question: its own refusal
+   * text and routes sending an out-of-scope topic to an official link, as JSON.
+   * Null keeps the canonical refusal.
+   */
+  declineRoutesJson?: string | null;
   /** User-authored brief that drives the SystemPromptEditor "Help me write" sheet. */
   systemPromptMetaPrompt?: string | null;
   enabled: number;

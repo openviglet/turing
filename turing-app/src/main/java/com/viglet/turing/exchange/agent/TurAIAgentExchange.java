@@ -50,6 +50,9 @@ public class TurAIAgentExchange {
     // round-trip (e.g. the public demo ships its agent locked to site content).
     // Null on a pre-existing export that omits it → import falls back to OPEN.
     private com.viglet.turing.rag.TurAgentGroundingMode groundingMode;
+    // T1393 — the decline's own text and out-of-scope routes (JSON), carried with
+    // the grounding policy they shape. Null on an older export: the canonical refusal.
+    private String declineRoutesJson;
     // T1004 — per-agent chat mode. Carried for the same reason as groundingMode:
     // a seeded demo agent that is meant to stream its answer has to arrive that
     // way, and without this field the import silently produced the CALL default
@@ -122,6 +125,7 @@ public class TurAIAgentExchange {
         e.enabled = agent.getEnabled();
         e.ragEnabled = agent.isRagEnabled();
         e.groundingMode = agent.getGroundingMode();
+        e.declineRoutesJson = agent.getDeclineRoutesJson();
         e.chatMode = agent.getChatMode();
         e.richContentEnabled = agent.isRichContentEnabled();
         e.discloseKnowledgeCutoff = agent.isDiscloseKnowledgeCutoff();

@@ -426,6 +426,8 @@ public class TurAIAgentImportService {
         agent.setGroundingMode(a.getGroundingMode() == null
                 ? com.viglet.turing.rag.TurAgentGroundingMode.OPEN
                 : a.getGroundingMode());
+        // T1393 — the decline routes travel with the grounding policy.
+        agent.setDeclineRoutesJson(a.getDeclineRoutesJson());
         // T1004 — chat mode travels with the agent, null-guarded the same way: a
         // bundle written before this field existed keeps CALL, and one that asks
         // for AUTO now gets it instead of being silently dropped on the way in.

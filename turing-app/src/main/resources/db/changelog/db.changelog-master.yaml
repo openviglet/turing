@@ -32,4 +32,6 @@ databaseChangeLog:
 - include:
     file: db/changelog/agent/baseline.yaml
 - include:
+    file: db/changelog/agent/v2026.3.8.2.yaml
+- include:
     file: db/changelog/eval/baseline.yaml

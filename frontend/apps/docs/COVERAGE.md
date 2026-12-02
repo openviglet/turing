@@ -95,6 +95,7 @@ _Not a page: it sits outside `src/content/docs`, so Starlight never renders it. 
 | Block / feature | Page | Status |
 |---|---|---|
 | RAG pipeline | [rag](./src/content/docs/rag.md) | ✅ |
+| **Block CT** (T1393): an agent's decline routes, its own refusal text and out-of-scope topics answered with an official link | [rag § When the site has no answer](./src/content/docs/rag.md#when-the-site-has-no-answer) | 🧩 |
 | **Block M**: verifiable answers, native citations, citation-drift | [rag § Provenance & citations](./src/content/docs/rag.md#provenance--citations) | 🧩 |
 | **Block AD** RAG bridges: managed backends, lanes, fallback, guardrail, second-opinion | [rag § Advanced RAG](./src/content/docs/rag.md#advanced-rag-capabilities) | 🧩 |
 | **Block N** + T521: pluggable & managed rerankers | [reranking](./src/content/docs/reranking.md) | ✅ |

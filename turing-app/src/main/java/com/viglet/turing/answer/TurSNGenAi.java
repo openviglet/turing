@@ -457,7 +457,8 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             log.debug("RAG chat streaming: 0 documents passed the relevance gate and no active "
                     + "flow — returning deterministic refusal (locale={})", locale);
             return prependRetrievalEvent(prependFiltersEvent(reactor.core.publisher.Flux.just(
-                    new TurAgentChatExecutor.ChatResponse(ASSISTANT, localizedRefusal(locale))),
+                    new TurAgentChatExecutor.ChatResponse(ASSISTANT,
+                            declined(agent, latestUserQuery, searchQuery, locale))),
                     request, nlFilters), counts);
         }
 
@@ -479,7 +480,8 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
                 log.debug("RAG chat streaming (STRICT_RAG): retrieved content does not answer '{}' — "
                         + "deterministic refusal (locale={})", searchQuery, locale);
                 return prependRetrievalEvent(prependFiltersEvent(reactor.core.publisher.Flux.just(
-                        new TurAgentChatExecutor.ChatResponse(ASSISTANT, localizedRefusal(locale))),
+                        new TurAgentChatExecutor.ChatResponse(ASSISTANT,
+                                declined(agent, latestUserQuery, searchQuery, locale))),
                         request, nlFilters), counts);
             }
         }
@@ -1822,6 +1824,22 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
 
     private static String localizedRefusal(Locale locale) {
         return localized(REFUSAL_BY_LANGUAGE, locale);
+    }
+
+    /**
+     * T1393 — the words of a decline: the agent's route for a topic the visitor's
+     * question or its standalone form names, else the agent's own refusal text,
+     * else the canonical one. The decision to decline is never revisited here.
+     */
+    static String declined(com.viglet.turing.agent.persistence.model.TurAIAgent agent,
+            String question, String standalone, Locale locale) {
+        if (agent == null) {
+            return localizedRefusal(locale);
+        }
+        String asked = (question == null ? "" : question) + " " + (standalone == null ? "" : standalone);
+        return com.viglet.turing.agent.decline.TurAgentDeclineRoutes.parse(agent.getDeclineRoutesJson())
+                .decline(asked, locale)
+                .orElseGet(() -> localizedRefusal(locale));
     }
 
     /**
