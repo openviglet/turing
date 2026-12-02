@@ -22,6 +22,7 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, WordPress.org: first review approved and SVN access granted) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 📋 **T1395** (deps: —) **The Site assistant shows a declined answer's link as raw markdown, so the official link a route sends cannot be clicked** — A routed decline is the answer to the most asked questions, and brackets instead of a link turn it back into a dead end. → §CLXXXII.38
+- 📋 **T1396** (deps: —) **A search sent with an origin is recorded with zero results even when it found some, so the 404 report flags every term** — The 404 report exists to tell found pages from owed redirects, and with every origin search at zero it cannot tell them apart. → §CLXXXII.39
 
 ## Block CY — Filters from a sentence say what visitors say
 

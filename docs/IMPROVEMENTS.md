@@ -2444,6 +2444,34 @@ and has to copy the address by hand.
 
 **Workaround.** None. The routed answer is right, but the visitor can't click it.
 
+### CLXXXII.39 Origin searches recorded with their real result count (T1396)
+
+**Where it happened.** fespsp-base FB122, on image `884f47a` (with T1392). The lab's 404
+page runs `viglet-turing/search` with `origin: 404`.
+
+**What the browser sends.** The block's search is `POST
+/api/sn/fespsp/search/query?origin=404` with this body: `{"q":"exposicao casarao
+anos","rows":5,"fq":["site_key:institucional","site_key:projetos","site_key:iwl"],…}`.
+The page draws 2 results, and the same query on GET answers `count: 2`, with `relaxed:
+false`.
+
+**What the report says.** `origin_report( 'today', '404' )`, which reads
+`metrics/searched-terms?origin=404`, answers `{"term":"exposicao casarao
+anos","searches":5,"avgResults":0}`. Without the origin filter, the same term reads
+`searches: 11, avgResults: 1`, which mixes zeros with twos. So every search recorded
+with an origin is stored with `numFound` 0 (or the report averages it as 0), even though
+it found 2.
+
+**Why it matters.** The 404 report's purpose is to separate the broken addresses that
+still find their page from those that find nothing (the redirects still owed). With
+every origin search at 0, every term looks like a missing redirect.
+
+**Expected.** The metric row of a search sent with an origin carries the same `numFound`
+as the search returned. A test should cover the structured `search/query` path with an
+origin, asserting the stored count.
+
+**Workaround.** None.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
