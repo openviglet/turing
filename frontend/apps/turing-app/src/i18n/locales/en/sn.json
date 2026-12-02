@@ -137,7 +137,13 @@
       "addLevel": "Add Sort Level",
       "field": "Field",
       "selectField": "Select a field...",
-      "direction": "Direction"
+      "direction": "Direction",
+      "levelType": "Type",
+      "typeField": "Field",
+      "typeExpression": "Expression",
+      "expressionPlaceholder": "e.g. query({!field f=period op=Contains v='NOW/HOUR'},0)",
+      "expressionHelp": "Expression levels are Solr sort functions, validated against Solr when saved. Other search engines ignore them.",
+      "savedWithWarnings": "Saved, but some sort levels could not be validated"
     },
     "searchRule": {
       "title": "Search Rules",
@@ -153,6 +159,7 @@
       "notSaved": "The search rule was not saved",
       "updated": "The search rule was updated",
       "notUpdated": "The search rule was not updated",
+      "savedWithWarnings": "Saved, but some boost queries could not be validated",
       "details": "Rule Details",
       "detailsDesc": "Define the name, priority, and description for this search rule.",
       "nameRequired": "Name is required.",
@@ -206,6 +213,10 @@
       },
       "locale": "Locale",
       "boostWeight": "Weight",
+      "validateBoostQuery": "Validate boost query",
+      "boostQueryValid": "Boost query is valid.",
+      "boostQueryInvalid": "Invalid boost query",
+      "boostQueryNotValidated": "Boost query could not be validated",
       "sortValue": "Sort Value",
       "sortMode": {
         "preset": "Preset",

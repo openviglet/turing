@@ -59,6 +59,7 @@ import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtFacetR
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldRepository;
 import com.viglet.turing.sn.TurSNFieldType;
+import com.viglet.turing.sn.field.TurSNDateRangeFieldRules;
 import com.viglet.turing.sn.template.TurSNTemplate;
 import com.viglet.turing.solr.TurSolrFieldAction;
 import com.viglet.turing.solr.TurSolrUtils;
@@ -166,6 +167,7 @@ public class TurSNSiteFieldExtAPI {
     public TurSNSiteFieldExtDto turSNSiteFieldExtAdd(@PathVariable String snSiteId,
             @RequestBody TurSNSiteFieldExtDto turSNSiteFieldExtDto) {
         TurSNSiteFieldExt turSNSiteFieldExt = turSNSiteFieldExtMapper.toEntity(turSNSiteFieldExtDto);
+        TurSNDateRangeFieldRules.validateFieldExt(turSNSiteFieldExt);
         return turSNSiteFieldExtMapper.toDto(createSEField(snSiteId, turSNSiteFieldExt));
     }
 
@@ -177,6 +179,10 @@ public class TurSNSiteFieldExtAPI {
             @RequestBody TurSNSiteFieldExtDto payloadDto) {
         TurSNSiteFieldExt payload = turSNSiteFieldExtMapper.toEntity(payloadDto);
         return this.turSNSiteFieldExtRepository.findById(id).map(existing -> {
+            if (payload != null) {
+                TurSNDateRangeFieldRules.validateTypeChange(existing.getType(), payload.getType());
+                TurSNDateRangeFieldRules.validateFieldExt(payload);
+            }
             updateFieldExtProperties(existing, payload);
 
             turSNSiteRepository.findByIdNoCache(snSiteId).ifPresent(turSNSite -> {

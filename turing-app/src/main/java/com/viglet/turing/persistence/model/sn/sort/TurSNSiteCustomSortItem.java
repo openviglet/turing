@@ -24,6 +24,7 @@ package com.viglet.turing.persistence.model.sn.sort;
 import java.io.Serial;
 import java.io.Serializable;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.viglet.turing.persistence.utils.TurAssignableUuidGenerator;
 
@@ -34,6 +35,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -64,8 +67,15 @@ public class TurSNSiteCustomSortItem implements Serializable {
     @Column(name = "id", updatable = false, nullable = false)
     private String id;
 
-    @Column(name = "field_name", nullable = false, length = 255)
+    /** A field name, or a raw sort expression when {@link #itemType} is EXPRESSION. */
+    @Column(name = "field_name", nullable = false, length = 2048)
     private String fieldName;
+
+    /** @since 2026.2.9 */
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "item_type", nullable = false, length = 20)
+    private TurSNSiteCustomSortItemTypeEnum itemType = TurSNSiteCustomSortItemTypeEnum.FIELD;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
@@ -78,4 +88,18 @@ public class TurSNSiteCustomSortItem implements Serializable {
     @ManyToOne
     @JoinColumn(name = "custom_sort_id", nullable = false)
     private TurSNSiteCustomSort turSNSiteCustomSort;
+
+    /** Items created before 2026.2.9 (e.g. from an older export) have no type: they are fields. */
+    @PrePersist
+    @PreUpdate
+    void defaultItemType() {
+        if (itemType == null) {
+            itemType = TurSNSiteCustomSortItemTypeEnum.FIELD;
+        }
+    }
+
+    @JsonIgnore
+    public boolean isExpression() {
+        return itemType == TurSNSiteCustomSortItemTypeEnum.EXPRESSION;
+    }
 }

@@ -91,8 +91,17 @@ export const SNSiteFieldForm: React.FC<Props> = ({ snSiteId, snField, isNew, onD
   const selectedFieldType = form.watch("type");
   const isDecimalType = selectedFieldType === "FLOAT" || selectedFieldType === "DOUBLE";
   const isCurrencyType = selectedFieldType === "CURRENCY";
+  // DATE_RANGE (Solr DateRangeField) cannot be a facet, and an existing field
+  // cannot switch to/from it without a reindex — the backend rejects both.
+  const isDateRangeType = selectedFieldType === "DATE_RANGE";
+  const isTypeChangeBlocked = (typeId: string) =>
+    !isNew && Boolean(snField.type) && snField.type !== typeId
+    && (snField.type === "DATE_RANGE" || typeId === "DATE_RANGE");
 
   const defaultValuePlaceholder = (() => {
+    if (isDateRangeType) {
+      return "e.g. [2026-03-01 TO 2026-06-30]";
+    }
     if (isCurrencyType) {
       return `e.g. 150${decimalSymbol}75,BRL`;
     }
@@ -128,7 +137,8 @@ export const SNSiteFieldForm: React.FC<Props> = ({ snSiteId, snField, isNew, onD
         mlt: snField.mlt ?? 0,
         enabled: snField.enabled ?? 0,
         required: snField.required ?? 0,
-        facet: snField.facet ?? 0,
+        facet: snField.type === "DATE_RANGE" ? 0 : (snField.facet ?? 0),
+        ...(snField.type === "DATE_RANGE" ? { facetRange: "DISABLED" } : {}),
       };
 
       if (isNew) {
@@ -251,7 +261,8 @@ export const SNSiteFieldForm: React.FC<Props> = ({ snSiteId, snField, isNew, onD
                             </SelectTrigger>
                             <SelectContent>
                               {snFieldTypes.map((snFieldType) => (
-                                <SelectItem key={snFieldType.id} value={snFieldType.id}>
+                                <SelectItem key={snFieldType.id} value={snFieldType.id}
+                                  disabled={isTypeChangeBlocked(snFieldType.id)}>
                                   <div className="flex w-full items-center justify-between gap-3">
                                     <BadgeFieldType type={snFieldType.id} variation="short" />
                                     <span>{snFieldType.name}</span>
@@ -443,8 +454,8 @@ export const SNSiteFieldForm: React.FC<Props> = ({ snSiteId, snField, isNew, onD
                     </FormItemTwoColumns>
                   )}
                 />
-                {/* Facet Switch */}
-                <FormField
+                {/* Facet Switch (not available for DATE_RANGE: DateRangeField has no docValues) */}
+                {!isDateRangeType && <FormField
                   control={form.control}
                   name="facet"
                   render={({ field }) => (
@@ -464,7 +475,7 @@ export const SNSiteFieldForm: React.FC<Props> = ({ snSiteId, snField, isNew, onD
                       <FormMessage />
                     </FormItemTwoColumns>
                   )}
-                />
+                />}
               </SectionCard.Content>
             </SectionCard>
             {/* Action Footer */}

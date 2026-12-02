@@ -137,7 +137,13 @@
       "addLevel": "Adicionar Nível de Ordenação",
       "field": "Campo",
       "selectField": "Selecione um campo...",
-      "direction": "Direção"
+      "direction": "Direção",
+      "levelType": "Tipo",
+      "typeField": "Campo",
+      "typeExpression": "Expressão",
+      "expressionPlaceholder": "ex.: query({!field f=periodo op=Contains v='NOW/HOUR'},0)",
+      "expressionHelp": "Níveis de expressão são funções de ordenação do Solr, validadas no Solr ao salvar. Outros motores de busca as ignoram.",
+      "savedWithWarnings": "Salvo, mas alguns níveis de ordenação não puderam ser validados"
     },
     "searchRule": {
       "title": "Regras de Busca",
@@ -153,6 +159,7 @@
       "notSaved": "A regra de busca não foi salva",
       "updated": "A regra de busca foi atualizada",
       "notUpdated": "A regra de busca não foi atualizada",
+      "savedWithWarnings": "Salva, mas algumas boost queries não puderam ser validadas",
       "details": "Detalhes da Regra",
       "detailsDesc": "Defina o nome, prioridade e descrição para esta regra de busca.",
       "nameRequired": "O nome é obrigatório.",
@@ -206,6 +213,10 @@
       },
       "locale": "Idioma",
       "boostWeight": "Peso",
+      "validateBoostQuery": "Validar boost query",
+      "boostQueryValid": "Boost query válida.",
+      "boostQueryInvalid": "Boost query inválida",
+      "boostQueryNotValidated": "Não foi possível validar a boost query",
       "sortValue": "Valor da Ordenação",
       "sortMode": {
         "preset": "Padrão",

@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { IconAbc, IconAlignLeft, IconBinary, IconCalendar, IconCircleCheck, IconCircleDot, IconCoin, IconHash, IconList, IconMathFunction } from "@tabler/icons-react";
+import { IconAbc, IconAlignLeft, IconBinary, IconCalendar, IconCalendarEvent, IconCircleCheck, IconCircleDot, IconCoin, IconHash, IconList, IconMathFunction } from "@tabler/icons-react";
 type FieldTypeBadgeProps = {
     type?: string | null;
     variation?: "short" | "long";
@@ -59,6 +59,12 @@ const typeConfig = {
         icon: IconCalendar,
         className:
             "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800",
+    },
+    DATE_RANGE: {
+        label: "Date Range",
+        icon: IconCalendarEvent,
+        className:
+            "bg-fuchsia-100 text-fuchsia-700 border-fuchsia-200 dark:bg-fuchsia-900/30 dark:text-fuchsia-400 dark:border-fuchsia-800",
     },
     BOOL: {
         label: "Boolean",

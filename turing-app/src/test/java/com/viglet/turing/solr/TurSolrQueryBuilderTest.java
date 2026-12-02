@@ -813,6 +813,69 @@ class TurSolrQueryBuilderTest {
         }
 
         @Test
+        void testPrepareSolrQueryUsesSearchRuleBoostQueryWithoutRanking() {
+                TurSNSite site = new TurSNSite();
+                site.setRowsPerPage(10);
+                site.setSpellCheck(0);
+                site.setSpellCheckFixes(0);
+
+                TurSNSearchParams params = new TurSNSearchParams();
+                params.setQ("query");
+                params.setRows(10);
+                TurSEParameters seParameters = new TurSEParameters(params, new TurSNSitePostParamsBean());
+                // What a matching rule with SET_BOOST_QUERY leaves in the parameters.
+                seParameters.setBoostQueries(
+                                List.of(" {!field f=periodo op=Contains v='NOW/HOUR'}^5 ", "  "));
+
+                SolrQuery query = builder().prepareSolrQuery(
+                                contextFrom(seParameters, new TurSNSitePostParamsBean()), site,
+                                seParameters, new TurSESpellCheckResult(false, ""));
+
+                assertThat(query.getParams("bq"))
+                                .containsExactly("{!field f=periodo op=Contains v='NOW/HOUR'}^5");
+        }
+
+        @Test
+        void testPrepareSolrQueryAddsSearchRuleBoostQueryToSiteRanking() {
+                TurSNSite site = new TurSNSite();
+                site.setRowsPerPage(10);
+                site.setSpellCheck(0);
+                site.setSpellCheckFixes(0);
+
+                TurSNSiteFieldExt typeField = TurSNSiteFieldExt.builder()
+                                .name("type")
+                                .type(com.viglet.turing.commons.se.field.TurSEFieldType.STRING)
+                                .build();
+                TurSNRankingExpression expression = new TurSNRankingExpression();
+                expression.setId("expr-1");
+                expression.setWeight(2.0f);
+                TurSNRankingCondition typeCondition = new TurSNRankingCondition();
+                typeCondition.setAttribute("type");
+                typeCondition.setValue("article");
+
+                when(turSNSiteFieldExtRepository.findByTurSNSite(any(), eq(site)))
+                                .thenReturn(List.of(typeField));
+                when(turSNRankingExpressionRepository.findByTurSNSite(any(), eq(site)))
+                                .thenReturn(Set.of(expression));
+                when(turSNRankingConditionRepository.findByTurSNRankingExpression(expression))
+                                .thenReturn(Set.of(typeCondition));
+
+                TurSNSearchParams params = new TurSNSearchParams();
+                params.setQ("query");
+                params.setRows(10);
+                TurSEParameters seParameters = new TurSEParameters(params, new TurSNSitePostParamsBean());
+                seParameters.setBoostQueries(List.of("{!field f=periodo op=Contains v='NOW/HOUR'}^5"));
+
+                SolrQuery query = builder().prepareSolrQuery(
+                                contextFrom(seParameters, new TurSNSitePostParamsBean()), site,
+                                seParameters, new TurSESpellCheckResult(false, ""));
+
+                assertThat(query.getParams("bq")).containsExactly(
+                                "(type:\"article\")^2.0",
+                                "{!field f=periodo op=Contains v='NOW/HOUR'}^5");
+        }
+
+        @Test
         void testPrepareQueryFacetWithOneFacetHandlesDateRangeAndEntityPrefix() {
                 TurSNSite site = new TurSNSite();
                 site.setFacet(1);

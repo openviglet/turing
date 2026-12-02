@@ -168,7 +168,7 @@ public class TurSolrQueryBuilder {
         if (hasGroup(turSEParameters)) {
             prepareGroup(turSEParameters, query);
         }
-        prepareBoostQuery(turSNSite, query);
+        prepareBoostQuery(turSNSite, turSEParameters, query);
         return query;
     }
 
@@ -179,19 +179,35 @@ public class TurSolrQueryBuilder {
                 && turSNSite.getExactMatch() != null && turSNSite.getExactMatch().equals(1);
     }
 
-    private void prepareBoostQuery(TurSNSite turSNSite, SolrQuery query) {
+    /**
+     * Sets {@code bq} from the site's ranking expressions plus the boost queries
+     * set by a matching search rule ({@code SET_BOOST_QUERY}). The rule's boosts
+     * are added to — never replace — the site ranking.
+     */
+    private void prepareBoostQuery(TurSNSite turSNSite, TurSEParameters turSEParameters, SolrQuery query) {
+        List<String> boostQueries = new ArrayList<>(rankingBoostQueries(turSNSite));
+        Optional.ofNullable(turSEParameters.getBoostQueries()).ifPresent(ruleBoosts -> ruleBoosts.stream()
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .forEach(boostQueries::add));
+        if (!boostQueries.isEmpty()) {
+            query.set(BOOST_QUERY, boostQueries.toArray(String[]::new));
+        }
+    }
+
+    private List<String> rankingBoostQueries(TurSNSite turSNSite) {
         List<TurSNSiteFieldExt> turSNSiteFieldExtList = turSNSiteFieldExtRepository
                 .findByTurSNSite(TurPersistenceUtils.orderByNameIgnoreCase(), turSNSite);
         Set<TurSNRankingExpression> turSNRankingExpression = turSNRankingExpressionRepository
                 .findByTurSNSite(TurPersistenceUtils.orderByNameIgnoreCase(), turSNSite);
-        if (hasRankingConditions(turSNRankingExpression)) {
-            String[] expressionString = turSNRankingExpression.stream()
-                    .map(expression -> String.format(Locale.US, "%s^%.1f",
-                            "(" + boostQueryAttributes(expression, turSNSiteFieldExtList) + ")",
-                            expression.getWeight()))
-                    .toArray(String[]::new);
-            query.set(BOOST_QUERY, expressionString);
+        if (!hasRankingConditions(turSNRankingExpression)) {
+            return List.of();
         }
+        return turSNRankingExpression.stream()
+                .map(expression -> String.format(Locale.US, "%s^%.1f",
+                        "(" + boostQueryAttributes(expression, turSNSiteFieldExtList) + ")",
+                        expression.getWeight()))
+                .toList();
     }
 
     private boolean hasRankingConditions(Set<TurSNRankingExpression> turSNRankingExpressions) {

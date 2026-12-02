@@ -128,8 +128,10 @@ public class TurElasticsearchUtils {
             case LONG -> Property.of(p -> p.long_(l -> l));
             case FLOAT -> Property.of(p -> p.float_(f -> f));
             case DOUBLE -> Property.of(p -> p.double_(d -> d));
-            // CURRENCY values are stored as "amount,ISO4217" strings (e.g. "150.00,BRL")
-            case CURRENCY -> Property.of(p -> p.text(t -> t
+            // CURRENCY values are stored as "amount,ISO4217" strings (e.g. "150.00,BRL").
+            // DATE_RANGE is stored as its Solr range string (e.g. "[2026-03-01 TO 2026-06-30]"),
+            // without range semantics: range queries are a Solr-only feature.
+            case CURRENCY, DATE_RANGE -> Property.of(p -> p.text(t -> t
                     .analyzer(KEYWORD)
                     .fields(KEYWORD, keywordSubField)));
             case DATE -> Property.of(p -> p.date(d -> d));

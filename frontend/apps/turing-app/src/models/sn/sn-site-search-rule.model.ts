@@ -26,6 +26,8 @@ export interface TurSNSiteSearchRule {
   enabled: boolean;
   conditions: TurSNSiteSearchRuleCondition[];
   actions: TurSNSiteSearchRuleAction[];
+  /** Response only: boost queries saved without being validated (and why). */
+  warnings?: string[];
 }
 
 export interface TurSNSiteSearchRuleFieldOption {
@@ -34,4 +36,10 @@ export interface TurSNSiteSearchRuleFieldOption {
   type?: string;
   facet?: boolean;
   facetName?: string;
+}
+
+/** Result of checking a boost query against the site's search engine. */
+export interface TurSNSiteBoostQueryValidation {
+  status: "VALID" | "INVALID" | "UNAVAILABLE" | "UNSUPPORTED";
+  message: string | null;
 }

@@ -3,6 +3,7 @@ package com.viglet.turing.api.sn.console;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.viglet.turing.api.exception.TurValidationException;
 import com.viglet.turing.persistence.model.sn.TurSNSite;
 import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRule;
 import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRuleAction;
@@ -32,6 +34,8 @@ import com.viglet.turing.persistence.model.sn.searchrule.TurSNSiteSearchRulePara
 import com.viglet.turing.persistence.repository.sn.TurSNSiteRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
 import com.viglet.turing.persistence.repository.sn.searchrule.TurSNSiteSearchRuleRepository;
+import com.viglet.turing.plugins.se.TurSEQueryValidation;
+import com.viglet.turing.sn.TurSNSiteQueryValidationService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -55,13 +59,16 @@ public class TurSNSiteSearchRuleAPI {
     private final TurSNSiteRepository turSNSiteRepository;
     private final TurSNSiteSearchRuleRepository turSNSiteSearchRuleRepository;
     private final TurSNSiteFieldExtRepository turSNSiteFieldExtRepository;
+    private final TurSNSiteQueryValidationService queryValidationService;
 
     public TurSNSiteSearchRuleAPI(TurSNSiteRepository turSNSiteRepository,
                                    TurSNSiteSearchRuleRepository turSNSiteSearchRuleRepository,
-                                   TurSNSiteFieldExtRepository turSNSiteFieldExtRepository) {
+                                   TurSNSiteFieldExtRepository turSNSiteFieldExtRepository,
+                                   TurSNSiteQueryValidationService queryValidationService) {
         this.turSNSiteRepository = turSNSiteRepository;
         this.turSNSiteSearchRuleRepository = turSNSiteSearchRuleRepository;
         this.turSNSiteFieldExtRepository = turSNSiteFieldExtRepository;
+        this.queryValidationService = queryValidationService;
     }
 
     @Operation(summary = "Semantic Navigation Site Search Rule List")
@@ -106,13 +113,14 @@ public class TurSNSiteSearchRuleAPI {
                                           @RequestBody TurSNSiteSearchRuleDto payload) {
         TurSNSite turSNSite = getSite(snSiteId);
         validatePayload(payload);
+        List<String> warnings = validateBoostQueries(turSNSite, payload);
 
         TurSNSiteSearchRule searchRule = TurSNSiteSearchRule.builder().build();
         searchRule.setTurSNSite(turSNSite);
         applyPayload(searchRule, payload);
 
         TurSNSiteSearchRule saved = turSNSiteSearchRuleRepository.save(searchRule);
-        return toDto(saved);
+        return withWarnings(toDto(saved), warnings);
     }
 
     @Operation(summary = "Update a Semantic Navigation Site Search Rule")
@@ -125,10 +133,11 @@ public class TurSNSiteSearchRuleAPI {
 
         TurSNSiteSearchRule searchRule = turSNSiteSearchRuleRepository.findByTurSNSiteAndId(turSNSite, searchRuleId)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, SEARCH_RULE_NOT_FOUND));
+        List<String> warnings = validateBoostQueries(turSNSite, payload);
 
         applyPayload(searchRule, payload);
         TurSNSiteSearchRule saved = turSNSiteSearchRuleRepository.save(searchRule);
-        return toDto(saved);
+        return withWarnings(toDto(saved), warnings);
     }
 
     @Operation(summary = "Delete a Semantic Navigation Site Search Rule")
@@ -140,6 +149,63 @@ public class TurSNSiteSearchRuleAPI {
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, SEARCH_RULE_NOT_FOUND));
         turSNSiteSearchRuleRepository.delete(searchRule);
         return true;
+    }
+
+    /**
+     * Checks a {@code SET_BOOST_QUERY} value (e.g. {@code periodo:NOW/HOUR^5})
+     * against the site's search engine with a {@code rows=0} query, so the user
+     * can catch a malformed boost before it breaks searches.
+     */
+    @Operation(summary = "Validate a search rule boost query against the search engine")
+    @PostMapping("/validate-boost-query")
+    public TurSEQueryValidation validateBoostQuery(@PathVariable String snSiteId,
+                                                   @RequestBody TurSNSiteBoostQueryRequest payload) {
+        TurSNSite turSNSite = getSite(snSiteId);
+        if (payload == null || payload.boostQuery() == null || payload.boostQuery().isBlank()) {
+            return TurSEQueryValidation.invalid("Boost query is empty.");
+        }
+        return queryValidationService.validateBoostQuery(turSNSite, payload.boostQuery().trim());
+    }
+
+    public record TurSNSiteBoostQueryRequest(String boostQuery) {
+    }
+
+    /**
+     * Checks every non-blank {@code SET_BOOST_QUERY} action against the search engine.
+     * A boost the engine rejects fails the request; one that could not be checked
+     * (engine down, non-Solr site, no index) is saved with a warning. Blank values
+     * are ignored at search time, so they are not validated.
+     *
+     * @return warnings to show the user; empty when everything was validated
+     */
+    private List<String> validateBoostQueries(TurSNSite turSNSite, TurSNSiteSearchRuleDto payload) {
+        List<String> warnings = new ArrayList<>();
+        List<TurSNSiteSearchRuleActionDto> actions = Optional.ofNullable(payload.getActions()).orElse(List.of());
+        for (int i = 0; i < actions.size(); i++) {
+            TurSNSiteSearchRuleActionDto action = actions.get(i);
+            if (action.getActionType() != TurSNSiteSearchRuleActionTypeEnum.SET_BOOST_QUERY
+                    || action.getValue() == null || action.getValue().isBlank()) {
+                continue;
+            }
+            int position = i + 1;
+            TurSEQueryValidation validation = queryValidationService.validateBoostQuery(turSNSite,
+                    action.getValue().trim());
+            switch (validation.status()) {
+                case VALID -> {
+                    // nothing to report
+                }
+                case INVALID -> throw new TurValidationException("Invalid boost query in action %d: %s"
+                        .formatted(position, validation.message()));
+                case UNAVAILABLE, UNSUPPORTED -> warnings.add("Boost query in action %d was not validated: %s"
+                        .formatted(position, validation.message()));
+            }
+        }
+        return warnings;
+    }
+
+    private static TurSNSiteSearchRuleDto withWarnings(TurSNSiteSearchRuleDto dto, List<String> warnings) {
+        dto.setWarnings(warnings.isEmpty() ? null : warnings);
+        return dto;
     }
 
     private void validatePayload(TurSNSiteSearchRuleDto payload) {
@@ -268,6 +334,8 @@ public class TurSNSiteSearchRuleAPI {
         private Boolean enabled;
         private List<TurSNSiteSearchRuleConditionDto> conditions;
         private List<TurSNSiteSearchRuleActionDto> actions;
+        /** Response only: boost queries saved without being validated (and why). */
+        private List<String> warnings;
     }
 
     @Setter

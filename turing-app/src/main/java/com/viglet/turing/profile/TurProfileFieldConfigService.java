@@ -44,6 +44,7 @@ import com.viglet.turing.persistence.repository.profile.TurProfileFieldConfigRep
 import com.viglet.turing.persistence.repository.profile.TurProfileRepository;
 import com.viglet.turing.persistence.repository.sn.TurSNSiteRepository;
 import com.viglet.turing.persistence.repository.sn.field.TurSNSiteFieldExtRepository;
+import com.viglet.turing.sn.field.TurSNDateRangeFieldRules;
 import com.viglet.turing.spring.utils.TurPersistenceUtils;
 
 /**
@@ -121,6 +122,9 @@ public class TurProfileFieldConfigService {
         TurSNSite site = requireSite(snSiteId);
         TurProfile profile = requireProfile(profileId);
         TurSNSiteFieldExt field = requireField(fieldExtId, site);
+        if (request != null) {
+            TurSNDateRangeFieldRules.validateFacet(field.getType(), request.facet(), request.facetRange());
+        }
 
         if (profile.isDefaultProfile()) {
             applyToGlobal(field, request, site);

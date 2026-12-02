@@ -32,8 +32,10 @@ import {
 import type {
     TurSNSiteCustomSort,
     TurSNSiteCustomSortFieldOption,
+    TurSNSiteCustomSortItemType,
     TurSNSiteCustomSortOrder,
 } from "@/models/sn/sn-site-custom-sort.model"
+import axios from "axios"
 import { TurSNSiteCustomSortService } from "@/services/sn/sn.site.custom.sort.service"
 import { IconArrowDown, IconArrowUp, IconArrowsSort, IconCirclePlus, IconDeviceFloppy, IconFileText, IconTrash, IconX } from "@tabler/icons-react"
 import { DialogDelete } from "@/components/dialog.delete"
@@ -77,11 +79,20 @@ export const SNSiteCustomSortForm: React.FC<Props> = ({ snSiteId, value, isNew, 
     }, [snSiteId]);
 
     function addSortLevel() {
+        const hasFields = fieldOptions.length > 0;
         append({
-            fieldName: fieldOptions.length > 0 ? fieldOptions[0].name : "",
+            itemType: hasFields ? "FIELD" : "EXPRESSION",
+            fieldName: hasFields ? fieldOptions[0].name : "",
             sortOrder: "ASC",
             position: fields.length,
         });
+    }
+
+    function updateItemType(index: number, itemType: TurSNSiteCustomSortItemType) {
+        const current = form.getValues(`items.${index}`);
+        if ((current.itemType ?? "FIELD") === itemType) return;
+        const fieldName = itemType === "FIELD" && fieldOptions.length > 0 ? fieldOptions[0].name : "";
+        update(index, { ...current, itemType, fieldName });
     }
 
     function removeSortLevel(index: number) {
@@ -108,13 +119,18 @@ export const SNSiteCustomSortForm: React.FC<Props> = ({ snSiteId, value, isNew, 
         // Re-number positions before saving
         const normalized = {
             ...data,
-            items: (data.items || []).map((item, i) => ({ ...item, position: i })),
+            warnings: undefined,
+            items: (data.items || []).map((item, i) => ({
+                ...item,
+                itemType: item.itemType ?? "FIELD",
+                position: i,
+            })),
         };
         try {
             if (isNew) {
                 const result = await turSNSiteCustomSortService.create(snSiteId, normalized);
                 if (result) {
-                    toast.success(t("sn.customSort.saved"));
+                    notifySaved(result, "sn.customSort.saved");
                     navigate(urlBase);
                 } else {
                     toast.error(t("sn.customSort.notSaved"));
@@ -122,16 +138,32 @@ export const SNSiteCustomSortForm: React.FC<Props> = ({ snSiteId, value, isNew, 
             } else {
                 const result = await turSNSiteCustomSortService.update(snSiteId, normalized);
                 if (result) {
-                    toast.success(t("sn.customSort.updated"));
+                    notifySaved(result, "sn.customSort.updated");
                 } else {
                     toast.error(t("sn.customSort.notUpdated"));
                 }
             }
         } catch (error) {
             console.error("Form submission error", error);
-            toast.error(t("forms.common.formSubmitFailed"));
+            // Validation errors (e.g. a sort expression Solr rejected) come as ProblemDetail.
+            const detail = axios.isAxiosError(error) && error.response?.status === 400
+                ? (error.response.data as { detail?: string } | undefined)?.detail
+                : undefined;
+            toast.error(detail ?? t("forms.common.formSubmitFailed"));
         }
     }
+
+    function notifySaved(result: TurSNSiteCustomSort, successKey: string) {
+        if (result.warnings && result.warnings.length > 0) {
+            toast.warning(t("sn.customSort.savedWithWarnings"), {
+                description: result.warnings.join("\n"),
+            });
+        } else {
+            toast.success(t(successKey));
+        }
+    }
+
+    const hasExpressionLevel = (form.watch("items") ?? []).some((item) => item.itemType === "EXPRESSION");
 
     return (
         <Form {...form}>
@@ -207,7 +239,7 @@ export const SNSiteCustomSortForm: React.FC<Props> = ({ snSiteId, value, isNew, 
                     <SectionCard.Header icon={IconFileText} title={t("sn.customSort.sortLevels")} description={t("sn.customSort.sortLevelsDesc")} />
                     <SectionCard.Content>
                         <div className="flex items-center justify-between mb-4">
-                            <GradientButton variant="outline" type="button" onClick={addSortLevel} disabled={fieldOptions.length === 0}>
+                            <GradientButton variant="outline" type="button" onClick={addSortLevel}>
                                 <IconCirclePlus className="h-4 w-4 mr-2" />
                                 {t("sn.customSort.addLevel")}
                             </GradientButton>
@@ -217,6 +249,7 @@ export const SNSiteCustomSortForm: React.FC<Props> = ({ snSiteId, value, isNew, 
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="w-12">#</TableHead>
+                                        <TableHead className="w-36">{t("sn.customSort.levelType")}</TableHead>
                                         <TableHead>{t("sn.customSort.field")}</TableHead>
                                         <TableHead className="w-32">{t("sn.customSort.direction")}</TableHead>
                                         <TableHead className="w-32 text-right">{t("forms.common.actions")}</TableHead>
@@ -226,12 +259,35 @@ export const SNSiteCustomSortForm: React.FC<Props> = ({ snSiteId, value, isNew, 
                                     {fields.map((field, index) => {
                                         const watchedFieldName = form.watch(`items.${index}.fieldName`);
                                         const watchedSortOrder = form.watch(`items.${index}.sortOrder`);
+                                        const watchedItemType = form.watch(`items.${index}.itemType`) ?? "FIELD";
                                         // If saved fieldName is not in fieldOptions, include it so Select can display it
                                         const fieldNameInOptions = !watchedFieldName || fieldOptions.some((o) => o.name === watchedFieldName);
                                         return (
                                         <TableRow key={field.id}>
                                             <TableCell className="font-medium">{index + 1}</TableCell>
                                             <TableCell>
+                                                <Select
+                                                    value={watchedItemType}
+                                                    onValueChange={(val) => updateItemType(index, val as TurSNSiteCustomSortItemType)}
+                                                >
+                                                    <SelectTrigger>
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="FIELD">{t("sn.customSort.typeField")}</SelectItem>
+                                                        <SelectItem value="EXPRESSION">{t("sn.customSort.typeExpression")}</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </TableCell>
+                                            <TableCell>
+                                                {watchedItemType === "EXPRESSION" ? (
+                                                    <Input
+                                                        {...form.register(`items.${index}.fieldName` as const)}
+                                                        className="font-mono text-sm"
+                                                        placeholder={t("sn.customSort.expressionPlaceholder")}
+                                                        type="text"
+                                                    />
+                                                ) : (
                                                 <Select
                                                     value={watchedFieldName || undefined}
                                                     onValueChange={(val) => updateItemField(index, val)}
@@ -252,6 +308,7 @@ export const SNSiteCustomSortForm: React.FC<Props> = ({ snSiteId, value, isNew, 
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
+                                                )}
                                             </TableCell>
                                             <TableCell>
                                                 <Select
@@ -302,6 +359,11 @@ export const SNSiteCustomSortForm: React.FC<Props> = ({ snSiteId, value, isNew, 
                                     })}
                                 </TableBody>
                             </Table>
+                        )}
+                        {hasExpressionLevel && (
+                            <p className="text-sm text-muted-foreground mt-2">
+                                {t("sn.customSort.expressionHelp")}
+                            </p>
                         )}
                     </SectionCard.Content>
                 </SectionCard>

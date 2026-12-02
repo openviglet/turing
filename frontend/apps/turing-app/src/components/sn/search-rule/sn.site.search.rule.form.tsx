@@ -15,6 +15,7 @@ import { TurSNSiteCustomSortService } from "@/services/sn/sn.site.custom.sort.se
 import { TurSNSiteLocaleService } from "@/services/sn/sn.site.locale.service"
 import { TurSNFacetedFieldService } from "@/services/sn/sn.faceted.field.service"
 import { TurSNProfileFacetOrderingService } from "@/services/sn/sn.profile.facet.ordering.service"
+import axios from "axios"
 import React, { useEffect, useState } from "react"
 import { IconDeviceFloppy, IconGavel, IconX } from "@tabler/icons-react"
 import { GradientButton } from "@/components/ui/gradient-button"
@@ -66,26 +67,41 @@ export const SNSiteSearchRuleForm: React.FC<Props> = ({ snSiteId, value, isNew, 
     }, [snSiteId]);
 
     async function onSubmit(data: TurSNSiteSearchRule) {
+        const payload = { ...data, warnings: undefined };
         try {
             if (isNew) {
-                const result = await turSNSiteSearchRuleService.create(snSiteId, data);
+                const result = await turSNSiteSearchRuleService.create(snSiteId, payload);
                 if (result) {
-                    toast.success(t("sn.searchRule.saved"));
+                    notifySaved(result, "sn.searchRule.saved");
                     navigate(urlBase);
                 } else {
                     toast.error(t("sn.searchRule.notSaved"));
                 }
             } else {
-                const result = await turSNSiteSearchRuleService.update(snSiteId, data);
+                const result = await turSNSiteSearchRuleService.update(snSiteId, payload);
                 if (result) {
-                    toast.success(t("sn.searchRule.updated"));
+                    notifySaved(result, "sn.searchRule.updated");
                 } else {
                     toast.error(t("sn.searchRule.notUpdated"));
                 }
             }
         } catch (error) {
             console.error("Form submission error", error);
-            toast.error(t("forms.common.formSubmitFailed"));
+            // Validation errors (e.g. a boost query Solr rejected) come as ProblemDetail.
+            const detail = axios.isAxiosError(error) && error.response?.status === 400
+                ? (error.response.data as { detail?: string } | undefined)?.detail
+                : undefined;
+            toast.error(detail ?? t("forms.common.formSubmitFailed"));
+        }
+    }
+
+    function notifySaved(result: TurSNSiteSearchRule, successKey: string) {
+        if (result.warnings && result.warnings.length > 0) {
+            toast.warning(t("sn.searchRule.savedWithWarnings"), {
+                description: result.warnings.join("\n"),
+            });
+        } else {
+            toast.success(t(successKey));
         }
     }
 
@@ -118,6 +134,7 @@ export const SNSiteSearchRuleForm: React.FC<Props> = ({ snSiteId, value, isNew, 
                     siteLocales={siteLocales}
                 />
                 <SNSiteSearchRuleActions
+                    snSiteId={snSiteId}
                     form={form}
                     fieldOptions={fieldOptions}
                     customSorts={customSorts}

@@ -1,0 +1,43 @@
+databaseChangeLog:
+  # Custom sort levels can be a raw sort expression (Solr function), not only a
+  # field name: new item_type column, and field_name widened to hold expressions.
+
+  - changeSet:
+      id: v2026.2.9.1-add-custom-sort-item-type
+      author: gabriel-gomazako
+      preConditions:
+        - onFail: MARK_RAN
+        - tableExists:
+            tableName: sn_site_custom_sort_item
+        - not:
+            - columnExists:
+                tableName: sn_site_custom_sort_item
+                columnName: item_type
+      changes:
+        - addColumn:
+            tableName: sn_site_custom_sort_item
+            columns:
+              - column:
+                  name: item_type
+                  type: varchar(20)
+                  defaultValue: FIELD
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: v2026.2.9.1-widen-custom-sort-item-field-name
+      author: gabriel-gomazako
+      preConditions:
+        - onFail: MARK_RAN
+        - tableExists:
+            tableName: sn_site_custom_sort_item
+      changes:
+        - modifyDataType:
+            tableName: sn_site_custom_sort_item
+            columnName: field_name
+            newDataType: varchar(2048)
+        # MySQL's MODIFY COLUMN drops NOT NULL; restore it.
+        - addNotNullConstraint:
+            tableName: sn_site_custom_sort_item
+            columnName: field_name
+            columnDataType: varchar(2048)

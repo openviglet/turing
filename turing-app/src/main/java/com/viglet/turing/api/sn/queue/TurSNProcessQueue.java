@@ -60,6 +60,7 @@ import com.viglet.turing.plugins.se.TurSearchEnginePlugin;
 import com.viglet.turing.plugins.se.TurSearchEnginePluginFactory;
 import com.viglet.turing.sn.TurSNConstants;
 import com.viglet.turing.sn.TurSNFieldType;
+import com.viglet.turing.sn.field.TurSNDateRangeNormalizer;
 import com.viglet.turing.sn.spotlight.TurSNSpotlightProcess;
 
 import lombok.extern.slf4j.Slf4j;
@@ -221,11 +222,54 @@ public class TurSNProcessQueue {
     }
 
     private boolean index(TurSNJobItem turSNJobItem, TurSNSite turSNSite) {
-        Map<String, Object> attributes = this.removeDuplicateTerms(turSNMergeProvidersProcess.mergeDocuments(turSNSite,
-                getConsolidateResults(turSNJobItem), turSNJobItem.getLocale()));
+        // DATE_RANGE values must be normalized BEFORE removeDuplicateTerms, which
+        // stringifies list items ({start,end} objects would become "{start=..., end=...}").
+        Map<String, Object> attributes = this.removeDuplicateTerms(normalizeDateRanges(turSNSite,
+                turSNJobItem.getSpecs(), turSNMergeProvidersProcess.mergeDocuments(turSNSite,
+                        getConsolidateResults(turSNJobItem), turSNJobItem.getLocale())));
         createMissingFields(turSNSite, turSNJobItem.getSpecs());
         promoteMultiValuedFromPayload(turSNSite, attributes);
         return pluginFactory.getPluginForSite(turSNSite).indexDocument(turSNSite, turSNJobItem.getLocale(), attributes);
+    }
+
+    /**
+     * Converts the values of every DATE_RANGE field (known to the site or declared
+     * by the job specs) into Solr range strings. Invalid values are dropped; an
+     * attribute left without any valid range is removed from the document.
+     */
+    Map<String, Object> normalizeDateRanges(TurSNSite turSNSite,
+            List<TurSNJobAttributeSpec> specs, Map<String, Object> attributes) {
+        if (attributes == null || attributes.isEmpty()) {
+            return attributes;
+        }
+        Set<String> dateRangeFields = dateRangeFieldNames(turSNSite, specs);
+        if (dateRangeFields.isEmpty()) {
+            return attributes;
+        }
+        Map<String, Object> normalized = new HashMap<>(attributes);
+        dateRangeFields.stream().filter(normalized::containsKey).forEach(fieldName -> {
+            List<String> ranges = TurSNDateRangeNormalizer.normalize(fieldName, normalized.get(fieldName));
+            if (ranges.isEmpty()) {
+                normalized.remove(fieldName);
+            } else if (ranges.size() == 1) {
+                normalized.put(fieldName, ranges.getFirst());
+            } else {
+                normalized.put(fieldName, new ArrayList<>(ranges));
+            }
+        });
+        return normalized;
+    }
+
+    private Set<String> dateRangeFieldNames(TurSNSite turSNSite, List<TurSNJobAttributeSpec> specs) {
+        Set<String> names = turSNSiteFieldRepository.findByTurSNSite(turSNSite).stream()
+                .filter(field -> field.getType() == TurSEFieldType.DATE_RANGE)
+                .map(TurSNSiteField::getName)
+                .collect(Collectors.toCollection(HashSet::new));
+        Optional.ofNullable(specs).ifPresent(list -> list.stream()
+                .filter(spec -> spec.getType() == TurSEFieldType.DATE_RANGE)
+                .map(TurSNJobAttributeSpec::getName)
+                .forEach(names::add));
+        return names;
     }
 
     private void createMissingFields(TurSNSite turSNSite,
@@ -341,7 +385,7 @@ public class TurSNProcessQueue {
             return false;
         }
         return switch (type) {
-            case DATE, INT, LONG, FLOAT, DOUBLE, BOOL, CURRENCY -> true;
+            case DATE, INT, LONG, FLOAT, DOUBLE, BOOL, CURRENCY, DATE_RANGE -> true;
             case STRING, TEXT, ARRAY -> false;
         };
     }
@@ -365,9 +409,15 @@ public class TurSNProcessQueue {
     private TurSNSiteFieldExt saveSiteFieldExt(TurSNSite turSNSite, TurSNJobAttributeSpec spec,
             TurSNSiteField turSNSiteField) {
         Map<String, String> facetName = spec.getFacetName();
+        // A DATE_RANGE field cannot be a facet (DateRangeField has no docValues).
+        boolean facet = spec.isFacet() && turSNSiteField.getType() != TurSEFieldType.DATE_RANGE;
+        if (spec.isFacet() && !facet) {
+            log.warn("Field '{}' is DATE_RANGE and cannot be a facet; creating it with facet disabled.",
+                    turSNSiteField.getName());
+        }
         TurSNSiteFieldExt turSNSiteFieldExt = TurSNSiteFieldExt.builder().enabled(1)
                 .name(turSNSiteField.getName()).description(turSNSiteField.getDescription())
-                .facet(spec.isFacet() ? 1 : 0)
+                .facet(facet ? 1 : 0)
                 .facetName(facetName != null ? facetName.get(DEFAULT) : null).hl(0)
                 .multiValued(turSNSiteField.getMultiValued()).mlt(0)
                 .externalId(turSNSiteField.getId()).snType(TurSNFieldType.SE)

@@ -28,7 +28,8 @@ class TurSolrUtilsFieldTypeTest {
         "ARRAY, strings",
         "FLOAT, pfloat",
         "DOUBLE, pdouble",
-        "CURRENCY, currency"
+        "CURRENCY, currency",
+        "DATE_RANGE, daterange"
     })
     void getSolrFieldTypeShouldMapAllTypes(String fieldType, String expected) {
         assertEquals(expected, TurSolrUtils.getSolrFieldType(TurSEFieldType.valueOf(fieldType)));

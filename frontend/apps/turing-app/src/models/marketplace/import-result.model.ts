@@ -40,4 +40,6 @@ export interface TurImportResult {
   /** Result of the agent half of the bundle. Null when no {@code agents[]} present. */
   agentSummary: TurAgentImportSummary | null
   agentConflicts: TurAgentConflict[]
+  /** Corrections the import applied to the site (e.g. DATE_RANGE restrictions); empty when imported as is. */
+  warnings?: string[]
 }
