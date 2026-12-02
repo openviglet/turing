@@ -263,7 +263,13 @@ test( 'everything spans pages, and the next page shows other results', async ( {
 	const pages = block( page ).locator(
 		'.viglet-turing-search__pages button'
 	);
-	await expect( pages ).toHaveCount( 2 );
+	// One button per page of what the summary counts: the seed grows with the suite, so the
+	// count comes from the page, not from a number written here.
+	await expect( summary( page ) ).toHaveText( /^\d+ results$/ );
+	const total = parseInt( await summary( page ).textContent(), 10 );
+	const perPage = await results( page ).count();
+	expect( total ).toBeGreaterThan( perPage );
+	await expect( pages ).toHaveCount( Math.ceil( total / perPage ) );
 	await expect( pages.first() ).toHaveAttribute( 'aria-current', 'true' );
 	const first = await results( page ).first().textContent();
 
@@ -290,7 +296,8 @@ test( 'a query the theme gives the server is kept by the script, and Back return
 	await expect( results( page ).first() ).toContainText( 'Seminar' );
 	expect( new URL( page.url() ).searchParams.has( 'q' ) ).toBe( false );
 
-	const box = block( page ).getByRole( 'combobox' );
+	// By name: the Sort by select is a combobox too.
+	const box = block( page ).getByRole( 'combobox', { name: 'Search' } );
 	await expect( box ).toHaveValue( 'seminar' );
 	await box.fill( 'workshop' );
 	await box.press( 'Enter' );
@@ -383,7 +390,7 @@ test( 'while a search runs the block shows placeholders and says it is busy', as
 		await new Promise( ( resolve ) => setTimeout( resolve, 1500 ) );
 		await route.continue();
 	} );
-	const box = block( page ).getByRole( 'combobox' );
+	const box = block( page ).getByRole( 'combobox', { name: 'Search' } );
 	await box.fill( 'workshop' );
 	await box.press( 'Enter' );
 	await expect(

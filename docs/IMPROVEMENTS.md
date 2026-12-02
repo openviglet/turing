@@ -2460,25 +2460,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.43 The site search spec is green on a fresh stack (T1401)
-
-**Where it happened.** While shipping T1396 on 2 Dec 2026, `npx playwright test
-tests/e2e/site/search.spec.mjs --project=site` against a freshly seeded `run-docker.cmd`
-stack (WordPress 7.1.3, the published Turing image). Five tests fail with or without
-T1396's change to `search-block.js` (stashed to check):
-
-- three `toHaveScreenshot` comparisons drift by a pixel of height or about 1% of pixels: "the block answers a query with this site's results, as plain text", "a facet narrows the results ...", and the `__showing-for` notice in "a misspelling that finds nothing ...";
-- "a query the theme gives the server is kept by the script ..." fails strict mode: `block.getByRole('combobox')` now matches both the search box and the "Sort by" `<select>`, which also has the combobox role;
-- "everything spans pages ..." expects two page buttons and finds a different count.
-
-**Expected.** The suite is green on a fresh stack, so a red test means a regression. The
-fix: address the search box by its name (`getByRole('combobox', { name: 'Search' })`)
-wherever a spec takes the first combobox; read why the page count changed (the seed's
-post count, or the per-page default) and fix the assertion or the seed; regenerate the
-three snapshots only after checking each diff is rendering noise and not a layout change
-(`--update-snapshots`, then commit the PNGs). Running it needs `--project=site`: the
-language-variant projects run `search.spec.mjs` too and depend on the whole suite.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

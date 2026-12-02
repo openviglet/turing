@@ -1787,6 +1787,7 @@
 - **T1395** — An answer's [label](url) is drawn as a link in the Site assistant, copilot and search answers (http/https only, rel noopener nofollow), so a declined question's official page can be clicked.
 - **T1396** — A search can ask for Turing's main-word retry (relaxNoResults on POST /search/query); the WordPress block asks on every counted sentence, so a 404's close matches are logged once, as typed, with the count shown (design §CLXXXII.39 superseded: the zero came neither from the filters nor from a retry carrying the origin: the block's own close-match search was uncounted, and the counted as-typed search before it found nothing).
 - **T1399** — The directory page has its icon, banners and six captioned screenshots in wordpress/.wordpress-org/, drawn and taken by npm run directory:assets on the demo store, ready for T1260 to send to SVN assets/.
+- **T1401** — The site search spec is green on a fresh stack again: the search box is found by its name (the Sort by select is a combobox too), the page count follows the summary instead of a fixed 2, and the three snapshots that drifted by text anti-aliasing were regenerated after their diffs showed no layout change.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 
