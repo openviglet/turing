@@ -463,3 +463,9 @@ data Turing matches on. The lines that carry it hold a `phpcs:ignore` for that s
    viglet-turing-search/ folder>`, which reads it for what that review found (CI does the same).
    On Windows, build it in a container: `docker run --rm -v "%cd%:/w" -w /w alpine sh -c "apk
    add zip && sh bin/build-zip.sh --wporg"`.
+4. The directory page's icon, banners and screenshots live in
+   [`.wordpress-org/`](.wordpress-org/), outside the package: they go to the SVN repository's
+   `assets/` folder, never into `trunk/`. `npm run directory:assets` draws the icon and banners
+   from [`assets/directory/`](assets/directory/) and takes the screenshots on the demo store
+   (`run-docker.cmd demo en` first), each numbered as `== Screenshots ==` in `src/readme.txt`
+   captions it. Rerun it when a screen changes, and keep the two lists in step.

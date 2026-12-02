@@ -59,6 +59,15 @@ Yes: https://www.youtube.com/watch?v=UVoQXGcd-aI shows the demo store, from a va
 paid-for cart. Its transcript is in the documentation:
 https://turing.viglet.org/docs/integrations/wordpress/
 
+== Screenshots ==
+
+1. The search page on a store: Viglet Turing's results with the words matched, and a filter for each field, with its count.
+2. A filter applied: the results narrow, and the filter shows above the list, ready to remove.
+3. Setup: the Viglet Turing server, its API key and the Semantic Navigation site.
+4. Search fields: the taxonomies and custom fields each post type sends, typed, and which become filters.
+5. Search health: the connection, and how many posts of each type are published and indexed.
+6. Search insights: what visitors searched for, what found nothing and what they never opened.
+
 == External services ==
 
 This plugin connects to a Viglet Turing server: the one whose address you enter under

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1544" height="500" viewBox="0 0 1544 500" role="img" aria-label="Viglet Turing Search">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1544" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#080b18"/>
+      <stop offset="1" stop-color="#0a0d1c"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6d8cf0"/>
+      <stop offset="1" stop-color="#a5b4fc"/>
+    </linearGradient>
+    <radialGradient id="orbA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#4169E1" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#4169E1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#6366f1" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1544" height="500" fill="url(#bg)"/>
+  <rect width="1544" height="500" fill="url(#grid)"/>
+  <circle cx="160" cy="60" r="420" fill="url(#orbA)"/>
+  <circle cx="1420" cy="440" r="420" fill="url(#orbB)"/>
+
+  <!-- the mark -->
+  <svg x="1080" y="70" width="360" height="360" viewBox="0 0 512 512"><polygon points="256.0,40.0 456.9,156.0 324.3,232.6 256.0,193.1 187.7,232.6 55.1,156.0" fill="#86A2F7" stroke="#86A2F7" stroke-width="1" stroke-linejoin="round"/><polygon points="55.1,388.0 256.0,504.0 256.0,369.2 187.7,232.6 55.1,156.0" fill="#4169E1" stroke="#4169E1" stroke-width="1" stroke-linejoin="round"/><polygon points="456.9,388.0 256.0,504.0 256.0,369.2 324.3,232.6 456.9,156.0" fill="#2C4BB8" stroke="#2C4BB8" stroke-width="1" stroke-linejoin="round"/><polygon points="256.0,193.1 187.7,232.6 256.0,369.2" fill="#506ed1" stroke="#506ed1" stroke-width="1" stroke-linejoin="round"/><polygon points="256.0,193.1 187.7,232.6 256.0,369.2" fill="#000" stroke="#000" stroke-width="1" stroke-linejoin="round" fill-opacity="0.10" stroke-opacity="0"/><polygon points="256.0,193.1 324.3,232.6 256.0,369.2" fill="#5c80ea" stroke="#5c80ea" stroke-width="1" stroke-linejoin="round"/><polygon points="256.0,193.1 324.3,232.6 256.0,369.2" fill="#000" stroke="#000" stroke-width="1" stroke-linejoin="round" fill-opacity="0.10" stroke-opacity="0"/><g transform="matrix(0.8660 .5 0 1 55.1 156.0)"><path d="M48.662 199.52V128.76H26.737999999999996V113.10000000000001H88.21799999999999V128.76H66.642V199.52ZM110.49 200.912Q102.834 200.912 97.44 197.606Q92.04599999999999 194.3 89.262 188.38400000000001Q86.478 182.46800000000002 86.478 174.58V136.184H103.878V173.18800000000002Q103.878 176.78400000000002 105.328 179.51000000000002Q106.77799999999999 182.23600000000002 109.446 183.74400000000003Q112.114 185.252 115.478 185.252Q118.958 185.252 121.568 183.74400000000003Q124.178 182.23600000000002 125.628 179.51000000000002Q127.078 176.78400000000002 127.078 173.18800000000002V136.184H144.478V199.52H128.238V186.99200000000002L129.166 189.776Q126.96199999999999 195.46 122.032 198.186Q117.102 200.912 110.49 200.912Z" fill="#FFDEAD"/></g></svg>
+
+  <!-- the words: the directory draws the plugin's name over the banner's lower left, so they sit high -->
+  <text x="96" y="150" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-size="30" font-weight="700" fill="#aeb7d4" letter-spacing="1">VIGLET TURING SEARCH</text>
+  <text x="96" y="228" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-size="64" font-weight="800" fill="#f2f4fb">Search your WordPress,</text>
+  <text x="96" y="304" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-size="64" font-weight="800" fill="url(#brand)">answer with what it says.</text>
+</svg>

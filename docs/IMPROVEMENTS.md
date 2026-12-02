@@ -2444,22 +2444,6 @@ conversational.
 **Reference.** turing-insper's AI mode (turing-react-sdk: AIModePanel,
 /chat/conversation over SSE, sessionStorage history); it hides the sources. FI202 waits.
 
-### CLXXXII.41 The directory page's icon, banners and screenshots (T1399)
-
-The plugin was approved on 2 Dec 2026 and its page at
-wordpress.org/plugins/viglet-turing-search shows what the SVN repository's top-level
-`assets/` folder holds, not the package: `icon-128x128.png` and `icon-256x256.png` (or
-one `icon.svg`), `banner-772x250.png` and `banner-1544x500.png`, and `screenshot-N.png`
-captioned by the numbered list under `== Screenshots ==` in `src/readme.txt`. None of
-these exist, and the readme has no Screenshots section, so the page would show a
-generated icon and no images. They belong in a folder outside `src/` (for example
-`wordpress/.wordpress-org/`), so they never enter the package and T1260's deploy step
-can send them through `ASSETS_DIR`. The icon follows the brand (blue-600 to indigo-600).
-The screenshots come from the existing Playwright tour (the search block, AI mode, the
-Site assistant, the settings screens), captured at a fixed size so a rerun replaces
-them. The screenshot captions are translatable through the readme on
-translate.wordpress.org.
-
 ### CLXXXII.42 The pt_BR language pack on translate.wordpress.org (T1400)
 
 `bin/build-zip.sh --wporg` leaves out the compiled translations and their loader,
