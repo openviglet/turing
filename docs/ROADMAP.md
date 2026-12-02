@@ -20,9 +20,11 @@
 
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
-- 📋 **T1260** (deps: T1253 ✅, T1255 ✅, WordPress.org: first review approved and SVN access granted) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 📋 **T1395** (deps: —) **The Site assistant shows a declined answer's link as raw markdown, so the official link a route sends cannot be clicked** — A routed decline is the answer to the most asked questions, and brackets instead of a link turn it back into a dead end. → §CLXXXII.38
 - 📋 **T1396** (deps: —) **The 404 report averages a term at zero results that the 404 page drew results for, so it reads as an owed redirect** — The 404 report exists to tell found pages from owed redirects, and a term found but recorded at zero reads as a redirect still owed. → §CLXXXII.39
+- 📋 **T1399** (deps: —) **The directory page has no icon, banner or screenshots, and readme.txt has no Screenshots section** — The directory shows a generic icon and a bare page beside listed search plugins, and T1260 can only send assets that exist. → §CLXXXII.41
+- 📋 **T1400** (deps: —) **A site in Portuguese gets the directory's plugin in English: its pt_BR strings are not on translate.wordpress.org** — The --wporg package drops the bundled translations, so the pt_BR work the plugin already has reaches nobody until a language pack exists. → §CLXXXII.42
 
 ## Block BU — The search cache is off by a thousand and never evicted on write
 

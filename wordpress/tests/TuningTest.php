@@ -166,18 +166,17 @@ final class TuningTest extends PluginTestCase {
 	}
 
 	/**
-	 * T1372: a shortcut WordPress does not show but the site indexes is pinned, linked to the
-	 * destination its indexed document holds, not to its 404 permalink.
+	 * The WordPress.org review of 26 Nov 2026: a promoted result needs a post a visitor can
+	 * open, so a shortcut WordPress does not show is never pinned, even though the site indexes
+	 * it and its document points at a web address.
 	 */
-	public function test_a_spotlight_pins_a_shortcut_to_where_its_document_points(): void {
+	public function test_a_spotlight_never_pins_a_post_type_wordpress_does_not_show(): void {
 		$this->spotlight_posts();
 
 		$result = ( new Viglet_Turing_Tuning( $this->settings() ) )->add_spotlight( 'graduação', array( 4 ) );
 
-		$this->assertTrue( $result );
-		$documents = $this->body( 1 )['turSNSiteSpotlightDocuments'];
-		$this->assertSame( array( 'Graduação' ), array_column( $documents, 'title' ) );
-		$this->assertSame( 'https://vestibular.example.org/', $documents[0]['link'] );
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( array(), $this->calls() );
 	}
 
 	public function test_a_spotlight_of_no_public_post_sends_nothing(): void {

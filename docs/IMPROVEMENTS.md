@@ -2501,6 +2501,38 @@ count, and the block's retry sequence asserts which searches carry the origin.
 
 **Workaround.** None.
 
+### CLXXXII.41 The directory page's icon, banners and screenshots (T1399)
+
+The plugin was approved on 2 Dec 2026 and its page at
+wordpress.org/plugins/viglet-turing-search shows what the SVN repository's top-level
+`assets/` folder holds, not the package: `icon-128x128.png` and `icon-256x256.png` (or
+one `icon.svg`), `banner-772x250.png` and `banner-1544x500.png`, and `screenshot-N.png`
+captioned by the numbered list under `== Screenshots ==` in `src/readme.txt`. None of
+these exist, and the readme has no Screenshots section, so the page would show a
+generated icon and no images. They belong in a folder outside `src/` (for example
+`wordpress/.wordpress-org/`), so they never enter the package and T1260's deploy step
+can send them through `ASSETS_DIR`. The icon follows the brand (blue-600 to indigo-600).
+The screenshots come from the existing Playwright tour (the search block, AI mode, the
+Site assistant, the settings screens), captured at a fixed size so a rerun replaces
+them. The screenshot captions are translatable through the readme on
+translate.wordpress.org.
+
+### CLXXXII.42 The pt_BR language pack on translate.wordpress.org (T1400)
+
+`bin/build-zip.sh --wporg` leaves out the compiled translations and their loader,
+because WordPress.org serves language packs from translate.wordpress.org for directory
+plugins, and the review asked for exactly that (round 1). The plugin's pt_BR `.po` is
+complete and checked by `check-i18n.mjs`, but none of it reaches a site that installs
+from the directory until the strings are on translate.wordpress.org and a language pack
+is built, which happens only once a locale reaches 90% of the stable strings with
+approved translations. The plugin's project appears there after the first SVN commit.
+The quickest path is to request the Project Translation Editor role for pt_BR for the
+plugin's own account (a post on the Polyglots team blog), then import the existing `.po`
+for both the Stable (latest release) and Development (trunk) sub-projects and approve
+it. The readme is a separate project and gets the same import. After that, keeping the
+`.po` in this repository in step is a release step: a new string is translated there and
+imported, or translated directly on translate.wordpress.org.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

@@ -179,13 +179,20 @@ class Viglet_Turing_Tuning {
 	public function add_spotlight( string $query, array $post_ids ) {
 		$query = trim( $query );
 		// A promoted result shows its title and excerpt to every visitor who searches, so only
-		// a post in search qualifies (T1372): one the plugin indexes, not behind a password, and
-		// whose indexed document holds a web address, which is where the result links. A
-		// shortcut to a page elsewhere links there; a draft or a protected post is left out.
+		// a post a visitor can open qualifies: published in a public post type, not behind a
+		// password, and in search with a web address, which is where the result links. A
+		// draft, a private or protected post, and a post type WordPress does not show (a
+		// shortcut, even an indexed one) are left out.
 		$indexer = new Viglet_Turing_Indexer( $this->settings );
 		$links   = array();
 		foreach ( array_map( 'get_post', array_map( 'intval', $post_ids ) ) as $post ) {
-			if ( count( $links ) < 3 && $post instanceof WP_Post && $indexer->promotable( $post ) ) {
+			if (
+				count( $links ) < 3
+				&& $post instanceof WP_Post
+				&& is_post_publicly_viewable( $post )
+				&& '' === $post->post_password
+				&& $indexer->promotable( $post )
+			) {
 				$link = $indexer->indexed_url( $post );
 				if ( '' !== $link ) {
 					$links[] = array( $post, $link );

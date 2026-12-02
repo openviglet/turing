@@ -1783,6 +1783,7 @@
 - **T1394** — The SDK auth-surface test reads search/query without its origin suffix and counts searched-terms as an authenticated Insights metric, so mvn test is green again.
 - **T1392** — A structured search/query takes origin in the body too, with ?origin= winning, and the plugin's build rebuilds an SDK older than its sources instead of bundling it.
 - **T1393** — An agent's decline routes answer a declined question with the agent's own text, or with an official link when it names a topic's keywords, on both the relevance-gate and Strict RAG declines.
+- **T1398** — A spotlight again pins only posts a visitor can open (public type, published, no password, in search); a shortcut can be related but not pinned, and wporg-check passes.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 
