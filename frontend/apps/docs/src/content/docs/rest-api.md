@@ -295,7 +295,7 @@ the impersonation fields (`userId`, the conditional targeting maps) and
 `populateMetrics: true`, and returns `401` without a principal.
 
 For public, client-side search there is a second, **anonymous** POST endpoint that
-takes a clean read-only JSON body. A search's [origin](#search) goes on its query string, `POST /api/sn/{siteName}/search/query?origin=404`, not in the body:
+takes a clean read-only JSON body. A search's [origin](#search) goes on its query string, `POST /api/sn/{siteName}/search/query?origin=404`, or in the body as `"origin": "404"`; when both are sent, the query string wins:
 
 ```http
 POST http://localhost:2700/api/sn/{siteName}/search/query

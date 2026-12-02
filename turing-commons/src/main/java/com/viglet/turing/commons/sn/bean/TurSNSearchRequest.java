@@ -164,4 +164,14 @@ public class TurSNSearchRequest implements Serializable {
      * @since 2026.3.6
      */
     private boolean populateMetrics = true;
+
+    /**
+     * T1392 — where the search came from ({@code "404"}), as {@code ?origin=}
+     * says it; the query string wins when both are sent. It only labels the
+     * search in Insights, so an anonymous caller may set it. The server keeps a
+     * short slug and ignores anything else. Never echoed.
+     *
+     * @since 2026.3.8
+     */
+    private String origin;
 }

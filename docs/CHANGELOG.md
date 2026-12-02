@@ -1781,6 +1781,7 @@
 - **T1375d** — AI mode shows the filters Turing read from a question as chips under it, with a See these results link; removing a chip asks again with the others pinned and its words dropped.
 - **T1388c** — The block's origin attribute or the viglet_turing_search_origin filter tags the site's own search; the SDK sends it as ?origin= on POST search/query, which Turing now reads too.
 - **T1394** — The SDK auth-surface test reads search/query without its origin suffix and counts searched-terms as an authenticated Insights metric, so mvn test is green again.
+- **T1392** — A structured search/query takes origin in the body too, with ?origin= winning, and the plugin's build rebuilds an SDK older than its sources instead of bundling it.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

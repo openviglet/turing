@@ -3,13 +3,17 @@
 // shipped as built rather than rebundled. Run by `npm run build`.
 //
 // The SDK is read from this repository's workspace (frontend/packages/sdk), not from npm,
-// so the plugin ships the SDK of its own commit. A checkout with no SDK build gets one here.
+// so the plugin ships the SDK of its own commit. A checkout with no SDK build, or with one
+// older than the SDK's sources, gets a fresh one here (T1392): a stale build would ship the
+// SDK of an older commit, whatever this one changed.
 import { execSync } from 'node:child_process';
 import {
 	copyFileSync,
 	existsSync,
 	mkdirSync,
+	readdirSync,
 	readFileSync,
+	statSync,
 	writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,9 +23,38 @@ const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const frontend = join( root, '..', 'frontend' );
 const sdkDir = join( frontend, 'packages', 'sdk' );
 const sdkFile = join( sdkDir, 'dist', 'turing-sdk.js' );
-if ( ! existsSync( sdkFile ) ) {
+
+/**
+ * The newest modification time under a path, in milliseconds; 0 when it is missing.
+ *
+ * @param {string} path A file or a folder.
+ * @return {number} The newest mtime found.
+ */
+function newest( path ) {
+	if ( ! existsSync( path ) ) {
+		return 0;
+	}
+	const stat = statSync( path );
+	if ( ! stat.isDirectory() ) {
+		return stat.mtimeMs;
+	}
+	return readdirSync( path ).reduce(
+		( latest, name ) => Math.max( latest, newest( join( path, name ) ) ),
+		0
+	);
+}
+
+const sources = Math.max(
+	newest( join( sdkDir, 'src' ) ),
+	newest( join( sdkDir, 'package.json' ) ),
+	newest( join( sdkDir, 'vite.config.ts' ) )
+);
+const stale = existsSync( sdkFile ) && statSync( sdkFile ).mtimeMs < sources;
+if ( ! existsSync( sdkFile ) || stale ) {
 	process.stdout.write(
-		'No SDK build yet: building @viglet/turing-sdk in frontend/\n'
+		stale
+			? 'The SDK build is older than its sources: rebuilding @viglet/turing-sdk in frontend/\n'
+			: 'No SDK build yet: building @viglet/turing-sdk in frontend/\n'
 	);
 	try {
 		execSync( 'pnpm --filter @viglet/turing-sdk build', {

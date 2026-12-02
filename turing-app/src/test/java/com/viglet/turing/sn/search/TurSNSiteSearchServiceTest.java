@@ -414,4 +414,39 @@ class TurSNSiteSearchServiceTest {
 
         assertThat(context.getTurSNSitePostParamsBean().getOrigin()).isEqualTo("404");
     }
+
+    // ---- T1392: the origin in the structured body, as a stale SDK sends it ----
+
+    private static String postOrigin(String query, String body) {
+        TurSNSiteSearchService service = new TurSNSiteSearchService(mock(TurSNSearchProcess.class),
+                mock(TurSNSiteSearchCachedAPI.class), mock(TurSNSiteSearchSnapshotService.class));
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/sn/site/search/query");
+        if (query != null) {
+            request.setParameter("origin", query);
+        }
+        com.viglet.turing.commons.sn.bean.TurSNSearchRequest searchRequest =
+                new com.viglet.turing.commons.sn.bean.TurSNSearchRequest();
+        searchRequest.setOrigin(body);
+        TurSNSearchParams params = new TurSNSearchParams();
+        params.setLocale(Locale.US);
+        return service.publicPostSearchContext(searchRequest, params, request, "site")
+                .getTurSNSitePostParamsBean().getOrigin();
+    }
+
+    @Test
+    void aPostNativeSearchCarriesAnOriginSentInTheBody() {
+        assertThat(postOrigin(null, " 404 ")).isEqualTo("404");
+    }
+
+    @Test
+    void theQueryStringOriginWinsOverTheBody() {
+        assertThat(postOrigin("404", "home")).isEqualTo("404");
+        assertThat(postOrigin("<b>", "home")).isEqualTo("home");
+    }
+
+    @Test
+    void aBodyOriginThatIsNotATagIsIgnored() {
+        assertThat(postOrigin(null, "<script>")).isNull();
+        assertThat(postOrigin(null, null)).isNull();
+    }
 }

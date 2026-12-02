@@ -2419,35 +2419,6 @@ conversational.
 **Reference.** turing-insper's AI mode (turing-react-sdk: AIModePanel,
 /chat/conversation over SSE, sessionStorage history); it hides the sources. FI202 waits.
 
-### CLXXXII.36 Origin dropped when a stale SDK sends it in the body (T1392)
-
-**Where it happened.** fespsp-base FB122, on image `27c539e`. The lab's 404 page renders
-`viglet-turing/search` with `"origin":"404"`, and the browser posts `POST
-/api/sn/fespsp/search/query` with `"origin":"404"` in the JSON body. The term is
-recorded; `searched-terms?origin=404` and `origin_report( 'all-time', '404' )` stay
-empty.
-
-**The cause.** Since T1388 the server reads a POST's origin from the query string
-(`TurSNSiteSearchService.publicPostSearchContext`), and the SDK sends `?origin=404`,
-never in the body (`postStructuredSearch`, test in `post-native-search.test.ts`). A body
-that carries it came from an SDK built before T1388c. `wordpress/bin/copy-sdk.mjs`
-builds the SDK only when `dist/turing-sdk.js` is missing and otherwise copies whatever
-dist is there, however old. The server then drops the field without a word:
-`TurSNSearchRequest` is `@JsonIgnoreProperties(ignoreUnknown = true)`. CI rebuilds the
-SDK every time; a plugin built from a checkout does not, for this change or any other.
-
-**Fix.**
-- `copy-sdk.mjs` rebuilds the SDK when its dist is older than `frontend/packages/sdk/src`,
-  and prints the version it copied.
-- `TurSNSearchRequest` also takes `origin` in the body, cleaned as on GET; `?origin=`
-  wins when both are sent. Compatible: the SDK keeps sending the query string.
-
-**Tests.** Origin in the body only, in the query only, and in both (the query wins),
-each on the structured `search/query` path; a copy over a stale dist rebuilds it.
-
-**Workaround.** Rebuild the SDK (`pnpm --filter @viglet/turing-sdk build`), then the
-plugin.
-
 ### CLXXXII.37 Route declined out-of-scope questions to an official link (T1393)
 
 **Where it happened.** fespsp-institucional FI148, "Pergunte à FESPSP", on image

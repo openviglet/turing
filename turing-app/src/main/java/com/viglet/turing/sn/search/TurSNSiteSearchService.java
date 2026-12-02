@@ -222,7 +222,9 @@ public class TurSNSiteSearchService {
         postParams.setTargetingRules(
                 turSNSearchProcess.requestTargetingRules(postParams.getTargetingRules()));
         // T1388 — where the search came from rides on the query string (?origin=404), as on GET.
-        postParams.setOrigin(TurSNSearchOrigin.clean(request.getParameter(TurSNSearchOrigin.PARAMETER)));
+        // T1392 — or in the body, which an SDK built before T1388c sends; the query string wins.
+        String origin = TurSNSearchOrigin.clean(request.getParameter(TurSNSearchOrigin.PARAMETER));
+        postParams.setOrigin(origin != null ? origin : TurSNSearchOrigin.clean(searchRequest.getOrigin()));
         URI canonicalUri = TurSNSearchRequestAdapter.canonicalUri(
                 TurSNUtils.requestToURI(request), searchRequest, turSNSearchParams.getLocale());
         return new TurSNSiteSearchContext(siteName, getTurSNConfig(siteName),
