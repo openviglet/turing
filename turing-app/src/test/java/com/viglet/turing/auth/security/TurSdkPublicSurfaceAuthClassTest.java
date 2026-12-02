@@ -39,6 +39,11 @@ class TurSdkPublicSurfaceAuthClassTest {
     /** {@code `/sn/${site}/...`}, up to the query string or the closing backtick. */
     private static final Pattern SDK_PATH = Pattern.compile("`(/sn/\\$\\{[^}]+}[^`?]*)");
     private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{[^}]+}");
+    /**
+     * A placeholder glued to the end of a segment ({@code query${originQuery(o)}}) is a
+     * query string built in code, not a path segment of its own.
+     */
+    private static final Pattern QUERY_SUFFIX = Pattern.compile("(?<!/)\\$\\{[^}]+}$");
 
     /** Calls the SDK makes on the visitor's behalf that must carry a session or a key. */
     private static final Set<String> AUTHENTICATED = Set.of(
@@ -48,6 +53,8 @@ class TurSdkPublicSurfaceAuthClassTest {
             // T1119 — search insights are admin metrics, called with the site's key.
             "/api/sn/x/metrics/failed-searches",
             "/api/sn/x/metrics/content-gaps",
+            // T1388 — every searched term, optionally of one origin: the same Insights metric.
+            "/api/sn/x/metrics/searched-terms",
             // T1131 — click-through rates, the same kind of admin metric.
             "/api/sn/x/metrics/clicks");
 
@@ -60,7 +67,8 @@ class TurSdkPublicSurfaceAuthClassTest {
         sdkPaths = new TreeSet<>();
         Matcher m = SDK_PATH.matcher(source);
         while (m.find()) {
-            sdkPaths.add("/api" + PLACEHOLDER.matcher(m.group(1)).replaceAll("x"));
+            String path = QUERY_SUFFIX.matcher(m.group(1)).replaceAll("");
+            sdkPaths.add("/api" + PLACEHOLDER.matcher(path).replaceAll("x"));
         }
         assertThat(sdkPaths).as("the SDK's SN calls must be found").contains("/api/sn/x/x/related-terms");
     }
