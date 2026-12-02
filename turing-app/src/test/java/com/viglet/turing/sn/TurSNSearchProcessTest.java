@@ -512,6 +512,28 @@ class TurSNSearchProcessTest {
                 assertThat(relaxedQueries).isEmpty();
         }
 
+        /**
+         * T1396 — a search that asks for close matches gets them on a site that has
+         * not turned them on, and is logged once: the words as typed, with where it
+         * came from and the count the visitor was shown, not the zero before it.
+         */
+        @Test
+        void testASearchThatAsksIsRelaxedAndLoggedWithTheCountItShows() {
+                List<String> relaxedQueries = new java.util.ArrayList<>();
+                relaxingSearch(0, relaxedQueries);
+                TurSNSiteSearchContext context = searchContext("exposicao casarao anos", 1, List.of());
+                context.getTurSNSitePostParamsBean().setRelaxNoResults(true);
+                context.getTurSNSitePostParamsBean().setOrigin("404");
+
+                var bean = process(true).search(context);
+
+                assertThat(relaxedQueries).hasSize(1);
+                assertThat(bean.getQueryContext().getCount()).isEqualTo(1);
+                assertThat(bean.getQueryContext().isRelaxed()).isTrue();
+                verify(turSNSiteMetricAccessRepository).save(argThat(m -> "exposicao casarao anos".equals(m.getTerm())
+                                && m.getNumFound() == 1 && "404".equals(m.getOrigin())));
+        }
+
         /** T1103 — a hybrid-site search whose plugin returns {@code page}; fuse answered by {@code fuse}. */
         private TurSearchEnginePlugin hybridSearch(List<TurSEResult> page, long numFound) {
                 TurSearchEnginePlugin plugin = org.mockito.Mockito.mock(TurSearchEnginePlugin.class);

@@ -325,6 +325,7 @@ bookmarkable, SEO-crawlable and no-JS search pages.
 | `includeSortOptions` | `boolean` | `false`. When `true`, a `STRUCTURED` response also carries `sortOptions` |
 | `mode` | `string` | `standard` (default) or `instant`. Send `instant` from a search box that updates while the visitor types: the last term of `q` matches as a prefix (`work` finds "Workshop"), and the query is not recorded in the search metrics. A query that already uses syntax (a phrase, `field:value`, a wildcard, `AND`/`OR`/`NOT`) and a last term shorter than 2 characters run as typed. `request.q` echoes what was typed |
 | `populateMetrics` | `boolean` | `true`. Send `false` to keep a provisional search out of the search metrics while it still runs exactly as typed, for example a first search your client refines right after. Only `false` has an effect (`true` does not record an `instant` search), and the echoed `request` never carries `false`, so the refined search built from it is recorded |
+| `relaxNoResults` | `boolean` | `false`. Send `true` to retry this search with its main words when nothing matches every word, as the site's [**Retry with the main words on no results**](/docs/semantic-navigation/#wildcard) does for every search. The response says `queryContext.relaxed`, and the search metrics record `q` as typed with the count returned. Ignored in `instant` mode. Echoed |
 
 The endpoint is anonymous and **CSRF-exempt**, so a browser client needs no
 `/csrf` priming round-trip.

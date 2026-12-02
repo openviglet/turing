@@ -148,6 +148,10 @@ public final class TurSNSearchCacheKey {
         appendMap(key, "trc", postParams.getTargetingRulesWithCondition());
         appendMap(key, "trcAnd", postParams.getTargetingRulesWithConditionAND());
         appendMap(key, "trcOr", postParams.getTargetingRulesWithConditionOR());
+        // T1396 — a search that asked for close matches can answer with other documents.
+        if (postParams.isRelaxNoResults()) {
+            append(key, "relax", true);
+        }
     }
 
     private static void appendMap(StringBuilder key, String name, Map<String, List<String>> map) {

@@ -246,12 +246,14 @@ public class TurSNSearchProcess {
          * again with the {@code typedQuery}'s main words ORed under a
          * minimum-should-match. Zero results is the only trigger; the relaxed
          * results are kept only when they found something, flagged
-         * {@code relaxed} and carrying the query as typed.
+         * {@code relaxed} and carrying the query as typed. T1396 — a request can
+         * ask for it where the site has not, so a client that relaxes a search
+         * records the count it shows instead of the zero before it.
          */
         private TurSEResults relaxIfNothingFound(TurSNSiteSearchContext context,
                         TurSNSiteSearchSnapshot snap, TurSearchEnginePlugin plugin, String typedQuery,
                         TurSEResults results) {
-                if (results.getNumFound() > 0 || !TurSNUtils.isTrue(snap.site().getRelaxNoResults())) {
+                if (results.getNumFound() > 0 || !relaxRequested(context, snap)) {
                         return results;
                 }
                 Optional<String> mainWords = TurSNQueryRelaxer.relax(typedQuery, context.getLocale());
@@ -274,6 +276,17 @@ public class TurSNSearchProcess {
                         params.setQuery(query);
                         params.setRelaxedMatch(false);
                 }
+        }
+
+        /**
+         * T1176 / T1396 — the close-match retry runs when the site turned it on
+         * for every search, or this search asked for it.
+         */
+        static boolean relaxRequested(TurSNSiteSearchContext context, TurSNSiteSearchSnapshot snap) {
+                return TurSNUtils.isTrue(snap.site().getRelaxNoResults())
+                                || Optional.ofNullable(context.getTurSNSitePostParamsBean())
+                                                .map(TurSNSitePostParamsBean::isRelaxNoResults)
+                                                .orElse(false);
         }
 
         /**

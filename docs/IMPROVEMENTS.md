@@ -2444,33 +2444,6 @@ conversational.
 **Reference.** turing-insper's AI mode (turing-react-sdk: AIModePanel,
 /chat/conversation over SSE, sessionStorage history); it hides the sources. FI202 waits.
 
-### CLXXXII.39 Origin searches recorded with their real result count (T1396)
-
-**Where it happened.** fespsp-base FB122, on image `884f47a` (with T1392). The lab's 404
-page runs `viglet-turing/search` with `origin: 404`. It sends `POST
-/api/sn/fespsp/search/query?origin=404` with `q` "exposicao casarao anos", `rows` 5 and
-three `site_key` filters, and the page draws 2 results.
-
-**What the report says.** `metrics/searched-terms?origin=404` answers `searches: 5,
-avgResults: 0` for that term; without the origin, `searches: 11, avgResults: 1`.
-
-**What the code says.** The origin cannot zero the count by itself: `populateMetrics`
-stores the engine's `numFound` whatever the origin (TurSNSearchProcess), and the origin
-report averages the same column (TurSNSiteMetricAccessRepository). The GET that answered
-2 had no filters and no origin, so it is not the same request. The block's `send()` puts
-the origin on every search whose query is still the page's own, so the spelling and
-sentence-reading retries it makes after the first search carry it too, and one of those
-finding nothing is enough. The three filters are the other suspect.
-
-**Expected.** A term the 404 page drew results for reads in the report with the count it
-found. The fix starts by replaying the block's exact requests and reading the stored
-rows, then fixes the side the zero comes from: the block, if a retry is counted under
-the origin, or the server, if the filtered search stores a wrong count. Tests: the
-structured `search/query` path with an origin and several filters asserts the stored
-count, and the block's retry sequence asserts which searches carry the origin.
-
-**Workaround.** None.
-
 ### CLXXXII.41 The directory page's icon, banners and screenshots (T1399)
 
 The plugin was approved on 2 Dec 2026 and its page at
@@ -2502,6 +2475,25 @@ for both the Stable (latest release) and Development (trunk) sub-projects and ap
 it. The readme is a separate project and gets the same import. After that, keeping the
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
+
+### CLXXXII.43 The site search spec is green on a fresh stack (T1401)
+
+**Where it happened.** While shipping T1396 on 2 Dec 2026, `npx playwright test
+tests/e2e/site/search.spec.mjs --project=site` against a freshly seeded `run-docker.cmd`
+stack (WordPress 7.1.3, the published Turing image). Five tests fail with or without
+T1396's change to `search-block.js` (stashed to check):
+
+- three `toHaveScreenshot` comparisons drift by a pixel of height or about 1% of pixels: "the block answers a query with this site's results, as plain text", "a facet narrows the results ...", and the `__showing-for` notice in "a misspelling that finds nothing ...";
+- "a query the theme gives the server is kept by the script ..." fails strict mode: `block.getByRole('combobox')` now matches both the search box and the "Sort by" `<select>`, which also has the combobox role;
+- "everything spans pages ..." expects two page buttons and finds a different count.
+
+**Expected.** The suite is green on a fresh stack, so a red test means a regression. The
+fix: address the search box by its name (`getByRole('combobox', { name: 'Search' })`)
+wherever a spec takes the first combobox; read why the page count changed (the seed's
+post count, or the per-page default) and fix the assertion or the seed; regenerate the
+three snapshots only after checking each diff is rendering noise and not a layout change
+(`--update-snapshots`, then commit the PNGs). Running it needs `--project=site`: the
+language-variant projects run `search.spec.mjs` too and depend on the whole suite.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 

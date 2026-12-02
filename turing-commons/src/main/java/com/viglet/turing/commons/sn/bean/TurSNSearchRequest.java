@@ -174,4 +174,18 @@ public class TurSNSearchRequest implements Serializable {
      * @since 2026.3.8
      */
     private String origin;
+
+    /**
+     * T1396 — {@code true} asks for the site's close-match retry on this search
+     * even where the site has not turned it on ({@code relaxNoResults}): when
+     * nothing matches with every word required, the main words are searched
+     * again under a minimum-should-match, and the response says
+     * {@code queryContext.relaxed}. The search log then records the query as
+     * typed with the count the visitor was shown, in one request, where a
+     * client's own retry records a zero. Never applied to an instant search.
+     * Echoed, so the next toggle keeps it.
+     *
+     * @since 2026.3.8
+     */
+    private boolean relaxNoResults = false;
 }

@@ -1735,7 +1735,7 @@ function send( changes ) {
 	// The controller keeps a provisional search's `populateMetrics: false` on its own copy of the
 	// request (Turing never echoes it, T1200): a search built from that copy is counted unless it
 	// asks not to be (D267).
-	const { populateMetrics, origin, ...request } =
+	const { populateMetrics, origin, relaxNoResults, ...request } =
 		search.getState().request || {};
 	const next = {
 		locale: config.locale,
@@ -1749,6 +1749,18 @@ function send( changes ) {
 	// still the one the site gave; once the visitor types, the search is theirs.
 	if ( state.origin && next.q === state.initialQuery ) {
 		next.origin = state.origin;
+	}
+	// A counted sentence asks Turing for its close matches itself (T1396): one request, logged
+	// as typed with the count the visitor is shown, where the block's own retry, uncounted,
+	// left the zero before it in the insights. A Turing without it answers as before, and the
+	// block relaxes the sentence itself (relaxSentence).
+	if (
+		'standard' === next.mode &&
+		false !== next.populateMetrics &&
+		'*' !== next.q &&
+		readsAsSentence( String( next.q || '' ) )
+	) {
+		next.relaxNoResults = true;
 	}
 	search.searchRequest( next );
 }
@@ -2188,6 +2200,10 @@ function sync( s ) {
 	state.status = s.status;
 	state.error = s.error || '';
 	state.total = response?.queryContext?.count ?? 0;
+	// Turing found close matches for the sentence itself (T1396): said as the block's own are.
+	if ( response?.queryContext?.relaxed ) {
+		state.closeMatches = true;
+	}
 	// A sentence still being typed finds nothing until it is whole: no empty state for it yet.
 	state.typingSentence =
 		'instant' === s.request?.mode && readsAsSentence( lastQuery );
@@ -2271,7 +2287,9 @@ function relaxSentence() {
 	const anyOf = anyOfWords( request.q );
 	if (
 		state.closeMatches ||
-		'success' !== state.status ||
+		// The search's own answer (T1396), not the server-drawn first page's (D209): the page's
+		// first search may still be on its way, asking Turing for close matches itself.
+		'success' !== search.getState().status ||
 		state.total > 0 ||
 		// The filters read from the sentence search again first; an empty search before them
 		// is not the one to relax.

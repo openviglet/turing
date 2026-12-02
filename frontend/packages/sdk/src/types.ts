@@ -60,6 +60,8 @@ export interface TurQueryContext {
   responseTime: number;
   facetType: string;
   facetItemType: string;
+  /** T1176 — the results are close matches: nothing matched every word typed. */
+  relaxed?: boolean;
 }
 
 export interface TurDefaultFields {
@@ -296,6 +298,14 @@ export interface TurSearchRequest {
    * into the next request.
    */
   origin?: string;
+  /**
+   * T1396 — `true` asks Turing for close matches when nothing matches every
+   * word, even on a site that has not turned them on: the main words are
+   * searched again, the response says `queryContext.relaxed`, and the search
+   * log records the query as typed with the count shown. Ignored in
+   * `mode: "instant"`. Echoed back on `request`.
+   */
+  relaxNoResults?: boolean;
 }
 
 /** T1120 — `"standard"` (the default) or `"instant"` for an as-you-type search. */

@@ -113,6 +113,12 @@ stop words are the search locale's language (English, Portuguese, Spanish, Frenc
 German, Italian and the other Snowball languages); a language without a list keeps
 every word.
 
+With the setting off, a client can still ask for the retry on one search by sending
+`relaxNoResults: true` in a [`POST /search/query`](/docs/rest-api/#post-native-search) body. The search
+metrics then record the query as typed with the count of the main-word results, so the
+search insights count what the visitor was shown, not the zero before it. The WordPress
+plugin's search block asks for it on every search it reads as a sentence.
+
 :::caution[Wildcard Always reduces precision]
 **Wildcard Always** appends `*` to every query term regardless of result count. This increases recall (more documents match) but significantly reduces relevance precision. Avoid using it in sites where ranking quality matters. Prefer **Wildcard No Results** as a safer fallback.
 :::

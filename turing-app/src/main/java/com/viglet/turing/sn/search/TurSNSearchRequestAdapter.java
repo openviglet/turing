@@ -123,6 +123,9 @@ public final class TurSNSearchRequestAdapter {
         // T1200 — the caller can also opt out, never back in.
         postParams.setPopulateMetrics(
                 request.getMode() != TurSNSearchMode.INSTANT && request.isPopulateMetrics());
+        // T1396 — a half-typed word finding nothing is expected, not a search to relax.
+        postParams.setRelaxNoResults(
+                request.getMode() != TurSNSearchMode.INSTANT && request.isRelaxNoResults());
         return postParams;
     }
 
@@ -159,6 +162,8 @@ public final class TurSNSearchRequestAdapter {
                 effectiveRequest(params, locale, request.getResponseFormat());
         effective.setTargetingRules(orEmpty(request.getTargetingRules()));
         effective.setAutoCorrectionDisabled(request.isAutoCorrectionDisabled());
+        effective.setRelaxNoResults(
+                request.getMode() != TurSNSearchMode.INSTANT && request.isRelaxNoResults());
         // T1120 — echo what was typed, not the prefix query it ran, so the next
         // keystroke does not send an asterisk back.
         if (request.getMode() == TurSNSearchMode.INSTANT) {

@@ -113,6 +113,23 @@ class TurSNSearchRequestAdapterTest {
         assertThat(TurSNSearchRequestAdapter.toPostParams(request).isPopulateMetrics()).isFalse();
     }
 
+    /** T1396 — close matches are asked for per search, echoed, and never for an instant one. */
+    @Test
+    void testRelaxNoResultsIsAskedPerSearchAndNeverWhileTyping() {
+        TurSNSearchRequest request = new TurSNSearchRequest();
+        request.setQ("exposicao casarao anos");
+        assertThat(TurSNSearchRequestAdapter.toPostParams(request).isRelaxNoResults()).isFalse();
+
+        request.setRelaxNoResults(true);
+        TurSNSearchParams params = TurSNSearchRequestAdapter.toSearchParams(request, Locale.US);
+        assertThat(TurSNSearchRequestAdapter.toPostParams(request).isRelaxNoResults()).isTrue();
+        assertThat(TurSNSearchRequestAdapter.effectiveRequest(request, params, Locale.US).isRelaxNoResults())
+                .isTrue();
+
+        request.setMode(com.viglet.turing.commons.sn.search.TurSNSearchMode.INSTANT);
+        assertThat(TurSNSearchRequestAdapter.toPostParams(request).isRelaxNoResults()).isFalse();
+    }
+
     @Test
     void testEmptyRequestKeepsGetDefaults() {
         TurSNSearchParams params = TurSNSearchRequestAdapter

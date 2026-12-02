@@ -301,6 +301,50 @@ test( 'a query the theme gives the server is kept by the script, and Back return
 	await expect( box ).toHaveValue( 'seminar' );
 } );
 
+test( 'a sentence the theme gives that matches no page whole is answered by Turing’s close matches, in one counted search', async ( {
+	page,
+	seed,
+} ) => {
+	// T1396. Turing relaxes a search that asks (relaxNoResults): played here by sending the
+	// main words ORed and marking the answer relaxed, as a Turing with T1396 answers.
+	const sent = [];
+	await page.route( '**/api/sn/*/search/query**', async ( route ) => {
+		const body = route.request().postDataJSON();
+		sent.push( body );
+		if ( ! body.relaxNoResults ) {
+			return route.continue();
+		}
+		const response = await route.fetch( {
+			postData: JSON.stringify( {
+				...body,
+				q: body.q.split( ' ' ).join( ' OR ' ),
+			} ),
+		} );
+		const json = await response.json();
+		json.queryContext.relaxed = true;
+		json.request.q = body.q;
+		return route.fulfill( { response, json } );
+	} );
+	await page.goto(
+		`/?page_id=${ seed.searchPageId }&e2e_initial=${ encodeURIComponent(
+			'seminar casarao anos'
+		) }`
+	);
+	await expect( summary( page ) ).toHaveText( '3 results' );
+	await expect(
+		block( page ).locator( '.viglet-turing-search__close-matches' )
+	).toBeVisible();
+	await page.waitForLoadState( 'networkidle' );
+	// The as-typed search asked for close matches and was counted; the block sent no OR query
+	// of its own, so no search found nothing in the log.
+	expect( sent ).toHaveLength( 1 );
+	expect( sent[ 0 ] ).toMatchObject( {
+		q: 'seminar casarao anos',
+		relaxNoResults: true,
+	} );
+	expect( sent[ 0 ].populateMetrics ).not.toBe( false );
+} );
+
 test( 'a result is a card: type, date, address and the matched words marked', async ( {
 	page,
 	seed,

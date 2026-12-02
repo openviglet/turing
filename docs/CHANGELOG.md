@@ -1785,6 +1785,7 @@
 - **T1393** — An agent's decline routes answer a declined question with the agent's own text, or with an official link when it names a topic's keywords, on both the relevance-gate and Strict RAG declines.
 - **T1398** — A spotlight again pins only posts a visitor can open (public type, published, no password, in search); a shortcut can be related but not pinned, and wporg-check passes.
 - **T1395** — An answer's [label](url) is drawn as a link in the Site assistant, copilot and search answers (http/https only, rel noopener nofollow), so a declined question's official page can be clicked.
+- **T1396** — A search can ask for Turing's main-word retry (relaxNoResults on POST /search/query); the WordPress block asks on every counted sentence, so a 404's close matches are logged once, as typed, with the count shown (design §CLXXXII.39 superseded: the zero came neither from the filters nor from a retry carrying the origin: the block's own close-match search was uncounted, and the counted as-typed search before it found nothing).
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

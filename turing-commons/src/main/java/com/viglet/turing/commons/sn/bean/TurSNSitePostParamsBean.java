@@ -47,6 +47,11 @@ public class TurSNSitePostParamsBean implements Serializable {
 	 * search metric so Insights can read it apart from the searches people typed.
 	 */
 	private String origin;
+	/**
+	 * T1396 — this search asked for the close-match retry the site's
+	 * {@code relaxNoResults} turns on for every search.
+	 */
+	private boolean relaxNoResults = false;
 	private String sort;
 	private String query;
 	private List<String> fq;

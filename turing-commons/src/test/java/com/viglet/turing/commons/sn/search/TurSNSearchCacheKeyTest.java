@@ -127,6 +127,16 @@ class TurSNSearchCacheKeyTest {
                 .isNotEqualTo(TurSNSearchCacheKey.of(context(params("chat"), guest, null)));
     }
 
+    /** T1396 — a search that asked for close matches can answer with other documents. */
+    @Test
+    void testAskingForCloseMatchesChangesTheKey() {
+        TurSNSitePostParamsBean relaxed = new TurSNSitePostParamsBean();
+        relaxed.setRelaxNoResults(true);
+
+        assertThat(TurSNSearchCacheKey.of(context(params("chat"), relaxed, null)))
+                .isNotEqualTo(TurSNSearchCacheKey.of(context(params("chat"), new TurSNSitePostParamsBean(), null)));
+    }
+
     /**
      * {@code userId} is a metrics/impersonation concern, not a matching one —
      * keying on it would fragment the cache per user for no gain.
