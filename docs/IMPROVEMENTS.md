@@ -35,6 +35,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
+## Block BU — The search cache is off by a thousand and never evicted on write
+
 ## Block CY — Filters from a sentence say what visitors say
 
 ## Table of contents
@@ -2044,6 +2046,29 @@ leaves vectorless sites without a tile. The block adds **no backend**.
 > also the reason they have survived: the feature is opt-in and nobody who opted
 > in has reported it.
 
+### LXVIII.20 Every search recorded, cache hit or miss (T1397)
+
+**Where it showed up.** Found while checking T1396 against the code, not reported by a
+site. With `turing.search.cache.enabled=true`, `executeSearchWithCache` goes through
+`TurSNSiteSearchCachedAPI.searchCached`, a `@Cacheable` method that calls
+`TurSNSearchProcess.search`. The metric row is written inside that call
+(`populateMetrics`), so only a cache miss records the search. A hit returns the cached
+page and writes nothing.
+
+**What it costs.** The insights count each distinct request once per cache lifetime: the
+most searched terms are the ones most undercounted, the searched-terms and origin
+reports (T1388) read too few searches, and a term's average results is the miss's alone.
+The cache is off by default, so only sites that turned it on are affected, and they see
+no error.
+
+**Expected.** Every search the visitor sends is recorded, hit or miss, with the count
+the response carries, its origin, partition and user, and `populateMetrics=false` still
+honoured. The record moves out of the cached method to the seam that runs on every
+request (the service that chooses cache or not), so the cached bean stays a pure read.
+Recording never fails a search (T1244). Tests: two identical searches with the cache on
+store two rows with the same count; an opted-out search stores none; a hit still carries
+the request's own origin, which the cache key may not hold.
+
 ## LXX. What the link-free response and its consumers still lack (Block BW)
 
 Block BT migrated the three `turing-app` consumers off `store.data`. What it did not do
@@ -2436,39 +2461,43 @@ The markdown link stays as literal text, and there is no `<a>` in the message. T
 sources list stays hidden, because a decline has no sources. The visitor sees brackets
 and has to copy the address by hand.
 
-**Expected.** The route's URL reaches the visitor as a link. Two ways:
-- the assistant's renderer turns `[text](url)` into an anchor (http/https only,
-  escaped), as it already does for footnotes;
-- or the decline carries the route's URL as a structured field (an action, or the
-  sources list) that the block draws as a button.
+**Expected.** The route's URL reaches the visitor as a link. The fix is the shared
+`renderMarkdown` (search.js), which keeps links as text on purpose (D247) and serves the
+assistant, the copilot and the search block's answer and turns. It draws `[text](url)`
+as an anchor built from nodes, the label as text, http/https only, `rel="noopener
+nofollow"`. That also links the `[n](url)` citations the rephrase step keeps. No
+footnote is drawn as an anchor today: `footnotesIn` only picks the sources listed. A
+structured field was set aside: the text already carries the link, the console already
+draws it, and a new field changes the stream for every client. Tests: a `javascript:`
+URL stays text; a link inside bold or a list item; `[n](url)` still counts as footnote
+n.
 
 **Workaround.** None. The routed answer is right, but the visitor can't click it.
 
 ### CLXXXII.39 Origin searches recorded with their real result count (T1396)
 
 **Where it happened.** fespsp-base FB122, on image `884f47a` (with T1392). The lab's 404
-page runs `viglet-turing/search` with `origin: 404`.
+page runs `viglet-turing/search` with `origin: 404`. It sends `POST
+/api/sn/fespsp/search/query?origin=404` with `q` "exposicao casarao anos", `rows` 5 and
+three `site_key` filters, and the page draws 2 results.
 
-**What the browser sends.** The block's search is `POST
-/api/sn/fespsp/search/query?origin=404` with this body: `{"q":"exposicao casarao
-anos","rows":5,"fq":["site_key:institucional","site_key:projetos","site_key:iwl"],…}`.
-The page draws 2 results, and the same query on GET answers `count: 2`, with `relaxed:
-false`.
+**What the report says.** `metrics/searched-terms?origin=404` answers `searches: 5,
+avgResults: 0` for that term; without the origin, `searches: 11, avgResults: 1`.
 
-**What the report says.** `origin_report( 'today', '404' )`, which reads
-`metrics/searched-terms?origin=404`, answers `{"term":"exposicao casarao
-anos","searches":5,"avgResults":0}`. Without the origin filter, the same term reads
-`searches: 11, avgResults: 1`, which mixes zeros with twos. So every search recorded
-with an origin is stored with `numFound` 0 (or the report averages it as 0), even though
-it found 2.
+**What the code says.** The origin cannot zero the count by itself: `populateMetrics`
+stores the engine's `numFound` whatever the origin (TurSNSearchProcess), and the origin
+report averages the same column (TurSNSiteMetricAccessRepository). The GET that answered
+2 had no filters and no origin, so it is not the same request. The block's `send()` puts
+the origin on every search whose query is still the page's own, so the spelling and
+sentence-reading retries it makes after the first search carry it too, and one of those
+finding nothing is enough. The three filters are the other suspect.
 
-**Why it matters.** The 404 report's purpose is to separate the broken addresses that
-still find their page from those that find nothing (the redirects still owed). With
-every origin search at 0, every term looks like a missing redirect.
-
-**Expected.** The metric row of a search sent with an origin carries the same `numFound`
-as the search returned. A test should cover the structured `search/query` path with an
-origin, asserting the stored count.
+**Expected.** A term the 404 page drew results for reads in the report with the count it
+found. The fix starts by replaying the block's exact requests and reading the stored
+rows, then fixes the side the zero comes from: the block, if a retry is counted under
+the origin, or the server, if the filtered search stores a wrong count. Tests: the
+structured `search/query` path with an origin and several filters asserts the stored
+count, and the block's retry sequence asserts which searches carry the origin.
 
 **Workaround.** None.
 

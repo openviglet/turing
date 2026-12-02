@@ -27,6 +27,8 @@
 - ⏸ **T1259** (deps: T1252 ✅) **The plugin's Site assistant renders only text and citations, so chat flow choices, forms and slots cannot run in it** — set aside (Needs a chat flow in the demo's Turing.): A Playwright flow case against the demo store, once its Turing has a chat flow. → §CLXXXII.9
 - ⏸ **T1375** (deps: T1390 ✅) **The search block has no AI mode: asking the site opens a modal, never turns the results page into a chat** — set aside (Needs the paid live-LLM docker stack.): AI mode lacks a browser e2e spec; chips shipped in T1375d. → §CLXXXII.32
 
+## Block BU — The search cache is off by a thousand and never evicted on write
+
 ## Block CY — Filters from a sentence say what visitors say
 
 - ⏸ **T1370** (deps: —) **The answer finds no source for a question whose answer is a sentence of a long indexed page, though search finds it** — set aside (Waits on FI148 re-run on fespsp after a deploy, and on an answer IT harness.): The fix is unproven end to end: no IT asks a long page's sentence. → §CXCII.7
