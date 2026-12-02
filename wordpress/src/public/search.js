@@ -661,20 +661,41 @@ export function siteImage( image, url, documentId ) {
 
 /**
  * Write a model's answer into an element as the small Markdown it is written in (D247):
- * paragraphs, line breaks, bulleted and numbered lists, bold and italic. Built from DOM nodes
- * and text nodes only, never from HTML, so nothing the model writes becomes markup: a
- * `<script>` in an answer is the text "<script>". Links and images stay text too; an
- * answer's sources are listed by the block itself.
+ * paragraphs, line breaks, bulleted and numbered lists, bold, italic and `[label](url)`
+ * links. Built from DOM nodes and text nodes only, never from HTML, so nothing the model
+ * writes becomes markup: a `<script>` in an answer is the text "<script>". A link is an
+ * anchor whose label is text, only to an http(s) address (any other stays text), with
+ * `rel="noopener nofollow"`; that is how an agent's declined answer sends the visitor to the
+ * page that answers it (T1395). Images stay text.
  *
  * @param {HTMLElement} element Where the answer goes; its children are replaced.
  * @param {string}      text    The answer.
  */
 export function renderMarkdown( element, text ) {
 	const doc = element.ownerDocument;
-	// **bold**, then *italic* or _italic_, as text nodes inside strong and em.
+	// [label](url) as an anchor, only to a web address; anything else stays the text it was.
+	const link = ( parent, part ) => {
+		const match = part.match( /^\[([^\]]+)\]\(([^)\s]+)\)$/ );
+		let url = null;
+		try {
+			url = new URL( match[ 2 ] );
+		} catch {
+			// Not an absolute address: no link.
+		}
+		if ( ! url || ! [ 'http:', 'https:' ].includes( url.protocol ) ) {
+			parent.append( doc.createTextNode( part ) );
+			return;
+		}
+		const anchor = doc.createElement( 'a' );
+		anchor.href = url.href;
+		anchor.rel = 'noopener nofollow';
+		anchor.textContent = match[ 1 ];
+		parent.append( anchor );
+	};
+	// Links, **bold**, then *italic* or _italic_; a link inside bold or italic is one too.
 	const inline = ( parent, line ) => {
 		const parts = String( line ).split(
-			/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/
+			/(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/
 		);
 		for ( const part of parts ) {
 			if ( ! part ) {
@@ -682,11 +703,14 @@ export function renderMarkdown( element, text ) {
 			}
 			const bold = part.match( /^\*\*([^*]+)\*\*$/ );
 			const italic = part.match( /^(?:\*([^*]+)\*|_([^_]+)_)$/ );
-			if ( bold || italic ) {
+			if ( /^\[[^\]]+\]\([^)\s]+\)$/.test( part ) ) {
+				link( parent, part );
+			} else if ( bold || italic ) {
 				const node = doc.createElement( bold ? 'strong' : 'em' );
-				node.textContent = bold
-					? bold[ 1 ]
-					: ( italic[ 1 ] ?? italic[ 2 ] );
+				inline(
+					node,
+					bold ? bold[ 1 ] : ( italic[ 1 ] ?? italic[ 2 ] )
+				);
 				parent.append( node );
 			} else {
 				parent.append( doc.createTextNode( part ) );

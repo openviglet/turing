@@ -1784,6 +1784,7 @@
 - **T1392** — A structured search/query takes origin in the body too, with ?origin= winning, and the plugin's build rebuilds an SDK older than its sources instead of bundling it.
 - **T1393** — An agent's decline routes answer a declined question with the agent's own text, or with an official link when it names a topic's keywords, on both the relevance-gate and Strict RAG declines.
 - **T1398** — A spotlight again pins only posts a visitor can open (public type, published, no password, in search); a shortcut can be related but not pinned, and wporg-check passes.
+- **T1395** — An answer's [label](url) is drawn as a link in the Site assistant, copilot and search answers (http/https only, rel noopener nofollow), so a declined question's official page can be clicked.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

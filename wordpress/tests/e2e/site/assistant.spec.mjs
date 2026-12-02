@@ -211,6 +211,42 @@ test( 'a question gets a streamed answer, the post it used and a follow-up in co
 	);
 } );
 
+test( 'a declined answer’s link is a link, and one to a script stays text', async ( {
+	page,
+} ) => {
+	// T1395: a decline route (Turing T1393) sends its official page as a Markdown link, and a
+	// decline has no sources, so the link in the text is the only way to the answer.
+	await turing( page, [
+		[
+			{ content: 'Fees and grants are on the admissions site.\n' },
+			{
+				content:
+					'**[Admissions](https://admissions.example.org/fees)** · [x](javascript:alert(1))',
+			},
+		],
+	] );
+	await page.goto( `/?page_id=${ pageId }` );
+	await page
+		.locator( '.viglet-turing-assistant' )
+		.getByRole( 'button', { name: 'Ask this site' } )
+		.click();
+	const dialog = page.getByRole( 'dialog', { name: 'Ask this site' } );
+	await dialog.getByLabel( 'Your question' ).fill( 'How much are the fees?' );
+	await dialog.getByRole( 'button', { name: 'Send' } ).click();
+	const answer = dialog
+		.locator( '.viglet-turing-assistant__message' )
+		.nth( 1 );
+	const link = answer.getByRole( 'link', { name: 'Admissions' } );
+	await expect( link ).toHaveAttribute(
+		'href',
+		'https://admissions.example.org/fees'
+	);
+	await expect( link ).toHaveAttribute( 'rel', 'noopener nofollow' );
+	await expect( answer.locator( 'strong a' ) ).toHaveCount( 1 );
+	await expect( answer ).toContainText( '[x](javascript:alert(1))' );
+	await expect( answer.locator( 'a[href^="javascript"]' ) ).toHaveCount( 0 );
+} );
+
 test( 'the assistant opens pages of this site only', async ( {
 	page,
 	seed,

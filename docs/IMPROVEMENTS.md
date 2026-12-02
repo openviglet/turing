@@ -2444,36 +2444,6 @@ conversational.
 **Reference.** turing-insper's AI mode (turing-react-sdk: AIModePanel,
 /chat/conversation over SSE, sessionStorage history); it hides the sources. FI202 waits.
 
-### CLXXXII.38 Assistant: decline route link drawn as a link (T1395)
-
-**Where it happened.** fespsp-institucional FI148, on image `884f47a`. The site's agent
-has `declineRoutesJson` (T1393). Each route has keywords, a `url` and a `message`.
-
-**What comes back.** "Quanto custa a mensalidade da graduação?" is routed correctly. But
-the Site assistant block (`viglet-turing/assistant`, `callbacks.renderMessage`) draws
-the answer as:
-
-```html
-<div class="viglet-turing-assistant__text"><p>Mensalidades, bolsas e inscrições ficam no site do vestibular da FESPSP.</p><p>[https://vestibular.fespsp.org.br/](https://vestibular.fespsp.org.br/)</p></div>
-```
-
-The markdown link stays as literal text, and there is no `<a>` in the message. The
-sources list stays hidden, because a decline has no sources. The visitor sees brackets
-and has to copy the address by hand.
-
-**Expected.** The route's URL reaches the visitor as a link. The fix is the shared
-`renderMarkdown` (search.js), which keeps links as text on purpose (D247) and serves the
-assistant, the copilot and the search block's answer and turns. It draws `[text](url)`
-as an anchor built from nodes, the label as text, http/https only, `rel="noopener
-nofollow"`. That also links the `[n](url)` citations the rephrase step keeps. No
-footnote is drawn as an anchor today: `footnotesIn` only picks the sources listed. A
-structured field was set aside: the text already carries the link, the console already
-draws it, and a new field changes the stream for every client. Tests: a `javascript:`
-URL stays text; a link inside bold or a list item; `[n](url)` still counts as footnote
-n.
-
-**Workaround.** None. The routed answer is right, but the visitor can't click it.
-
 ### CLXXXII.39 Origin searches recorded with their real result count (T1396)
 
 **Where it happened.** fespsp-base FB122, on image `884f47a` (with T1392). The lab's 404
