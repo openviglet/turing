@@ -21,6 +21,7 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, WordPress.org: first review approved and SVN access granted) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1395** (deps: —) **The Site assistant shows a declined answer's link as raw markdown, so the official link a route sends cannot be clicked** — A routed decline is the answer to the most asked questions, and brackets instead of a link turn it back into a dead end. → §CLXXXII.38
 
 ## Block CY — Filters from a sentence say what visitors say
 

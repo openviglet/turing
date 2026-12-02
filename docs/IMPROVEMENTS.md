@@ -2419,6 +2419,31 @@ conversational.
 **Reference.** turing-insper's AI mode (turing-react-sdk: AIModePanel,
 /chat/conversation over SSE, sessionStorage history); it hides the sources. FI202 waits.
 
+### CLXXXII.38 Assistant: decline route link drawn as a link (T1395)
+
+**Where it happened.** fespsp-institucional FI148, on image `884f47a`. The site's agent
+has `declineRoutesJson` (T1393). Each route has keywords, a `url` and a `message`.
+
+**What comes back.** "Quanto custa a mensalidade da graduação?" is routed correctly. But
+the Site assistant block (`viglet-turing/assistant`, `callbacks.renderMessage`) draws
+the answer as:
+
+```html
+<div class="viglet-turing-assistant__text"><p>Mensalidades, bolsas e inscrições ficam no site do vestibular da FESPSP.</p><p>[https://vestibular.fespsp.org.br/](https://vestibular.fespsp.org.br/)</p></div>
+```
+
+The markdown link stays as literal text, and there is no `<a>` in the message. The
+sources list stays hidden, because a decline has no sources. The visitor sees brackets
+and has to copy the address by hand.
+
+**Expected.** The route's URL reaches the visitor as a link. Two ways:
+- the assistant's renderer turns `[text](url)` into an anchor (http/https only,
+  escaped), as it already does for footnotes;
+- or the decline carries the route's URL as a structured field (an action, or the
+  sources list) that the block draws as a button.
+
+**Workaround.** None. The routed answer is right, but the visitor can't click it.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
