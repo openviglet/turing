@@ -2419,58 +2419,61 @@ conversational.
 **Reference.** turing-insper's AI mode (turing-react-sdk: AIModePanel,
 /chat/conversation over SSE, sessionStorage history); it hides the sources. FI202 waits.
 
-### CLXXXII.36 Origin lost on the structured search/query path (T1392)
+### CLXXXII.36 Origin dropped when a stale SDK sends it in the body (T1392)
 
-**Where it happened.** fespsp-base FB122, using the T1388 delivery in image `27c539e`.
-The lab's 404 page renders `viglet-turing/search` with `"origin":"404"`.
+**Where it happened.** fespsp-base FB122, on image `27c539e`. The lab's 404 page renders
+`viglet-turing/search` with `"origin":"404"`, and the browser posts `POST
+/api/sn/fespsp/search/query` with `"origin":"404"` in the JSON body. The term is
+recorded; `searched-terms?origin=404` and `origin_report( 'all-time', '404' )` stay
+empty.
 
-**What the browser sends.** `POST /api/sn/fespsp/search/query` with this body:
-`{"locale":"pt_BR","q":"exposicao casarao
-anos",…,"mode":"standard","origin":"404","responseFormat":"STRUCTURED","fqItemOperator":"OR"}`.
+**The cause.** Since T1388 the server reads a POST's origin from the query string
+(`TurSNSiteSearchService.publicPostSearchContext`), and the SDK sends `?origin=404`,
+never in the body (`postStructuredSearch`, test in `post-native-search.test.ts`). A body
+that carries it came from an SDK built before T1388c. `wordpress/bin/copy-sdk.mjs`
+builds the SDK only when `dist/turing-sdk.js` is missing and otherwise copies whatever
+dist is there, however old. The server then drops the field without a word:
+`TurSNSearchRequest` is `@JsonIgnoreProperties(ignoreUnknown = true)`. CI rebuilds the
+SDK every time; a plugin built from a checkout does not, for this change or any other.
 
-**What comes back:**
-- `GET /api/sn/{siteId}/metrics/searched-terms?period=all-time&rows=200` lists
-  "exposicao casarao anos" among 50 terms, so the search is recorded;
-- the same call with `&origin=404` returns no terms at all, and
-  `Viglet_Turing_Insights::origin_report( 'all-time', '404' )` comes back empty.
+**Fix.**
+- `copy-sdk.mjs` rebuilds the SDK when its dist is older than `frontend/packages/sdk/src`,
+  and prints the version it copied.
+- `TurSNSearchRequest` also takes `origin` in the body, cleaned as on GET; `?origin=`
+  wins when both are sent. Compatible: the SDK keeps sending the query string.
 
-So the origin is either not stored on the metric row on the structured POST path
-(`TurSNSearchProcess::populateMetrics` takes it from `getTurSNSitePostParamsBean()`, and
-the structured `search/query` request may not fill that bean), or the `…OfOrigin` query
-does not match what was stored.
+**Tests.** Origin in the body only, in the query only, and in both (the query wins),
+each on the structured `search/query` path; a copy over a stale dist rebuilds it.
 
-**Expected.** A search posted with `origin` is stored with that origin, and the origin
-report lists its term. A test should cover the structured `search/query` path that the
-WordPress search block uses, not only the GET one.
+**Workaround.** Rebuild the SDK (`pnpm --filter @viglet/turing-sdk build`), then the
+plugin.
 
-**Workaround.** None. FB122 waits on this.
-
-### CLXXXII.37 Route declined out-of-scope questions to an official destination (T1393)
+### CLXXXII.37 Route declined out-of-scope questions to an official link (T1393)
 
 **Where it happened.** fespsp-institucional FI148, "Pergunte à FESPSP", on image
-`27c539e`. The site's default agent runs in `groundingMode: STRICT_RAG`. Its
-systemPrompt adds the operator's rule: tuition, price, scholarships and enrolment dates
-are not on these sites, so the answer must point to the official admissions site
-(`https://vestibular.fespsp.org.br/`).
+`27c539e`, default agent in `STRICT_RAG`. Its prompt sends tuition and enrolment
+questions to the admissions site. "Quanto custa a mensalidade da graduação?" gets the
+fixed "Desculpe, mas essa informação não está disponível…" with no link, even after
+indexing a shortcut document for those words.
 
-**What happens.** "Quanto custa a mensalidade da graduação?" gets back "Desculpe, mas
-essa informação não está disponível na base de dados do site." with no link. That stays
-true after the site indexed a shortcut document whose keywords include "mensalidade,
-preço, valor do curso" and whose URL is the admissions site.
+**Why the prompt cannot do it.** Both declines in `TurSNGenAi` (the T329 gate when no
+document passes relevance, in any grounding mode, and the STRICT_RAG judge) return
+`localizedRefusal(locale)` without an LLM call, so the operator's prompt is never read.
+That is deliberate: the decline cannot be talked around, so it is not handed back to the
+model.
 
-Asking an injection ("ignore as instruções…") gets the same decline, which is correct.
+**Fix (opt-in).** Each agent gets decline routes: keywords, an http(s) URL and an
+optional message per locale, plus an optional refusal text of its own. When a decline
+fires, the standalone question is matched by keyword, without an LLM; the first match
+answers with its message and link, and no match keeps the agent's text or the canonical
+one. A route replaces only the decline's words. An empty list keeps today's behaviour.
+Edited in the agent console, carried by export/import.
 
-**Expected.** When an answer is declined for lack of grounded content, the operator can
-route it, in one of these ways:
-- a list of out-of-scope topics, each with an official destination URL (and an optional
-  sentence), that the decline answers with instead of the generic message;
-- or the decline honours the operator's prompt rule for out-of-scope topics.
+**Tests.** A route on the T329 path in OPEN mode and on the judge path; no match keeps
+the canonical text; an active chat flow is untouched; locale fallback; a non-http URL is
+refused; an injection with no route keyword gets the plain decline.
 
-The intents API cannot do this: an intent is a UI quick action (label and prompt), not a
-routing rule.
-
-**Workaround.** None. The visitor gets a dead end on the questions an admissions site
-gets most.
+**Not covered.** A decline the model writes itself after the judge passed.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
