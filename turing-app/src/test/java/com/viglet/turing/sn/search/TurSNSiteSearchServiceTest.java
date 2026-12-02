@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -130,6 +131,28 @@ class TurSNSiteSearchServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
         verify(cacheApi).searchCached(key, context);
+        // T1397 — recorded here, so a cache hit is counted as well as a miss.
+        verify(searchProcess).recordSearch(context, expected);
+    }
+
+    /** T1397 — two identical searches through the cache are two searches in the metrics. */
+    @Test
+    void testEverySearchThroughTheCacheIsRecordedHitOrMiss() {
+        TurSNSearchProcess searchProcess = mock(TurSNSearchProcess.class);
+        TurSNSiteSearchCachedAPI cacheApi = mock(TurSNSiteSearchCachedAPI.class);
+        TurSNSiteSearchService service = new TurSNSiteSearchService(searchProcess, cacheApi,
+                mock(TurSNSiteSearchSnapshotService.class));
+        TurSNSearchParams params = new TurSNSearchParams();
+        params.setQ("java");
+        TurSNSiteSearchContext context = new TurSNSiteSearchContext("site", new TurSNConfig(),
+                new TurSEParameters(params), Locale.US, URI.create("http://example.com"));
+        TurSNSiteSearchBean cached = new TurSNSiteSearchBean();
+        when(cacheApi.searchCached(anyString(), any(TurSNSiteSearchContext.class))).thenReturn(cached);
+
+        service.executeSearchWithCache(context);
+        service.executeSearchWithCache(context);
+
+        verify(searchProcess, times(2)).recordSearch(context, cached);
     }
 
     @Test

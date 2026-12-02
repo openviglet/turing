@@ -126,14 +126,17 @@ public class TurSNSiteSearchService {
      * T858 / §LXV.3 — the cache key is derived from the context's effective
      * parameters, so it cannot depend on how the request arrived and no caller
      * has to remember to supply one.
+     *
+     * <p>T1397 — every request is recorded here, hit or miss: the cached method
+     * only reads, so a hit would otherwise leave no metric row.
      */
     public ResponseEntity<TurSNSiteSearchBean> executeSearchWithCache(
             TurSNSiteSearchContext turSNSiteSearchContext) {
-        return new ResponseEntity<>(
-                turSNSiteSearchCachedAPI.searchCached(
-                        TurSNSearchCacheKey.of(turSNSiteSearchContext),
-                        turSNSiteSearchContext),
-                HttpStatus.OK);
+        TurSNSiteSearchBean page = turSNSiteSearchCachedAPI.searchCached(
+                TurSNSearchCacheKey.of(turSNSiteSearchContext),
+                turSNSiteSearchContext);
+        turSNSearchProcess.recordSearch(turSNSiteSearchContext, page);
+        return new ResponseEntity<>(page, HttpStatus.OK);
     }
 
     public ResponseEntity<TurSNSiteSearchBean> executePostSearch(

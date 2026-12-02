@@ -22,10 +22,6 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 
-## Block BU — The search cache is off by a thousand and never evicted on write
-
-- 📋 **T1397** (deps: —) **A search answered from the search cache records no metric, so the insights undercount the most searched terms** — With the cache on, each distinct request is counted once per cache lifetime, so the reports a site reads silently miss its most frequent searches. → §LXVIII.20
-
 ## Block CY — Filters from a sentence say what visitors say
 
 ## Done when — T1184

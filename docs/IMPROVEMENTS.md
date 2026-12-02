@@ -35,8 +35,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
-## Block BU — The search cache is off by a thousand and never evicted on write
-
 ## Block CY — Filters from a sentence say what visitors say
 
 ## Table of contents
@@ -2045,29 +2043,6 @@ leaves vectorless sites without a tile. The block adds **no backend**.
 > latent because `turing.search.cache.enabled` defaults to `false` — which is
 > also the reason they have survived: the feature is opt-in and nobody who opted
 > in has reported it.
-
-### LXVIII.20 Every search recorded, cache hit or miss (T1397)
-
-**Where it showed up.** Found while checking T1396 against the code, not reported by a
-site. With `turing.search.cache.enabled=true`, `executeSearchWithCache` goes through
-`TurSNSiteSearchCachedAPI.searchCached`, a `@Cacheable` method that calls
-`TurSNSearchProcess.search`. The metric row is written inside that call
-(`populateMetrics`), so only a cache miss records the search. A hit returns the cached
-page and writes nothing.
-
-**What it costs.** The insights count each distinct request once per cache lifetime: the
-most searched terms are the ones most undercounted, the searched-terms and origin
-reports (T1388) read too few searches, and a term's average results is the miss's alone.
-The cache is off by default, so only sites that turned it on are affected, and they see
-no error.
-
-**Expected.** Every search the visitor sends is recorded, hit or miss, with the count
-the response carries, its origin, partition and user, and `populateMetrics=false` still
-honoured. The record moves out of the cached method to the seam that runs on every
-request (the service that chooses cache or not), so the cached bean stays a pure read.
-Recording never fails a search (T1244). Tests: two identical searches with the cache on
-store two rows with the same count; an opted-out search stores none; a hit still carries
-the request's own origin, which the cache key may not hold.
 
 ## LXX. What the link-free response and its consumers still lack (Block BW)
 

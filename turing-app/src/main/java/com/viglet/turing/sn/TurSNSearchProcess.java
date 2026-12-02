@@ -201,7 +201,33 @@ public class TurSNSearchProcess {
 
         public TurSNSiteSearchBean search(TurSNSiteSearchContext context) {
                 return pipelineObservation.record(TurMeterNames.STAGE_SEARCH_TOTAL,
-                                () -> searchInternal(context));
+                                () -> searchInternal(context, true));
+        }
+
+        /**
+         * T1397 — the search without its metric row, for the cached read path: a
+         * cache hit never runs the search, so the caller records every request
+         * itself with {@link #recordSearch}, hit or miss, and the cached method
+         * stays a pure read.
+         */
+        public TurSNSiteSearchBean searchUnrecorded(TurSNSiteSearchContext context) {
+                return pipelineObservation.record(TurMeterNames.STAGE_SEARCH_TOTAL,
+                                () -> searchInternal(context, false));
+        }
+
+        /**
+         * T1397 — records a search answered by {@link #searchUnrecorded} (or the
+         * cache in front of it) with the count its page carries, and this
+         * request's own origin, user and opt-out, which the cache key may not
+         * hold. A page with no query context (an unknown site) records nothing.
+         */
+        public void recordSearch(TurSNSiteSearchContext context, TurSNSiteSearchBean page) {
+                if (page == null || page.getQueryContext() == null) {
+                        return;
+                }
+                snapshotService.getSnapshot(context.getSiteName(), context.getLocale())
+                                .ifPresent(snap -> populateMetrics(snap.site(), context,
+                                                page.getQueryContext().getCount()));
         }
 
         /**
@@ -218,7 +244,7 @@ public class TurSNSearchProcess {
                 return context.getTurSEParameters().getPartition() != null;
         }
 
-        private TurSNSiteSearchBean searchInternal(TurSNSiteSearchContext context) {
+        private TurSNSiteSearchBean searchInternal(TurSNSiteSearchContext context, boolean recorded) {
                 applyPartition(context);
                 Optional<TurSNSiteSearchSnapshot> snapOpt = snapshotService
                                 .getSnapshot(context.getSiteName(), context.getLocale());
@@ -237,7 +263,7 @@ public class TurSNSearchProcess {
                 applyHybridRanking(context, snap, turSEResults);
                 attachDuplicateClusters(context, snap, plugin, turSEResults);
                 return pipelineObservation.record(TurMeterNames.STAGE_SEARCH_RESPONSE,
-                                () -> searchResponse(context, snap, plugin, turSEResults));
+                                () -> searchResponse(context, snap, plugin, turSEResults, recorded));
         }
 
         /**
@@ -529,9 +555,11 @@ public class TurSNSearchProcess {
 
         private TurSNSiteSearchBean searchResponse(TurSNSiteSearchContext context,
                         TurSNSiteSearchSnapshot snap,
-                        TurSearchEnginePlugin plugin, TurSEResults turSEResults) {
+                        TurSearchEnginePlugin plugin, TurSEResults turSEResults, boolean recorded) {
                 TurSNSite turSNSite = snap.site();
-                populateMetrics(turSNSite, context, turSEResults.getNumFound());
+                if (recorded) {
+                        populateMetrics(turSNSite, context, turSEResults.getNumFound());
+                }
                 // T898 / §LXXI.1 — the snapshot holds FieldExtView records; the facet
                 // contract still takes the entity, so it is rebuilt at this boundary.
                 List<TurSNFacetDefinition> facetDefinitions = snap.enabledFields()

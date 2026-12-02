@@ -1348,6 +1348,7 @@
 - **T912** — The evictor names the IT that proves it and the IT declares it owns the cache-enabled context, so the end-to-end proof is reachable from the code it covers.
 - **T905** — A daily locked sweep bounds how long a missed eviction can serve stale SN configuration, and says "backstop" in the log so a healthy sweep is not read as a defect.
 - 🗑 **T897** — abandoned: The "silently" was fixed by the WARN this task already shipped, and the generation counter would replace removal with abandonment — dead entries accruing until the daily sweep — to port to a non-Map provider this codebase does not wire.
+- **T1397** — Every search through the search cache is recorded, hit or miss: the cached method now only reads (searchUnrecorded), and TurSNSiteSearchService records each request after it with the count its page carries and the request's own origin, user and opt-out, so Search insights count a site's most frequent searches with the cache on. The autocomplete's scope search, which also reads through the cached method, no longer leaves a wildcard row on a miss.
 
 ## Block BV — The quality gate stops at the package boundary
 

@@ -534,6 +534,41 @@ class TurSNSearchProcessTest {
                                 && m.getNumFound() == 1 && "404".equals(m.getOrigin())));
         }
 
+        /**
+         * T1397 — the cached path searches without a metric row and records each
+         * request after, so a page served from the cache is logged with its count
+         * and the asking request's own origin.
+         */
+        @Test
+        void testACachedPageIsRecordedWithItsCountAndThisRequestsOrigin() {
+                relaxingSearch(1, new java.util.ArrayList<>());
+                TurSNSearchProcess process = process(true);
+                var page = process.searchUnrecorded(searchContext("two days in the hills", 1, List.of()));
+                org.mockito.Mockito.verifyNoInteractions(turSNSiteMetricAccessRepository);
+
+                TurSNSiteSearchContext hit = searchContext("two days in the hills", 1, List.of());
+                hit.getTurSNSitePostParamsBean().setOrigin("404");
+                process.recordSearch(hit, page);
+
+                verify(turSNSiteMetricAccessRepository).save(argThat(m -> "two days in the hills".equals(m.getTerm())
+                                && m.getNumFound() == 1 && "404".equals(m.getOrigin())));
+        }
+
+        /** T1397 — a request that opted out of the metrics is not recorded from the cache either. */
+        @Test
+        void testACachedPageForAnOptedOutRequestIsNotRecorded() {
+                relaxingSearch(1, new java.util.ArrayList<>());
+                TurSNSearchProcess process = process(true);
+                var page = process.searchUnrecorded(searchContext("two days in the hills", 1, List.of()));
+
+                TurSNSiteSearchContext probe = searchContext("two days in the hills", 1, List.of());
+                probe.getTurSNSitePostParamsBean().setPopulateMetrics(false);
+                process.recordSearch(probe, page);
+                process.recordSearch(probe, null);
+
+                org.mockito.Mockito.verifyNoInteractions(turSNSiteMetricAccessRepository);
+        }
+
         /** T1103 — a hybrid-site search whose plugin returns {@code page}; fuse answered by {@code fuse}. */
         private TurSearchEnginePlugin hybridSearch(List<TurSEResult> page, long numFound) {
                 TurSearchEnginePlugin plugin = org.mockito.Mockito.mock(TurSearchEnginePlugin.class);

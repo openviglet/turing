@@ -451,6 +451,10 @@ deindexing and commit each evict the cache of the site they wrote, so a reindexe
 document shows up on the next search. `turing.search.cache.ttl` only bounds how
 long an entry may survive for a site that is never written again.
 
+A search answered from the cache is still recorded in the search metrics, with the
+result count it shows and the request's own origin, so Search insights counts every
+search whether the cache is on or off.
+
 ---
 
 <a id="storage"></a>

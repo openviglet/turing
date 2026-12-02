@@ -2,6 +2,7 @@ package com.viglet.turing.sn.search;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -49,12 +50,14 @@ class TurSNSiteSearchCachedAPITest {
         TurSNSiteSearchContext context = new TurSNSiteSearchContext("site1", null, null, null, null);
         TurSNSiteSearchBean expectedBean = new TurSNSiteSearchBean();
 
-        when(turSNSearchProcess.search(context)).thenReturn(expectedBean);
+        when(turSNSearchProcess.searchUnrecorded(context)).thenReturn(expectedBean);
 
         TurSNSiteSearchBean result = api.searchCached(cacheKey, context);
 
         assertEquals(expectedBean, result);
-        verify(turSNSearchProcess, times(1)).search(context);
+        // T1397 — the cached read records nothing; its caller records hit and miss alike.
+        verify(turSNSearchProcess, times(1)).searchUnrecorded(context);
+        verify(turSNSearchProcess, never()).search(context);
     }
 
     /**

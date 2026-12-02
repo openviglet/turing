@@ -109,6 +109,7 @@ public class TurSNSiteSearchCachedAPI {
     public TurSNSiteSearchBean searchCached(String cacheKey,
             TurSNSiteSearchContext turSNSiteSearchContext) {
         log.info("Search cache key: {}", cacheKey);
-        return turSNSearchProcess.search(turSNSiteSearchContext);
+        // T1397 — a hit never reaches this line, so the metric is the caller's to record.
+        return turSNSearchProcess.searchUnrecorded(turSNSiteSearchContext);
     }
 }
