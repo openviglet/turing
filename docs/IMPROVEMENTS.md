@@ -2497,6 +2497,33 @@ the answer path), so a flaky decline can be diagnosed from outside.
 **Workaround.** None. FI158's done-criterion is "passes twice in a row", and this
 question keeps it from ever passing reliably.
 
+### CLXXXII.45 Go deeper: the research view in the WordPress plugin (T1404)
+
+**Where it happened.** fespsp-institucional FI162, "Aprofundar": a dossier with sources
+for a broad question ("o que a FESPSP já fez em saúde pública?").
+
+**What exists.** The engine already does it. Deep-dive research is `POST
+/api/sn/{site}/research` (T1220), which streams the plan, steps, sections with
+citations, `uncovered` and a timeline. The SDK exposes it as
+`createResearchController(client, { site })`.
+
+**What's missing.** The WordPress plugin doesn't draw it anywhere. There's no "Go
+deeper" action on the search block's answer, the instant overlay or the Site assistant,
+and no page or block that shows a research stream. A site would have to write its own
+front end on the SDK, while search, answer, assistant and AI mode all come ready-made.
+
+**Expected.** Within the plugin:
+- a "Go deeper" action next to an answer (search block, immersive overlay, assistant);
+- it opens a research view that streams the steps, then sections with citation cards, a
+  timeline when the sources carry dates, and "what the sources don't cover";
+- the view has a shareable address (`?research=…` on the search page), cached for a day,
+  never indexed;
+- the same honest label and "Was it useful?" as the assistant;
+- decline routes (T1393) and the site scope (sibling sites, D303) apply;
+- it runs only on the visitor's request, since each research costs several LLM calls.
+
+**Workaround.** None. FI162 waits on this.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
