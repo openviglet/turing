@@ -2435,6 +2435,39 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.40 Scope operator lost on the server-drawn first page's next search (T1402)
+
+**Where it happened.** fespsp-base FB122, image `b405864` (2026.3-snapshot), with the
+plugin from the same checkout. The 404 page has a `viglet-turing/search` block with
+`origin: 404`, and the site searches its sibling sites (D303).
+
+**What the browser sends.** After the first page (drawn on the server, D209), the block
+searches again through `send()` (`public/search-block.js`):
+
+`POST /search/query?origin=404` with this body: `{"q":"exposicao interpretes
+brasil","fq":["site_key:institucional","site_key:projetos","site_key:iwl"],"rows":5,"mode":"standard","relaxNoResults":true,…}`
+
+The body has no `fqItemOperator`. The day before, on `27c539e`, the same search carried
+`"fqItemOperator":"OR"`.
+
+**What comes back:**
+- without the operator, the three site keys are ANDed and the search finds 0;
+- the same body with `"fqItemOperator":"OR"` finds 3;
+- the 404 page, which showed the right page, now ends on the empty state once the script
+  runs;
+- the origin report logs every 404 term with `avgResults: 0` (the cause of what T1396 was
+  filed for).
+
+Direct calls with `?origin=404` and a single key are counted right (1 and 2 results).
+`/busca/` still finds results, so the operator is lost on the path that copies
+`search.getState().request` from a server-drawn first page.
+
+**Expected.** Every search the block sends keeps its scope's operator (`fqItemOperator:
+OR` across site keys). A test should cover a block with sibling sites whose first page
+was drawn on the server, then searched again through `send()`.
+
+**Workaround.** None.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

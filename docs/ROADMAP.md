@@ -21,6 +21,7 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1402** (deps: —) **A search block whose first page came from the server searches again without the OR across site keys and finds nothing** — With sibling sites the three keys are ANDed: the 404 page loses the results it showed and the origin report logs zero for every term. → §CLXXXII.40
 
 ## Block CY — Filters from a sentence say what visitors say
 
