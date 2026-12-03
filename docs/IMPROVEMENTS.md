@@ -2524,6 +2524,55 @@ front end on the SDK, while search, answer, assistant and AI mode all come ready
 
 **Workaround.** None. FI162 waits on this.
 
+### CLXXXII.46 Flow router before the STRICT_RAG gate (T1405)
+
+**Where it happened.** fespsp-institucional FI163, image `b405864`. The site's default
+agent runs in `STRICT_RAG` with decline routes (T1393). Its imported flow, "Por onde
+começo?", has `triggerMode: ALWAYS` and the trigger "A pessoa não sabe por onde começar
+ou pede orientação". The graph is start, an aiQuestion, a five-way switch, one
+aiQuestion per branch, and end.
+
+**What happens.** In the WordPress Site assistant, "Não sei por onde começar" gets the
+decline message, and the flow never starts. The branch answers that follow are handled
+by plain RAG.
+
+**Why, from the code.** `TurSNGenAi` skips the STRICT_RAG grounding gate (line ~474) and
+the no-documents path (line ~456) only when
+`chatFlowEngineService.hasActiveFlow(conversationId)`. A flow meant to start from its
+trigger is not active yet on the message that should trigger it, so the gate declines
+that message first. On a STRICT_RAG agent, trigger-started flows never start.
+
+**Expected.** The flow router runs before the grounding gate. A message that matches a
+flow's trigger starts the flow, and its nodes answer, as on an OPEN agent. The gate
+still applies to free-form turns.
+
+**Workaround.** None. FI163 waits on this.
+
+### CLXXXII.47 Vibe Coding: documented path and runnable drafts (T1406)
+
+**Where it happened.** fespsp-institucional FI163, image `b405864`, while drafting a
+five-branch orientation flow ("Por onde começo?") with Chat Flow Vibe Coding.
+
+**The path.** `chat-flow.md` (its REST table and the Vibe Coding section) gives the
+endpoint as `POST /api/ai-agent/{agentId}/chat-flow/ai-chat`. That path answers 405. The
+controller (`TurChatFlowAPI`) maps `POST …/chat-flow/chat`.
+
+**The draft.** The returned `state` could not run:
+- conditions were prose ("objetivo é estudar"), not expressions (`objetivo == 'estudar'`);
+- the question fanned out to five condition nodes, with no `yes`/`no` source handles;
+- there were five end nodes, where the docs say exactly one;
+- no branch carried content: every condition went straight to an end.
+
+The flow was written by hand instead: a `switch` with `switchOptions` and an
+`aiQuestion` per branch, from the shape of the harness fixtures.
+
+**Expected:**
+- the docs name the real path;
+- the authoring skill emits a `switch` for a choice among options, valid condition
+  syntax, one end, and branch content;
+- the post-processor (which already fixes missing Start and dangling edges) rejects or
+  repairs prose conditions and multiple ends.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
