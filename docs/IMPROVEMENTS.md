@@ -2468,6 +2468,35 @@ was drawn on the server, then searched again through `send()`.
 
 **Workaround.** None.
 
+### CLXXXII.44 Deterministic decline decision in STRICT_RAG (T1403)
+
+**Where it happened.** fespsp-institucional FI158, the AI suite
+(`docker/screenshot/ia.js`), on image `b405864`. The site's default agent runs in
+`STRICT_RAG` with decline routes (T1393). The site searches its sibling sites (D303),
+with keys `projetos` and `iwl`.
+
+**What happens.** The same question, against the same index and agent, five runs in a
+row from a fresh conversation:
+
+"Quais publicações técnicas o Projetos FESPSP oferece?"
+
+- 3 runs: the decline message in about 1.0s, with no sources;
+- 2 runs: a grounded answer in 4.5 to 5.4s, citing the Projetos site's publications
+  (`localhost:8081`).
+
+A decline in 1s comes before any generation, so a step ahead of the model (retrieval
+across sibling sites, or a groundedness pre-check) gives different results for the same
+input. The other 17 suite questions are stable across runs.
+
+**Expected.** For the same question, index and agent configuration, the decision to
+decline is the same on every run. Where randomness is inherent (vector ties, a sampled
+judge), the pre-check runs deterministically, with ties broken by score and then id, and
+at temperature 0. `/answer`'s trace should say which step declined (T1370 added it for
+the answer path), so a flaky decline can be diagnosed from outside.
+
+**Workaround.** None. FI158's done-criterion is "passes twice in a row", and this
+question keeps it from ever passing reliably.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
