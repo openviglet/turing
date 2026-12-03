@@ -2642,6 +2642,29 @@ fields is to be checked; if it does not, it should.
 
 **Workaround.** None; the card renders the grey placeholder.
 
+### CLXXXII.51 A per-request preference that boosts without filtering (T1410)
+
+Found in fespsp-institucional FI207. Three WordPress sites share one SN site, told apart
+by `site_key`. A visitor who searches from a sibling site (Projetos) lands on the
+institucional search page with `site_key=projetos`, and the search runs across all three
+sites, as it should. The page now offers "only on Projetos" as a shortcut that is not
+applied (fespsp-base FB133).
+
+What is missing: when two results score about the same, the one from the site the
+visitor came from should come first. The only levers today are the site's ranking
+conditions (T1064, T1065, T1219), which are stored on the site and apply to every query.
+The search API (`POST /api/sn/{site}/search/query`, `TurSNSearchParams`, the plugin's
+search block) takes no per-request boost, so the order cannot depend on where the
+visitor came from. Workaround: none. The project waits.
+
+**Do:** a request parameter that boosts, never filters, documents matching a field
+value, for example `prefer: ["site_key:projetos"]` with a weight bounded below the
+ranking conditions, on Solr (edismax `bq`) and Lucene (SHOULD clause), and the plugin's
+search block passing the visitor's origin from its URL.
+
+**Done when:** the same query with and without `prefer` returns the same total, and with
+it an equally scored document of the preferred site ranks above the other sites'.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
