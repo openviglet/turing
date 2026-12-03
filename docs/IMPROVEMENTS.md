@@ -2620,6 +2620,28 @@ talks the results show. The thread shows what the visitor typed. Same on a reloa
 
 **Workaround.** None. FI202 waits on this.
 
+### CLXXXII.50 Sibling related items carry image and excerpt (T1409)
+
+**Where it happened.** fespsp-projetos FP112 (and fespsp-institucional FI143 before it),
+plugin from `turing/latest`, image `b405864`. A publication's "Leia também" asks
+`Viglet_Turing_Related::related( $id, 3, false, '', true )` for the sibling sites too.
+
+**What comes back.** A sibling document is `{id, title, url, type, origin}`
+(`class-viglet-turing-related.php`, `neighbours()`). No image, no summary. The theme's
+card for it is an empty grey cover and a bare title, next to the site's own posts with a
+photo and a lead. Measured: 2 of the 3 cards on the Projetos publication page.
+
+**Why.** `neighbours()` copies only those five keys from each `/search/similar`
+document. Whether `/search/similar` itself returns the document's image and abstract
+fields is to be checked; if it does not, it should.
+
+**Expected.**
+- each sibling item carries `image` and `excerpt` (the fields the search results already
+  show for the same document), so the card looks like a local one;
+- the Related block's own markup shows them too.
+
+**Workaround.** None; the card renders the grey placeholder.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

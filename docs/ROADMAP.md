@@ -28,6 +28,7 @@
 - 📋 **T1406** (deps: —) **Chat Flow Vibe Coding is documented at a path that answers 405 and drafts graphs that cannot run** — An operator who follows the docs gets an error, and one who reaches the real endpoint gets prose conditions and empty branches to redo by hand. → §CLXXXII.47
 - 📋 **T1407** (deps: —) **PUT /api/sn/{id} answers 200 but drops turSNSiteGenAi.followupQueryMode and other GenAI fields** — The T1157 follow-up rewrite cannot be turned on, so every AI mode follow-up on a STRICT_RAG agent is declined. → §CLXXXII.48
 - 📋 **T1408** (deps: —) **The search block's AI mode tab asks the interpreted query without its filters, or the raw words before interpretation** — A dated or typed question never answers about what the results show: wrong period or a decline. → §CLXXXII.49
+- 📋 **T1409** (deps: —) **Related content from a sibling site comes without image or summary, only title, address and type** — A sibling's card is a grey box and a title beside local cards with photo and lead, so the federation looks broken. → §CLXXXII.50
 
 ## Block CY — Filters from a sentence say what visitors say
 
