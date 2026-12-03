@@ -2573,6 +2573,53 @@ The flow was written by hand instead: a `switch` with `switchOptions` and an
 - the post-processor (which already fixes missing Start and dangling edges) rejects or
   repairs prose conditions and multiple ends.
 
+### CLXXXII.48 Site update persists every GenAI field (T1407)
+
+**Where it happened.** fespsp-institucional FI202, image `b405864`. The lab setup turns
+on T1157's follow-up rewrite so AI mode can answer "e onde é?" after "palestras em
+dezembro".
+
+**The call.** `GET /api/sn/{id}`, set `.turSNSiteGenAi.followupQueryMode = "REWRITE"`,
+`PUT /api/sn/{id}` with the whole body. The PUT answers 200; a GET right after still
+says `LATEST_ONLY`. The same PUT does save `snRankingMode`.
+
+**Why, from the code.** `TurSNSiteAPI.update` copies GenAI fields one by one (agent,
+sitePrompt, RAG flags, snRankingMode, semantic recall, knowledgeBaseMode, content fit,
+media). `followupQueryMode` is not in the list, nor `fullContextAnsweringEnabled`,
+`fullContextTokenBudget`, `embeddingModelId`, `copilotPlanningStrategy`,
+`copilotPlanningMaxPasses` or `rankingLexicon` (check whether those have their own
+path).
+
+**Effect.** On a STRICT_RAG agent every follow-up searches its own three words and is
+declined (2 of 2 through `/api/sn/fespsp/chat/conversation` with the history); the same
+history with a standalone question answers with sources.
+
+**Expected.** The PUT persists every GenAI field the DTO carries, and a test round-trips
+each one (PUT then GET), so a new field cannot be dropped silently again.
+
+**Workaround.** None. The lab setup checks the value after the PUT and logs a warning.
+
+### CLXXXII.49 AI mode asks the visitor's words with the interpreted filters (T1408)
+
+**Where it happened.** fespsp-institucional FI202, image `b405864`, search block with
+`aiMode: true` on `/busca/`, query "palestras em dezembro".
+
+**What happens.** The tab's `showAi()` calls `aiAsk( state.query )`
+(`src/public/search-block.js`). Which text that is depends on timing:
+- clicked after the NL interpretation landed, it is the rewritten `q` ("palestra"); the
+  interpreted `fq` (`tipo_evento:Palestra`, `evento_inicio:[2026-12-01 TO 2026-12-31]`)
+  stays on the results and is not sent, so the answer lists January and November talks;
+- clicked before, it is the raw words without filters, and the STRICT_RAG agent declines.
+
+The chat request carries only `filters.site_key`. The visitor sees the question
+rewritten as "palestra" in the thread.
+
+**Expected.** AI mode asks the visitor's own words, and sends the interpreted filters in
+`filters` (the chat request already accepts them), so the answer reads the same December
+talks the results show. The thread shows what the visitor typed. Same on a reload.
+
+**Workaround.** None. FI202 waits on this.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

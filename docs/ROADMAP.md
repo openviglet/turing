@@ -26,6 +26,8 @@
 - 📋 **T1404** (deps: —) **The WordPress plugin has no Go deeper action or research view, so a site cannot offer the engine's deep-dive research** — Research streams cited sections from the engine, yet a site would have to build its own front end while search, answer and assistant come ready. → §CLXXXII.45
 - 📋 **T1405** (deps: —) **On a STRICT_RAG agent a chat flow cannot start from its trigger: the grounding gate declines the triggering message** — Orientation flows are what a strict site assistant needs most, and the gate only lets flows through once they are already active. → §CLXXXII.46
 - 📋 **T1406** (deps: —) **Chat Flow Vibe Coding is documented at a path that answers 405 and drafts graphs that cannot run** — An operator who follows the docs gets an error, and one who reaches the real endpoint gets prose conditions and empty branches to redo by hand. → §CLXXXII.47
+- 📋 **T1407** (deps: —) **PUT /api/sn/{id} answers 200 but drops turSNSiteGenAi.followupQueryMode and other GenAI fields** — The T1157 follow-up rewrite cannot be turned on, so every AI mode follow-up on a STRICT_RAG agent is declined. → §CLXXXII.48
+- 📋 **T1408** (deps: —) **The search block's AI mode tab asks the interpreted query without its filters, or the raw words before interpretation** — A dated or typed question never answers about what the results show: wrong period or a decline. → §CLXXXII.49
 
 ## Block CY — Filters from a sentence say what visitors say
 
