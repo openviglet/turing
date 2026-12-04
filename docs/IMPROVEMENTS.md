@@ -2439,32 +2439,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.57 Import indexing runs on one thread and its embedding queue reports no progress (T1416)
-
-**Where.** The fespsp-institucional search lab, Turing cd4a585, ran `wp turing reindex`
-on 3,237 posts, with RAG embeddings from bge-m3 on Ollama (CPU, 1–2 s per document). The
-plugin got `cURL error 28` after 100 s, and the indexing listener indexed the documents
-serially in 33 minutes. Search answered in 2–2.6 s during the reindex against 0.6 s
-idle, with the CPU embedder on the same host.
-
-**Landed.** `TurSNImportService.send` enqueues the batch on `embedding.queue` and
-returns; `TurSNEmbeddingQueue` (one consumer) embeds consecutive CREATEs and applies
-each DELETE's chunk removal in the order sent, fail-open as T1089.
-
-**Left.**
-- Indexing concurrency above one: `TurSNProcessQueue` (`turing.jms.concurrency`, default
-  `1-1`) must keep a document's CREATE/DELETE order across batches and a COMMIT after the
-  batches before it. Artemis message groups keyed by site and document id are the
-  likely seam; only then may the default rise above `1-1`.
-- Progress per batch: the embedding queue has no counter a reader can poll, so a
-  reindex cannot say how much of the RAG side is still pending.
-- Measure where indexing competes with search before designing a separate pool: here
-  the CPU embedder on the same host is the likely cost.
-
-**Tests.** CREATE then DELETE of one id in consecutive batches leaves it deleted under
-concurrency 4; a COMMIT runs after every batch sent before it; the pending embedding
-count falls to zero when the queue drains.
-
 ### CLXXXII.58 Startup leaves the Default Agent following the defaults (T1417)
 
 **Where.** `TurDefaultRagInfraOnStartup.run` adopts the global default embedding model
@@ -2488,6 +2462,31 @@ would be a data migration, and the Settings warning already names them.
 **Tests.** A fresh install leaves the Default Agent's model and store null with RAG on,
 and a second run does nothing (no warm-up, no reindex); an agent pinned to a non-default
 model is left as it was; adopting an existing default writes no id.
+
+### CLXXXII.59 Import indexing runs on one thread (T1418)
+
+**Where.** The fespsp-institucional search lab, Turing cd4a585, ran `wp turing reindex`
+on 3,237 posts: the indexing listener indexed them serially in 33 minutes. Search
+answered in 2–2.6 s during the reindex against 0.6 s idle, with a CPU embedder (bge-m3
+on Ollama) on the same host. Since T1416 the embedding runs on its own one-consumer
+`embedding.queue`, so what is left serial is the engine write.
+
+**Seam.** `TurSNProcessQueue.receiveIndexingQueue`, at `${turing.jms.concurrency:1-1}`.
+Raising the default today is unsafe: two consumers can take a CREATE and a later DELETE
+of one document out of order, and a COMMIT can run before the batches sent ahead of it.
+
+**Fix.**
+- Keep a document's order across batches: Artemis message groups (`JMSXGroupID`) keyed
+  by site and locale are the likely seam, since a batch spans many ids; per-id grouping
+  would need the sender to split batches.
+- A COMMIT runs after every batch sent before it on the same site.
+- Only then may the default rise above `1-1`, and the embedding queue stays at one
+  consumer (its order is the RAG contract).
+- Measure where indexing competes with search before designing a separate pool: the CPU
+  embedder on the same host is the likely cost, not the engine write.
+
+**Tests.** CREATE then DELETE of one id in consecutive batches leaves it deleted under
+concurrency 4; a COMMIT runs after every batch sent before it on its site.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 

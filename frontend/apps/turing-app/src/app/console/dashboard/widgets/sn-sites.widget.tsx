@@ -78,6 +78,14 @@ export function SNSitesWidget({ onHide, colSpan }: SNSitesWidgetProps) {
                         {status.queue} {t("dashboard.widgets.snSites.queued")}
                       </span>
                     )}
+                    {(status.embeddingQueue ?? 0) > 0 && (
+                      <span
+                        className="text-[10px] bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 rounded px-1.5 py-0.5"
+                        title={t("dashboard.widgets.snSites.embeddingTitle")}
+                      >
+                        {t("dashboard.widgets.snSites.embedding", { count: status.embeddingQueue ?? 0 })}
+                      </span>
+                    )}
                   </>
                 )}
               </div>

@@ -344,6 +344,7 @@ public class TurSNSiteAPI {
         return this.turSNSiteRepository.findById(id).map(turSNSite -> {
             TurSNSiteMonitoringStatusBean turSNSiteMonitoringStatusBean = new TurSNSiteMonitoringStatusBean();
             turSNSiteMonitoringStatusBean.setQueue(turSNQueue.getQueueSize());
+            turSNSiteMonitoringStatusBean.setEmbeddingQueue(turSNQueue.getEmbeddingQueueSize());
             long documentTotal = 0L;
             boolean searchEngineAvailable = true;
             var plugin = pluginFactory.getPluginForSeInstance(com.viglet.turing.sn.api.TurSNSites.seInstanceIdOf(turSNSite));

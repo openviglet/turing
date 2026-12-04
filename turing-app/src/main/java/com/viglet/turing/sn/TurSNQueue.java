@@ -34,7 +34,16 @@ public class TurSNQueue {
 	}
 
 	public Integer getQueueSize() {
-		return jmsTemplate.browse(TurSNConstants.INDEXING_QUEUE, (session, browser) -> {
+		return sizeOf(TurSNConstants.INDEXING_QUEUE);
+	}
+
+	/** T1416 - the import batches still waiting for their RAG embedding. */
+	public Integer getEmbeddingQueueSize() {
+		return sizeOf(TurSNConstants.EMBEDDING_QUEUE);
+	}
+
+	private Integer sizeOf(String queue) {
+		return jmsTemplate.browse(queue, (session, browser) -> {
 			Enumeration<?> messages = browser.getEnumeration();
 			int total = 0;
 			while (messages.hasMoreElements()) {

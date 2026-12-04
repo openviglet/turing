@@ -15,6 +15,7 @@ const sites = vi.hoisted(() => ({
       searchEngineAvailable: boolean;
       droppedValues?: number;
       refusedDocuments?: number;
+      embeddingQueue?: number;
     } | null;
   }>,
 }));
@@ -62,5 +63,21 @@ describe("SNSitesWidget indexing issues", () => {
     renderWidget();
 
     expect(screen.queryByText("dashboard.widgets.snSites.indexingIssues")).toBeNull();
+    expect(screen.queryByText("dashboard.widgets.snSites.embedding")).toBeNull();
+  });
+
+  // T1416 — import batches still waiting for their RAG embedding are shown while they drain.
+  it("shows the batches still waiting for embedding", () => {
+    sites.value = [
+      {
+        site: { id: "s1", name: "jogos" },
+        status: { queue: 0, documents: 3669, searchEngineAvailable: true, embeddingQueue: 4 },
+      },
+    ];
+
+    renderWidget();
+
+    const badge = screen.getByText("dashboard.widgets.snSites.embedding");
+    expect(badge).toHaveAttribute("title", "dashboard.widgets.snSites.embeddingTitle");
   });
 });

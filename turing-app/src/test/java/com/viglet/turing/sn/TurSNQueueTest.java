@@ -71,4 +71,23 @@ class TurSNQueueTest {
 
         assertThat(queue.getQueueSize()).isEqualTo(3);
     }
+
+    @Test
+    void theEmbeddingQueueSizeCountsItsPendingBatchesAndFallsToZeroWhenDrained() throws Exception {
+        // T1416 - a reindex can read how much of its RAG side is still pending.
+        when(browser.getEnumeration())
+                .thenReturn(Collections.enumeration(List.of("batch-1", "batch-2")))
+                .thenReturn(Collections.emptyEnumeration());
+        when(jmsTemplate.browse(eq(TurSNConstants.EMBEDDING_QUEUE),
+                ArgumentMatchers.<BrowserCallback<Integer>>any()))
+                .thenAnswer(invocation -> {
+                    BrowserCallback<Integer> callback = invocation.getArgument(1);
+                    return callback.doInJms(session, browser);
+                });
+
+        TurSNQueue queue = new TurSNQueue(jmsTemplate);
+
+        assertThat(queue.getEmbeddingQueueSize()).isEqualTo(2);
+        assertThat(queue.getEmbeddingQueueSize()).isZero();
+    }
 }

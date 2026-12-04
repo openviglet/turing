@@ -1023,7 +1023,7 @@ The following endpoints manage SN Sites, fields, and spotlights. All require aut
 | `POST` | `/api/sn` | Create an SN Site |
 | `PUT` | `/api/sn/{id}` | Update an SN Site |
 | `DELETE` | `/api/sn/{id}` | Delete an SN Site (removes index cores) |
-| `GET` | `/api/sn/{id}/monitoring` | Site monitoring status (document count, queue size) |
+| `GET` | `/api/sn/{id}/monitoring` | Site monitoring status (document count, indexing queue size, import batches still waiting for RAG embedding) |
 | `GET` | `/api/sn/{id}/export` | Export an SN Site configuration |
 | `GET` | `/api/sn/export` | Export all SN Site configurations |
 

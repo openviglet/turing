@@ -30,7 +30,7 @@
 
 ## Block DC — Indexing runs beside query serving, never in front of it
 
-- ⏳ **T1416** (deps: —) **The indexing queue processes import batches on one thread, and the embedding queue reports no progress** — Indexing still runs on one thread: raising it needs per-document CREATE/DELETE order and COMMIT order, and the embedding queue has no progress a reader can poll. → §CLXXXII.57
+- ⏳ **T1418** (deps: —) **The indexing queue writes import batches to the engine on one thread, and two consumers would break document order** — A large reindex is serial (3,237 documents took 33 minutes), and raising concurrency today could apply a DELETE before its CREATE. → §CLXXXII.59
 
 ## Done when — T1184
 
@@ -53,13 +53,11 @@
   search, switches to AI mode, sees an answer with sources, asks a follow-up, reloads
   and finds the thread, and sees no tab with chat off.
 
-## Done when — T1416
+## Done when — T1418
 
 - **Order holds under indexing concurrency 4** A test sends CREATE then DELETE of one id
   in consecutive batches with the indexing listener at 4 consumers and finds it deleted,
-  and a COMMIT runs after every batch sent before it.
-- **Pending embedding work is readable per batch** A reader can poll how many batches
-  the embedding queue still holds, and the count falls to zero when it drains.
+  and a COMMIT runs after every batch sent before it on its site.
 
 ## Non-goals (do NOT add as tasks)
 
