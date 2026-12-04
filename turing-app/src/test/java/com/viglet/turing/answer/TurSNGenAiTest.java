@@ -1009,6 +1009,77 @@ class TurSNGenAiTest {
         verifyNoInteractions(agentChatExecutor);
     }
 
+    // ---- T1403: a declined chat turn names the gate that declined it, when asked ----
+
+    @Test
+    void aDeclinedTurnNamesTheEmptyRetrievalGateWhenAsked() {
+        TurGenAiContext context = mock(TurGenAiContext.class);
+        when(context.isEnabled()).thenReturn(true);
+        VectorStore vectorStore = mock(VectorStore.class);
+        when(context.getVectorStore()).thenReturn(vectorStore);
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
+
+        List<TurAgentChatExecutor.ChatResponse> events = turSNGenAi.assistantConversationStreaming(
+                context, mock(com.viglet.turing.agent.persistence.model.TurAIAgent.class),
+                mock(com.viglet.turing.llm.persistence.model.TurLLMInstance.class),
+                new TurSNGenAiChatRequest(
+                        List.of(new TurSNGenAi.ConversationMessage("user", "pergunta sem contexto")),
+                        null, "conv-1", null, null, Locale.forLanguageTag("pt-BR"), null, null, false,
+                        null, true))
+                .collectList().block();
+
+        assertNotNull(events);
+        assertEquals(2, events.size());
+        assertEquals("retrieval", events.get(0).type());
+        assertTrue(events.get(0).content().contains("\"declinedBy\":\"no-documents\""),
+                events.get(0).content());
+        verifyNoInteractions(agentChatExecutor);
+    }
+
+    @Test
+    void aDeclinedTurnNamesTheStrictRagJudgeWhenAsked() {
+        TurGenAiContext context = contextWithJudgeVerdict("NO");
+        when(context.isEnabled()).thenReturn(true);
+        when(context.getGroundingMode()).thenReturn(com.viglet.turing.rag.TurAgentGroundingMode.STRICT_RAG);
+        VectorStore vectorStore = mock(VectorStore.class);
+        when(context.getVectorStore()).thenReturn(vectorStore);
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(
+                new Document("c-1", "Turing has a built-in code interpreter feature.",
+                        java.util.Map.of("source_id", "doc-1"))));
+
+        List<TurAgentChatExecutor.ChatResponse> events = turSNGenAi.assistantConversationStreaming(
+                context, mock(com.viglet.turing.agent.persistence.model.TurAIAgent.class),
+                mock(com.viglet.turing.llm.persistence.model.TurLLMInstance.class),
+                new TurSNGenAiChatRequest(
+                        List.of(new TurSNGenAi.ConversationMessage("user", "how does bubble sort work?")),
+                        null, "conv-1", null, null, Locale.ENGLISH, null, null, false, null, true))
+                .collectList().block();
+
+        assertNotNull(events);
+        assertEquals("retrieval", events.get(0).type());
+        assertTrue(events.get(0).content().contains("\"declinedBy\":\"strict-rag-judge\""),
+                events.get(0).content());
+        assertTrue(events.get(0).content().contains("\"answerable\":false"), events.get(0).content());
+        verifyNoInteractions(agentChatExecutor);
+    }
+
+    // T1403 — the judge runs at temperature 0, so the same question gets the same verdict.
+    @Test
+    void theAnswerabilityJudgeRunsAtTemperatureZero() {
+        TurGenAiContext context = mock(TurGenAiContext.class);
+        ChatModel chatModel = mock(ChatModel.class);
+        when(context.getChatModel()).thenReturn(chatModel);
+        org.mockito.ArgumentCaptor<Prompt> asked = org.mockito.ArgumentCaptor.forClass(Prompt.class);
+        when(chatModel.call(asked.capture())).thenReturn(new ChatResponse(List.of(
+                new Generation(new org.springframework.ai.chat.messages.AssistantMessage("YES")))));
+
+        turSNGenAi.canAnswerFromRetrievedContent(context, "what is Turing?",
+                List.of(new Document("Viglet Turing is an enterprise search platform.")));
+
+        assertNotNull(asked.getValue().getOptions());
+        assertEquals(0.0, asked.getValue().getOptions().getTemperature());
+    }
+
     // ---- T1393: a decline routes an out-of-scope topic to an official link ----
 
     @Test

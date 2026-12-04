@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1403** (deps: —) **The same question to a STRICT_RAG agent is declined in 1s on some runs and answered with sources on others** — A decline that depends on the run cannot be tested or trusted: the site's AI suite never passes twice in a row. → §CLXXXII.44
 - 📋 **T1404** (deps: —) **The WordPress plugin has no Go deeper action or research view, so a site cannot offer the engine's deep-dive research** — Research streams cited sections from the engine, yet a site would have to build its own front end while search, answer and assistant come ready. → §CLXXXII.45
 - 📋 **T1405** (deps: —) **On a STRICT_RAG agent a chat flow cannot start from its trigger: the grounding gate declines the triggering message** — Orientation flows are what a strict site assistant needs most, and the gate only lets flows through once they are already active. → §CLXXXII.46
 - 📋 **T1406** (deps: —) **Chat Flow Vibe Coding is documented at a path that answers 405 and drafts graphs that cannot run** — An operator who follows the docs gets an error, and one who reaches the real endpoint gets prose conditions and empty branches to redo by hand. → §CLXXXII.47

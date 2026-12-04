@@ -431,7 +431,8 @@ public class TurSNSiteGenAiAPI {
 					new TurSNGenAiChatRequest(request.messages(), request.filters(),
 							request.conversationId(), request.flowId(), request.forcedVariant(), locale,
 							request.personaId(), site.getName(),
-							Boolean.TRUE.equals(request.includeFilters()), request.documentId()));
+							Boolean.TRUE.equals(request.includeFilters()), request.documentId(),
+							Boolean.TRUE.equals(request.includeRetrieval())));
 			// Capture the turn for chat memory: accumulate the streamed assistant
 			// chunks and enqueue once the stream finishes. The service is a no-op
 			// when the agent has chatMemoryEnabled=false or the logging engine is
@@ -1197,11 +1198,25 @@ public class TurSNSiteGenAiAPI {
 	 * eyes"). It is validated downstream against the effective agent's persona
 	 * catalog (unknown → the agent's default persona, never an arbitrary one);
 	 * null keeps the pre-T633 behaviour.
+	 *
+	 * <p>T1403 — {@code includeRetrieval} asks for a {@code "retrieval"} event leading the
+	 * stream: what each retrieval pass returned, the STRICT_RAG judge's verdict and, on a
+	 * declined turn, which gate declined it. Opt-in, like {@code includeFilters}, because a
+	 * client that predates the event reads an unknown event type as answer text.
 	 */
 	public record ConversationRequest(List<ConversationMessage> messages, String locale,
 			java.util.Map<String, List<String>> filters,
 			String conversationId, String flowId, String forcedVariant, String personaId,
-			Boolean includeFilters, String documentId) {
+			Boolean includeFilters, String documentId, Boolean includeRetrieval) {
+
+		/** The request before T1403's {@code includeRetrieval}. */
+		public ConversationRequest(List<ConversationMessage> messages, String locale,
+				java.util.Map<String, List<String>> filters,
+				String conversationId, String flowId, String forcedVariant, String personaId,
+				Boolean includeFilters, String documentId) {
+			this(messages, locale, filters, conversationId, flowId, forcedVariant, personaId, includeFilters,
+					documentId, null);
+		}
 
 		/** The request before T1085's {@code includeFilters}, kept for existing callers. */
 		public ConversationRequest(List<ConversationMessage> messages, String locale,

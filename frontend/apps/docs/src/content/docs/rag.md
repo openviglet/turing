@@ -243,6 +243,8 @@ A few patterns that work well:
 
 On the Semantic Navigation chat, an agent declines a question in two cases: no indexed page passes the relevance check, in either grounding mode, or, under **Strict RAG**, the check that the retrieved pages hold the answer says no. The decline is fixed text and no model writes it, so nothing a visitor types can talk the agent past it. That is also why a rule in the system prompt such as *"send tuition questions to the admissions site"* never reaches it.
 
+The Strict RAG check runs at temperature 0, whatever temperature the LLM instance sets, so the same question over the same pages gets the same verdict on every run. To see which case declined a turn, send `"includeRetrieval": true` in the body of `POST /api/sn/{siteName}/chat/conversation`. The stream then starts with a `retrieval` event: how many documents each retrieval pass returned, the check's verdict in `answerable`, and, on a declined turn, `declinedBy` set to `no-documents` (nothing passed the relevance check) or `strict-rag-judge` (the check said the pages do not hold the answer). It is off by default, because a client that does not handle the event would show it as answer text. `GET /api/sn/{site}/answer` always carries the same fields in its `trace` event.
+
 To change what a decline says, open the agent's **Settings** and fill **When the site has no answer**:
 
 - **Reply when no topic matches** replaces the standard *"that information is not available"* sentence.

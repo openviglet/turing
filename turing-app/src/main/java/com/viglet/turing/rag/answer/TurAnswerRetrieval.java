@@ -25,6 +25,9 @@ package com.viglet.turing.rag.answer;
  *                         period, rerank and pinned-document steps
  * @param answerable       the STRICT_RAG judge's verdict, or {@code null} when it did
  *                         not run
+ * @param declinedBy       T1403 — the gate that declined the turn before generation,
+ *                         {@link #NO_DOCUMENTS} or {@link #STRICT_RAG_JUDGE}; {@code null}
+ *                         when the turn was answered
  *
  * @author Alexandre Oliveira
  * @since 2026.3.8
@@ -34,5 +37,18 @@ public record TurAnswerRetrieval(
         int lexicalHits,
         int lexicalDocuments,
         int documents,
-        Boolean answerable) {
+        Boolean answerable,
+        String declinedBy) {
+
+    /** T1403 — nothing passed the relevance gate, so there was nothing to ground on. */
+    public static final String NO_DOCUMENTS = "no-documents";
+
+    /** T1403 — the STRICT_RAG judge read the retrieved content and said it does not answer. */
+    public static final String STRICT_RAG_JUDGE = "strict-rag-judge";
+
+    /** The counts before T1403's {@code declinedBy}. */
+    public TurAnswerRetrieval(int vectorDocuments, int lexicalHits, int lexicalDocuments, int documents,
+            Boolean answerable) {
+        this(vectorDocuments, lexicalHits, lexicalDocuments, documents, answerable, null);
+    }
 }

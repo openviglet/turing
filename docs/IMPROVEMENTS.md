@@ -2435,32 +2435,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.44 Deterministic decline decision in STRICT_RAG (T1403)
-
-**Where it happened.** fespsp-institucional FI158, the AI suite, image `b405864`. The
-site's default agent runs in `STRICT_RAG` with decline routes (T1393) and searches its
-sibling sites (D303). The same question, same index and agent, five fresh conversations:
-"Quais publicações técnicas o Projetos FESPSP oferece?" Three runs decline in about 1.0s
-with no sources; two answer with Projetos sources in 4.5 to 5.4s. The other 17 suite
-questions are stable.
-
-**Why, from the code.** A 1s decline is the STRICT_RAG judge in `TurSNGenAi`
-(`canAnswerFromRetrievedContent`, the gate after retrieval): one YES/NO call, uncached,
-built as `new Prompt(prompt)` with no options, so it samples at the LLM instance's own
-temperature (null means the provider default, 1.0 on OpenAI). A borderline question gets
-YES on one run and NO on the next. Decline routes only pick the wording after a gate
-declined; they decide nothing. A secondary suspect is the 0.4 similarity floor of the
-unfiltered vector pass, for a page that scores near it.
-
-**Do.**
-- The judge runs at temperature 0, through chat options on its `Prompt`, with the
-  sampling fallback for models that refuse the parameter.
-- The chat path says which step declined (no documents, or the judge's verdict), as the
-  `retrieval` event already does for `/answer`; today chat sends no trace.
-
-**Done when.** A test pins the judge's options to temperature 0, and a declined chat
-turn's stream names the gate that declined it.
-
 ### CLXXXII.45 Go deeper: the research view in the WordPress plugin (T1404)
 
 **Where it happened.** fespsp-institucional FI162, "Aprofundar": a dossier with sources

@@ -1790,6 +1790,7 @@
 - **T1399** — The directory page has its icon, banners and six captioned screenshots in wordpress/.wordpress-org/, drawn and taken by npm run directory:assets on the demo store, ready for T1260 to send to SVN assets/.
 - **T1401** — The site search spec is green on a fresh stack again: the search box is found by its name (the Sort by select is a combobox too), the page count follows the summary instead of a fixed 2, and the three snapshots that drifted by text anti-aliasing were regenerated after their diffs showed no layout change.
 - **T1402** — Every search body across sibling sites keeps fqItemOperator OR, with an origin in the path or a copied NONE echo; acrossBody and across fixed at the shared client seam.
+- **T1403** — The STRICT_RAG judge and the groundedness check run at temperature 0, and chat's opt-in includeRetrieval event names the gate that declined a turn (declinedBy); /answer's trace carries it too.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

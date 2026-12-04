@@ -456,6 +456,9 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         if (relevantDocuments.isEmpty() && !chatFlowEngineService.hasActiveFlow(conversationId)) {
             log.debug("RAG chat streaming: 0 documents passed the relevance gate and no active "
                     + "flow — returning deterministic refusal (locale={})", locale);
+            if (counts != null) {
+                counts.declinedBy = com.viglet.turing.rag.answer.TurAnswerRetrieval.NO_DOCUMENTS;
+            }
             return prependRetrievalEvent(prependFiltersEvent(reactor.core.publisher.Flux.just(
                     new TurAgentChatExecutor.ChatResponse(ASSISTANT,
                             declined(agent, latestUserQuery, searchQuery, locale))),
@@ -479,6 +482,9 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             if (!answerable) {
                 log.debug("RAG chat streaming (STRICT_RAG): retrieved content does not answer '{}' — "
                         + "deterministic refusal (locale={})", searchQuery, locale);
+                if (counts != null) {
+                    counts.declinedBy = com.viglet.turing.rag.answer.TurAnswerRetrieval.STRICT_RAG_JUDGE;
+                }
                 return prependRetrievalEvent(prependFiltersEvent(reactor.core.publisher.Flux.just(
                         new TurAgentChatExecutor.ChatResponse(ASSISTANT,
                                 declined(agent, latestUserQuery, searchQuery, locale))),
@@ -525,10 +531,11 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         int lexicalDocuments = -1;
         int documents;
         Boolean answerable;
+        String declinedBy;
 
         com.viglet.turing.rag.answer.TurAnswerRetrieval toRetrieval() {
             return new com.viglet.turing.rag.answer.TurAnswerRetrieval(vectorDocuments, lexicalHits,
-                    lexicalDocuments, documents, answerable);
+                    lexicalDocuments, documents, answerable, declinedBy);
         }
     }
 
@@ -982,7 +989,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
 
                     CONTEXT:
                     %s""".formatted(query, answerText, snippets);
-            String raw = callAndRecord(context, new Prompt(prompt), STAGE_SN_CHECK)
+            String raw = callAndRecord(context, judgePrompt(context, prompt), STAGE_SN_CHECK)
                     .getResult().getOutput().getText();
             if (raw == null) {
                 return true;
@@ -1937,7 +1944,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
 
                     CONTEXT:
                     %s""".formatted(StringUtils.hasText(period) ? "\n" + period + "\n" : "", query, snippets);
-            String raw = callAndRecord(context, new Prompt(prompt), STAGE_SN_CHECK)
+            String raw = callAndRecord(context, judgePrompt(context, prompt), STAGE_SN_CHECK)
                     .getResult().getOutput().getText();
             if (raw == null || raw.isBlank()) {
                 return true;
@@ -1948,6 +1955,20 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             log.warn("RAG chat STRICT_RAG answerability check failed (fail-open): {}", e.getMessage());
             return true;
         }
+    }
+
+    /**
+     * T1403 — the STRICT_RAG judge's prompt, at temperature 0. At the LLM instance's own
+     * temperature (the provider default, 1.0 on OpenAI, when the instance sets none) a
+     * borderline question got YES on one run and NO on the next, so the same question
+     * was declined or answered by chance. The options start from the model's own
+     * (T707's pattern), keeping the provider's options type; a model that refuses the
+     * sampling parameter is retried without it by {@code TurSamplingParamFallbackChatModel}.
+     */
+    static Prompt judgePrompt(TurGenAiContext context, String text) {
+        var options = com.viglet.turing.llm.TurChatToolOptions.builderFrom(context.getChatModel());
+        options.temperature(0.0);
+        return new Prompt(text, options.build());
     }
 
     public record ConversationMessage(String role, String content) {
