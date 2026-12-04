@@ -201,6 +201,7 @@
     "saveSettings": "Save Settings",
     "loadFailed": "Failed to load global settings. Using default values.",
     "updateSuccess": "Global settings were updated.",
+    "embeddingAgentsPinned": "These agents keep their own embedding model and did not move to the new default: {{agents}}. Change their model and reindex to move them.",
     "updateFailed": "Failed to update global settings.",
     "testEmailFailed": "Failed to send test email. Check your email settings."
   }

@@ -151,13 +151,13 @@ class TurGenAiContextFactoryTest {
         TurStoreInstance storeInstance = new TurStoreInstance();
         storeInstance.setId("store-1");
         agent.setStoreInstanceId(storeInstance.getId());
-        org.mockito.Mockito.lenient().when(agentRagInfra.store(agent))
+        org.mockito.Mockito.lenient().when(agentRagInfra.effectiveStore(agent))
                 .thenReturn(java.util.Optional.of(storeInstance));
 
         TurEmbeddingModel embeddingModel = new TurEmbeddingModel();
         embeddingModel.setId("emb-1");
         agent.setEmbeddingModelInstanceId(embeddingModel.getId());
-        org.mockito.Mockito.lenient().when(agentRagInfra.embeddingModel(agent))
+        org.mockito.Mockito.lenient().when(agentRagInfra.effectiveEmbeddingModel(agent))
                 .thenReturn(java.util.Optional.of(embeddingModel));
 
         bindAgent(turSNSiteGenAi, agent);
@@ -194,13 +194,13 @@ class TurGenAiContextFactoryTest {
         TurStoreInstance storeInstance = new TurStoreInstance();
         storeInstance.setId("store-1");
         agent.setStoreInstanceId(storeInstance.getId());
-        org.mockito.Mockito.lenient().when(agentRagInfra.store(agent))
+        org.mockito.Mockito.lenient().when(agentRagInfra.effectiveStore(agent))
                 .thenReturn(java.util.Optional.of(storeInstance));
 
         TurEmbeddingModel embeddingModel = new TurEmbeddingModel();
         embeddingModel.setId("emb-1");
         agent.setEmbeddingModelInstanceId(embeddingModel.getId());
-        org.mockito.Mockito.lenient().when(agentRagInfra.embeddingModel(agent))
+        org.mockito.Mockito.lenient().when(agentRagInfra.effectiveEmbeddingModel(agent))
                 .thenReturn(java.util.Optional.of(embeddingModel));
 
         bindAgent(turSNSiteGenAi, agent);

@@ -53,8 +53,11 @@ class TurSNSiteVectorProbeTest {
     private final TurGenAiStoreProvider provider = mock(TurGenAiStoreProvider.class);
     private final com.viglet.turing.llm.persistence.repository.store.TurStoreInstanceRepository storeRepository =
             mock(com.viglet.turing.llm.persistence.repository.store.TurStoreInstanceRepository.class);
+    private final com.viglet.turing.system.TurGlobalSettingsService settings =
+            mock(com.viglet.turing.system.TurGlobalSettingsService.class);
     private final TurSNSiteVectorProbe probe = new TurSNSiteVectorProbe(localeRepository, providerFactory,
-            mock(TurSecretCryptoService.class), storeRepository);
+            mock(TurSecretCryptoService.class), new com.viglet.turing.agent.TurAgentRagInfra(
+                    mock(com.viglet.turing.rag.TurRagContextBuilder.class), storeRepository, settings));
     private final TurSNSite site = new TurSNSite();
     private final TurAIAgent agent = new TurAIAgent();
     private final TurStoreInstance store = new TurStoreInstance();
@@ -122,6 +125,15 @@ class TurSNSiteVectorProbeTest {
     void anAgentWithoutAStoreIsUnknown() {
         assertThat(probe.probe(site, new TurAIAgent())).isEqualTo(Presence.UNKNOWN);
         assertThat(probe.probe(site, null)).isEqualTo(Presence.UNKNOWN);
+    }
+
+    @Test
+    void anAgentWithoutAStoreOfItsOwnIsProbedOnTheDefaultStore() {
+        // T1414 — the global default store stands in, as it does for the chat.
+        when(settings.getDefaultEmbeddingStoreId()).thenReturn("store-1");
+        when(provider.listChunks(eq(store), any(), any(), anyInt(), anyInt(), anyMap())).thenReturn(page(2));
+
+        assertThat(probe.probe(site, new TurAIAgent())).isEqualTo(Presence.PRESENT);
     }
 
     @Test

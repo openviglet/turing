@@ -19,12 +19,14 @@ package com.viglet.turing.agent;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import com.viglet.turing.agent.persistence.model.TurAIAgent;
 import com.viglet.turing.llm.persistence.model.embedding.TurEmbeddingModel;
 import com.viglet.turing.llm.persistence.model.store.TurStoreInstance;
 import com.viglet.turing.llm.persistence.repository.store.TurStoreInstanceRepository;
 import com.viglet.turing.rag.TurRagContextBuilder;
+import com.viglet.turing.system.TurGlobalSettingsService;
 
 /**
  * Resolves an agent's RAG infrastructure (T1315). The agent holds its embedding
@@ -50,11 +52,14 @@ public class TurAgentRagInfra {
 
     private final TurRagContextBuilder ragContextBuilder;
     private final TurStoreInstanceRepository storeInstanceRepository;
+    private final TurGlobalSettingsService globalSettingsService;
 
     public TurAgentRagInfra(TurRagContextBuilder ragContextBuilder,
-            TurStoreInstanceRepository storeInstanceRepository) {
+            TurStoreInstanceRepository storeInstanceRepository,
+            TurGlobalSettingsService globalSettingsService) {
         this.ragContextBuilder = ragContextBuilder;
         this.storeInstanceRepository = storeInstanceRepository;
+        this.globalSettingsService = globalSettingsService;
     }
 
     /** The agent's embedding model, or empty when it has none or the id resolves to nothing. */
@@ -71,5 +76,46 @@ public class TurAgentRagInfra {
             return Optional.empty();
         }
         return storeInstanceRepository.findById(agent.getStoreInstanceId());
+    }
+
+    /**
+     * T1414 — the embedding model id the agent runs on: its own, else the global
+     * default. Saving an agent already read a null model as "the default"
+     * ({@code canEnableRag}); every runtime reader now reads it the same way, so an
+     * agent with no model of its own follows a change of default. {@code null} when
+     * neither is set. Reads no table.
+     */
+    public String effectiveEmbeddingModelId(TurAIAgent agent) {
+        if (agent == null) {
+            return null;
+        }
+        return ownOrDefault(agent.getEmbeddingModelInstanceId(), globalSettingsService.getDefaultEmbeddingModelId());
+    }
+
+    /** T1414 — the store id the agent runs on: its own, else the global default store. */
+    public String effectiveStoreId(TurAIAgent agent) {
+        if (agent == null) {
+            return null;
+        }
+        return ownOrDefault(agent.getStoreInstanceId(), globalSettingsService.getDefaultEmbeddingStoreId());
+    }
+
+    /** T1414 — {@link #effectiveEmbeddingModelId}, resolved; empty when it resolves to nothing. */
+    public Optional<TurEmbeddingModel> effectiveEmbeddingModel(TurAIAgent agent) {
+        String id = effectiveEmbeddingModelId(agent);
+        return id == null ? Optional.empty() : Optional.ofNullable(ragContextBuilder.resolveEmbeddingEntity(id));
+    }
+
+    /** T1414 — {@link #effectiveStoreId}, resolved; empty when the row is gone. */
+    public Optional<TurStoreInstance> effectiveStore(TurAIAgent agent) {
+        String id = effectiveStoreId(agent);
+        return id == null ? Optional.empty() : storeInstanceRepository.findById(id);
+    }
+
+    private static String ownOrDefault(String own, String fallback) {
+        if (StringUtils.hasText(own)) {
+            return own;
+        }
+        return StringUtils.hasText(fallback) ? fallback : null;
     }
 }

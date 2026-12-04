@@ -104,7 +104,7 @@ public class TurChatPromptAssembler {
         TurPromptAssemblyContext context = new TurPromptAssemblyContext(
                 agent,
                 request.effectivePersona(),
-                agentRagInfra.embeddingModel(agent).orElse(null),
+                agentRagInfra.effectiveEmbeddingModel(agent).orElse(null),
                 request.lastUserMessage(),
                 request.baseSystemPrompt(),
                 request.flowContext(),

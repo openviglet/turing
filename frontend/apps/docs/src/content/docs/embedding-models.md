@@ -225,6 +225,14 @@ Individual Semantic Navigation Sites can override this setting in their **Genera
 
 The Knowledge Base always uses the global default.
 
+### Changing the default
+
+An [AI agent](/docs/ai-agents/) with no embedding model of its own uses the global default, and moves with it when you change it. The same holds for its vector store and the **Default Embedding Store**.
+
+An agent that names a model of its own keeps it, because its vectors were written with that model. When you save a new default, Settings lists the agents that stayed on another model. To move one, pick the new model in the agent (or clear its model so it follows the default), then reindex its sites: vectors from a model with a different dimension cannot be queried with the new one.
+
+An agent's embedding model can be any entry the embedding model list offers, including an LLM instance that serves embeddings. An id that matches no model is refused with `400 Bad Request`.
+
 ---
 
 ## REST API

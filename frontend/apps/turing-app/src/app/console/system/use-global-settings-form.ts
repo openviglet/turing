@@ -251,6 +251,15 @@ export function useGlobalSettingsForm(): GlobalSettingsFormState {
             const response = await turGlobalSettingsService.update(data);
             setSettings(response);
             toast.success(t("globalSettings.updateSuccess"));
+            // T1414 — a new default embedding model leaves the agents that hold a
+            // model of their own where they were; say which, since their vectors
+            // were written with that model and only a reindex moves them.
+            const pinned = response.agentsPinnedToAnotherEmbeddingModel ?? [];
+            if (pinned.length > 0) {
+                toast.warning(t("globalSettings.embeddingAgentsPinned", {
+                    agents: pinned.map((agent) => agent.title || agent.id).join(", "),
+                }));
+            }
         } catch (error) {
             console.error("Form submission error", error);
             toast.error(t("globalSettings.updateFailed"));

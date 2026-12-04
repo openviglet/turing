@@ -119,8 +119,14 @@ class TurSNSiteGenAiAPITest {
             TurSNSiteGenAi g = inv.getArgument(0);
             return g == null ? null : boundAgents.get(g.getTurAIAgentId());
         });
+        // T1414 — the real effective-id reader, with no global embedding defaults set.
+        var agentRagInfra = new com.viglet.turing.agent.TurAgentRagInfra(
+                org.mockito.Mockito.mock(com.viglet.turing.rag.TurRagContextBuilder.class),
+                org.mockito.Mockito.mock(
+                        com.viglet.turing.llm.persistence.repository.store.TurStoreInstanceRepository.class),
+                org.mockito.Mockito.mock(com.viglet.turing.system.TurGlobalSettingsService.class));
         var realResolver = new com.viglet.turing.answer.TurSNChatRouteResolver(turDefaultAgentResolver,
-                catalogCopilotService);
+                catalogCopilotService, agentRagInfra);
         when(chatRouteResolver.resolve(any())).thenAnswer(inv -> realResolver.resolve(inv.getArgument(0)));
         // T1189 — the locale seam chat shares with /answer, real over the mocks above.
         var realSearchService = new TurSNSiteSearchService(turSNSearchProcess,

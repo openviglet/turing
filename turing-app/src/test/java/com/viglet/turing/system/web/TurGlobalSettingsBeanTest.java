@@ -51,7 +51,8 @@ class TurGlobalSettingsBeanTest {
                 0L,  // transcriptionMaxUploadBytes (T687)
                 null, false,  // transcriptionApiKey / apiKeySet (T687)
                 null, null,  // urlFetchMode / browserlessUrl (T739)
-                null, false);  // urlFetchBrowserlessToken / tokenSet (T739)
+                null, false,  // urlFetchBrowserlessToken / tokenSet (T739)
+                null);  // agentsPinnedToAnotherEmbeddingModel (T1414)
 
         assertThat(bean.getDecimalSeparator()).isEqualTo(TurGlobalDecimalSeparator.DOT);
         assertThat(bean.getEmailProvider()).isEqualTo(TurEmailProviderType.BREVO);

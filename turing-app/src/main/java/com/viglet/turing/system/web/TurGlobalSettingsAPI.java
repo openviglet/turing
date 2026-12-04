@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.viglet.turing.system.email.TurEmailService;
 import com.viglet.turing.system.TurCodeInterpreterDockerProbe;
 import com.viglet.turing.system.TurDockerStatus;
+import com.viglet.turing.system.TurEmbeddingModelPins;
 import com.viglet.turing.system.TurGlobalSettingsService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,13 +26,16 @@ public class TurGlobalSettingsAPI {
     private final TurGlobalSettingsService turGlobalSettingsService;
     private final TurEmailService turEmailService;
     private final TurCodeInterpreterDockerProbe turCodeInterpreterToolService;
+    private final TurEmbeddingModelPins embeddingModelPins;
 
     public TurGlobalSettingsAPI(TurGlobalSettingsService turGlobalSettingsService,
             TurEmailService turEmailService,
-            TurCodeInterpreterDockerProbe turCodeInterpreterToolService) {
+            TurCodeInterpreterDockerProbe turCodeInterpreterToolService,
+            TurEmbeddingModelPins embeddingModelPins) {
         this.turGlobalSettingsService = turGlobalSettingsService;
         this.turEmailService = turEmailService;
         this.turCodeInterpreterToolService = turCodeInterpreterToolService;
+        this.embeddingModelPins = embeddingModelPins;
     }
 
     @Operation(summary = "Get global settings")
@@ -104,6 +108,21 @@ public class TurGlobalSettingsAPI {
     @Operation(summary = "Update global settings")
     @PutMapping
     public TurGlobalSettingsBean updateGlobalSettings(@RequestBody TurGlobalSettingsBean globalSettings) {
+        String previousEmbeddingModelId = turGlobalSettingsService.getDefaultEmbeddingModelId();
+        TurGlobalSettingsBean updated = applyGlobalSettings(globalSettings);
+        // T1414 — a new default embedding model moves only the agents with no model
+        // of their own; the answer names the ones it leaves on another model, whose
+        // vectors stay theirs until someone moves them and reindexes.
+        String newEmbeddingModelId = updated.getDefaultEmbeddingModelId();
+        if (newEmbeddingModelId != null && !newEmbeddingModelId.isBlank()
+                && !newEmbeddingModelId.equals(previousEmbeddingModelId)) {
+            updated.setAgentsPinnedToAnotherEmbeddingModel(
+                    embeddingModelPins.pinnedToAnotherModel(newEmbeddingModelId));
+        }
+        return updated;
+    }
+
+    private TurGlobalSettingsBean applyGlobalSettings(TurGlobalSettingsBean globalSettings) {
         return TurGlobalSettingsBean.builder()
                 .decimalSeparator(turGlobalSettingsService
                         .updateDecimalSeparator(globalSettings.getDecimalSeparator()))

@@ -99,8 +99,10 @@ public class TurGenAiContextFactory implements TurGenAiContextProvider {
             return TurGenAiContext.disabled();
         }
 
-        TurEmbeddingModel embeddingModel = agentRagInfra.embeddingModel(agent).orElse(null);
-        TurStoreInstance storeInstance = agentRagInfra.store(agent).orElse(null);
+        // T1414 — the agent's own model and store, else the global defaults, as a
+        // save already read them: a null model used to turn the agent's RAG off here.
+        TurEmbeddingModel embeddingModel = agentRagInfra.effectiveEmbeddingModel(agent).orElse(null);
+        TurStoreInstance storeInstance = agentRagInfra.effectiveStore(agent).orElse(null);
         if (embeddingModel == null || storeInstance == null) {
             log.warn("RAG enabled on agent without embedding model or store. agentId={}", agent.getId());
             return TurGenAiContext.disabled();

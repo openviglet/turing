@@ -201,6 +201,7 @@
     "saveSettings": "Salvar Configurações",
     "loadFailed": "Falha ao carregar configurações globais. Usando valores padrão.",
     "updateSuccess": "Configurações globais foram atualizadas.",
+    "embeddingAgentsPinned": "Estes agentes mantêm o próprio modelo de embedding e não passaram para o novo padrão: {{agents}}. Troque o modelo deles e reindexe para movê-los.",
     "updateFailed": "Falha ao atualizar configurações globais.",
     "testEmailFailed": "Falha ao enviar e-mail de teste. Verifique suas configurações de e-mail."
   }

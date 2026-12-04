@@ -36,7 +36,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -63,8 +62,20 @@ class TurSNChatRouteResolverTest {
     private TurDefaultAgentResolver turDefaultAgentResolver;
     @Mock
     private TurCatalogCopilotService catalogCopilotService;
-    @InjectMocks
+    @Mock
+    private com.viglet.turing.system.TurGlobalSettingsService settings;
     private TurSNChatRouteResolver resolver;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        // T1414 — the real effective-id reader, over the global defaults the test sets.
+        com.viglet.turing.agent.TurAgentRagInfra agentRagInfra = new com.viglet.turing.agent.TurAgentRagInfra(
+                org.mockito.Mockito.mock(com.viglet.turing.rag.TurRagContextBuilder.class),
+                org.mockito.Mockito.mock(
+                        com.viglet.turing.llm.persistence.repository.store.TurStoreInstanceRepository.class),
+                settings);
+        resolver = new TurSNChatRouteResolver(turDefaultAgentResolver, catalogCopilotService, agentRagInfra);
+    }
 
     private static TurAIAgent completeAgent() {
         TurAIAgent agent = new TurAIAgent();
@@ -141,5 +152,33 @@ class TurSNChatRouteResolverTest {
 
         assertThat(resolver.resolve(genAi(TurSNKnowledgeBaseMode.VECTOR, agent)).reason())
                 .isEqualTo(TurSNChatDisabledReason.MISSING_STORE);
+    }
+
+    @Test
+    @DisplayName("T1414 — an agent with no model or store of its own is ready on the global defaults")
+    void anAgentWithoutItsOwnPiecesIsReadyOnTheDefaults() {
+        TurAIAgent agent = completeAgent();
+        agent.setEmbeddingModelInstanceId(null);
+        agent.setStoreInstanceId(null);
+        lenient().when(turDefaultAgentResolver.resolveEffectiveAgent(any())).thenReturn(agent);
+        lenient().when(settings.getDefaultEmbeddingModelId()).thenReturn("default-emb");
+        lenient().when(settings.getDefaultEmbeddingStoreId()).thenReturn("default-store");
+
+        TurSNChatRouteResolver.Decision decision = resolver.resolve(genAi(TurSNKnowledgeBaseMode.VECTOR, agent));
+
+        assertThat(decision.route()).isEqualTo(Route.RAG);
+        assertThat(decision.reason()).isEqualTo(TurSNChatDisabledReason.NONE);
+    }
+
+    @Test
+    @DisplayName("T1414 — a null model with no global default is still MISSING_EMBEDDING")
+    void aNullModelWithNoDefaultIsMissing() {
+        TurAIAgent agent = completeAgent();
+        agent.setEmbeddingModelInstanceId(null);
+        lenient().when(turDefaultAgentResolver.resolveEffectiveAgent(any())).thenReturn(agent);
+        lenient().when(settings.getDefaultEmbeddingModelId()).thenReturn("");
+
+        assertThat(resolver.resolve(genAi(TurSNKnowledgeBaseMode.VECTOR, agent)).reason())
+                .isEqualTo(TurSNChatDisabledReason.MISSING_EMBEDDING);
     }
 }

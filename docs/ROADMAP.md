@@ -26,7 +26,7 @@
 
 ## Block DB — Changing the embedding model carries every agent and collection along
 
-- ⏳ **T1414** (deps: —) **An agent resolves its embedding model only from the legacy table, and a null model disables RAG instead of the default** — A null model still disables RAG instead of following the default, and a default change does not list the agents pinned to another model. → §CLXXXII.56
+- 📋 **T1417** (deps: —) **Startup pins the default embedding model and store onto the Default Agent, so it never follows a later default** — A fresh install's Default Agent stays on the seeded model after the default changes, and has to be moved and reindexed by hand. → §CLXXXII.58
 
 ## Block DC — Indexing runs beside query serving, never in front of it
 
@@ -52,21 +52,6 @@
 - **A browser spec drives AI mode end to end** A Playwright spec in tests/e2e opens a
   search, switches to AI mode, sees an answer with sources, asks a follow-up, reloads
   and finds the thread, and sees no tab with chat off.
-
-## Done when — T1414
-
-- **A null embedding model chats on the global default and reports ready** A test where
-  an agent with no model of its own builds a RAG context on the default model, and the
-  route resolver, vector probe and isRagReady report it ready instead of
-  MISSING_EMBEDDING.
-- **Changing the default names the agents pinned to another model** A test where PUT
-  /api/system/global-settings with a new defaultEmbeddingModelId answers the ids of the
-  agents still pinned to a different model, through an SPI system declares and agent
-  implements.
-- **Instance ids resolve on every agent-side read** Landed in the first part:
-  TurAIAgentAPITest, TurAgentRagInfraTest, TurDefaultRagInfraOnStartupTest and
-  TurEmbeddingModelListUnificationTest cover save, chat-time read, startup adoption and
-  the embedding-model create.
 
 ## Non-goals (do NOT add as tasks)
 

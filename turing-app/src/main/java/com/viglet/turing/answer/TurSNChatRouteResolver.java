@@ -22,6 +22,7 @@
 package com.viglet.turing.answer;
 
 import com.viglet.turing.rag.TurSNChatDisabledReason;
+import com.viglet.turing.agent.TurAgentRagInfra;
 import com.viglet.turing.agent.TurDefaultAgentResolver;
 
 import org.springframework.stereotype.Component;
@@ -74,11 +75,13 @@ public class TurSNChatRouteResolver {
 
     private final TurDefaultAgentResolver turDefaultAgentResolver;
     private final TurCatalogCopilotService catalogCopilotService;
+    private final TurAgentRagInfra agentRagInfra;
 
     public TurSNChatRouteResolver(TurDefaultAgentResolver turDefaultAgentResolver,
-            TurCatalogCopilotService catalogCopilotService) {
+            TurCatalogCopilotService catalogCopilotService, TurAgentRagInfra agentRagInfra) {
         this.turDefaultAgentResolver = turDefaultAgentResolver;
         this.catalogCopilotService = catalogCopilotService;
+        this.agentRagInfra = agentRagInfra;
     }
 
     /**
@@ -106,7 +109,7 @@ public class TurSNChatRouteResolver {
                 : Decision.unavailable(reason);
     }
 
-    private static TurSNChatDisabledReason agentReadiness(TurSNSiteGenAi genAi, TurAIAgent agent) {
+    private TurSNChatDisabledReason agentReadiness(TurSNSiteGenAi genAi, TurAIAgent agent) {
         if (agent == null) {
             return genAi == null ? TurSNChatDisabledReason.NO_GENAI : TurSNChatDisabledReason.NO_AGENT;
         }
@@ -119,10 +122,13 @@ public class TurSNChatRouteResolver {
         if (agent.getLlmInstanceIds().isEmpty()) {
             return TurSNChatDisabledReason.MISSING_LLM;
         }
-        if (agent.getEmbeddingModelInstanceId() == null) {
+        // T1414 — the agent's own model and store, else the global defaults, as
+        // the chat itself now resolves them: a null is missing only when no
+        // default stands in for it.
+        if (agentRagInfra.effectiveEmbeddingModelId(agent) == null) {
             return TurSNChatDisabledReason.MISSING_EMBEDDING;
         }
-        if (agent.getStoreInstanceId() == null) {
+        if (agentRagInfra.effectiveStoreId(agent) == null) {
             return TurSNChatDisabledReason.MISSING_STORE;
         }
         return TurSNChatDisabledReason.NONE;

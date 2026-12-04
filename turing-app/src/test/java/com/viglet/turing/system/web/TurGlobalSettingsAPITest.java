@@ -21,8 +21,39 @@ class TurGlobalSettingsAPITest {
     @Mock
     private TurGlobalSettingsService turGlobalSettingsService;
 
+    @Mock
+    private com.viglet.turing.system.TurEmbeddingModelPins embeddingModelPins;
+
     @InjectMocks
     private TurGlobalSettingsAPI turGlobalSettingsAPI;
+
+    /** T1414 — a new default embedding model answers the agents it leaves on another model. */
+    @Test
+    void aNewDefaultEmbeddingModelNamesTheAgentsPinnedElsewhere() {
+        var pinned = new com.viglet.turing.system.TurEmbeddingModelPins.PinnedAgent(
+                "agent-1", "Default Agent", "minilm");
+        when(turGlobalSettingsService.getDefaultEmbeddingModelId()).thenReturn("minilm");
+        when(turGlobalSettingsService.updateDefaultEmbeddingModelId("bge-m3")).thenReturn("bge-m3");
+        when(embeddingModelPins.pinnedToAnotherModel("bge-m3")).thenReturn(java.util.List.of(pinned));
+
+        TurGlobalSettingsBean result = turGlobalSettingsAPI.updateGlobalSettings(
+                TurGlobalSettingsBean.builder().defaultEmbeddingModelId("bge-m3").build());
+
+        assertThat(result.getAgentsPinnedToAnotherEmbeddingModel()).containsExactly(pinned);
+    }
+
+    /** T1414 — a save that keeps the default lists nobody: nothing was left behind by it. */
+    @Test
+    void anUnchangedDefaultListsNoPinnedAgents() {
+        when(turGlobalSettingsService.getDefaultEmbeddingModelId()).thenReturn("bge-m3");
+        when(turGlobalSettingsService.updateDefaultEmbeddingModelId("bge-m3")).thenReturn("bge-m3");
+
+        TurGlobalSettingsBean result = turGlobalSettingsAPI.updateGlobalSettings(
+                TurGlobalSettingsBean.builder().defaultEmbeddingModelId("bge-m3").build());
+
+        assertThat(result.getAgentsPinnedToAnotherEmbeddingModel()).isNull();
+        org.mockito.Mockito.verifyNoInteractions(embeddingModelPins);
+    }
 
     @Test
     void shouldReturnCurrentGlobalSettings() {

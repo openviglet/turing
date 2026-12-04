@@ -198,4 +198,12 @@ public class TurGlobalSettingsBean {
     private String urlFetchBrowserlessToken;
     /** T739 — read-only status: whether a browserless token is configured. */
     private boolean urlFetchBrowserlessTokenSet;
+    /**
+     * T1414 — on an update that changed {@link #defaultEmbeddingModelId}: the agents
+     * that keep a model of their own, and so do not follow the new default. Absent
+     * from a read and from an update that left the default as it was; ignored on input.
+     *
+     * @since 2026.3.8
+     */
+    private java.util.List<com.viglet.turing.system.TurEmbeddingModelPins.PinnedAgent> agentsPinnedToAnotherEmbeddingModel;
 }

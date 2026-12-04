@@ -2439,36 +2439,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.56 Embedding model change leaves agents behind (T1414)
-
-**Where.** fespsp-institucional lab: a `bge-m3` instance (1024 dims) made the default
-over the seeded MiniLM (384). The Default Agent stayed pinned to MiniLM, and every chat
-turn failed on the dimension mismatch.
-
-**Landed (first part).** Every agent-side reader resolves an embedding id through
-`TurRagContextBuilder.resolveEmbeddingEntity`, so an LLM-instance id is kept on save,
-read at chat time, exported and adopted at startup; an unknown id is a 400; `POST
-/api/embedding-model` with `turLLMInstance: {id}` resolves the managed row.
-
-**Left.**
-- A null model means "the global default" to `canEnableRag` on save, but "missing" to
-  every runtime reader: `TurGenAiContextFactory` (via `TurAgentRagInfra`),
-  `TurChatPromptAssembler`, `TurSNChatRouteResolver.agentReadiness`
-  (`MISSING_EMBEDDING`), `TurSNSiteVectorProbe` and the readiness check behind
-  `isRagReady`. One effective reader in `TurAgentRagInfra` (own id, else the default)
-  used by all of them, and for the store, split the same way. Exports keep the agent's
-  own pin.
-- `TurDefaultRagInfraOnStartup` pins the adopted default onto the Default Agent. Once
-  null follows the default, it can leave the id null, so the Default Agent follows a
-  later change; agents pinned by earlier boots stay pinned.
-- Changing the default lists, in its response, the agents pinned to another model.
-  `system` sits below `agent`, so this needs an SPI `system` declares and `agent`
-  implements.
-
-**Tests.** A null model chats on the default and reports ready; a pinned agent keeps its
-own; the default change answers the pinned agents; a collection whose dimension differs
-from its model is reported when the model changes, not on the first failed turn.
-
 ### CLXXXII.57 Import embeds inside the request and indexes on one thread (T1416)
 
 **Where.** The fespsp-institucional search lab, Turing cd4a585, ran `wp turing reindex`
@@ -2497,6 +2467,30 @@ structured-feed ingest and migration import: the fix goes there, for all five.
 **Tests.** A batch whose embedding takes longer than the client timeout returns at once;
 CREATE then DELETE of one id in consecutive batches leaves it deleted under concurrency
 4; an embedding failure still indexes the batch for search (T1089).
+
+### CLXXXII.58 Startup leaves the Default Agent following the defaults (T1417)
+
+**Where.** `TurDefaultRagInfraOnStartup.run` adopts the global default embedding model
+and store (or creates them and makes them the default), then writes both ids onto the
+Default AI Agent. Since T1414 an agent with no model or store of its own runs on the
+global defaults, so the pin is no longer what makes it work; it is what stops it
+following a later change. A fresh install's Default Agent is therefore always pinned,
+and the first change of default leaves it behind (Settings names it, but someone has to
+move it).
+
+**Fix.** When the piece the runner wires is the global default, leave the agent's id
+null and only turn RAG on. The idempotency guard changes with it: today it returns when
+the agent holds both ids, which would re-run provisioning (warm-up and a full reindex)
+on every boot for an agent that follows the defaults. Return instead when the agent's
+*effective* model and store (`TurAgentRagInfra.effectiveEmbeddingModelId` /
+`effectiveStoreId`) are both set and RAG is on.
+
+Agents pinned by earlier boots stay pinned: clearing an id that equals today's default
+would be a data migration, and the Settings warning already names them.
+
+**Tests.** A fresh install leaves the Default Agent's model and store null with RAG on,
+and a second run does nothing (no warm-up, no reindex); an agent pinned to a non-default
+model is left as it was; adopting an existing default writes no id.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 

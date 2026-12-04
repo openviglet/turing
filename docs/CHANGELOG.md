@@ -1950,7 +1950,7 @@
 
 ## Block DB — Changing the embedding model carries every agent and collection along
 
-- **T1414 (instance ids resolve everywhere)** — An agent keeps an embedding model held as an LLM-instance id: save, chat, export and startup read it through the unified resolver, and an unknown id is a 400.
+- **T1414** — An agent with no embedding model or store of its own runs and reports ready on the global defaults, and saving a new default names the agents left on another model.
 
 ## Block DC — Indexing runs beside query serving, never in front of it
 

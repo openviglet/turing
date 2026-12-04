@@ -53,6 +53,13 @@ export type TurTranscriptionProviderType =
  */
 export type TurUrlFetchMode = "SIMPLE" | "HEADLESS" | "AUTO";
 
+/** T1414 — an agent that keeps its own embedding model over the global default. */
+export interface TurEmbeddingModelPinnedAgent {
+  id: string;
+  title: string;
+  embeddingModelId: string;
+}
+
 export interface TurGlobalSettings {
   decimalSeparator: TurGlobalDecimalSeparator;
   pythonExecutable?: string;
@@ -109,6 +116,11 @@ export interface TurGlobalSettings {
   recipientEmail?: string;
   ragEnabled?: boolean;
   defaultEmbeddingModelId?: string;
+  /**
+   * T1414 — answered by a save that changed `defaultEmbeddingModelId`: the agents
+   * that keep a model of their own and so did not follow the new default. Never sent.
+   */
+  agentsPinnedToAnotherEmbeddingModel?: TurEmbeddingModelPinnedAgent[];
   defaultEmbeddingStoreId?: string;
   defaultAiAgentId?: string;
   /**

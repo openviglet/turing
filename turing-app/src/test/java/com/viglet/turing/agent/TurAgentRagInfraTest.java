@@ -23,7 +23,44 @@ class TurAgentRagInfraTest {
 
     private final TurRagContextBuilder ragContextBuilder = mock(TurRagContextBuilder.class);
     private final TurStoreInstanceRepository stores = mock(TurStoreInstanceRepository.class);
-    private final TurAgentRagInfra infra = new TurAgentRagInfra(ragContextBuilder, stores);
+    private final com.viglet.turing.system.TurGlobalSettingsService settings =
+            mock(com.viglet.turing.system.TurGlobalSettingsService.class);
+    private final TurAgentRagInfra infra = new TurAgentRagInfra(ragContextBuilder, stores, settings);
+
+    @Test
+    void aNullModelAndStoreFollowTheGlobalDefaults() {
+        // T1414 — what a save already meant by null is what the runtime reads.
+        TurEmbeddingModel defaultModel = new TurEmbeddingModel();
+        TurStoreInstance defaultStore = new TurStoreInstance();
+        when(settings.getDefaultEmbeddingModelId()).thenReturn("default-emb");
+        when(settings.getDefaultEmbeddingStoreId()).thenReturn("default-store");
+        when(ragContextBuilder.resolveEmbeddingEntity("default-emb")).thenReturn(defaultModel);
+        when(stores.findById("default-store")).thenReturn(Optional.of(defaultStore));
+        TurAIAgent agent = new TurAIAgent();
+
+        assertThat(infra.effectiveEmbeddingModel(agent)).containsSame(defaultModel);
+        assertThat(infra.effectiveStore(agent)).containsSame(defaultStore);
+        // The agent's own pin is unchanged: exports read it, never the default.
+        assertThat(infra.embeddingModel(agent)).isEmpty();
+    }
+
+    @Test
+    void aPinnedAgentKeepsItsOwnModelOverTheDefault() {
+        TurAIAgent agent = new TurAIAgent();
+        agent.setEmbeddingModelInstanceId("mine");
+        org.mockito.Mockito.lenient().when(settings.getDefaultEmbeddingModelId()).thenReturn("default-emb");
+
+        assertThat(infra.effectiveEmbeddingModelId(agent)).isEqualTo("mine");
+    }
+
+    @Test
+    void noOwnIdAndNoDefaultIsNone() {
+        when(settings.getDefaultEmbeddingModelId()).thenReturn("");
+        when(settings.getDefaultEmbeddingStoreId()).thenReturn(null);
+
+        assertThat(infra.effectiveEmbeddingModelId(new TurAIAgent())).isNull();
+        assertThat(infra.effectiveStore(new TurAIAgent())).isEmpty();
+    }
 
     @Test
     void resolvesBothByTheIdsTheAgentHolds() {
