@@ -2439,34 +2439,31 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.57 Import embeds inside the request and indexes on one thread (T1416)
+### CLXXXII.57 Import indexing runs on one thread and its embedding queue reports no progress (T1416)
 
 **Where.** The fespsp-institucional search lab, Turing cd4a585, ran `wp turing reindex`
-on 3,237 posts, with RAG embeddings from bge-m3 on Ollama (CPU, 1–2 s per document).
+on 3,237 posts, with RAG embeddings from bge-m3 on Ollama (CPU, 1–2 s per document). The
+plugin got `cURL error 28` after 100 s, and the indexing listener indexed the documents
+serially in 33 minutes. Search answered in 2–2.6 s during the reindex against 0.6 s
+idle, with the CPU embedder on the same host.
 
-**What happened.**
-- `TurSNImportService.send` embeds the batch (line 114) on the caller's thread before
-  enqueueing it. The plugin got `cURL error 28` after 100 s and reported the batch
-  unconfirmed while it was still being processed.
-- The indexing listener (`TurSNProcessQueue`, `turing.jms.concurrency` default `1-1`)
-  indexed the 3,237 documents serially, in 33 minutes.
-- Search answered in 2–2.6 s during the reindex against 0.6 s idle, with the CPU
-  embedder on the same host.
+**Landed.** `TurSNImportService.send` enqueues the batch on `embedding.queue` and
+returns; `TurSNEmbeddingQueue` (one consumer) embeds consecutive CREATEs and applies
+each DELETE's chunk removal in the order sent, fail-open as T1089.
 
-**Seam.** `send` is shared by the import API, the deindex API, the MCP write tool,
-structured-feed ingest and migration import: the fix goes there, for all five.
-
-**Fix.**
-- `send` enqueues and returns; the RAG embedding runs in its own queue, so a slow
-  embedder never holds search indexing, with progress readable per batch.
-- Concurrency above one keeps a document's CREATE/DELETE order across batches and a
-  COMMIT after the batches before it. Only then may the default rise above `1-1`.
+**Left.**
+- Indexing concurrency above one: `TurSNProcessQueue` (`turing.jms.concurrency`, default
+  `1-1`) must keep a document's CREATE/DELETE order across batches and a COMMIT after the
+  batches before it. Artemis message groups keyed by site and document id are the
+  likely seam; only then may the default rise above `1-1`.
+- Progress per batch: the embedding queue has no counter a reader can poll, so a
+  reindex cannot say how much of the RAG side is still pending.
 - Measure where indexing competes with search before designing a separate pool: here
   the CPU embedder on the same host is the likely cost.
 
-**Tests.** A batch whose embedding takes longer than the client timeout returns at once;
-CREATE then DELETE of one id in consecutive batches leaves it deleted under concurrency
-4; an embedding failure still indexes the batch for search (T1089).
+**Tests.** CREATE then DELETE of one id in consecutive batches leaves it deleted under
+concurrency 4; a COMMIT runs after every batch sent before it; the pending embedding
+count falls to zero when the queue drains.
 
 ### CLXXXII.58 Startup leaves the Default Agent following the defaults (T1417)
 

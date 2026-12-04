@@ -1954,3 +1954,4 @@
 
 ## Block DC — Indexing runs beside query serving, never in front of it
 
+- **T1416 (embedding runs off the request)** — An import request returns once its batch is queued; RAG embedding and chunk removal run on their own one-consumer queue in the order sent, still fail-open.

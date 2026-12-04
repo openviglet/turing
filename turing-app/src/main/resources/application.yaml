@@ -706,7 +706,7 @@ spring:
       enabled: true
       persistent: true
       data-directory: store/queue
-      queues: indexing.queue
+      queues: indexing.queue,embedding.queue
     pool:
       max-connections: 10
   jms:

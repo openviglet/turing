@@ -181,7 +181,7 @@ The Knowledge Base is queried by the `search_knowledge_base` tool: available in 
 
 When **GenAI** is enabled for an SN Site, indexed documents are also embedded alongside their Solr representation. This allows the SN Site chat and AI Agents to retrieve relevant content via semantic similarity.
 
-Embedding never stands in the way of search. Each import batch is embedded once, fields left empty (a job posting with no salary) are simply left out of the chunk metadata, and if embedding a document fails, the failure is logged and the document is still indexed for search. Turning chat on for a site therefore cannot stop its connector's imports.
+Embedding never stands in the way of search. An import request returns as soon as its batch is queued: the batch is embedded afterwards, once, on a queue of its own, so a slow embedding model cannot make a connector's request time out. Batches are embedded in the order they arrived, and a delete in a later batch removes the document's chunks after they were written. Fields left empty (a job posting with no salary) are simply left out of the chunk metadata, and if embedding a document fails, the failure is logged and the document is still indexed for search. Turning chat on for a site therefore cannot stop its connector's imports, though a document can reach search before it reaches the chat.
 
 Configure this in **Semantic Navigation → [Site] → Generative AI**. See [Semantic Navigation](/docs/semantic-navigation/#generative-ai).
 

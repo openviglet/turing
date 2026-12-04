@@ -30,7 +30,7 @@
 
 ## Block DC — Indexing runs beside query serving, never in front of it
 
-- 📋 **T1416** (deps: —) **A reindex holds each import request while it embeds the batch, and the queue indexes on one thread** — A slow embedder holds the client's request past its timeout, so a batch still being processed reads as failed; serial indexing adds time a CPU embedder mostly sets. → §CLXXXII.57
+- ⏳ **T1416** (deps: —) **The indexing queue processes import batches on one thread, and the embedding queue reports no progress** — Indexing still runs on one thread: raising it needs per-document CREATE/DELETE order and COMMIT order, and the embedding queue has no progress a reader can poll. → §CLXXXII.57
 
 ## Done when — T1184
 
@@ -52,6 +52,14 @@
 - **A browser spec drives AI mode end to end** A Playwright spec in tests/e2e opens a
   search, switches to AI mode, sees an answer with sources, asks a follow-up, reloads
   and finds the thread, and sees no tab with chat off.
+
+## Done when — T1416
+
+- **Order holds under indexing concurrency 4** A test sends CREATE then DELETE of one id
+  in consecutive batches with the indexing listener at 4 consumers and finds it deleted,
+  and a COMMIT runs after every batch sent before it.
+- **Pending embedding work is readable per batch** A reader can poll how many batches
+  the embedding queue still holds, and the count falls to zero when it drains.
 
 ## Non-goals (do NOT add as tasks)
 

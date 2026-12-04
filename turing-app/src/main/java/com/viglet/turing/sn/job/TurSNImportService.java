@@ -32,15 +32,14 @@ import com.viglet.turing.commons.sn.field.TurSNFieldName;
 import com.viglet.turing.system.logging.TurLoggingUtils;
 import com.viglet.turing.sn.TurSNConstants;
 import com.viglet.turing.sn.api.TurSNSiteAgents;
-import com.viglet.turing.sn.api.TurSNSiteEmbeddings;
 import com.viglet.turing.sn.domain.TurSNSiteRepositoryPort;
 import com.viglet.turing.tenant.TurJmsTenantPropagation;
 
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Sends a batch of job items to the indexing queue, embedding it first when one
- * of its sites is RAG-ready. The import endpoints and every module that indexes
+ * Sends a batch of job items to the indexing queue, and to the embedding queue
+ * when one of its sites is RAG-ready. The import endpoints and every module that indexes
  * documents (MCP write tools, structured feeds, migrations) go through this one
  * path, so none of them depends on a controller (T1308, ADR 0005).
  *
@@ -52,18 +51,15 @@ import lombok.extern.slf4j.Slf4j;
 public class TurSNImportService {
     private final JmsMessagingTemplate jmsMessagingTemplate;
     private final TurSNSiteRepositoryPort turSNSiteRepositoryPort;
-    private final TurSNSiteEmbeddings siteEmbeddings;
     private final TurJmsTenantPropagation turJmsTenantPropagation;
     private final TurSNSiteAgents siteAgents;
 
     public TurSNImportService(JmsMessagingTemplate jmsMessagingTemplate,
             TurSNSiteRepositoryPort turSNSiteRepositoryPort,
-            TurSNSiteEmbeddings siteEmbeddings,
             TurJmsTenantPropagation turJmsTenantPropagation,
             TurSNSiteAgents siteAgents) {
         this.jmsMessagingTemplate = jmsMessagingTemplate;
         this.turSNSiteRepositoryPort = turSNSiteRepositoryPort;
-        this.siteEmbeddings = siteEmbeddings;
         this.turJmsTenantPropagation = turJmsTenantPropagation;
         this.siteAgents = siteAgents;
     }
@@ -81,20 +77,26 @@ public class TurSNImportService {
     }
 
     /**
-     * Embeds the batch when any of its documents goes to a RAG-enabled site.
+     * Sends the batch to the embedding queue when any of its documents goes to a
+     * RAG-enabled site.
      *
-     * <p>T1089 — once per batch, not once per document and site (each call embeds
-     * the whole batch, so a batch of 50 was embedded 50 times), and never the
-     * reason a batch fails: an embedding error is logged and the batch still goes
-     * to the indexing queue, so search keeps working while RAG does not.
+     * <p>T1089 — once per batch, not once per document and site, and never the
+     * reason a batch fails: a failed send is logged and the batch still goes to the
+     * indexing queue, so search keeps working while RAG does not. T1416 — the
+     * embedding runs on {@link TurSNEmbeddingQueue}'s thread, so a slow embedder no
+     * longer holds the import request past the client's timeout. The batch's
+     * deletes ride the same queue, so a document's RAG chunks follow its CREATE and
+     * DELETE in the order they were sent.
      */
     private void sendToGenAi(TurSNJobItems turSNJobItems) {
         boolean anyRagSite = false;
         for (TurSNJobItem turJobItem : turSNJobItems) {
-            if (!isValidJobItem(turJobItem)) {
+            if (turJobItem == null || turJobItem.getSiteNames() == null) {
                 continue;
             }
-            Object objectId = turJobItem.getAttributes().get(TurSNFieldName.ID);
+            Object objectId = turJobItem.getAttributes() != null
+                    ? turJobItem.getAttributes().get(TurSNFieldName.ID)
+                    : null;
             for (String siteName : turJobItem.getSiteNames()) {
                 // T1147 — the effective agent, so a site on the Default AI Agent is embedded too.
                 if (siteAgents.isRagReadyForSiteName(siteName)) {
@@ -111,9 +113,10 @@ public class TurSNImportService {
             return;
         }
         try {
-            siteEmbeddings.addDocuments(turSNJobItems);
+            this.jmsMessagingTemplate.convertAndSend(TurSNConstants.EMBEDDING_QUEUE, turSNJobItems,
+                    turJmsTenantPropagation.headers());
         } catch (RuntimeException e) {
-            log.error("RAG embedding of the batch failed; its documents are still indexed for search: {}",
+            log.error("Sending the batch to the embedding queue failed; its documents are still indexed for search: {}",
                     e.getMessage(), e);
         }
     }

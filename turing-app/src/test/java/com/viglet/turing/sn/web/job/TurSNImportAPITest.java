@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -49,6 +50,7 @@ import com.viglet.turing.sn.persistence.model.TurSNSite;
 import com.viglet.turing.sn.persistence.model.genai.TurSNSiteGenAi;
 import com.viglet.turing.agent.persistence.repository.TurAIAgentRepository;
 import com.viglet.turing.sn.persistence.repository.TurSNSiteRepository;
+import com.viglet.turing.sn.TurSNConstants;
 import com.viglet.turing.sn.job.TurSNImportService;
 import com.viglet.turing.system.TurGlobalSettingsService;
 
@@ -81,7 +83,7 @@ class TurSNImportAPITest {
         org.mockito.Mockito.lenient()
                 .when(turJmsTenantPropagation.headers()).thenReturn(java.util.Map.of());
         api = new TurSNImportAPI(new TurSNImportService(jmsMessagingTemplate, turSNSiteRepositoryPort,
-                turGenAi, turJmsTenantPropagation, turDefaultAgentResolver), null, null);
+                turJmsTenantPropagation, turDefaultAgentResolver), null, null);
         mockMvc = MockMvcBuilders.standaloneSetup(api)
                 .setControllerAdvice(new TurGlobalExceptionHandler())
                 .build();
@@ -155,8 +157,12 @@ class TurSNImportAPITest {
                 .andExpect(status().isOk())
                 .andExpect(content().string("true"));
 
-        verify(turGenAi, times(1)).addDocuments(any(TurSNJobItems.class));
-        verify(jmsMessagingTemplate, times(1)).convertAndSend(anyString(), any(TurSNJobItems.class), anyMap());
+        // T1416 — the request only enqueues: the embedding runs on the embedding queue.
+        verify(turGenAi, never()).addDocuments(any(TurSNJobItems.class));
+        verify(jmsMessagingTemplate, times(1)).convertAndSend(eq(TurSNConstants.EMBEDDING_QUEUE),
+                any(TurSNJobItems.class), anyMap());
+        verify(jmsMessagingTemplate, times(1)).convertAndSend(eq(TurSNConstants.INDEXING_QUEUE),
+                any(TurSNJobItems.class), anyMap());
     }
 
     private static TurSNJobItems batchOf(int size) {
@@ -187,7 +193,8 @@ class TurSNImportAPITest {
                 .andExpect(status().isOk())
                 .andExpect(content().string("true"));
 
-        verify(turGenAi, times(1)).addDocuments(any(TurSNJobItems.class));
+        verify(jmsMessagingTemplate, times(1)).convertAndSend(eq(TurSNConstants.EMBEDDING_QUEUE),
+                any(TurSNJobItems.class), anyMap());
     }
 
     @Test
@@ -207,7 +214,7 @@ class TurSNImportAPITest {
         when(settings.getDefaultAiAgentId()).thenReturn("def-1");
         when(agentRepository.findById("def-1")).thenReturn(Optional.of(defaultAgent));
         when(turSNSiteRepositoryPort.findByNameIgnoreCase("site1")).thenReturn(Optional.of(siteDomain("site1")));
-        TurSNImportAPI realGate = new TurSNImportAPI(new TurSNImportService(jmsMessagingTemplate, turSNSiteRepositoryPort, turGenAi,
+        TurSNImportAPI realGate = new TurSNImportAPI(new TurSNImportService(jmsMessagingTemplate, turSNSiteRepositoryPort,
                 turJmsTenantPropagation, new TurDefaultAgentResolver(settings, agentRepository, new com.viglet.turing.sn.api.TurSNSites(siteRepository), new com.viglet.turing.agent.InMemoryAgentLlmInstances().service())),
                 null, null);
 
@@ -216,16 +223,18 @@ class TurSNImportAPITest {
                 .content(objectMapper.writeValueAsString(batchOf(2))))
                 .andExpect(status().isOk());
 
-        verify(turGenAi, times(1)).addDocuments(any(TurSNJobItems.class));
+        verify(jmsMessagingTemplate, times(1)).convertAndSend(eq(TurSNConstants.EMBEDDING_QUEUE),
+                any(TurSNJobItems.class), anyMap());
     }
 
     @Test
-    void anEmbeddingFailureStillIndexesTheBatchForSearch() throws Exception {
-        // T1089 — embedding is a side path: its failure must not stop the queue send.
+    void aFailedEmbeddingSendStillIndexesTheBatchForSearch() throws Exception {
+        // T1089 — embedding is a side path: its failure must not stop the indexing send.
         when(turDefaultAgentResolver.isRagReadyForSiteName("site1")).thenReturn(true);
         when(turSNSiteRepositoryPort.findByNameIgnoreCase("site1")).thenReturn(Optional.of(siteDomain("site1")));
-        when(turGenAi.addDocuments(any(TurSNJobItems.class)))
-                .thenThrow(new IllegalArgumentException("metadata cannot have null values"));
+        org.mockito.Mockito.doThrow(new IllegalStateException("broker down"))
+                .when(jmsMessagingTemplate)
+                .convertAndSend(eq(TurSNConstants.EMBEDDING_QUEUE), any(TurSNJobItems.class), anyMap());
 
         mockMvc.perform(post("/api/sn/import")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -233,7 +242,22 @@ class TurSNImportAPITest {
                 .andExpect(status().isOk())
                 .andExpect(content().string("true"));
 
-        verify(jmsMessagingTemplate, times(1)).convertAndSend(anyString(), any(TurSNJobItems.class), anyMap());
+        verify(jmsMessagingTemplate, times(1)).convertAndSend(eq(TurSNConstants.INDEXING_QUEUE),
+                any(TurSNJobItems.class), anyMap());
+    }
+
+    @Test
+    void aBatchOfVectorlessSitesNeverReachesTheEmbeddingQueue() throws Exception {
+        when(turDefaultAgentResolver.isRagReadyForSiteName("site1")).thenReturn(false);
+        when(turSNSiteRepositoryPort.findByNameIgnoreCase("site1")).thenReturn(Optional.of(siteDomain("site1")));
+
+        mockMvc.perform(post("/api/sn/import")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(batchOf(2))))
+                .andExpect(status().isOk());
+
+        verify(jmsMessagingTemplate, never()).convertAndSend(eq(TurSNConstants.EMBEDDING_QUEUE),
+                any(TurSNJobItems.class), anyMap());
     }
 
     @Test

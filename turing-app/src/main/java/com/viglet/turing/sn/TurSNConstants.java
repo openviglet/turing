@@ -35,6 +35,15 @@ public class TurSNConstants {
     public static final String INDEXING_QUEUE_LISTENER = "indexingQueueListener";
 
     /**
+     * T1416 — Artemis queue carrying the batches whose RAG embedding runs off the
+     * import request, in the order they were sent.
+     *
+     * @since 2026.3.8
+     */
+    public static final String EMBEDDING_QUEUE = "embedding.queue";
+    public static final String EMBEDDING_QUEUE_LISTENER = "embeddingQueueListener";
+
+    /**
      * Artemis queue carrying {@code TurScheduleAgentMessage} payloads for
      * async routine execution (T48 — scheduleAgent chat-flow node).
      *
