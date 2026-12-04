@@ -28,6 +28,10 @@
 
 - 📋 **T1414** (deps: —) **An agent keeps its old embedding model when the default changes, and silently drops one it cannot resolve** — The chat then embeds with one model against another's vectors and fails on every turn, or turns its AI off, with no error saying why. → §CLXXXII.56
 
+## Block DC — Indexing runs beside query serving, never in front of it
+
+- 📋 **T1416** (deps: —) **A reindex holds each import request while it embeds the batch, and the queue indexes on one thread** — A 3,000-post reindex times out in the client, takes half an hour serially and triples search latency while it runs. → §CLXXXII.57
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

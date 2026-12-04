@@ -39,6 +39,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DB — Changing the embedding model carries every agent and collection along
 
+## Block DC — Indexing runs beside query serving, never in front of it
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2468,6 +2470,26 @@ the collections, reindex.
 - Changing the default offers to move the agents that use the old model.
 - A collection whose dimension differs from its model is reported before a query fails on it.
 - `turLLMInstance: {id}` is accepted.
+
+### CLXXXII.57 Import embeds inside the request and indexes on one thread (T1416)
+
+**Where.** The fespsp-institucional search lab, Turing cd4a585, ran `wp turing reindex`
+on 3,237 posts. The plugin sends batches to the import endpoint. RAG embeddings come
+from bge-m3 on Ollama (CPU), at 1–2 s per document.
+
+**What happened.**
+- `TurSNImportService` calls `siteEmbeddings.addDocuments(turSNJobItems)` inside the import request (line 114). The log shows the HTTP thread `http-nio-2700-exec-7` deleting and embedding one post every ~2 s.
+- A batch therefore holds its request for minutes. The plugin got `cURL error 28: Operation timed out after 100001 milliseconds` and reported "150 não confirmados, 1 falharam", although the batch was still being processed.
+- The search indexing runs on one thread (`TurSNProcessQueue`, `concurrency = "${turing.jms.concurrency:1-1}"`), so 3,237 documents index serially (33 minutes here).
+- The site search answered in 2–2.6 s during the reindex, against 0.6 s idle. Earlier runs saw 10–30 s.
+
+**Workaround.** None on the project side. The plugin's reindex warns and moves on, and
+`wp turing status` is checked afterwards.
+
+**Expected.**
+- The import request validates, enqueues and returns at once. The RAG embedding runs off the request thread, in the same queue or its own, with the batch's progress readable.
+- The indexing queue consumes with more than one thread by default (sized to the CPUs), with an ordering guarantee per document id.
+- A reindex does not degrade search latency beyond a bounded factor: indexing gets a separate, bounded pool from query serving.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 

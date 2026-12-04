@@ -1950,3 +1950,5 @@
 
 ## Block DB — Changing the embedding model carries every agent and collection along
 
+## Block DC — Indexing runs beside query serving, never in front of it
+
