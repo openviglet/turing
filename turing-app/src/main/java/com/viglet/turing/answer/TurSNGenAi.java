@@ -472,15 +472,25 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         // STRICT_RAG_GUARD instruction. So in strict mode add a model-independent
         // semantic check — a cheap judge decides whether the retrieved content
         // actually contains the answer. If not, refuse deterministically (same
-        // contract as T329) instead of generating. Skipped when a chat flow
-        // governs the turn (the message is flow input, not a site question).
-        if (isStrictRag(context) && !chatFlowEngineService.hasActiveFlow(conversationId)) {
+        // contract as T329) instead of generating.
+        // T1412 — the judge runs whatever flow governs the turn (one in progress
+        // included). A flow still takes a turn the judge said NO to, but with no
+        // documents: rejected content never reaches the prompt, so a planted text
+        // the judge refused cannot be repeated through the flow's answer.
+        String information = pinned.information();
+        List<Document> groundingDocuments = relevantDocuments;
+        if (isStrictRag(context) && !relevantDocuments.isEmpty()) {
             boolean answerable = canAnswerFromRetrievedContent(context, searchQuery, relevantDocuments, period);
             if (counts != null) {
                 counts.answerable = answerable;
                 counts.judgedDocuments = judgedDocuments(relevantDocuments);
             }
-            if (!answerable && !flowGoverns.getAsBoolean()) {
+            if (!answerable && flowGoverns.getAsBoolean()) {
+                log.debug("RAG chat streaming (STRICT_RAG): the judge rejected the retrieved content for '{}' "
+                        + "and a flow governs the turn — the flow answers without documents", searchQuery);
+                information = "";
+                groundingDocuments = List.of();
+            } else if (!answerable) {
                 log.debug("RAG chat streaming (STRICT_RAG): retrieved content does not answer '{}' — "
                         + "deterministic refusal (locale={})", searchQuery, locale);
                 if (counts != null) {
@@ -493,7 +503,6 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             }
         }
 
-        String information = pinned.information();
         // T1301 — this path sends a sources event, so the answer cites by [n].
         String augmentedSystemPrompt = buildSystemPrompt(
                 context.getSystemPrompt(), information, isStrictRag(context), true, period);
@@ -514,11 +523,11 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
                                 context.getPartition() != null),
                         forcedVariant);
         reactor.core.publisher.Flux<TurAgentChatExecutor.ChatResponse> grounded =
-                appendGroundednessCaveat(answer, context, searchQuery, relevantDocuments, locale);
+                appendGroundednessCaveat(answer, context, searchQuery, groundingDocuments, locale);
         reactor.core.publisher.Flux<TurAgentChatExecutor.ChatResponse> withSources =
-                prependSourcesEvent(grounded, relevantDocuments);
+                prependSourcesEvent(grounded, groundingDocuments);
         return prependRetrievalEvent(prependFiltersEvent(
-                appendFollowupsEvent(withSources, context, searchQuery, relevantDocuments),
+                appendFollowupsEvent(withSources, context, searchQuery, groundingDocuments),
                 request, nlFilters), counts);
     }
 

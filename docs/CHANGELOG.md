@@ -1800,6 +1800,7 @@
 - **T1410** — A search's prefer (field:value, up to five) ranks those documents first among equals on Solr, Elasticsearch and Lucene, below the site's own ranking expressions and without changing the total; SET_BOOST_QUERY rules now rank through the same path, and the WordPress plugin sends a sibling site's search with ?from= so the results page prefers that site.
 - **T1404b** — A finished deep-dive research is replayed for a day with no LLM call (turing.sn.research.cache-ttl, per tenant, site, locale, question, steps and filters); the WordPress research view takes a vote through the answer signals under its own id, and the immersive overlay and the Site assistant offer Go deeper on the search page.
 - **T1411** — Every chat turn now fuses the site search's first hits by reciprocal rank, so a wide vector pass no longer buries the lexical top hit past the judge; the retrieval event names the judged documents.
+- **T1412** — In STRICT_RAG the judge now reads every flow turn's retrieval, one in progress included, and a flow taking a rejected turn answers with no documents, so a planted text cannot reach its prompt.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 
