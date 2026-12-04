@@ -737,9 +737,10 @@ The response is a stream of named Server-Sent Events, in this order:
 | `timeline` | `entries` (`date`, `title`, `url`, `source`), oldest first: the cited documents that carry a date, read from a field named like one (`eventEnd`, `publicationDate`, `dataInicio`). Sent only when at least two cited documents are dated |
 | `sources` | `groups`: the cited documents by their `type` (`other` when a document has none), each with the `rank` the sections cite |
 | `done` | The number of sections and sources |
+| `declined` | `message`: the decline, when the documents answer nothing. It is followed by `error` with the same message |
 | `error` | `message`, when the research is refused or fails; it ends the stream |
 
-Every section cites at least one listed document: a section the model wrote without one is dropped and named in `uncovered`, and a citation to a number no source has is removed. When no sub-question finds anything, the stream ends with `error` instead of an overview.
+Every section cites at least one listed document: a section the model wrote without one is dropped and named in `uncovered`, and a citation to a number no source has is removed. When no sub-question finds anything, or no section is left citing a document, the research is declined as the site chat declines a question: a `declined` event carries the words the site's agent declines with (the official link of a topic set under [When the site has no answer](/docs/rag/#when-the-site-has-no-answer), the agent's own refusal text, or the standard sentence in the request's language), and the stream ends with `error` carrying the same message instead of an overview.
 
 The research needs the same as the [answer stream](#rag-chat-sn-site): AI enabled on the site and a default LLM. It is metered as the `sn.research` stage, so it shows in the site's cost summary and counts against the site agent's monthly budget, and it is rate-limited like chat for anonymous callers. A partitioned API key is refused.
 

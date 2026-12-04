@@ -256,6 +256,60 @@ class TurSNDeepDiveServiceTest {
         assertThat(events.getLast().event()).isEqualTo("error");
         assertThat(named(events, "section")).isEmpty();
         assertThat((List<?>) payload(named(events, "uncovered").getFirst()).get("items")).hasSize(3);
+        // T1404 — declined as the site chat declines, in the visitor's language.
+        String canonical = "Desculpe, mas essa informação não está disponível na base de dados do site.";
+        assertThat(payload(named(events, "declined").getFirst())).containsEntry("message", canonical);
+        assertThat(payload(events.getLast())).containsEntry("message", canonical);
+    }
+
+    @Test
+    void aDeclinedResearchAnswersTheAgentsRouteForTheTopic() {
+        ready();
+        com.viglet.turing.agent.persistence.model.TurAIAgent agent =
+                new com.viglet.turing.agent.persistence.model.TurAIAgent();
+        agent.setDeclineRoutesJson("""
+                {"routes": [{"keywords": ["saúde"], "url": "https://saude.example.org/",
+                 "message": {"pt": "Veja o portal da saúde:"}}]}""");
+        when(agentResolver.resolveEffectiveAgent(any())).thenReturn(agent);
+        when(chatModel.call(any(Prompt.class))).thenReturn(response("""
+                STEP: A? | a
+                STEP: B? | b
+                STEP: C? | c
+                """));
+        retrieves("a");
+        retrieves("b");
+        retrieves("c");
+
+        List<ServerSentEvent<String>> events = run();
+
+        assertThat((String) payload(named(events, "declined").getFirst()).get("message"))
+                .startsWith("Veja o portal da saúde:").contains("https://saude.example.org/");
+    }
+
+    @Test
+    void anOverviewWithNoCitedSectionIsDeclinedNotDone() {
+        ready();
+        replies("""
+                STEP: A? | a
+                STEP: B? | b
+                STEP: C? | c
+                """, """
+                SECTION: Opinião
+                Um texto sem fonte nenhuma.
+                """);
+        retrieves("a", doc("a1", null));
+        retrieves("b");
+        retrieves("c");
+
+        List<ServerSentEvent<String>> events = run();
+
+        assertThat(named(events, "section")).isEmpty();
+        assertThat(named(events, "declined")).hasSize(1);
+        assertThat(named(events, "done")).isEmpty();
+        assertThat(events.getLast().event()).isEqualTo("error");
+        assertThat(payload(named(events, "uncovered").getFirst()).get("items"))
+                .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.list(String.class))
+                .contains("Opinião");
     }
 
     @Test

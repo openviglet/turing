@@ -21,7 +21,7 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1404** (deps: —) **The WordPress plugin has no Go deeper action or research view, so a site cannot offer the engine's deep-dive research** — Research streams cited sections from the engine, yet a site would have to build its own front end while search, answer and assistant come ready. → §CLXXXII.45
+- ⏳ **T1404** (deps: —) **The WordPress plugin has no Go deeper action or research view, so a site cannot offer the engine's deep-dive research** — The plugin still has no Go deeper action or research view, though /research now declines in the agent's words. → §CLXXXII.45
 - 📋 **T1405** (deps: —) **On a STRICT_RAG agent a chat flow cannot start from its trigger: the grounding gate declines the triggering message** — Orientation flows are what a strict site assistant needs most, and the gate only lets flows through once they are already active. → §CLXXXII.46
 - 📋 **T1406** (deps: —) **Chat Flow Vibe Coding is documented at a path that answers 405 and drafts graphs that cannot run** — An operator who follows the docs gets an error, and one who reaches the real endpoint gets prose conditions and empty branches to redo by hand. → §CLXXXII.47
 - 📋 **T1407** (deps: —) **PUT /api/sn/{id} answers 200 but drops turSNSiteGenAi.followupQueryMode and other GenAI fields** — The console's own GenAI form saves through it too: follow-up rewrite, ranking lexicon and copilot planning never stick, so STRICT_RAG follow-ups are declined. → §CLXXXII.48
@@ -51,6 +51,13 @@
 - **A browser spec drives AI mode end to end** A Playwright spec in tests/e2e opens a
   search, switches to AI mode, sees an answer with sources, asks a follow-up, reloads
   and finds the thread, and sees no tab with chat off.
+
+## Done when — T1404
+
+- **A visitor opens Go deeper from an answer and reads a cited research view** An e2e in
+  the plugin's AI suite clicks Go deeper on the search block, the overlay and the
+  assistant, sees steps then cited sections, and a declined research shows the decline
+  with its link.
 
 ## Non-goals (do NOT add as tasks)
 

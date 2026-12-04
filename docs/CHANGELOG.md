@@ -1791,6 +1791,7 @@
 - **T1401** — The site search spec is green on a fresh stack again: the search box is found by its name (the Sort by select is a combobox too), the page count follows the summary instead of a fixed 2, and the three snapshots that drifted by text anti-aliasing were regenerated after their diffs showed no layout change.
 - **T1402** — Every search body across sibling sites keeps fqItemOperator OR, with an origin in the path or a copied NONE echo; acrossBody and across fixed at the shared client seam.
 - **T1403** — The STRICT_RAG judge and the groundedness check run at temperature 0, and chat's opt-in includeRetrieval event names the gate that declined a turn (declinedBy); /answer's trace carries it too.
+- **T1404 (server half)** — /research declines a question no document answers, or whose sections cite none, in the site agent's decline words: a declined event, then error with the same message.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

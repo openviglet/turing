@@ -1844,8 +1844,18 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             return localizedRefusal(locale);
         }
         String asked = (question == null ? "" : question) + " " + (standalone == null ? "" : standalone);
-        return com.viglet.turing.agent.decline.TurAgentDeclineRoutes.parse(agent.getDeclineRoutesJson())
-                .decline(asked, locale)
+        return declined(agent.getDeclineRoutesJson(), asked, locale);
+    }
+
+    /**
+     * T1404 — the words of a decline from an agent's {@code declineRoutesJson} (null for
+     * none): the route for a topic {@code asked} names, else the agent's own refusal
+     * text, else the canonical one. Shared with the deep-dive research, so a question
+     * neither can answer is declined in the same words.
+     */
+    public static String declined(String declineRoutesJson, String asked, Locale locale) {
+        return com.viglet.turing.agent.decline.TurAgentDeclineRoutes.parse(declineRoutesJson)
+                .decline(asked == null ? "" : asked, locale)
                 .orElseGet(() -> localizedRefusal(locale));
     }
 

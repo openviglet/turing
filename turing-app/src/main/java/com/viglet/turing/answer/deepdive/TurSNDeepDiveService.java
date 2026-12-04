@@ -67,6 +67,12 @@ import tools.jackson.databind.json.JsonMapper;
  * to a number no source has is removed, and a step that found nothing is reported
  * as such: what the index does not cover is said, never filled.
  *
+ * <p>T1404 — a question the index does not answer is declined as the site chat
+ * declines it: in the effective agent's words (a topic's official link, the agent's
+ * own refusal text, else the canonical sentence), whether no step found a source or no
+ * section survived the check that every section cites one. Research is grounded by
+ * construction, so this holds in either grounding mode.
+ *
  * <p>Both calls are metered under {@link #STAGE_RESEARCH}, attributed to the site
  * and to its effective agent, so the spend appears in the site's cost summary and
  * counts against the agent's monthly budget.
@@ -98,6 +104,12 @@ public class TurSNDeepDiveService {
     static final String EVENT_SOURCES = "sources";
     static final String EVENT_DONE = "done";
     static final String EVENT_ERROR = "error";
+    /**
+     * T1404 — the question was declined: nothing the index holds answers it. Carries
+     * the agent's decline wording ({@code message}), the same the site chat gives; the
+     * terminal {@code error} that follows repeats it for clients that predate the event.
+     */
+    static final String EVENT_DECLINED = "declined";
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final Pattern CITATION = Pattern.compile("\\[(\\d{1,3})]");
@@ -188,8 +200,15 @@ public class TurSNDeepDiveService {
         }, FluxSink.OverflowStrategy.BUFFER).subscribeOn(Schedulers.boundedElastic());
     }
 
-    /** What the site's gate read: a refusal, or the effective agent's id (may be {@code null}). */
-    private record Gate(String refusal, String agentId) {
+    /**
+     * What the site's gate read: a refusal, or the effective agent's id and its decline
+     * routes (either may be {@code null}).
+     */
+    private record Gate(String refusal, String agentId, String declineRoutesJson) {
+
+        Gate(String refusal) {
+            this(refusal, null, null);
+        }
     }
 
     /**
@@ -201,16 +220,17 @@ public class TurSNDeepDiveService {
         return readOnly(() -> {
             Optional<TurSNSite> siteOpt = turSNSearchProcess.getSNSite(siteName);
             if (siteOpt.isEmpty()) {
-                return new Gate("Site not found: " + siteName, null);
+                return new Gate("Site not found: " + siteName);
             }
             TurSNSite site = siteOpt.get();
             // The same readiness the answer endpoint reads, so /research and /answer agree.
             TurSNChatRouteResolver.Decision route = chatRouteResolver.resolve(site.getTurSNSiteGenAi());
             if (!route.available()) {
-                return new Gate("AI is not enabled for site: " + siteName + " (" + route.reason() + ")", null);
+                return new Gate("AI is not enabled for site: " + siteName + " (" + route.reason() + ")");
             }
             TurAIAgent agent = defaultAgentResolver.resolveEffectiveAgent(site.getTurSNSiteGenAi());
-            return new Gate(null, agent == null ? null : agent.getId());
+            return agent == null ? new Gate(null, null, null)
+                    : new Gate(null, agent.getId(), agent.getDeclineRoutesJson());
         });
     }
 
@@ -273,12 +293,19 @@ public class TurSNDeepDiveService {
         }
         if (sources.isEmpty()) {
             emit.accept(event(EVENT_UNCOVERED, Map.of("items", emptySteps)));
-            emit.accept(error("The index holds nothing on this question"));
+            decline(gate, question, locale, emit);
             return;
         }
 
         Composition composition = parseComposition(call(chatModel.get(), siteName, agentId,
                 composePrompt(siteName, localeName, question, plan, sources)), sources.size());
+        if (composition.sections().isEmpty()) {
+            List<String> uncovered = new ArrayList<>(emptySteps);
+            composition.uncovered().stream().filter(item -> !uncovered.contains(item)).forEach(uncovered::add);
+            emit.accept(event(EVENT_UNCOVERED, Map.of("items", uncovered)));
+            decline(gate, question, locale, emit);
+            return;
+        }
         for (Section section : composition.sections()) {
             emit.accept(event(EVENT_SECTION, Map.of("title", section.title(), "text", section.text(),
                     "citations", section.citations())));
@@ -293,6 +320,16 @@ public class TurSNDeepDiveService {
         emit.accept(event(EVENT_SOURCES, Map.of("groups", groupByType(sources))));
         emit.accept(event(EVENT_DONE, Map.of("sections", composition.sections().size(),
                 "sources", sources.size())));
+    }
+
+    /**
+     * T1404 — declines {@code question} in the agent's words: a {@code declined} event,
+     * then the terminal {@code error} with the same message.
+     */
+    private static void decline(Gate gate, String question, Locale locale, Consumer<ServerSentEvent<String>> emit) {
+        String message = com.viglet.turing.answer.TurSNGenAi.declined(gate.declineRoutesJson(), question, locale);
+        emit.accept(event(EVENT_DECLINED, Map.of("message", message)));
+        emit.accept(error(message));
     }
 
     /**

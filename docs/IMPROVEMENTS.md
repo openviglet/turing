@@ -2443,20 +2443,19 @@ for a broad question ("o que a FESPSP já fez em saúde pública?").
 **What exists.** Deep-dive research is `POST /api/sn/{site}/research` (T1220), which
 streams the plan, steps, sections with citations, `uncovered` and a timeline, and
 accepts `filters`, so the site scope (sibling sites, D303) can be passed. The SDK
-exposes it as `createResearchController(client, { site })`.
+exposes it as `createResearchController(client, { site })`. Since T1404's server half, a
+question no document answers ends with a `declined` event in the agent's decline words
+(its topic routes, its own refusal text), then `error` with the same message.
 
-**What's missing.**
-- The WordPress plugin draws it nowhere: no "Go deeper" action on the search block's
-  answer, the instant overlay or the Site assistant, and no view for a research stream.
-- `/research` (`TurSNDeepDiveService`) ignores the agent's grounding mode and decline
-  routes, which only `TurSNGenAi` applies. A STRICT_RAG site would get research its
-  assistant refuses, so the plugin alone cannot honour them.
+**What's missing.** The WordPress plugin draws it nowhere: no "Go deeper" action on the
+search block's answer, the instant overlay or the Site assistant, and no view for a
+research stream. The SDK's `postResearch` has no `onDeclined` handler yet.
 
 **Expected.**
-- `/research` applies the agent's `STRICT_RAG` gate and decline wording, as chat does;
 - a "Go deeper" action next to an answer (search block, immersive overlay, assistant);
 - it opens a research view that streams the steps, then sections with citation cards, a
   timeline when the sources carry dates, and "what the sources don't cover";
+- a declined research shows the decline as the assistant shows one, link included;
 - the view has a shareable address (`?research=…` on the search page), cached for a day,
   never indexed;
 - the same honest label and "Was it useful?" as the assistant, and the site scope;
