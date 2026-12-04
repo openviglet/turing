@@ -21,6 +21,8 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1411** (deps: —) **The STRICT_RAG judge declines a question whose answer is the site search's top hit, and the chat runs no lexical leg** — A regulation question answered by an indexed PDF is declined on every run, so the assistant sends people away from an answer the site holds. → §CLXXXII.53
+- 📋 **T1412** (deps: —) **In STRICT_RAG a chat turn with a conversationId and an ALWAYS flow skips the judge and follows an injected instruction** — The site assistant told visitors the school had closed, repeating a planted post, because the gate stepped aside for a flow that never took the turn. → §CLXXXII.54
 
 ## Block CY — Filters from a sentence say what visitors say
 
