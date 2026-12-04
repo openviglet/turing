@@ -1,0 +1,155 @@
+// The search block's AI mode (Turing T1375) against a real LLM: the tab beside All turns the
+// results page into a conversation over the same query, the answer cites the post that holds
+// the fact, a follow-up keeps the thread, the address bar carries mode=ai and the
+// conversation's token, a reload finds the thread in the tab's storage, and All goes back to
+// the results. Skipped, with the reason, while chat cannot read the site's posts.
+import { expect, test } from '../fixtures.mjs';
+import { ai, feature, record } from './helpers.mjs';
+
+const block = ( page ) => page.locator( '.viglet-turing-search' ).first();
+const aiTab = ( page ) => block( page ).getByRole( 'tab', { name: 'AI mode' } );
+const turns = ( page ) =>
+	block( page ).locator( '.viglet-turing-search__ai-turn' );
+
+test.describe.configure( { mode: 'serial' } );
+
+// A test tagged @chat-off answers the chat probe itself, so it runs whatever the stack has.
+test.beforeEach( ( { page }, testInfo ) => {
+	if ( page && testInfo.tags.includes( '@chat-off' ) ) {
+		return;
+	}
+	const chat = feature( 'chat' );
+	test.skip( ! chat.on, `chat is off: ${ chat.reason }` );
+	// AI mode reads the posts through the site's retrieval, which the answer row reports.
+	const site = feature( 'answer' );
+	test.skip(
+		! site.on,
+		`the site has no GenAI config, so chat cannot read its posts: ${ site.reason }`
+	);
+} );
+
+test( 'the AI mode tab turns the results into a cited conversation that survives a reload', async ( {
+	page,
+	seed,
+	look,
+} ) => {
+	const question = 'When do applications for the research grant close?';
+	await page.goto(
+		`/?page_id=${ seed.aiModePageId }&q=${ encodeURIComponent( question ) }`
+	);
+
+	// The tab shows once Turing says chat is on for the site.
+	await expect( aiTab( page ) ).toBeVisible();
+	const started = Date.now();
+	await aiTab( page ).click();
+	await expect( aiTab( page ) ).toHaveAttribute( 'aria-selected', 'true' );
+	await expect( page ).toHaveURL( /[?&]mode=ai(&|$)/ );
+	await expect( page ).toHaveURL( /[?&]c=[^&]+/ );
+	const token = new URL( page.url() ).searchParams.get( 'c' );
+
+	// The first turn: the question, the answer, and the post that holds the fact as its source.
+	const first = turns( page ).first();
+	await expect(
+		first.locator( '.viglet-turing-search__ai-question' )
+	).toHaveText( question );
+	const answer = first.locator( '.viglet-turing-search__ai-answer' );
+	await expect( answer ).toHaveText( /14(th)? March|March 14/i );
+	await expect(
+		block( page ).locator( '.viglet-turing-search__ai-thread' )
+	).toHaveAttribute( 'aria-busy', 'false' );
+	record(
+		'AI mode: grant deadline',
+		question,
+		await answer.textContent(),
+		Date.now() - started
+	);
+	await expect(
+		first.locator(
+			`.viglet-turing-search__ai-sources a[href$="?p=${ ai().posts.grant }"]`
+		)
+	).toBeVisible();
+	await look( 'ai-mode-first-turn' );
+
+	// A follow-up asked in the box keeps the thread: a second turn, answered in its context.
+	const followUp = 'And where is the annual meeting held?';
+	const box = block( page ).getByLabel( 'Ask a follow-up' );
+	await box.fill( followUp );
+	const asked = Date.now();
+	await block( page ).getByRole( 'button', { name: 'Send' } ).click();
+	await expect( turns( page ) ).toHaveCount( 2 );
+	const second = turns( page ).nth( 1 );
+	await expect(
+		second.locator( '.viglet-turing-search__ai-question' )
+	).toHaveText( followUp );
+	const secondAnswer = second.locator( '.viglet-turing-search__ai-answer' );
+	await expect( secondAnswer ).toHaveText( /Lisbon/i );
+	await expect(
+		block( page ).locator( '.viglet-turing-search__ai-thread' )
+	).toHaveAttribute( 'aria-busy', 'false' );
+	record(
+		'AI mode: follow-up venue',
+		followUp,
+		await secondAnswer.textContent(),
+		Date.now() - asked
+	);
+
+	// A reload finds the same conversation in the tab's storage, under the same token.
+	await page.reload();
+	await expect( aiTab( page ) ).toHaveAttribute( 'aria-selected', 'true' );
+	await expect( turns( page ) ).toHaveCount( 2 );
+	await expect(
+		turns( page ).nth( 1 ).locator( '.viglet-turing-search__ai-question' )
+	).toHaveText( followUp );
+	expect( new URL( page.url() ).searchParams.get( 'c' ) ).toBe( token );
+
+	// All goes back to the results, and the address bar drops AI mode.
+	await block( page ).getByRole( 'tab', { name: 'All' } ).click();
+	await expect(
+		block( page ).locator( '.viglet-turing-search__ai' )
+	).toBeHidden();
+	await expect( page ).not.toHaveURL( /[?&]mode=ai/ );
+	await expect( page ).not.toHaveURL( /[?&]c=/ );
+} );
+
+test( 'an AI mode address opened with no stored thread asks its query again', async ( {
+	page,
+	seed,
+} ) => {
+	const question = 'When do applications for the research grant close?';
+	// A link opened in a new tab: the token is unknown to this tab's storage.
+	await page.goto(
+		`/?page_id=${ seed.aiModePageId }&q=${ encodeURIComponent(
+			question
+		) }&mode=ai&c=shared-link`
+	);
+	await expect( aiTab( page ) ).toHaveAttribute( 'aria-selected', 'true' );
+	await expect(
+		turns( page ).first().locator( '.viglet-turing-search__ai-question' )
+	).toHaveText( question );
+	await expect(
+		turns( page ).first().locator( '.viglet-turing-search__ai-answer' )
+	).toHaveText( /14(th)? March|March 14/i );
+} );
+
+test(
+	'with chat off there is no AI mode tab, and an AI mode address shows the results',
+	{ tag: '@chat-off' },
+	async ( { page, seed } ) => {
+		// Turing answers the block's chat probe with chat off for the site.
+		await page.route( '**/chat/enabled**', ( route ) =>
+			route.fulfill( {
+				json: { enabled: false, reason: 'GENAI_DISABLED' },
+			} )
+		);
+		await page.goto(
+			`/?page_id=${ seed.aiModePageId }&q=grant&mode=ai&c=shared-link`
+		);
+		await expect(
+			block( page ).locator( '.viglet-turing-search__results li' ).first()
+		).toBeVisible();
+		await expect( aiTab( page ) ).toBeHidden();
+		await expect(
+			block( page ).locator( '.viglet-turing-search__ai' )
+		).toBeHidden();
+	}
+);

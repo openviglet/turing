@@ -2391,34 +2391,6 @@ subfolder through BUILD_DIR, and the SVN credentials live in repository secrets.
 first submission is manual and outside this task. The Dumont prefix rename (T1253) lands
 first, so the directory never sees the old option keys.
 
-### CLXXXII.32 AI mode: the search page as a conversation (T1375)
-
-**Where it comes from.** fespsp-institucional, the `/busca/` page
-(`viglet-turing/search`) and the floating `viglet-turing/assistant`. The owner wants an
-"AI mode" like Google's AI Mode or Gemini: the search page itself turning into a
-conversation, not a modal.
-
-**What the plugin has today.** One answer above the results (`showAnswer`); the
-assistant converses in a `<dialog>` over the page, with no URL, no room for sources
-beside the answer, and gone when the page changes. None makes the results page
-conversational.
-
-**What it should do.** A mode of the search block, a tab beside "All" over the same query:
-- a thread: question, answer with numbered citations, sources as cards beside it (below on a
-  phone), from the index the results use;
-- follow-ups at the foot keep the context, each turn with its sources; suggested
-  follow-ups as chips;
-- `?q=…&mode=ai&c=<token>` in the URL; the thread lives in the tab's sessionStorage under
-  the token, so reload and Back work, and a link opened elsewhere asks `q` again. Turing
-  keeps no anonymous visitor transcript, by design;
-- sentence filters (T1359/T1360) as removable chips;
-- AI off or paused: no tab, and an AI-mode link falls back to the results;
-- the search block's BEM and preset variables;
-- the assistant hands a conversation over ("Continue in AI mode").
-
-**Reference.** turing-insper's AI mode (turing-react-sdk: AIModePanel,
-/chat/conversation over SSE, sessionStorage history); it hides the sources. FI202 waits.
-
 ### CLXXXII.42 The pt_BR language pack on translate.wordpress.org (T1400)
 
 `bin/build-zip.sh --wporg` leaves out the compiled translations and their loader,

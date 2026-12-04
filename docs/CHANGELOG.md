@@ -1773,7 +1773,7 @@
 - **T1369** — The Site assistant's note, help and setting say "this site's content" and its sources; a block AI notice and the viglet_turing_assistant_disclaimer filter word the note, empty keeps the default.
 - **T1372** — A spotlight and the related block take any indexed post with no password, a non-public shortcut type included, and link it where its indexed document points; non-http addresses are refused.
 - **T1374** — The search block's button says Search as a verb in its own msgid context, Buscar in pt_BR, and a Button text attribute lets a site write its own; the noun stays Busca.
-- **T1375 (tab, thread and URL)** — An opt-in AI mode tab beside All turns the default search layout into a thread: cited sources beside each answer, follow-up chips and box, mode=ai&c=token kept in sessionStorage.
+- **T1375** — A live-LLM Playwright spec drives the search block's AI mode end to end: cited answer, follow-up, reload from the tab's storage, a shared link asking again, and no tab with chat off
 - **T1375b** — AI mode draws in a search block built from parts, hiding the filters, results and pages parts while it shows, and answers only inside the block's Always filter by scope.
 - **T1375c** — The Site assistant offers Continue in AI mode when the search page's block has it on, and AI mode opens with the conversation's turns under a token of its own.
 - **T1387** — A box that sends its searches to the search page now has that page as its GET form action, with the query parameter and hidden scope[] and page fields, so it works without JavaScript.

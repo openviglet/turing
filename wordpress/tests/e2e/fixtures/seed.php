@@ -165,6 +165,28 @@ if ( $ask && $ask->post_content !== $ask_content ) {
 	);
 }
 
+// The search block with AI mode on (ai/ai-mode.spec.mjs, T1375): its tab shows only while
+// Turing says chat is on, so the free suite sees the plain results page.
+$ai_mode_content = '<!-- wp:viglet-turing/search {"aiMode":true} /-->';
+$ai_mode         = get_page_by_path( 'ai-mode' );
+$ai_mode_id      = $ai_mode ? $ai_mode->ID : (int) wp_insert_post(
+	array(
+		'post_type'    => 'page',
+		'post_name'    => 'ai-mode',
+		'post_title'   => 'AI mode',
+		'post_status'  => 'publish',
+		'post_content' => $ai_mode_content,
+	)
+);
+if ( $ai_mode && $ai_mode->post_content !== $ai_mode_content ) {
+	wp_update_post(
+		array(
+			'ID'           => $ai_mode_id,
+			'post_content' => $ai_mode_content,
+		)
+	);
+}
+
 // The search block with its parts as inner blocks, the pages moved above the results
 // (parts.spec.mjs).
 $parts_content = implode(
@@ -295,6 +317,7 @@ echo wp_json_encode(
 		'searchPageId' => $page_id,
 		'corePageId'   => $core_id,
 		'askPageId'    => $ask_id,
+		'aiModePageId' => $ai_mode_id,
 		'lonelyPageId' => $lonely_id,
 		'partsPageId'  => $parts_id,
 		'relatedPostId' => $related_id ?? 0,

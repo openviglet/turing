@@ -40,12 +40,6 @@
   indexes a 5,500-character page and asks about one sentence deep in it; the answer
   lists that page as a source.
 
-## Done when — T1375
-
-- **A browser spec drives AI mode end to end** A Playwright spec in tests/e2e opens a
-  search, switches to AI mode, sees an answer with sources, asks a follow-up, reloads
-  and finds the thread, and sees no tab with chat off.
-
 ## Non-goals (do NOT add as tasks)
 
 Binding constraints — see [IMPROVEMENTS.md](IMPROVEMENTS.md) §I.6 (What NOT to
