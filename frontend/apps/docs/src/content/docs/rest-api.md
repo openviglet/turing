@@ -746,6 +746,8 @@ Every section cites at least one listed document: a section the model wrote with
 
 The research needs the same as the [answer stream](#rag-chat-sn-site): AI enabled on the site and a default LLM. It is metered as the `sn.research` stage, so it shows in the site's cost summary and counts against the site agent's monthly budget, and it is rate-limited like chat for anonymous callers. A partitioned API key is refused.
 
+A research that finished is kept for a day (`turing.sn.research.cache-ttl` in the [configuration reference](/docs/configuration-reference/#search-cache)). The same question on the same site, locale, filters and `maxSteps` streams the same events again with no LLM call and nothing metered, as long as the site still has AI enabled. A research that was declined or failed is asked again.
+
 ```bash
 curl -N -X POST "http://localhost:2700/api/sn/Sample/research" \
   -H "Content-Type: application/json" \

@@ -45,6 +45,9 @@ wp_interactivity_state(
 		// The search page in AI mode (T1375): the conversation can go on there, with room for
 		// its sources and an address of its own. Empty when that page has no AI mode.
 		'aiModePage' => $viglet_turing_results['aiMode'] ? $viglet_turing_results['searchPage'] : '',
+		// The search page whose answer opens a research (Turing T1404b): Go deeper goes there.
+		// Empty when that page's search block shows no answer.
+		'deeperPage' => $viglet_turing_results['research'] ? $viglet_turing_results['searchPage'] : '',
 	)
 );
 $viglet_turing_context = (string) wp_json_encode(
@@ -122,6 +125,9 @@ $viglet_turing_context = (string) wp_json_encode(
 		<p class="viglet-turing-assistant__status" role="status" data-wp-text="state.status"></p>
 		<p class="viglet-turing-assistant__continue" hidden data-wp-bind--hidden="!state.canContinue">
 			<button type="button" class="viglet-turing-assistant__link" data-wp-on--click="actions.continueInAiMode"><?php esc_html_e( 'Continue in AI mode', 'viglet-turing-search' ); ?></button>
+		</p>
+		<p class="viglet-turing-assistant__continue" hidden data-wp-bind--hidden="!state.canGoDeeper">
+			<button type="button" class="viglet-turing-assistant__link" data-wp-on--click="actions.goDeeper"><?php esc_html_e( 'Go deeper', 'viglet-turing-search' ); ?></button>
 		</p>
 	</dialog>
 </div>

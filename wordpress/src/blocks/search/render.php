@@ -96,6 +96,7 @@ $viglet_turing_state = array(
 	'researchAsked'   => '',
 	'researchStatus'  => 'idle',
 	'researchRefusal' => '',
+	'researchRated'   => false,
 	'research'        => array(
 		'summary'   => '',
 		'steps'     => array(),

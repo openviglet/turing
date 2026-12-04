@@ -130,12 +130,14 @@ public class TurSNDeepDiveService {
     private final TurChatCostBudgetGate budgetGate;
     private final TurSNNLFilterService nlFilterService;
     private final TransactionTemplate readOnlyTransaction;
+    private final TurSNResearchCache researchCache;
 
     public TurSNDeepDiveService(TurSNSearchProcess turSNSearchProcess, TurSNChatRouteResolver chatRouteResolver,
             TurDefaultAgentResolver defaultAgentResolver, TurDefaultChatModelResolver chatModelResolver,
             TurCatalogCopilotService copilotService, TurLLMTokenUsageService tokenUsageService,
             TurChatCostBudgetGate budgetGate, TurSNNLFilterService nlFilterService,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager, TurSNResearchCache researchCache) {
+        this.researchCache = researchCache;
         this.nlFilterService = nlFilterService;
         this.readOnlyTransaction = new TransactionTemplate(transactionManager);
         this.readOnlyTransaction.setReadOnly(true);
@@ -186,10 +188,13 @@ public class TurSNDeepDiveService {
         if (!StringUtils.hasText(question)) {
             return Flux.just(error("No question provided"));
         }
+        // T1404b: keyed here, on the request thread, where the tenant is known.
+        String cacheKey = researchCache.key(siteName, locale == null ? null : locale.toString(), question,
+                maxSteps, filters);
         return Flux.<ServerSentEvent<String>>create(sink -> {
             try {
                 TurDslCallerFilters.with(filters, () -> {
-                    run(siteName, question.strip(), locale, maxSteps, sink::next);
+                    run(siteName, question.strip(), locale, maxSteps, cacheKey, sink::next);
                     return null;
                 });
             } catch (RuntimeException e) {
@@ -239,7 +244,7 @@ public class TurSNDeepDiveService {
         return readOnlyTransaction.execute(status -> read.get());
     }
 
-    private void run(String siteName, String rawQuestion, Locale locale, Integer maxSteps,
+    private void run(String siteName, String rawQuestion, Locale locale, Integer maxSteps, String cacheKey,
             Consumer<ServerSentEvent<String>> emit) {
         Gate gate = gate(siteName);
         if (gate.refusal() != null) {
@@ -250,6 +255,23 @@ public class TurSNDeepDiveService {
             emit.accept(error("No indexed locale on site: " + siteName));
             return;
         }
+        // T1404b: the same research asked within a day is replayed, with no LLM call, once
+        // the site's gate still lets it through.
+        Optional<List<ServerSentEvent<String>>> cached = researchCache.get(cacheKey);
+        if (cached.isPresent()) {
+            cached.get().forEach(emit);
+            return;
+        }
+        List<ServerSentEvent<String>> recorded = new ArrayList<>();
+        compose(siteName, rawQuestion, locale, maxSteps, gate, event -> {
+            recorded.add(event);
+            emit.accept(event);
+        });
+        researchCache.put(cacheKey, recorded);
+    }
+
+    private void compose(String siteName, String rawQuestion, Locale locale, Integer maxSteps, Gate gate,
+            Consumer<ServerSentEvent<String>> emit) {
         if (budgetGate.isAnonymousChatHardCapExceeded()) {
             emit.accept(error("The AI budget for this month is exhausted."));
             return;

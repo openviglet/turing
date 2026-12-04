@@ -15,6 +15,7 @@ import {
 	createChatController,
 	createClient,
 	createResearchController,
+	recordAnswerSignal,
 	createSiteAutoComplete,
 	createSiteSearch,
 	fetchSpellCheck,
@@ -59,6 +60,8 @@ let answeredSources = [];
 // The deep-dive research behind Go deeper (Turing T1404), made on the first click: each one
 // costs several LLM calls, so it runs only when the visitor asks.
 let researcher = null;
+// The id a research's vote is recorded under, apart from the answer's (Turing T1404b).
+let researchId = '';
 // The parameter that keeps an open research in the address, so it can be shared.
 const researchParam = 'research';
 // Whether the results on the page are the server's (D209), not yet answered by the script.
@@ -377,6 +380,10 @@ const { state, actions } = store( 'viglet-turing/search', {
 		},
 		get researchRefusalShown() {
 			return 'declined' === state.researchStatus;
+		},
+		// Turing T1404b: a finished research takes a vote, once.
+		get canRateResearch() {
+			return 'success' === state.researchStatus && ! state.researchRated;
 		},
 		get hasResearchTimeline() {
 			return state.research.timeline.length > 1;
@@ -702,6 +709,12 @@ const { state, actions } = store( 'viglet-turing/search', {
 			closeResearch();
 			writeResearchUrl( true );
 		},
+		researchHelpful() {
+			rateResearch( 'THUMBS_UP' );
+		},
+		researchNotHelpful() {
+			rateResearch( 'THUMBS_DOWN' );
+		},
 		// AI mode (T1375): the conversation over the query, in its own entry of the history.
 		showAi() {
 			if ( ! state.aiAvailable || state.aiActive ) {
@@ -955,10 +968,27 @@ function research( question, push ) {
 	}
 	state.researchOpen = true;
 	state.researchAsked = asked;
+	state.researchRated = false;
+	researchId = `research-${ Date.now().toString( 36 ) }`;
 	if ( push ) {
 		writeResearchUrl( true );
 	}
 	researcher.ask( asked, { locale: config.locale, filters: siteFilters } );
+}
+
+/**
+ * Record the visitor's vote on the research with the answer signals (Turing T1404b), under
+ * an id of its own, so the site's self-tuning reads it apart from an answer's.
+ *
+ * @param {string} signal `THUMBS_UP` or `THUMBS_DOWN`.
+ */
+function rateResearch( signal ) {
+	void recordAnswerSignal( createClient(), config.site, {
+		signal,
+		conversationId: researchId,
+		query: state.researchAsked,
+	} );
+	state.researchRated = true;
 }
 
 /**

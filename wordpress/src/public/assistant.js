@@ -16,6 +16,7 @@ import {
 	recordAnswerSignal,
 	renderMarkdown,
 	reportAiPaused,
+	researchUrl,
 	siblingSites,
 	siteFilters,
 	siteUrl,
@@ -425,6 +426,14 @@ const { state } = store( 'viglet-turing/assistant', {
 				! state.streaming
 			);
 		},
+		// Turing T1404b: the last question can be researched in depth on the search page.
+		get canGoDeeper() {
+			return (
+				!! state.deeperPage &&
+				state.messages.length > 0 &&
+				! state.streaming
+			);
+		},
 		get suggesting() {
 			return (
 				! state.messages.length && !! getContext().suggestions.length
@@ -517,6 +526,21 @@ const { state } = store( 'viglet-turing/assistant', {
 			url.searchParams.set( 'mode', 'ai' );
 			url.searchParams.set( 'c', token );
 			window.location.assign( url.href );
+		},
+		// Turing T1404b: the search page opens the research of the last question asked.
+		goDeeper() {
+			const asked = chat
+				.getState()
+				.messages.filter( ( m ) => 'user' === m.role )
+				.at( -1 )?.content;
+			const url = researchUrl(
+				state.deeperPage,
+				state.queryParam,
+				asked
+			);
+			if ( url ) {
+				window.location.assign( url );
+			}
 		},
 		helpful() {
 			rate( 'THUMBS_UP' );

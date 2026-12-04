@@ -179,9 +179,16 @@ final class NativeSearchTest extends PluginTestCase {
 		$search = new Viglet_Turing_Native_Search( $this->settings( array( 'search_page' => 12 ) ) );
 		$this->assertTrue( $search->search_page()['aiMode'] );
 
+		$this->assertFalse( $search->search_page()['research'] );
+
 		$parsed[0]['innerBlocks'][0]['attrs'] = array();
 		Functions\when( 'parse_blocks' )->justReturn( $parsed );
 		$this->assertFalse( $search->search_page()['aiMode'] );
+
+		// Turing T1404b: a block showing an answer opens a research there.
+		$parsed[0]['innerBlocks'][0]['attrs'] = array( 'showAnswer' => true );
+		Functions\when( 'parse_blocks' )->justReturn( $parsed );
+		$this->assertTrue( $search->search_page()['research'] );
 	}
 
 	public function test_the_overlay_sends_enter_to_the_chosen_page_then_the_block_page_then_wordpress_search(): void {
@@ -198,6 +205,7 @@ final class NativeSearchTest extends PluginTestCase {
 				'searchPage' => 'https://example.org/?page_id=12',
 				'queryParam' => 'q',
 				'aiMode'     => false,
+				'research'   => false,
 			),
 			$chosen->search_page()
 		);
@@ -211,6 +219,7 @@ final class NativeSearchTest extends PluginTestCase {
 				'searchPage' => 'https://example.org/',
 				'queryParam' => 's',
 				'aiMode'     => false,
+				'research'   => false,
 			),
 			$found->search_page()
 		);
@@ -231,6 +240,7 @@ final class NativeSearchTest extends PluginTestCase {
 				'searchPage' => 'https://www.example.org/busca/',
 				'queryParam' => 'q',
 				'aiMode'     => false,
+				'research'   => false,
 			),
 			$remote->search_page()
 		);

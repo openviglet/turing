@@ -334,6 +334,8 @@ class Viglet_Turing_Native_Search {
 						'popular'  => __( 'Popular searches', 'viglet-turing-search' ),
 						'explore'  => __( 'Explore', 'viglet-turing-search' ),
 						'answer'   => __( 'Answer', 'viglet-turing-search' ),
+						// Turing T1404b: the answer's question, researched on the search page.
+						'deeper'   => __( 'Go deeper', 'viglet-turing-search' ),
 						// A spent AI budget, with its reset when the site knows it (D336).
 						'paused'   => Viglet_Turing_AI_Quota::visitor_line(),
 						'preview'  => __( 'Preview', 'viglet-turing-search' ),
@@ -369,9 +371,11 @@ class Viglet_Turing_Native_Search {
 	 * block (it reads `q`), else the theme's search page (`s`). The overlay's Enter, the
 	 * box-only search block and the theme's search forms all read it. `aiMode` says whether
 	 * that page's search block has AI mode on (T1375), for the Site assistant to hand a
-	 * conversation over to it; a page on another site is never assumed to.
+	 * conversation over to it; a page on another site is never assumed to. `research` says
+	 * whether that block shows an answer, whose research view opens `?research=` there
+	 * (Turing T1404b), so the overlay and the assistant can offer Go deeper.
 	 *
-	 * @return array{searchPage: string, queryParam: string, aiMode: bool}
+	 * @return array{searchPage: string, queryParam: string, aiMode: bool, research: bool}
 	 */
 	public function search_page(): array {
 		$remote = $this->remote_search_url();
@@ -383,6 +387,7 @@ class Viglet_Turing_Native_Search {
 				// A theme's own search page (`?s=`) keeps its parameter; anything else is the block's.
 				'queryParam' => array_key_exists( 's', $query ) ? 's' : 'q',
 				'aiMode'     => false,
+				'research'   => false,
 			);
 		}
 
@@ -404,30 +409,36 @@ class Viglet_Turing_Native_Search {
 			$page_id = $found ? (int) $found[0] : 0;
 		}
 
+		$blocks = $page_id > 0 ? parse_blocks( (string) get_post_field( 'post_content', $page_id ) ) : array();
+
 		return $page_id > 0
 			? array(
 				'searchPage' => (string) get_permalink( $page_id ),
 				'queryParam' => 'q',
-				'aiMode'     => self::holds_ai_mode( parse_blocks( (string) get_post_field( 'post_content', $page_id ) ) ),
+				'aiMode'     => self::holds_ai_mode( $blocks ),
+				'research'   => self::holds_ai_mode( $blocks, 'showAnswer' ),
 			)
 			: array(
 				'searchPage' => home_url( '/' ),
 				'queryParam' => 's',
 				'aiMode'     => false,
+				'research'   => false,
 			);
 	}
 
 	/**
-	 * Whether these parsed blocks hold a Turing search block with AI mode on (T1375).
+	 * Whether these parsed blocks hold a Turing search block with AI mode on (T1375), or with
+	 * another of its switches on (`showAnswer`, Turing T1404b).
 	 *
-	 * @param array $blocks Parsed blocks.
+	 * @param array  $blocks    Parsed blocks.
+	 * @param string $attribute The block attribute that must be on.
 	 */
-	private static function holds_ai_mode( array $blocks ): bool {
+	private static function holds_ai_mode( array $blocks, string $attribute = 'aiMode' ): bool {
 		foreach ( $blocks as $block ) {
-			if ( 'viglet-turing/search' === ( $block['blockName'] ?? '' ) && ! empty( $block['attrs']['aiMode'] ) ) {
+			if ( 'viglet-turing/search' === ( $block['blockName'] ?? '' ) && ! empty( $block['attrs'][ $attribute ] ) ) {
 				return true;
 			}
-			if ( self::holds_ai_mode( (array) ( $block['innerBlocks'] ?? array() ) ) ) {
+			if ( self::holds_ai_mode( (array) ( $block['innerBlocks'] ?? array() ), $attribute ) ) {
 				return true;
 			}
 		}

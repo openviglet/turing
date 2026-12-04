@@ -78,8 +78,10 @@ class TurSNDeepDiveServiceTest {
     private TurSNDeepDiveService service() {
         return new TurSNDeepDiveService(searchProcess, routeResolver, agentResolver, chatModelResolver,
                 copilotService, tokenUsageService, budgetGate, nlFilterService,
-                mock(PlatformTransactionManager.class));
+                mock(PlatformTransactionManager.class), researchCache);
     }
+
+    private TurSNResearchCache researchCache = TurSNResearchCache.disabled();
 
     private void site() {
         when(searchProcess.getSNSite("acervo")).thenReturn(Optional.of(new TurSNSite()));
@@ -182,6 +184,32 @@ class TurSNDeepDiveServiceTest {
         // Both calls are metered as the research stage of this site.
         verify(tokenUsageService, times(2)).recordUsage(eq(instance), any(), eq("system"), any(),
                 eq(TurSNDeepDiveService.STAGE_RESEARCH), isNull(), eq("acervo"));
+    }
+
+    /** T1404b: the same research again is replayed from the cache, with no LLM call. */
+    @Test
+    void theSameResearchAgainIsReplayedWithNoLlmCall() {
+        researchCache = new TurSNResearchCache(java.time.Duration.ofHours(24), key -> key, () -> 0L);
+        ready();
+        replies("""
+                SUMMARY: saúde pública
+                STEP: Quais pesquisas? | pesquisas saúde pública
+                STEP: Quais eventos? | eventos saúde
+                STEP: Quais cursos? | cursos saúde
+                """, """
+                SECTION: Pesquisas
+                A Acervo estudou o SUS [1].
+                """);
+        retrieves("pesquisas saúde pública", doc("p1", "research"));
+        retrieves("eventos saúde");
+        retrieves("cursos saúde");
+
+        List<ServerSentEvent<String>> first = run();
+        List<ServerSentEvent<String>> again = run();
+
+        assertThat(first.getLast().event()).isEqualTo("done");
+        assertThat(again).isEqualTo(first);
+        verify(chatModel, times(2)).call(any(Prompt.class));
     }
 
     @Test

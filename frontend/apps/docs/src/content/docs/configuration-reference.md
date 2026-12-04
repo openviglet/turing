@@ -455,6 +455,10 @@ A search answered from the cache is still recorded in the search metrics, with t
 result count it shows and the request's own origin, so Search insights counts every
 search whether the cache is on or off.
 
+| Property | Default | Description |
+|---|---|---|
+| `turing.sn.research.cache-ttl` | `PT24H` | How long a finished [deep-dive research](/docs/rest-api/#deep-dive-research) is kept, so the same question on the same site, locale and filters is answered again with no LLM call. Each node keeps up to 256. A research that declines or fails is not kept. Indexing does not clear it, so a research can miss documents indexed after it ran until it expires. `PT0S` turns it off |
+
 ---
 
 <a id="storage"></a>

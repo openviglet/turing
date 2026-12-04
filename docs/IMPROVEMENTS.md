@@ -2435,27 +2435,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.52 Go deeper beyond the search block (T1404b)
-
-**What exists.** Since T1404 the search block's answer ends with **Go deeper**, which
-opens a research view under it (`researchView()` in `wordpress/src/public/search.js`,
-the view in `blocks/search/parts/answer.php`): steps, cited sections, timeline, what the
-sources don't cover, the decline, a shareable noindex `?research=` address.
-
-**What's missing.**
-- **Go deeper** from the immersive overlay and from the Site assistant. Both can send the
-  visitor to the search page with `?research=<question>`, which the block already opens.
-  This needs the page to have a search block with the answer on (`search_page()` can say so).
-- A **Was it useful?** on the research, as the answer has. The research endpoint takes no
-  signal today. Either add one beside the answer's signal, or record the research's id
-  with the existing feedback call.
-- The research cached for a day, so a shared `?research=` link costs no LLM calls. Key it on
-  the site, locale, question and filters, server side next to `POST /research`.
-
-**Done when:** the overlay and the assistant each open a research on the search page, a
-vote on a research reaches Turing, and a second identical research within a day is
-served from the cache.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

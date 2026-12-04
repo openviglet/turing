@@ -78,6 +78,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</li>
 			</template>
 		</ol>
+		<p class="viglet-turing-search__answer-feedback" hidden data-wp-bind--hidden="!state.canRateResearch">
+			<?php esc_html_e( 'Was this helpful?', 'viglet-turing-search' ); ?>
+			<button type="button" class="viglet-turing-search__link" data-wp-on--click="actions.researchHelpful"><?php esc_html_e( 'Yes', 'viglet-turing-search' ); ?></button>
+			<button type="button" class="viglet-turing-search__link" data-wp-on--click="actions.researchNotHelpful"><?php esc_html_e( 'No', 'viglet-turing-search' ); ?></button>
+		</p>
+		<p class="viglet-turing-search__answer-feedback" role="status" hidden data-wp-bind--hidden="!state.researchRated"><?php esc_html_e( 'Thank you.', 'viglet-turing-search' ); ?></p>
 		<div class="viglet-turing-search__research-declined" hidden data-wp-bind--hidden="!state.researchRefusalShown" data-wp-watch="callbacks.renderResearchDecline"></div>
 		<p class="viglet-turing-search__research-failed" role="status" hidden data-wp-bind--hidden="!state.researchFailed"><?php esc_html_e( 'The research could not be finished right now. Try again in a moment.', 'viglet-turing-search' ); ?></p>
 		<p>

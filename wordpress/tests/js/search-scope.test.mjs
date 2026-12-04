@@ -157,3 +157,27 @@ test( 'a research becomes steps, sections, a timeline and its sources once each'
 	assert.deepEqual( view.uncovered, [ 'Budget' ] );
 	assert.equal( view.timeline[ 0 ].date, '2024-01-02' );
 } );
+
+// Turing T1404b: the overlay and the assistant open a research on the search page.
+test( 'a research address searches the question and opens its research', async () => {
+	const { researchUrl } = await import( '../../src/public/search.js' );
+	globalThis.location = {
+		host: 'institucional.example',
+		href: 'https://institucional.example/',
+	};
+	const url = new URL(
+		researchUrl(
+			'https://institucional.example/busca/',
+			'q',
+			' saúde pública? '
+		)
+	);
+	assert.equal( url.searchParams.get( 'q' ), 'saúde pública?' );
+	assert.equal( url.searchParams.get( 'research' ), 'saúde pública?' );
+	assert.equal( url.searchParams.has( 'from' ), false );
+	assert.equal( researchUrl( '', 'q', 'x' ), '' );
+	assert.equal(
+		researchUrl( 'https://institucional.example/', 'q', ' ' ),
+		''
+	);
+} );

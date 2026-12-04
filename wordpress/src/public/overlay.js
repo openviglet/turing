@@ -28,6 +28,7 @@ import {
 	siteUrl,
 	trackResultClick,
 	typeKey,
+	researchUrl,
 	withOrigin,
 } from 'viglet-turing/search';
 /* eslint-enable import/no-unresolved */
@@ -41,6 +42,7 @@ const {
 	popular = [],
 	answers = false,
 	explore = [],
+	research = false,
 } = getConfig( 'viglet-turing/overlay' );
 
 // D311: results grouped by type, with images and a "See all" per type, recent searches before
@@ -127,6 +129,8 @@ let answerBox = null;
 let preview = null;
 let answerer = null;
 let answerTimer = null;
+// The question the answer strip answers, which Go deeper researches (Turing T1404b).
+let answeredQuestion = '';
 // The immersive zero state's Explore row: links the site chose, shown before anything is typed.
 let exploreRow = null;
 // How long a question must rest before it is answered: each answer is an LLM call.
@@ -266,6 +270,18 @@ function build() {
 				}
 				answerBox.textContent = paused ? labels.paused : s.answer || '';
 				answerBox.hidden = ! paused && ! s.answer;
+				// Turing T1404b: a finished answer can be researched on the search page.
+				const deeper =
+					research &&
+					'success' === s.status &&
+					s.answer &&
+					researchUrl( searchPage, queryParam, answeredQuestion );
+				if ( deeper ) {
+					answerBox.append(
+						' ',
+						make( 'a', 'deeper', { href: deeper }, labels.deeper )
+					);
+				}
 			} );
 		}
 	} else {
@@ -334,10 +350,10 @@ function update() {
 	// A question that rests gets Turing's answer; anything else clears the strip.
 	window.clearTimeout( answerTimer );
 	if ( answerer && isQuestion( typed ) ) {
-		answerTimer = window.setTimeout(
-			() => answerer.ask( typed, { locale: config.locale } ),
-			answerMs
-		);
+		answerTimer = window.setTimeout( () => {
+			answeredQuestion = typed;
+			answerer.ask( typed, { locale: config.locale } );
+		}, answerMs );
 	} else {
 		answerer?.reset();
 	}

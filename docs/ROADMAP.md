@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1404b** (deps: —) **The research view opens only from the search block's answer, has no Was it useful? and is computed afresh on every open** — A shared research link reruns several LLM calls, and the overlay and assistant answers cannot go deeper. → §CLXXXII.52
 
 ## Block CY — Filters from a sentence say what visitors say
 

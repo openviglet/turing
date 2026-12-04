@@ -1139,6 +1139,31 @@ export function trackResultClick(
 }
 
 /**
+ * The search page's address that opens a research of `question` (Turing T1404b): the
+ * question searched, and `research` set, which that page's search block opens under its
+ * answer. A page on another site is told where the visitor came from too.
+ *
+ * @param {string} page       The search page.
+ * @param {string} queryParam The parameter the page reads the query from.
+ * @param {string} question   What the visitor asked.
+ * @return {string} The address, or '' without a page or a question.
+ */
+export function researchUrl( page, queryParam, question ) {
+	const asked = String( question || '' ).trim();
+	if ( ! page || ! asked ) {
+		return '';
+	}
+	try {
+		const url = new URL( page, window.location.href );
+		url.searchParams.set( queryParam || 'q', asked );
+		url.searchParams.set( 'research', asked );
+		return withOrigin( url ).href;
+	} catch {
+		return '';
+	}
+}
+
+/**
  * What the search block's research view draws from the SDK's research state (Turing T1220,
  * T1404): the plan's steps, each marked done and empty once its retrieval ran, the cited
  * sections, the dated sources, what the sources don't cover, and every cited source once, by
