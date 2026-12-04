@@ -2463,33 +2463,6 @@ research stream.  The SDK reports it as `status: "declined"`.
 
 **Workaround.** None. FI162 waits on this.
 
-### CLXXXII.46 The STRICT_RAG gate asks the flow router before it declines (T1405)
-
-**Where it happened.** fespsp-institucional FI163, image `b405864`. The site's default
-agent runs in `STRICT_RAG` with decline routes (T1393). Its flow "Por onde começo?" has
-`triggerMode: ALWAYS` and the trigger "A pessoa não sabe por onde começar ou pede
-orientação". In the Site assistant, "Não sei por onde começar" gets the decline message
-and the flow never starts.
-
-**Why, from the code.** In `TurSNGenAi.assistantConversationStreaming`, the no-documents
-gate and the STRICT_RAG judge both decline unless
-`chatFlowEngineService.hasActiveFlow(conversationId)`. Trigger routing runs later,
-inside `TurAgentChatExecutor` (`resolveFlowContext` → `selectActiveFlow`), which is what
-creates the flow state. So on the triggering message no state exists and the gate
-declines first. The same holds for a forced `flowId` on a conversation's first turn, and
-for an `ALWAYS` flow re-triggered after it reached its end. `/flow-select` works, since
-it pins the state before the message. `/answer` runs no flows, and agent chat outside
-`/api/sn` has no gate.
-
-**Do.** A read-only `TurChatFlowEngineService` check (active flow, a forced `flowId`, or
-the router picking a flow) that creates no state, called only where a gate is about to
-decline. Answered turns cost nothing more; a declined turn adds at most the router's
-call, which is cached per message, so the executor's own routing hits the cache.
-
-**Done when.** On a STRICT_RAG agent with no matching documents, a trigger message, a
-forced `flowId` and a re-trigger each start the flow; a free-form turn is still
-declined.
-
 ### CLXXXII.47 Vibe Coding: documented path and runnable drafts (T1406)
 
 **Where it happened.** fespsp-institucional FI163, image `b405864`, drafting a

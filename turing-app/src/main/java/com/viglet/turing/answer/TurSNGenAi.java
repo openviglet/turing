@@ -453,7 +453,12 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         // With an active flow, the message is flow INPUT: hand it to the
         // executor (which captures it via the LlmJudge and routes the switch),
         // grounding the turn on whatever docs exist (here: none).
-        if (relevantDocuments.isEmpty() && !chatFlowEngineService.hasActiveFlow(conversationId)) {
+        // T1405 — "a flow governs this turn" also covers the message that starts one
+        // (its trigger, a forced flowId, an ALWAYS flow re-triggered): asked only when a
+        // gate is about to decline, so an answered turn pays nothing for it.
+        java.util.function.BooleanSupplier flowGoverns = memoized(() -> chatFlowEngineService.wouldGovern(
+                agent, conversationId, flowId, latestUserQuery, context.getChatModel()));
+        if (relevantDocuments.isEmpty() && !flowGoverns.getAsBoolean()) {
             log.debug("RAG chat streaming: 0 documents passed the relevance gate and no active "
                     + "flow — returning deterministic refusal (locale={})", locale);
             if (counts != null) {
@@ -479,7 +484,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             if (counts != null) {
                 counts.answerable = answerable;
             }
-            if (!answerable) {
+            if (!answerable && !flowGoverns.getAsBoolean()) {
                 log.debug("RAG chat streaming (STRICT_RAG): retrieved content does not answer '{}' — "
                         + "deterministic refusal (locale={})", searchQuery, locale);
                 if (counts != null) {
@@ -519,6 +524,17 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         return prependRetrievalEvent(prependFiltersEvent(
                 appendFollowupsEvent(withSources, context, searchQuery, relevantDocuments),
                 request, nlFilters), counts);
+    }
+
+    /** {@code supplier}, asked once and remembered. */
+    private static java.util.function.BooleanSupplier memoized(java.util.function.BooleanSupplier supplier) {
+        Boolean[] value = new Boolean[1];
+        return () -> {
+            if (value[0] == null) {
+                value[0] = supplier.getAsBoolean();
+            }
+            return value[0];
+        };
     }
 
     /**

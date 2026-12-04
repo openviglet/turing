@@ -158,6 +158,53 @@ class TurChatFlowAlwaysRetriggerEngineIT extends AbstractTuringSpringIT {
                 .isNotEqualTo("askName");
     }
 
+    // ───────────── T1405: would a flow govern this turn, before a gate declines ─────────────
+
+    @Test
+    void wouldGovern_aTriggerMessageOnAFreshConversation_withoutCreatingState() {
+        TurChatFlow flow = savePizzaLikeFlow();
+        String conversationId = "conv-" + UUID.randomUUID();
+
+        assertThat(engine.wouldGovern(agent, conversationId, null, "quero fazer um pedido de pizza",
+                mockRouterPickingFlow(flow.getId()))).isTrue();
+        assertThat(chatFlowStateRepository.findByConversationId(conversationId))
+                .as("asking must not start the flow; the executor does that")
+                .isEmpty();
+    }
+
+    @Test
+    void wouldGovern_aFreeFormMessageNoFlowMatches() {
+        savePizzaLikeFlow();
+
+        assertThat(engine.wouldGovern(agent, "conv-" + UUID.randomUUID(), null, "qual o horário da biblioteca?",
+                mockRouterPickingFlow("NONE"))).isFalse();
+    }
+
+    @Test
+    void wouldGovern_anEndedAlwaysFlowRetriggeredLeavesItsStateAsItWas() {
+        TurChatFlow flow = savePizzaLikeFlow();
+        String conversationId = "conv-" + UUID.randomUUID();
+        saveEndState(flow, conversationId, Map.of("customerName", "Ana"));
+
+        assertThat(engine.wouldGovern(agent, conversationId, null, "quero outra pizza",
+                mockRouterPickingFlow(flow.getId()))).isTrue();
+        assertThat(chatFlowStateRepository.findByConversationId(conversationId))
+                .singleElement()
+                .extracting(TurChatFlowState::getCurrentNodeId)
+                .isEqualTo("end");
+    }
+
+    @Test
+    void wouldGovern_aForcedFlowTheAgentOwns_andNotTheNoneSentinel() {
+        TurChatFlow flow = savePizzaLikeFlow();
+        ChatModel unused = mock(ChatModel.class);
+
+        assertThat(engine.wouldGovern(agent, "conv-" + UUID.randomUUID(), flow.getId(), "oi", unused)).isTrue();
+        assertThat(engine.wouldGovern(agent, "conv-" + UUID.randomUUID(),
+                com.viglet.turing.agent.TurAgentChatExecutor.FLOW_ID_NONE, "oi", unused)).isFalse();
+        assertThat(engine.wouldGovern(agent, "", flow.getId(), "oi", unused)).isFalse();
+    }
+
     // ─────────────────────────── Helpers ───────────────────────────
 
     /**

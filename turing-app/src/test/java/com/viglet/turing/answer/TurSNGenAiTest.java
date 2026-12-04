@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -1061,6 +1062,59 @@ class TurSNGenAiTest {
                 events.get(0).content());
         assertTrue(events.get(0).content().contains("\"answerable\":false"), events.get(0).content());
         verifyNoInteractions(agentChatExecutor);
+    }
+
+    // ---- T1405: a message that starts a flow is the flow's, not the gate's ----
+
+    @Test
+    void aTriggerMessageWithNothingRetrievedReachesTheFlowInsteadOfTheDecline() {
+        TurGenAiContext context = mock(TurGenAiContext.class);
+        when(context.isEnabled()).thenReturn(true);
+        VectorStore vectorStore = mock(VectorStore.class);
+        when(context.getVectorStore()).thenReturn(vectorStore);
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
+        var agent = mock(com.viglet.turing.agent.persistence.model.TurAIAgent.class);
+        when(chatFlowEngineService.wouldGovern(eq(agent), eq("conv-1"), isNull(),
+                eq("Não sei por onde começar"), any())).thenReturn(true);
+        when(agentChatExecutor.execute(any(TurAgentChatRequest.class), any()))
+                .thenReturn(reactor.core.publisher.Flux.just(
+                        new TurAgentChatExecutor.ChatResponse("assistant", "O que você quer fazer?")));
+
+        List<TurAgentChatExecutor.ChatResponse> events = turSNGenAi.assistantConversationStreaming(
+                context, agent, mock(com.viglet.turing.llm.persistence.model.TurLLMInstance.class),
+                new TurSNGenAiChatRequest(
+                        List.of(new TurSNGenAi.ConversationMessage("user", "Não sei por onde começar")),
+                        null, "conv-1", null, null, Locale.forLanguageTag("pt-BR"), null))
+                .collectList().block();
+
+        assertNotNull(events);
+        assertTrue(events.stream().anyMatch(e -> "O que você quer fazer?".equals(e.content())));
+        verify(agentChatExecutor).execute(any(TurAgentChatRequest.class), any());
+    }
+
+    @Test
+    void aTriggerMessageTheStrictJudgeRefusesStillReachesTheFlow() {
+        TurGenAiContext context = contextWithJudgeVerdict("NO");
+        when(context.isEnabled()).thenReturn(true);
+        when(context.getGroundingMode()).thenReturn(com.viglet.turing.rag.TurAgentGroundingMode.STRICT_RAG);
+        VectorStore vectorStore = mock(VectorStore.class);
+        when(context.getVectorStore()).thenReturn(vectorStore);
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(
+                new Document("c-1", "Cursos de graduação e pós.", Map.of("source_id", "doc-1"))));
+        var agent = mock(com.viglet.turing.agent.persistence.model.TurAIAgent.class);
+        when(chatFlowEngineService.wouldGovern(eq(agent), eq("conv-1"), isNull(), any(), any()))
+                .thenReturn(true);
+        when(agentChatExecutor.execute(any(TurAgentChatRequest.class), any()))
+                .thenReturn(reactor.core.publisher.Flux.empty());
+
+        turSNGenAi.assistantConversationStreaming(
+                context, agent, mock(com.viglet.turing.llm.persistence.model.TurLLMInstance.class),
+                new TurSNGenAiChatRequest(
+                        List.of(new TurSNGenAi.ConversationMessage("user", "Não sei por onde começar")),
+                        null, "conv-1", null, null, Locale.forLanguageTag("pt-BR"), null))
+                .collectList().block();
+
+        verify(agentChatExecutor).execute(any(TurAgentChatRequest.class), any());
     }
 
     // T1403 — the judge runs at temperature 0, so the same question gets the same verdict.

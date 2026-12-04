@@ -848,6 +848,43 @@ public class TurChatFlowEngineService {
     }
 
     /**
+     * T1405 — whether a flow would govern this turn, asked before a grounding gate
+     * declines it: a flow already active, a forced {@code flowId} the agent owns, or
+     * the trigger router picking a flow for {@code message}. Creates no state and logs
+     * no router decision; the router's LLM answer is cached per agent and message, so
+     * the executor's own routing on the same turn hits the cache.
+     *
+     * <p>Without it a trigger-started flow never started on a {@code STRICT_RAG} agent:
+     * the gate only checked {@link #hasActiveFlow}, and the triggering message is the
+     * one that has no state yet.
+     *
+     * @since 2026.3.8
+     */
+    @Transactional(readOnly = true)
+    public boolean wouldGovern(TurAIAgent agent, String conversationId, String flowId, String message,
+            ChatModel routerModel) {
+        if (agent == null || conversationId == null || conversationId.isBlank()
+                || com.viglet.turing.agent.TurAgentChatExecutor.FLOW_ID_NONE.equals(flowId)) {
+            return false;
+        }
+        if (flowId != null && !flowId.isBlank()) {
+            return chatFlowRepository.findById(flowId)
+                    .filter(flow -> flow.getTurAIAgent() != null
+                            && agent.getId().equals(flow.getTurAIAgent().getId()))
+                    .filter(flow -> flow.getEnabled() == 1)
+                    .flatMap(this::parseGraph)
+                    .isPresent();
+        }
+        if (hasActiveFlow(conversationId)) {
+            return true;
+        }
+        Set<String> completed = collectCompletedRootFlowIds(
+                stateRepository.findByConversationIdAndFlow_TurAIAgent_Id(conversationId, agent.getId()));
+        List<RouterCandidate> candidates = buildRouterCandidates(agent, completed);
+        return !candidates.isEmpty() && routeToFlow(agent, candidates, message, routerModel).pickedId() != null;
+    }
+
+    /**
      * Returns the suspended-reason label when {@code state}'s cursor sits on a
      * parked node, otherwise empty.
      */

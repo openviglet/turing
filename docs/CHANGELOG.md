@@ -1792,6 +1792,7 @@
 - **T1402** — Every search body across sibling sites keeps fqItemOperator OR, with an origin in the path or a copied NONE echo; acrossBody and across fixed at the shared client seam.
 - **T1403** — The STRICT_RAG judge and the groundedness check run at temperature 0, and chat's opt-in includeRetrieval event names the gate that declined a turn (declinedBy); /answer's trace carries it too.
 - **T1404 (server and SDK half)** — /research declines what no document answers in the agent's decline words (declined event, then error), and the SDK's research controller ends it in status declined.
+- **T1405** — On a STRICT_RAG agent both decline gates first ask TurChatFlowEngineService.wouldGovern (active flow, forced flowId, or a router trigger match, read-only), so a trigger message, a forced flowId and an ALWAYS re-trigger start the flow while a free-form turn is still declined
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 
