@@ -17,8 +17,9 @@ package com.viglet.turing.rag.answer;
  *
  * @param vectorDocuments  distinct documents the vector pass returned
  * @param lexicalHits      document ids the site's lexical search returned, or
- *                         {@code -1} when it did not run (the vector pass was not thin,
- *                         or the site has no lexical search)
+ *                         {@code -1} when it did not run (the site has no lexical
+ *                         search, or the turn has no locale); since T1411 it runs on
+ *                         every turn, not only on a thin vector pass
  * @param lexicalDocuments distinct lexical documents whose chunks the vector store
  *                         returned, or {@code -1} when it did not run
  * @param documents        distinct documents the answer was grounded on, after the
@@ -28,6 +29,8 @@ package com.viglet.turing.rag.answer;
  * @param declinedBy       T1403 — the gate that declined the turn before generation,
  *                         {@link #NO_DOCUMENTS} or {@link #STRICT_RAG_JUDGE}; {@code null}
  *                         when the turn was answered
+ * @param judgedDocuments  T1411 — the documents whose chunks the STRICT_RAG judge read,
+ *                         in the order it read them; {@code null} when it did not run
  *
  * @author Alexandre Oliveira
  * @since 2026.3.8
@@ -38,7 +41,14 @@ public record TurAnswerRetrieval(
         int lexicalDocuments,
         int documents,
         Boolean answerable,
-        String declinedBy) {
+        String declinedBy,
+        java.util.List<String> judgedDocuments) {
+
+    /** The counts before T1411's {@code judgedDocuments}. */
+    public TurAnswerRetrieval(int vectorDocuments, int lexicalHits, int lexicalDocuments, int documents,
+            Boolean answerable, String declinedBy) {
+        this(vectorDocuments, lexicalHits, lexicalDocuments, documents, answerable, declinedBy, null);
+    }
 
     /** T1403 — nothing passed the relevance gate, so there was nothing to ground on. */
     public static final String NO_DOCUMENTS = "no-documents";

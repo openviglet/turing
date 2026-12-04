@@ -59,10 +59,11 @@ An answer written without any `[n]` marker still gets a `citations` event: the t
 | Field | Meaning |
 |---|---|
 | `vectorDocuments` | Distinct pages the vector search returned. |
-| `lexicalHits` | Pages the site's own search returned when the vector search found fewer than three; `-1` when it did not run. |
+| `lexicalHits` | Pages the site's own search returned; `-1` when it did not run. |
 | `lexicalDocuments` | How many of those pages had chunks in the AI index; `-1` when the site's search did not run. |
 | `documents` | Distinct pages the answer was grounded on. |
 | `answerable` | Under strict grounding, whether the check that the retrieved text answers the question said yes; `null` when it did not run. `false` means the answer was refused although pages were found. |
+| `judgedDocuments` | Under strict grounding, the pages that check read, in order; `null` when it did not run. A page the site's search finds but this list lacks was never shown to the check. |
 
 ### When you get an `error` instead
 

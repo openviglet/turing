@@ -163,12 +163,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     private final com.viglet.turing.agent.capture.TurPromptCaptureService promptCaptureService;
     private final com.viglet.turing.sn.dsl.TurDslSearchService dslSearchService;
 
-    /**
-     * T1294 — below this many distinct documents the vector pass is thin, and the
-     * site's own lexical search tops it up.
-     */
-    static final int MIN_DISTINCT_DOCUMENTS = 3;
-    /** T1294 — how many of the site's lexical hits a thin vector pass is topped up with. */
+    /** T1294 / T1411 — how many of the site's lexical hits each chat turn is fused with. */
     static final int LEXICAL_RECALL_HITS = 5;
 
     /** T1127 — the cost stages of the SN calls this class makes outside the agent executor. */
@@ -483,6 +478,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             boolean answerable = canAnswerFromRetrievedContent(context, searchQuery, relevantDocuments, period);
             if (counts != null) {
                 counts.answerable = answerable;
+                counts.judgedDocuments = judgedDocuments(relevantDocuments);
             }
             if (!answerable && !flowGoverns.getAsBoolean()) {
                 log.debug("RAG chat streaming (STRICT_RAG): retrieved content does not answer '{}' — "
@@ -548,10 +544,12 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         int documents;
         Boolean answerable;
         String declinedBy;
+        /** T1411 — the documents the STRICT_RAG judge read; {@code null} when it did not run. */
+        List<String> judgedDocuments;
 
         com.viglet.turing.rag.answer.TurAnswerRetrieval toRetrieval() {
             return new com.viglet.turing.rag.answer.TurAnswerRetrieval(vectorDocuments, lexicalHits,
-                    lexicalDocuments, documents, answerable, declinedBy);
+                    lexicalDocuments, documents, answerable, declinedBy, judgedDocuments);
         }
     }
 
@@ -1367,7 +1365,8 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
 
         // T1294 — the vector pass can keep one off-topic page (ten chunks of it
         // collapse to one source) while the site's own search ranks the matching
-        // documents first; a thin pass is topped up with those, never replaced.
+        // documents first. T1411 — a wide pass can bury the site's top hit past the
+        // chunks the judge reads, so every pass is fused with those, never replaced.
         if (counts != null) {
             counts.vectorDocuments = distinctSources(relevantDocuments).size();
         }
@@ -1389,8 +1388,9 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     }
 
     /**
-     * T1294 — tops a thin vector pass up with the site's own lexical search. When the
-     * vector chunks name fewer than {@link #MIN_DISTINCT_DOCUMENTS} documents, the
+     * T1294 — fuses the vector pass with the site's own lexical search. On every turn
+     * (T1411: not only when the vector pass is thin, since a wide one can rank the
+     * site's top hit past the chunks the judge reads), the
      * site's first {@link #LEXICAL_RECALL_HITS} lexical hits are read, their chunks
      * fetched from the vector store by {@link #SOURCE_ID} (under the same filters and
      * partition, so a lexical hit never escapes them), and both document rankings are
@@ -1407,7 +1407,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     List<Document> withLexicalRecall(TurGenAiContext context, String query, Locale locale,
             java.util.Map<String, List<String>> filters, List<Document> vectorHits, RetrievalCounts counts) {
         if (dslSearchService == null || locale == null || !StringUtils.hasText(context.getSiteName())
-                || !StringUtils.hasText(query) || distinctSources(vectorHits).size() >= MIN_DISTINCT_DOCUMENTS) {
+                || !StringUtils.hasText(query)) {
             return vectorHits;
         }
         try {
@@ -1442,7 +1442,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
                 return vectorHits;
             }
             List<Document> merged = fuseByDocument(vectorHits, lexicalIds, lexicalChunks);
-            log.info("RAG chat vector pass named {} document(s) for '{}'; topped up from the site's search to {}",
+            log.debug("RAG chat vector pass named {} document(s) for '{}'; fused with the site's search to {}",
                     distinctSources(vectorHits).size(), query, distinctSources(merged).size());
             return merged;
         } catch (RuntimeException e) {
@@ -1942,6 +1942,17 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
                     ? text.substring(0, JUDGE_CHUNK_CHARS) + "…" : text).append('\n');
         }
         return snippets.toString();
+    }
+
+    /**
+     * T1411 — the documents {@link #judgeSnippets} shows the judge, in the order it
+     * reads them: the sources of the first {@link #JUDGE_CHUNKS} chunks.
+     */
+    static List<String> judgedDocuments(List<Document> documents) {
+        if (documents == null) {
+            return List.of();
+        }
+        return List.copyOf(distinctSources(documents.subList(0, Math.min(documents.size(), JUDGE_CHUNKS))));
     }
 
     // Package-visible for the STRICT_RAG answerability-gate test.

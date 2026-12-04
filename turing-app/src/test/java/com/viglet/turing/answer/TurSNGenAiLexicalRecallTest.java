@@ -102,7 +102,7 @@ class TurSNGenAiLexicalRecallTest {
     @Test
     void theCountsTellALexicalPassThatDidNotRunFromOneThatFoundNothing() {
         TurSNGenAi.RetrievalCounts skipped = new TurSNGenAi.RetrievalCounts();
-        genAi.withLexicalRecall(context(null), "surf camps", EN, null,
+        genAi.withLexicalRecall(context(null), "surf camps", null, null,
                 List.of(chunk("a", "d1"), chunk("b", "d2"), chunk("c", "d3")), skipped);
         assertThat(skipped.lexicalHits).isEqualTo(-1);
         assertThat(skipped.lexicalDocuments).isEqualTo(-1);
@@ -130,12 +130,54 @@ class TurSNGenAiLexicalRecallTest {
                 .contains("type").contains("article").contains("tenant").contains("acme");
     }
 
+    /**
+     * T1411 — a wide vector pass (35 documents) that misses the site's top hit still
+     * puts it among the chunks the STRICT_RAG judge reads.
+     */
     @Test
-    void enoughDistinctDocumentsSkipTheLexicalSearch() {
-        List<Document> vector = List.of(chunk("a", "d1"), chunk("b", "d2"), chunk("c", "d3"));
+    void aWideVectorPassThatMissesTheLexicalTopHitStillPutsItBeforeTheJudge() {
+        List<Document> vector = new ArrayList<>();
+        for (int i = 0; i < 35; i++) {
+            vector.add(chunk("v" + i, "doc-" + i));
+        }
+        when(dslSearchService.search(eq("wknd"), eq("pt_BR"), any()))
+                .thenReturn(Optional.of(hits("regulamento-teste.pdf")));
+        when(vectorStore.similaritySearch(any(SearchRequest.class)))
+                .thenReturn(List.of(chunk("reg-a", "regulamento-teste.pdf")));
+        TurSNGenAi.RetrievalCounts counts = new TurSNGenAi.RetrievalCounts();
 
-        assertThat(genAi.withLexicalRecall(context(null), "surf camps", EN, null, vector)).isSameAs(vector);
-        verifyNoInteractions(dslSearchService);
+        List<Document> merged = genAi.withLexicalRecall(context(null), "prazo trancamento matrícula",
+                Locale.of("pt", "BR"), null, vector, counts);
+
+        assertThat(TurSNGenAi.judgedDocuments(merged)).contains("regulamento-teste.pdf");
+        assertThat(TurSNGenAi.judgeSnippets(merged)).contains("text of reg-a");
+        assertThat(merged).hasSize(36);
+        assertThat(counts.lexicalHits).isEqualTo(1);
+        assertThat(counts.lexicalDocuments).isEqualTo(1);
+    }
+
+    /** T1411 — a wide vector pass that already ranks the site's top hit first keeps its order. */
+    @Test
+    void aWideVectorPassThatAlreadyHoldsTheLexicalTopHitKeepsItsOrder() {
+        List<Document> vector = List.of(chunk("a", "d1"), chunk("b", "d2"), chunk("c", "d3"), chunk("d", "d4"));
+        when(dslSearchService.search(eq("wknd"), eq("en_US"), any())).thenReturn(Optional.of(hits("d1")));
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(chunk("a2", "d1")));
+
+        assertThat(genAi.withLexicalRecall(context(null), "surf camps", EN, null, vector))
+                .extracting(Document::getId).containsExactly("a", "b", "c", "d");
+    }
+
+    /** T1411 — the documents the judge read are its first ten chunks' sources, in order. */
+    @Test
+    void theJudgedDocumentsAreTheFirstTenChunksSources() {
+        List<Document> chunks = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            chunks.add(chunk("c" + i, "doc-" + (i / 2)));
+        }
+
+        assertThat(TurSNGenAi.judgedDocuments(chunks))
+                .containsExactly("doc-0", "doc-1", "doc-2", "doc-3", "doc-4");
+        assertThat(TurSNGenAi.judgedDocuments(null)).isEmpty();
     }
 
     @Test

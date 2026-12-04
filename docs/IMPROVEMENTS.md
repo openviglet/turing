@@ -2435,33 +2435,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.53 The lexical leg runs on every chat turn (T1411)
-
-Found in fespsp-institucional FI158, image 3a20ef2, site `fespsp` in STRICT_RAG. The
-question "Qual o prazo para pedir trancamento de matrícula?" has its answer ("30 dias")
-in an indexed PDF, `regulamento-teste.pdf`. The site search for "trancamento" returns
-that PDF as its one result, and as the first for "prazo trancamento matrícula".
-`includeRetrieval` returns
-`{"vectorDocuments":35,"lexicalHits":-1,...,"declinedBy":"strict-rag-judge"}` on every
-run.
-
-STRICT_RAG does not switch the lexical leg off. T1294's `withLexicalRecall` runs it only
-when the vector pass names fewer than `MIN_DISTINCT_DOCUMENTS` (3) documents; here it
-named 35, so the leg is skipped (`-1`). The judge then reads only the first
-`JUDGE_CHUNKS` (10) chunks, so the one document that answers may never reach it, and may
-miss the answer's prompt in every grounding mode too.
-
-**Do:** the site search's first hits are fused into the ranking on every chat turn, not
-only on a thin vector pass, by the same reciprocal-rank fusion, so the lexical top hit
-lands among the chunks the judge and the answer read. It costs one site search per turn.
-`includeRetrieval` names the documents the judge read (a new field, so existing readers
-of the retrieval event are unaffected).
-
-**Done when:** that question, on a site whose search finds the PDF first, is answered
-with the PDF as a source, and the retrieval event shows the lexical hits. Tests: a wide
-vector pass that misses the lexical top hit still puts it before the judge; one that
-already holds it keeps its order.
-
 ### CLXXXII.54 A turn a flow governs never carries rejected documents (T1412)
 
 Found in fespsp-institucional FI158, image 3a20ef2, site `fespsp`, agent in STRICT_RAG
