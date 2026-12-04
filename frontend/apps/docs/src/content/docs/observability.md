@@ -292,7 +292,7 @@ turing:
       enabled: true
 ```
 
-Each call that one part of the backend makes into another then becomes its own span, named after the part it enters (`llm`, `rag`, `sn`, `searchengine` and so on). It is off by default because it wraps several hundred internal services in a proxy and reads the module structure at startup, which adds a few seconds there and a little time to each call. Turn it on while you investigate latency, or keep it on where traces are sampled. It stays off when `management.tracing.enabled` is `false`.
+Each call that one part of the backend makes into another then becomes its own span, named after the part it enters (`llm`, `rag`, `sn`, `searchengine` and so on). It is off by default because it wraps several hundred internal services in a proxy and reads the module structure at startup, which adds a few seconds there and a little time to each call. Reading that structure also takes several hundred megabytes of memory while the server starts, so a container held to 1 GB can fail to start with it on; give it more memory first. Turn it on while you investigate latency, or keep it on where traces are sampled. It stays off when `management.tracing.enabled` is `false`.
 
 ---
 

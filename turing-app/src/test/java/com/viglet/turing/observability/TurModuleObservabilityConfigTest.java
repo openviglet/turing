@@ -39,8 +39,21 @@ class TurModuleObservabilityConfigTest {
         String[] imports = importsWith(new MockEnvironment()
                 .withProperty(TurModuleObservabilityConfig.ENABLED, "true"));
 
-        assertThat(imports).containsExactly(TurModuleObservabilityConfig.MODULE_OBSERVABILITY,
+        assertThat(imports).containsExactly(TurModuleObservabilityConfig.MODULITH_RUNTIME,
+                TurModuleObservabilityConfig.MODULE_OBSERVABILITY,
                 TurModuleObservabilityConfig.FiltersStayUnwrapped.class.getName());
         assertThat(Class.forName(imports[0])).isNotNull();
+        assertThat(Class.forName(imports[1])).isNotNull();
+    }
+
+    /** T1415 — the runtime's class scan stays out of a default boot: both are excluded. */
+    @Test
+    void aDefaultBootExcludesTheModulithRuntimeAndModuleObservability() throws Exception {
+        String yaml;
+        try (var in = getClass().getResourceAsStream("/application.yaml")) {
+            yaml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        assertThat(yaml).contains("- " + TurModuleObservabilityConfig.MODULITH_RUNTIME)
+                .contains("- " + TurModuleObservabilityConfig.MODULE_OBSERVABILITY);
     }
 }

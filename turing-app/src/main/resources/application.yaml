@@ -621,8 +621,14 @@ turing:
 spring:
   # T1327 — Spring Modulith's per-module tracing is opt-in: TurModuleObservabilityConfig
   # imports it when turing.observability.modules.enabled=true.
+  # T1415 — so is its runtime, which scans every class with ArchUnit on a background
+  # thread at each boot to build the module model only that tracing reads; under a 1 GB
+  # container that scan is what got the image killed before Tomcat started. The module
+  # verification still runs in the tests, and the event publication registry needs neither.
   autoconfigure:
-    exclude: org.springframework.modulith.observability.autoconfigure.ModuleObservabilityAutoConfiguration
+    exclude:
+      - org.springframework.modulith.observability.autoconfigure.ModuleObservabilityAutoConfiguration
+      - org.springframework.modulith.runtime.autoconfigure.SpringModulithRuntimeAutoConfiguration
   datasource.hikari:
     maximum-pool-size: 20
     minimum-idle: 5

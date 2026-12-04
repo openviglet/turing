@@ -1940,6 +1940,7 @@
 - **T1327** — With turing.observability.modules.enabled a call entering a module becomes a span named after it, so a trace shows the time per module, and servlet filters stay unwrapped for Spring Security
 - **T1328** — agents.md and the persistence, domain-layer, search and IT skills describe the module layout, and no hand-written lint was dropped because each guards rules inside a module or stricter than the verifier (design §CLXXXIX.24 recorded in `agents.md`)
 - **T1358** — The image boots in 45-50 s under a 1 GB limit on its own defaults: Modulith's runtime ArchUnit import no longer resolves the classpath, and the heap follows the container limit (design §CLXXXIX.48 superseded: a percentage heap alone still died at 768 MB; the transitive ArchUnit import was the cost, and precomputed metadata cannot skip it while module tracing (T1327) needs the scan).
+- **T1415** — A default boot no longer builds Spring Modulith's module model: its runtime is excluded and imported only with module tracing, cutting about 310 MB from a 1 GB container's startup.
 
 ## Block DA — One bad document never costs the rest of an import
 

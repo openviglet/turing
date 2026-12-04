@@ -31,8 +31,9 @@ import jakarta.servlet.Filter;
  * searchengine instead of one undivided span.
  *
  * <p>Off by default: it proxies every module's API beans and builds the module model at
- * startup. Its auto-configuration is excluded in {@code application.yaml} and imported
- * here only when the flag is on; it also stays off with {@code management.tracing.enabled=false}.
+ * startup. Its auto-configuration and Spring Modulith's runtime (T1415) are excluded in
+ * {@code application.yaml} and imported here only when the flag is on; it also stays off
+ * with {@code management.tracing.enabled=false}.
  *
  * <p>Servlet filters are left unwrapped: Spring Security orders a filter by its exact
  * class, which a proxy's subclass does not match, so {@link FiltersStayUnwrapped} marks
@@ -52,6 +53,14 @@ public class TurModuleObservabilityConfig {
     static final String MODULE_OBSERVABILITY =
             "org.springframework.modulith.observability.autoconfigure.ModuleObservabilityAutoConfiguration";
 
+    /**
+     * T1415 — Spring Modulith's runtime, the module model module observability reads. It
+     * scans the classpath with ArchUnit at startup, so it is excluded with module
+     * observability and imported only beside it.
+     */
+    static final String MODULITH_RUNTIME =
+            "org.springframework.modulith.runtime.autoconfigure.SpringModulithRuntimeAutoConfiguration";
+
     static class WhenEnabled implements ImportSelector, EnvironmentAware {
 
         private Environment environment;
@@ -64,7 +73,7 @@ public class TurModuleObservabilityConfig {
         @Override
         public String[] selectImports(AnnotationMetadata metadata) {
             return environment.getProperty(ENABLED, Boolean.class, false)
-                    ? new String[] {MODULE_OBSERVABILITY, FiltersStayUnwrapped.class.getName()}
+                    ? new String[] {MODULITH_RUNTIME, MODULE_OBSERVABILITY, FiltersStayUnwrapped.class.getName()}
                     : new String[0];
         }
     }
