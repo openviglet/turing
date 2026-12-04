@@ -2441,55 +2441,65 @@ imported, or translated directly on translate.wordpress.org.
 
 ### CLXXXII.56 Embedding model change leaves agents behind (T1414)
 
-**Where.** fespsp-institucional search lab, Turing 3a20ef2, moving the vector store from
-the boot-provisioned `all-MiniLM-L6-v2` (ONNX, 384 dims) to `bge-m3` on Ollama (1024
-dims).
+**Where.** fespsp-institucional search lab, Turing 3a20ef2: an Ollama `bge-m3` instance
+(1024 dims) made the global default over the boot-seeded `all-MiniLM-L6-v2` (384).
 
-**Steps.** `POST /api/llm` created an Ollama instance with `embeddingModelName:
-"bge-m3"`, which `GET /api/embedding-model` lists under the instance id. `PUT
-/api/system/global-settings` set `defaultEmbeddingModelId` to that id and was accepted.
-The Default Agent stayed on MiniLM.
+**Failure.** The Default Agent stayed pinned to MiniLM, so its RAG collection held
+384-dim vectors and every chat turn failed with `vector query dimension: 1024 differs
+from field dimension: 384`. `PUT /api/ai-agent/{id}` with the instance id returned 200
+and stored `null`.
 
-**Failure.** After `wp turing reindex`, the SN collection held bge-m3 vectors, but the
-RAG collection `fespsp_pt_BR`, filled with the agent's model, held 384-dim ones. Every
-chat turn failed with `vector query dimension: 1024 differs from field dimension: 384`.
-The plugin showed only "não consegui concluir".
+**Cause.** Since T757 the embedding-model list carries LLM instances, but five readers
+look only in the legacy `embedding_model` table: `TurAIAgentAPI.existingId`,
+`TurAgentRagInfra.embeddingModel` (the chat runtime), `TurAIAgentExportService`,
+`TurDefaultRagInfraOnStartup` and `TurEmbeddingDimensionService`. Separately, a null
+model means "the global default" to `canEnableRag` on save, and "RAG disabled" to
+`TurGenAiContextFactory` at chat time.
 
-**Worse fix.** `PUT /api/ai-agent/{id}` with `embeddingModelInstanceId` set to the
-instance id returned 200 and stored `null`: `TurAIAgentAPI.existingId` checks only the
-legacy `embedding_model` table. `TurGenAiContextFactory` then returns `disabled()`, and
-the assistant hides.
+**Fix.**
+- Resolve every agent-side id through `TurRagContextBuilder.resolveEmbeddingEntity`
+  (agent and exchange sit above rag); the dimension service, in llm, looks up the
+  instance table itself.
+- A null model falls back to the global default at runtime, so agents without a model
+  of their own follow a change of default.
+- An id neither table holds answers 400 (`IllegalArgumentException`), never a silent
+  null.
+- Changing the default lists, in its response, the agents pinned to another model.
+- `turLLMInstance: {id}` on `POST /api/embedding-model` resolves the instance instead of
+  a 500 (minor: the workaround's own bug).
 
-**Workaround** (docker/turing/setup.sh). `POST /api/embedding-model` with the whole
-instance as `turLLMInstance` (`{id}` alone gives a 500,
-TransientPropertyValueException). Point the default and every agent at that row, drop
-the collections, reindex.
-
-**Expected.**
-- The agent accepts any id the embedding-model list returns, or answers 400 naming it. It never stores null silently.
-- Changing the default offers to move the agents that use the old model.
-- A collection whose dimension differs from its model is reported before a query fails on it.
-- `turLLMInstance: {id}` is accepted.
+**Tests.** An instance id saved on an agent resolves at chat time; a null model chats on
+the default; an unknown id is a 400; a collection whose dimension differs from its model
+is reported when the model changes, not on the first failed turn.
 
 ### CLXXXII.57 Import embeds inside the request and indexes on one thread (T1416)
 
 **Where.** The fespsp-institucional search lab, Turing cd4a585, ran `wp turing reindex`
-on 3,237 posts. The plugin sends batches to the import endpoint. RAG embeddings come
-from bge-m3 on Ollama (CPU), at 1–2 s per document.
+on 3,237 posts, with RAG embeddings from bge-m3 on Ollama (CPU, 1–2 s per document).
 
 **What happened.**
-- `TurSNImportService` calls `siteEmbeddings.addDocuments(turSNJobItems)` inside the import request (line 114). The log shows the HTTP thread `http-nio-2700-exec-7` deleting and embedding one post every ~2 s.
-- A batch therefore holds its request for minutes. The plugin got `cURL error 28: Operation timed out after 100001 milliseconds` and reported "150 não confirmados, 1 falharam", although the batch was still being processed.
-- The search indexing runs on one thread (`TurSNProcessQueue`, `concurrency = "${turing.jms.concurrency:1-1}"`), so 3,237 documents index serially (33 minutes here).
-- The site search answered in 2–2.6 s during the reindex, against 0.6 s idle. Earlier runs saw 10–30 s.
+- `TurSNImportService.send` embeds the batch (line 114) on the caller's thread before
+  enqueueing it. The plugin got `cURL error 28` after 100 s and reported the batch
+  unconfirmed while it was still being processed.
+- The indexing listener (`TurSNProcessQueue`, `turing.jms.concurrency` default `1-1`)
+  indexed the 3,237 documents serially, in 33 minutes.
+- Search answered in 2–2.6 s during the reindex against 0.6 s idle, with the CPU
+  embedder on the same host.
 
-**Workaround.** None on the project side. The plugin's reindex warns and moves on, and
-`wp turing status` is checked afterwards.
+**Seam.** `send` is shared by the import API, the deindex API, the MCP write tool,
+structured-feed ingest and migration import: the fix goes there, for all five.
 
-**Expected.**
-- The import request validates, enqueues and returns at once. The RAG embedding runs off the request thread, in the same queue or its own, with the batch's progress readable.
-- The indexing queue consumes with more than one thread by default (sized to the CPUs), with an ordering guarantee per document id.
-- A reindex does not degrade search latency beyond a bounded factor: indexing gets a separate, bounded pool from query serving.
+**Fix.**
+- `send` enqueues and returns; the RAG embedding runs in its own queue, so a slow
+  embedder never holds search indexing, with progress readable per batch.
+- Concurrency above one keeps a document's CREATE/DELETE order across batches and a
+  COMMIT after the batches before it. Only then may the default rise above `1-1`.
+- Measure where indexing competes with search before designing a separate pool: here
+  the CPU embedder on the same host is the likely cost.
+
+**Tests.** A batch whose embedding takes longer than the client timeout returns at once;
+CREATE then DELETE of one id in consecutive batches leaves it deleted under concurrency
+4; an embedding failure still indexes the batch for search (T1089).
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
