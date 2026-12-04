@@ -22,9 +22,9 @@ import org.springframework.stereotype.Component;
 
 import com.viglet.turing.agent.persistence.model.TurAIAgent;
 import com.viglet.turing.llm.persistence.model.embedding.TurEmbeddingModel;
-import com.viglet.turing.llm.persistence.repository.embedding.TurEmbeddingModelRepository;
 import com.viglet.turing.llm.persistence.model.store.TurStoreInstance;
 import com.viglet.turing.llm.persistence.repository.store.TurStoreInstanceRepository;
+import com.viglet.turing.rag.TurRagContextBuilder;
 
 /**
  * Resolves an agent's RAG infrastructure (T1315). The agent holds its embedding
@@ -36,27 +36,33 @@ import com.viglet.turing.llm.persistence.repository.store.TurStoreInstanceReposi
  * used to do on every chat turn: two primary-key reads inside the turn's
  * transaction instead of two joins.
  *
+ * <p>T1414 — the embedding model resolves through
+ * {@link TurRagContextBuilder#resolveEmbeddingEntity}, the same reader the
+ * embedding-model list and the RAG build use: an embedding-capable LLM instance
+ * first, then a legacy {@code embedding_model} row. Reading the legacy table alone
+ * lost every model the list offers since T757.
+ *
  * @author Alexandre Oliveira
  * @since 2026.3.8
  */
 @Component
 public class TurAgentRagInfra {
 
-    private final TurEmbeddingModelRepository embeddingModelRepository;
+    private final TurRagContextBuilder ragContextBuilder;
     private final TurStoreInstanceRepository storeInstanceRepository;
 
-    public TurAgentRagInfra(TurEmbeddingModelRepository embeddingModelRepository,
+    public TurAgentRagInfra(TurRagContextBuilder ragContextBuilder,
             TurStoreInstanceRepository storeInstanceRepository) {
-        this.embeddingModelRepository = embeddingModelRepository;
+        this.ragContextBuilder = ragContextBuilder;
         this.storeInstanceRepository = storeInstanceRepository;
     }
 
-    /** The agent's embedding model, or empty when it has none or the row is gone. */
+    /** The agent's embedding model, or empty when it has none or the id resolves to nothing. */
     public Optional<TurEmbeddingModel> embeddingModel(TurAIAgent agent) {
         if (agent == null || agent.getEmbeddingModelInstanceId() == null) {
             return Optional.empty();
         }
-        return embeddingModelRepository.findById(agent.getEmbeddingModelInstanceId());
+        return Optional.ofNullable(ragContextBuilder.resolveEmbeddingEntity(agent.getEmbeddingModelInstanceId()));
     }
 
     /** The agent's vector store, or empty when it has none or the row is gone. */

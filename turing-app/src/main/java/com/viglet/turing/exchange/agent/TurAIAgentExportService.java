@@ -101,7 +101,7 @@ public class TurAIAgentExportService {
     private final TurStoreInstanceRepository storeInstanceRepository;
     private final com.viglet.turing.agent.TurAgentMcpServers agentMcpServers;
     private final com.viglet.turing.agent.persona.TurAgentPersonas agentPersonas;
-    private final com.viglet.turing.llm.persistence.repository.embedding.TurEmbeddingModelRepository embeddingModelRepository;
+    private final com.viglet.turing.agent.TurAgentRagInfra agentRagInfra;
 
     public TurAIAgentExportService(TurAIAgentRepository agentRepository,
                                    TurChatFlowRepository chatFlowRepository,
@@ -110,14 +110,14 @@ public class TurAIAgentExportService {
                                    TurAgentEvalSetRepository evalSetRepository,
                                    TurMcpServerRepository mcpServerRepository,
                                    TurStoreInstanceRepository storeInstanceRepository,
-                                   com.viglet.turing.llm.persistence.repository.embedding.TurEmbeddingModelRepository embeddingModelRepository,
+                                   com.viglet.turing.agent.TurAgentRagInfra agentRagInfra,
             com.viglet.turing.agent.TurAgentMcpServers agentMcpServers,
             com.viglet.turing.agent.persona.TurAgentPersonas agentPersonas,
             com.viglet.turing.agent.TurAgentLlmInstances agentLlmInstances) {
         this.agentLlmInstances = agentLlmInstances;
         this.agentMcpServers = agentMcpServers;
         this.agentPersonas = agentPersonas;
-        this.embeddingModelRepository = embeddingModelRepository;
+        this.agentRagInfra = agentRagInfra;
         this.agentRepository = agentRepository;
         this.chatFlowRepository = chatFlowRepository;
         this.slotRepository = slotRepository;
@@ -197,8 +197,8 @@ public class TurAIAgentExportService {
     }
 
     private void collectEmbeddingAndLinkedLlm(TurAIAgent agent, ReferenceBag refs) {
-        TurEmbeddingModel em = agent.getEmbeddingModelInstanceId() == null ? null
-                : embeddingModelRepository.findById(agent.getEmbeddingModelInstanceId()).orElse(null);
+        // T1414 — the unified reader, so a model held as an LLM-instance id is exported too.
+        TurEmbeddingModel em = agentRagInfra.embeddingModel(agent).orElse(null);
         if (em == null) return;
         refs.embeddings.put(em.getId(), em);
         if (em.getTurLLMInstance() != null) {

@@ -261,9 +261,25 @@ public class TurEmbeddingModelAPI {
     @Secured({"ROLE_ADMIN", "EMBEDDING_CREATE"})
     public TurEmbeddingModelDto turEmbeddingModelAdd(@RequestBody TurEmbeddingModelDto turEmbeddingModelDto) {
         TurEmbeddingModel turEmbeddingModel = turEmbeddingModelMapper.toEntity(turEmbeddingModelDto);
+        turEmbeddingModel.setTurLLMInstance(managedInstance(turEmbeddingModel.getTurLLMInstance()));
         tenantScope.stampOnCreate(turEmbeddingModel);
         this.turEmbeddingModelRepository.save(turEmbeddingModel);
         return turEmbeddingModelMapper.toDto(turEmbeddingModel);
+    }
+
+    /**
+     * T1414 — the LLM instance an embedding model names, as the managed row. A body
+     * carrying only {@code {"id": ...}} used to reach the save as a transient
+     * instance and fail with a 500 (TransientPropertyValueException); an id no
+     * instance has is refused with a 400.
+     */
+    private TurLLMInstance managedInstance(TurLLMInstance requested) {
+        if (requested == null || !org.springframework.util.StringUtils.hasText(requested.getId())) {
+            return null;
+        }
+        return turLLMInstanceRepository.findById(requested.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "LLM instance '%s' does not exist".formatted(requested.getId())));
     }
 
     /**

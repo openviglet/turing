@@ -74,7 +74,7 @@ class TurAIAgentExportServiceTest {
     @Mock private TurAgentEvalSetRepository evalSetRepository;
     @Mock private TurMcpServerRepository mcpServerRepository;
     @Mock private TurStoreInstanceRepository storeInstanceRepository;
-    @Mock private com.viglet.turing.llm.persistence.repository.embedding.TurEmbeddingModelRepository embeddingModelRepository;
+    @Mock private com.viglet.turing.agent.TurAgentRagInfra agentRagInfra;
 
     private TurAIAgentExportService service;
     private final com.viglet.turing.agent.persona.InMemoryAgentPersonas personas =
@@ -85,7 +85,7 @@ class TurAIAgentExportServiceTest {
     void setUp() {
         service = new TurAIAgentExportService(agentRepository, chatFlowRepository,
                 slotRepository, intentRepository, evalSetRepository, mcpServerRepository,
-                storeInstanceRepository, embeddingModelRepository,
+                storeInstanceRepository, agentRagInfra,
                 new com.viglet.turing.agent.TurAgentMcpServers(mcpServerRepository),
                 personas.service(), agentLlms.service());
     }

@@ -44,6 +44,7 @@ import com.viglet.turing.llm.persistence.repository.embedding.TurEmbeddingModelR
 import com.viglet.turing.sn.api.TurSNSites;
 import com.viglet.turing.llm.persistence.repository.store.TurStoreInstanceRepository;
 import com.viglet.turing.llm.persistence.repository.store.TurStoreVendorRepository;
+import com.viglet.turing.rag.TurRagContextBuilder;
 import com.viglet.turing.system.TurGlobalSettingsService;
 
 import lombok.extern.slf4j.Slf4j;
@@ -144,6 +145,7 @@ public class TurDefaultRagInfraOnStartup implements ApplicationRunner {
     private final TurLocalEmbeddingModelFactory localEmbeddingModelFactory;
     private final TurHuggingFaceEmbeddingModelFactory huggingFaceEmbeddingModelFactory;
     private final TurSNSiteContentExchangeService contentExchangeService;
+    private final TurRagContextBuilder ragContextBuilder;
 
     public TurDefaultRagInfraOnStartup(Environment environment,
             TurEmbeddingModelRepository turEmbeddingModelRepository,
@@ -154,7 +156,9 @@ public class TurDefaultRagInfraOnStartup implements ApplicationRunner {
             TurGlobalSettingsService turGlobalSettingsService,
             TurLocalEmbeddingModelFactory localEmbeddingModelFactory,
             TurHuggingFaceEmbeddingModelFactory huggingFaceEmbeddingModelFactory,
-            TurSNSiteContentExchangeService contentExchangeService) {
+            TurSNSiteContentExchangeService contentExchangeService,
+            TurRagContextBuilder ragContextBuilder) {
+        this.ragContextBuilder = ragContextBuilder;
         this.environment = environment;
         this.turEmbeddingModelRepository = turEmbeddingModelRepository;
         this.turStoreInstanceRepository = turStoreInstanceRepository;
@@ -193,9 +197,10 @@ public class TurDefaultRagInfraOnStartup implements ApplicationRunner {
             return;
         }
         // T1315 — the agent holds both by id; the pieces it already has are read back.
+        // T1414 — read through the unified resolver, so an LLM-instance id resolves.
         TurEmbeddingModel embeddingModel = agent.getEmbeddingModelInstanceId() == null
                 ? ensureEmbeddingModel()
-                : turEmbeddingModelRepository.findById(agent.getEmbeddingModelInstanceId()).orElse(null);
+                : ragContextBuilder.resolveEmbeddingEntity(agent.getEmbeddingModelInstanceId());
         if (embeddingModel == null) {
             return;
         }
@@ -223,7 +228,8 @@ public class TurDefaultRagInfraOnStartup implements ApplicationRunner {
     private TurEmbeddingModel ensureEmbeddingModel() {
         String defaultId = turGlobalSettingsService.getDefaultEmbeddingModelId();
         if (StringUtils.hasText(defaultId)) {
-            TurEmbeddingModel byDefault = turEmbeddingModelRepository.findById(defaultId)
+            TurEmbeddingModel byDefault = java.util.Optional
+                    .ofNullable(ragContextBuilder.resolveEmbeddingEntity(defaultId))
                     .filter(model -> model.getEnabled() == 1).orElse(null);
             if (byDefault != null) {
                 log.info("Default local RAG backend: adopting the global default embedding model '{}'.", defaultId);
@@ -357,19 +363,25 @@ public class TurDefaultRagInfraOnStartup implements ApplicationRunner {
      * network on an offline install) is logged, never fatal.
      */
     private void warmUpAndReindex(TurEmbeddingModel embeddingModel, boolean reindex) {
-        try {
-            log.info("Warming up local ONNX embedding model (downloading '{}' if not cached)…",
-                    embeddingModel.getModelName());
-            if (huggingFaceEmbeddingModelFactory.supports(embeddingModel.getProviderType())) {
-                huggingFaceEmbeddingModelFactory.resolve(embeddingModel);
-            } else {
-                localEmbeddingModelFactory.resolve(embeddingModel);
+        // T1414 — only an in-process ONNX model has anything to download. An adopted
+        // default served by a remote instance goes straight to the reindex, instead
+        // of failing in the local factory and skipping it.
+        boolean huggingFace = huggingFaceEmbeddingModelFactory.supports(embeddingModel.getProviderType());
+        if (huggingFace || localEmbeddingModelFactory.supports(embeddingModel.getProviderType())) {
+            try {
+                log.info("Warming up local ONNX embedding model (downloading '{}' if not cached)…",
+                        embeddingModel.getModelName());
+                if (huggingFace) {
+                    huggingFaceEmbeddingModelFactory.resolve(embeddingModel);
+                } else {
+                    localEmbeddingModelFactory.resolve(embeddingModel);
+                }
+                log.info("Local ONNX embedding model ready.");
+            } catch (RuntimeException e) {
+                log.warn("Local ONNX embedding model warm-up failed: {} — grounded chat will retry on first use.",
+                        e.getMessage());
+                return;
             }
-            log.info("Local ONNX embedding model ready.");
-        } catch (RuntimeException e) {
-            log.warn("Local ONNX embedding model warm-up failed: {} — grounded chat will retry on first use.",
-                    e.getMessage());
-            return;
         }
 
         if (!reindex) {

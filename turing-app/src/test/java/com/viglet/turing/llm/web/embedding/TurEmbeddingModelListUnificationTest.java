@@ -167,4 +167,39 @@ class TurEmbeddingModelListUnificationTest {
 
         assertThat(captureGet("gone").getId()).isNull();
     }
+
+    /** T1414 — a body naming the instance by id alone saves against the managed row. */
+    @Test
+    void createResolvesAnInstanceGivenOnlyByIdToTheManagedRow() {
+        TurLLMInstance managed = instance("i1", "bge-m3");
+        TurLLMInstance idOnly = new TurLLMInstance();
+        idOnly.setId("i1");
+        TurEmbeddingModel incoming = legacy("e1", "bge-m3");
+        incoming.setTurLLMInstance(idOnly);
+        when(turEmbeddingModelMapper.toEntity(any())).thenReturn(incoming);
+        when(turLLMInstanceRepository.findById("i1")).thenReturn(java.util.Optional.of(managed));
+        ArgumentCaptor<TurEmbeddingModel> saved = ArgumentCaptor.forClass(TurEmbeddingModel.class);
+        when(turEmbeddingModelRepository.save(saved.capture())).thenAnswer(inv -> inv.getArgument(0));
+
+        api.turEmbeddingModelAdd(new TurEmbeddingModelDto());
+
+        assertThat(saved.getValue().getTurLLMInstance()).isSameAs(managed);
+    }
+
+    /** T1414 — an instance id no instance has is refused, never a 500 at the save. */
+    @Test
+    void createRefusesAnUnknownInstanceId() {
+        TurLLMInstance idOnly = new TurLLMInstance();
+        idOnly.setId("ghost");
+        TurEmbeddingModel incoming = legacy("e1", "bge-m3");
+        incoming.setTurLLMInstance(idOnly);
+        when(turEmbeddingModelMapper.toEntity(any())).thenReturn(incoming);
+        when(turLLMInstanceRepository.findById("ghost")).thenReturn(java.util.Optional.empty());
+
+        TurEmbeddingModelDto dto = new TurEmbeddingModelDto();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> api.turEmbeddingModelAdd(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("ghost");
+        org.mockito.Mockito.verify(turEmbeddingModelRepository, org.mockito.Mockito.never()).save(any());
+    }
 }

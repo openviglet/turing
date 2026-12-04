@@ -69,6 +69,9 @@ class TurAIAgentAPITest {
     @Mock
     private com.viglet.turing.persona.persistence.repository.TurPersonaRepository turPersonaRepository;
 
+    @Mock
+    private com.viglet.turing.rag.TurRagContextBuilder turRagContextBuilder;
+
     @InjectMocks
     private TurAIAgentAPI turAIAgentAPI;
 
@@ -304,6 +307,42 @@ class TurAIAgentAPITest {
         org.mockito.ArgumentCaptor<TurAIAgent> saved = org.mockito.ArgumentCaptor.forClass(TurAIAgent.class);
         verify(turAIAgentRepository).save(saved.capture());
         org.assertj.core.api.Assertions.assertThat(saved.getValue().getDefaultPersonaId()).isNull();
+    }
+
+    /**
+     * T1414 — an embedding model held as an LLM-instance id (what the embedding-model
+     * list returns since T757) is stored, not dropped to null.
+     */
+    @Test
+    void anInstanceBackedEmbeddingModelIdIsKept() throws Exception {
+        TurAIAgent existingAgent = new TurAIAgent();
+        existingAgent.setId("1");
+        when(turAIAgentRepository.findById("1")).thenReturn(Optional.of(existingAgent));
+        when(turAIAgentRepository.save(any(TurAIAgent.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(turRagContextBuilder.resolveEmbeddingEntity("ollama-bge-m3"))
+                .thenReturn(new com.viglet.turing.llm.persistence.model.embedding.TurEmbeddingModel());
+
+        mockMvc.perform(put("/api/ai-agent/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"A\",\"enabled\":1,\"embeddingModelInstanceId\":\"ollama-bge-m3\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.embeddingModelInstanceId").value("ollama-bge-m3"));
+    }
+
+    /** T1414 — an embedding model id neither table holds is refused, not stored as null with a 200. */
+    @Test
+    void anUnknownEmbeddingModelIdIsRefused() throws Exception {
+        TurAIAgent existingAgent = new TurAIAgent();
+        existingAgent.setId("1");
+        when(turAIAgentRepository.findById("1")).thenReturn(Optional.of(existingAgent));
+        when(turRagContextBuilder.resolveEmbeddingEntity("ghost")).thenReturn(null);
+
+        mockMvc.perform(put("/api/ai-agent/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"A\",\"enabled\":1,\"embeddingModelInstanceId\":\"ghost\"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(turAIAgentRepository, times(0)).save(any(TurAIAgent.class));
     }
 
     /**

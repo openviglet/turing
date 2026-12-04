@@ -2441,36 +2441,33 @@ imported, or translated directly on translate.wordpress.org.
 
 ### CLXXXII.56 Embedding model change leaves agents behind (T1414)
 
-**Where.** fespsp-institucional search lab, Turing 3a20ef2: an Ollama `bge-m3` instance
-(1024 dims) made the global default over the boot-seeded `all-MiniLM-L6-v2` (384).
+**Where.** fespsp-institucional lab: a `bge-m3` instance (1024 dims) made the default
+over the seeded MiniLM (384). The Default Agent stayed pinned to MiniLM, and every chat
+turn failed on the dimension mismatch.
 
-**Failure.** The Default Agent stayed pinned to MiniLM, so its RAG collection held
-384-dim vectors and every chat turn failed with `vector query dimension: 1024 differs
-from field dimension: 384`. `PUT /api/ai-agent/{id}` with the instance id returned 200
-and stored `null`.
+**Landed (first part).** Every agent-side reader resolves an embedding id through
+`TurRagContextBuilder.resolveEmbeddingEntity`, so an LLM-instance id is kept on save,
+read at chat time, exported and adopted at startup; an unknown id is a 400; `POST
+/api/embedding-model` with `turLLMInstance: {id}` resolves the managed row.
 
-**Cause.** Since T757 the embedding-model list carries LLM instances, but five readers
-look only in the legacy `embedding_model` table: `TurAIAgentAPI.existingId`,
-`TurAgentRagInfra.embeddingModel` (the chat runtime), `TurAIAgentExportService`,
-`TurDefaultRagInfraOnStartup` and `TurEmbeddingDimensionService`. Separately, a null
-model means "the global default" to `canEnableRag` on save, and "RAG disabled" to
-`TurGenAiContextFactory` at chat time.
-
-**Fix.**
-- Resolve every agent-side id through `TurRagContextBuilder.resolveEmbeddingEntity`
-  (agent and exchange sit above rag); the dimension service, in llm, looks up the
-  instance table itself.
-- A null model falls back to the global default at runtime, so agents without a model
-  of their own follow a change of default.
-- An id neither table holds answers 400 (`IllegalArgumentException`), never a silent
-  null.
+**Left.**
+- A null model means "the global default" to `canEnableRag` on save, but "missing" to
+  every runtime reader: `TurGenAiContextFactory` (via `TurAgentRagInfra`),
+  `TurChatPromptAssembler`, `TurSNChatRouteResolver.agentReadiness`
+  (`MISSING_EMBEDDING`), `TurSNSiteVectorProbe` and the readiness check behind
+  `isRagReady`. One effective reader in `TurAgentRagInfra` (own id, else the default)
+  used by all of them, and for the store, split the same way. Exports keep the agent's
+  own pin.
+- `TurDefaultRagInfraOnStartup` pins the adopted default onto the Default Agent. Once
+  null follows the default, it can leave the id null, so the Default Agent follows a
+  later change; agents pinned by earlier boots stay pinned.
 - Changing the default lists, in its response, the agents pinned to another model.
-- `turLLMInstance: {id}` on `POST /api/embedding-model` resolves the instance instead of
-  a 500 (minor: the workaround's own bug).
+  `system` sits below `agent`, so this needs an SPI `system` declares and `agent`
+  implements.
 
-**Tests.** An instance id saved on an agent resolves at chat time; a null model chats on
-the default; an unknown id is a 400; a collection whose dimension differs from its model
-is reported when the model changes, not on the first failed turn.
+**Tests.** A null model chats on the default and reports ready; a pinned agent keeps its
+own; the default change answers the pinned agents; a collection whose dimension differs
+from its model is reported when the model changes, not on the first failed turn.
 
 ### CLXXXII.57 Import embeds inside the request and indexes on one thread (T1416)
 

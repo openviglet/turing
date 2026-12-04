@@ -23,7 +23,9 @@ package com.viglet.turing.llm.provider.llm;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import com.viglet.turing.llm.persistence.model.TurLLMInstance;
 import com.viglet.turing.llm.persistence.model.embedding.TurEmbeddingModel;
+import com.viglet.turing.llm.persistence.repository.TurLLMInstanceRepository;
 import com.viglet.turing.llm.persistence.repository.embedding.TurEmbeddingModelRepository;
 import com.viglet.turing.system.TurGlobalSettingsService;
 
@@ -61,13 +63,16 @@ public class TurEmbeddingDimensionService {
     private final TurHuggingFaceRepoResolver repoResolver;
     private final TurGlobalSettingsService globalSettingsService;
     private final TurEmbeddingModelRepository embeddingModelRepository;
+    private final TurLLMInstanceRepository llmInstanceRepository;
 
     public TurEmbeddingDimensionService(TurHuggingFaceRepoResolver repoResolver,
             TurGlobalSettingsService globalSettingsService,
-            TurEmbeddingModelRepository embeddingModelRepository) {
+            TurEmbeddingModelRepository embeddingModelRepository,
+            TurLLMInstanceRepository llmInstanceRepository) {
         this.repoResolver = repoResolver;
         this.globalSettingsService = globalSettingsService;
         this.embeddingModelRepository = embeddingModelRepository;
+        this.llmInstanceRepository = llmInstanceRepository;
     }
 
     /** Dimension of a HuggingFace repo vs. the current default embedding model. */
@@ -89,12 +94,25 @@ public class TurEmbeddingDimensionService {
         if (!StringUtils.hasText(defaultId)) {
             return null;
         }
-        TurEmbeddingModel current = embeddingModelRepository.findById(defaultId).orElse(null);
-        if (current == null
-                || !TurHuggingFaceEmbeddingModelFactory.PROVIDER_TYPE.equalsIgnoreCase(current.getProviderType())
-                || !StringUtils.hasText(current.getModelReference())) {
-            return null;
-        }
-        return repoResolver.probeDimensions(current.getModelReference());
+        String repoId = embeddingModelRepository.findById(defaultId)
+                .filter(model -> TurHuggingFaceEmbeddingModelFactory.PROVIDER_TYPE
+                        .equalsIgnoreCase(model.getProviderType()))
+                .map(TurEmbeddingModel::getModelReference)
+                .orElseGet(() -> instanceRepoId(defaultId));
+        return StringUtils.hasText(repoId) ? repoResolver.probeDimensions(repoId) : null;
+    }
+
+    /**
+     * T1414 — since T757 the default may be an embedding-capable LLM instance with
+     * no legacy row. A HuggingFace one carries its repo id as the embedding model
+     * name; any other vendor's dimension stays unknown, as before.
+     */
+    private String instanceRepoId(String id) {
+        return llmInstanceRepository.findById(id)
+                .filter(inst -> inst.getTurLLMVendor() != null
+                        && TurHuggingFaceEmbeddingModelFactory.PROVIDER_TYPE
+                                .equalsIgnoreCase(inst.getTurLLMVendor().getId()))
+                .map(TurLLMInstance::getEmbeddingModelName)
+                .orElse(null);
     }
 }

@@ -81,6 +81,8 @@ class TurDefaultRagInfraOnStartupTest {
     private TurHuggingFaceEmbeddingModelFactory huggingFaceEmbeddingModelFactory;
     @Mock
     private TurSNSiteContentExchangeService contentExchangeService;
+    @Mock
+    private com.viglet.turing.rag.TurRagContextBuilder ragContextBuilder;
 
     private TurDefaultRagInfraOnStartup runner;
     private TurAIAgent agent;
@@ -92,7 +94,8 @@ class TurDefaultRagInfraOnStartupTest {
                 .withProperty("turing.startup.default-rag.reindex", "false");
         runner = new TurDefaultRagInfraOnStartup(environment, turEmbeddingModelRepository,
                 turStoreInstanceRepository, turStoreVendorRepository, turAIAgentRepository, turSNSiteRepository,
-                settings, localEmbeddingModelFactory, huggingFaceEmbeddingModelFactory, contentExchangeService);
+                settings, localEmbeddingModelFactory, huggingFaceEmbeddingModelFactory, contentExchangeService,
+                ragContextBuilder);
         agent = new TurAIAgent();
         agent.setId("agent-1");
         when(settings.getDefaultAiAgentId()).thenReturn("agent-1");
@@ -172,7 +175,7 @@ class TurDefaultRagInfraOnStartupTest {
         TurStoreInstance store = luceneStore("store-1");
         when(settings.getDefaultEmbeddingModelId()).thenReturn("model-1");
         when(settings.getDefaultEmbeddingStoreId()).thenReturn("store-1");
-        when(turEmbeddingModelRepository.findById("model-1")).thenReturn(Optional.of(model));
+        when(ragContextBuilder.resolveEmbeddingEntity("model-1")).thenReturn(model);
         when(turStoreInstanceRepository.findById("store-1")).thenReturn(Optional.of(store));
 
         runner.run(null);
@@ -181,6 +184,29 @@ class TurDefaultRagInfraOnStartupTest {
         assertThat(agent.getStoreInstanceId()).isEqualTo("store-1");
         verify(turEmbeddingModelRepository, never()).save(any());
         verify(turStoreInstanceRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("T1414 — a default that is an LLM instance (no legacy row) is adopted, not skipped")
+    void anInstanceBackedDefaultIsAdopted() {
+        // The unified resolver adapts an embedding-capable LLM instance; the legacy
+        // table never holds it, which is what the old findById missed.
+        TurEmbeddingModel instanceModel = new TurEmbeddingModel();
+        instanceModel.setId("ollama-1");
+        instanceModel.setProviderType("OLLAMA");
+        instanceModel.setEnabled(1);
+        TurStoreInstance store = luceneStore("store-1");
+        when(settings.getDefaultEmbeddingModelId()).thenReturn("ollama-1");
+        when(settings.getDefaultEmbeddingStoreId()).thenReturn("store-1");
+        when(ragContextBuilder.resolveEmbeddingEntity("ollama-1")).thenReturn(instanceModel);
+        when(turStoreInstanceRepository.findById("store-1")).thenReturn(Optional.of(store));
+
+        runner.run(null);
+
+        assertThat(agent.getEmbeddingModelInstanceId()).isEqualTo("ollama-1");
+        assertThat(agent.isRagEnabled()).isTrue();
+        verify(turEmbeddingModelRepository, never()).findById(any());
+        verify(turEmbeddingModelRepository, never()).save(any());
     }
 
     @Test

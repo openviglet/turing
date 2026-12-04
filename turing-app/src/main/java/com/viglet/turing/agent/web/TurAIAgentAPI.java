@@ -22,8 +22,8 @@ import com.viglet.turing.agent.persistence.mapper.TurAIAgentMapper;
 import com.viglet.turing.agent.persistence.model.TurAIAgent;
 import com.viglet.turing.agent.persistence.repository.TurAIAgentRepository;
 import com.viglet.turing.agent.persistence.repository.customtool.TurCustomToolRepository;
-import com.viglet.turing.llm.persistence.repository.embedding.TurEmbeddingModelRepository;
 import com.viglet.turing.llm.persistence.repository.TurLLMInstanceRepository;
+import com.viglet.turing.rag.TurRagContextBuilder;
 import com.viglet.turing.llm.mcp.persistence.repository.TurMcpServerRepository;
 import com.viglet.turing.persona.persistence.repository.TurPersonaRepository;
 import com.viglet.turing.shared.exception.TurConflictException;
@@ -49,7 +49,7 @@ public class TurAIAgentAPI {
     private final TurLLMInstanceRepository turLLMInstanceRepository;
     private final TurMcpServerRepository turMcpServerRepository;
     private final TurCustomToolRepository turCustomToolRepository;
-    private final TurEmbeddingModelRepository turEmbeddingModelRepository;
+    private final TurRagContextBuilder turRagContextBuilder;
     private final TurStoreInstanceRepository turStoreInstanceRepository;
     private final com.viglet.turing.searchengine.persistence.repository.TurSEInstanceRepository turSEInstanceRepository;
     private final TurPersonaRepository turPersonaRepository;
@@ -62,7 +62,7 @@ public class TurAIAgentAPI {
             TurLLMInstanceRepository turLLMInstanceRepository,
             TurMcpServerRepository turMcpServerRepository,
             TurCustomToolRepository turCustomToolRepository,
-            TurEmbeddingModelRepository turEmbeddingModelRepository,
+            TurRagContextBuilder turRagContextBuilder,
             TurStoreInstanceRepository turStoreInstanceRepository,
             com.viglet.turing.searchengine.persistence.repository.TurSEInstanceRepository turSEInstanceRepository,
             TurPersonaRepository turPersonaRepository,
@@ -74,7 +74,7 @@ public class TurAIAgentAPI {
         this.turLLMInstanceRepository = turLLMInstanceRepository;
         this.turMcpServerRepository = turMcpServerRepository;
         this.turCustomToolRepository = turCustomToolRepository;
-        this.turEmbeddingModelRepository = turEmbeddingModelRepository;
+        this.turRagContextBuilder = turRagContextBuilder;
         this.turStoreInstanceRepository = turStoreInstanceRepository;
         this.turSEInstanceRepository = turSEInstanceRepository;
         this.turPersonaRepository = turPersonaRepository;
@@ -136,8 +136,8 @@ public class TurAIAgentAPI {
             agentEdit.setMcpServerIds(existingMcpServerIds(turAIAgent.getMcpServerIds()));
             agentEdit.setCustomTools(resolveRelations(
                     turAIAgent.getCustomTools(), turCustomToolRepository));
-            agentEdit.setEmbeddingModelInstanceId(existingId(turAIAgent.getEmbeddingModelInstanceId(),
-                    turEmbeddingModelRepository));
+            agentEdit.setEmbeddingModelInstanceId(resolvableEmbeddingModelId(
+                    turAIAgent.getEmbeddingModelInstanceId()));
             agentEdit.setStoreInstanceId(existingId(turAIAgent.getStoreInstanceId(),
                     turStoreInstanceRepository));
             // T28 / §III.5 Phase C — per-agent SE binding for the analytics
@@ -289,8 +289,8 @@ public class TurAIAgentAPI {
         turAIAgent.setMcpServerIds(existingMcpServerIds(turAIAgent.getMcpServerIds()));
         turAIAgent.setCustomTools(resolveRelations(
                 turAIAgent.getCustomTools(), turCustomToolRepository));
-        turAIAgent.setEmbeddingModelInstanceId(existingId(turAIAgent.getEmbeddingModelInstanceId(),
-                turEmbeddingModelRepository));
+        turAIAgent.setEmbeddingModelInstanceId(resolvableEmbeddingModelId(
+                turAIAgent.getEmbeddingModelInstanceId()));
         turAIAgent.setStoreInstanceId(existingId(turAIAgent.getStoreInstanceId(),
                 turStoreInstanceRepository));
         // T28 / §III.5 Phase C — same per-agent SE binding propagation on create.
@@ -358,6 +358,25 @@ public class TurAIAgentAPI {
     private static String existingId(String id,
             org.springframework.data.jpa.repository.JpaRepository<?, String> repo) {
         return id != null && !id.isBlank() && repo.existsById(id) ? id : null;
+    }
+
+    /**
+     * T1414 — the embedding model id the agent may hold: any id the embedding-model
+     * list returns, which since T757 means an embedding-capable LLM instance as well
+     * as a legacy {@code embedding_model} row. Blank is none. An id neither resolves
+     * is refused (400) rather than stored as null, which turned the agent's RAG off
+     * with a 200.
+     */
+    private String resolvableEmbeddingModelId(String id) {
+        if (!StringUtils.hasText(id)) {
+            return null;
+        }
+        if (turRagContextBuilder.resolveEmbeddingEntity(id) == null) {
+            throw new IllegalArgumentException(
+                    "Embedding model '%s' is neither an embedding model nor an embedding-capable LLM instance"
+                            .formatted(id));
+        }
+        return id;
     }
 
     /**

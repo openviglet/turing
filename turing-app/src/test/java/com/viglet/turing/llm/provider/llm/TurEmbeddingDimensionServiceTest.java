@@ -24,8 +24,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 
+import com.viglet.turing.llm.persistence.model.TurLLMInstance;
+import com.viglet.turing.llm.persistence.model.TurLLMVendor;
+import com.viglet.turing.llm.persistence.repository.TurLLMInstanceRepository;
 import com.viglet.turing.llm.persistence.repository.embedding.TurEmbeddingModelRepository;
 import com.viglet.turing.system.TurGlobalSettingsService;
 
@@ -39,8 +44,43 @@ class TurEmbeddingDimensionServiceTest {
             new TurHuggingFaceRepoResolver("http://127.0.0.1:9");
     private final TurGlobalSettingsService settings = mock(TurGlobalSettingsService.class);
     private final TurEmbeddingModelRepository repo = mock(TurEmbeddingModelRepository.class);
+    private final TurLLMInstanceRepository instances = mock(TurLLMInstanceRepository.class);
     private final TurEmbeddingDimensionService service =
-            new TurEmbeddingDimensionService(offlineResolver, settings, repo);
+            new TurEmbeddingDimensionService(offlineResolver, settings, repo, instances);
+
+    /** A resolver that knows two repos' dimensions, so the compare runs without a network. */
+    private final TurHuggingFaceRepoResolver knownResolver = new TurHuggingFaceRepoResolver("http://127.0.0.1:9") {
+        @Override
+        public Integer probeDimensions(String repoId) {
+            return switch (repoId) {
+                case "BAAI/bge-m3" -> 1024;
+                case "sentence-transformers/all-MiniLM-L6-v2" -> 384;
+                default -> null;
+            };
+        }
+    };
+
+    @Test
+    void aDefaultThatIsAHuggingFaceInstanceIsProbed() {
+        // T1414 — the default is an LLM instance with no legacy embedding_model row.
+        TurLLMVendor vendor = new TurLLMVendor();
+        vendor.setId(TurHuggingFaceEmbeddingModelFactory.PROVIDER_TYPE);
+        TurLLMInstance instance = new TurLLMInstance();
+        instance.setId("hf-1");
+        instance.setTurLLMVendor(vendor);
+        instance.setEmbeddingModelName("BAAI/bge-m3");
+        when(settings.getDefaultEmbeddingModelId()).thenReturn("hf-1");
+        when(repo.findById("hf-1")).thenReturn(Optional.empty());
+        when(instances.findById("hf-1")).thenReturn(Optional.of(instance));
+
+        TurEmbeddingDimensionService.DimensionCheck check =
+                new TurEmbeddingDimensionService(knownResolver, settings, repo, instances)
+                        .checkHuggingFace("sentence-transformers/all-MiniLM-L6-v2");
+
+        assertThat(check.defaultDimensions()).isEqualTo(1024);
+        assertThat(check.dimensions()).isEqualTo(384);
+        assertThat(check.differs()).isTrue();
+    }
 
     @Test
     void noDefaultConfigured_neverFlagsMismatch() {
