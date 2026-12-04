@@ -2437,141 +2437,138 @@ imported, or translated directly on translate.wordpress.org.
 
 ### CLXXXII.40 Scope operator lost on the server-drawn first page's next search (T1402)
 
-**Where it happened.** fespsp-base FB122, image `b405864` (2026.3-snapshot), with the
-plugin from the same checkout. The 404 page has a `viglet-turing/search` block with
-`origin: 404`, and the site searches its sibling sites (D303).
+**Where it happened.** fespsp-base FB122, image `b405864`, plugin from the same
+checkout. The 404 page has a `viglet-turing/search` block with `origin: 404`, and the
+site searches its sibling sites (D303). After the server-drawn first page (D209), the
+block searches again through `send()` with `POST /search/query?origin=404` and `fq:
+[site_key:institucional, site_key:projetos, site_key:iwl]`, but no `fqItemOperator`. The
+keys are ANDed and the search finds 0 (3 with `OR`); the page ends on the empty state,
+and the origin report logs every 404 term at `avgResults: 0`.
 
-**What the browser sends.** After the first page (drawn on the server, D209), the block
-searches again through `send()` (`public/search-block.js`):
+**Why, from the code.** A regression from T1388c (`665577cddf`), which appends
+`?origin=…` to the path. `acrossBody()` (`wordpress/src/public/search.js`, the
+`createClient()` wrapper every search shares) adds `fqItemOperator: 'OR'` only to a path
+ending in `/search/query`, so it no longer matches. It then sticks: the server echoes
+`fqItemOperator: "NONE"`, `send()` copies the echoed request, and `acrossBody()` takes
+`"NONE"` as set. Pagination, sort, facets and suggestion chips all lose the OR.
 
-`POST /search/query?origin=404` with this body: `{"q":"exposicao interpretes
-brasil","fq":["site_key:institucional","site_key:projetos","site_key:iwl"],"rows":5,"mode":"standard","relaxNoResults":true,…}`
+**Do.** Fix the seam, not `send()`: `acrossBody()` matches the path without its query
+string and treats `NONE` or empty as unset. Not a server rule that ORs several values of
+one field: sites whose facets intersect on purpose would change.
 
-The body has no `fqItemOperator`. The day before, on `27c539e`, the same search carried
-`"fqItemOperator":"OR"`.
-
-**What comes back:**
-- without the operator, the three site keys are ANDed and the search finds 0;
-- the same body with `"fqItemOperator":"OR"` finds 3;
-- the 404 page, which showed the right page, now ends on the empty state once the script
-  runs;
-- the origin report logs every 404 term with `avgResults: 0` (the cause of what T1396 was
-  filed for).
-
-Direct calls with `?origin=404` and a single key are counted right (1 and 2 results).
-`/busca/` still finds results, so the operator is lost on the path that copies
-`search.getState().request` from a server-drawn first page.
-
-**Expected.** Every search the block sends keeps its scope's operator (`fqItemOperator:
-OR` across site keys). A test should cover a block with sibling sites whose first page
-was drawn on the server, then searched again through `send()`.
-
-**Workaround.** None.
+**Done when.** A test drives a block with sibling sites and an origin, first page drawn
+on the server, then a search through `send()`, then a second page: each body carries
+`fqItemOperator: OR`.
 
 ### CLXXXII.44 Deterministic decline decision in STRICT_RAG (T1403)
 
-**Where it happened.** fespsp-institucional FI158, the AI suite
-(`docker/screenshot/ia.js`), on image `b405864`. The site's default agent runs in
-`STRICT_RAG` with decline routes (T1393). The site searches its sibling sites (D303),
-with keys `projetos` and `iwl`.
+**Where it happened.** fespsp-institucional FI158, the AI suite, image `b405864`. The
+site's default agent runs in `STRICT_RAG` with decline routes (T1393) and searches its
+sibling sites (D303). The same question, same index and agent, five fresh conversations:
+"Quais publicações técnicas o Projetos FESPSP oferece?" Three runs decline in about 1.0s
+with no sources; two answer with Projetos sources in 4.5 to 5.4s. The other 17 suite
+questions are stable.
 
-**What happens.** The same question, against the same index and agent, five runs in a
-row from a fresh conversation:
+**Why, from the code.** A 1s decline is the STRICT_RAG judge in `TurSNGenAi`
+(`canAnswerFromRetrievedContent`, the gate after retrieval): one YES/NO call, uncached,
+built as `new Prompt(prompt)` with no options, so it samples at the LLM instance's own
+temperature (null means the provider default, 1.0 on OpenAI). A borderline question gets
+YES on one run and NO on the next. Decline routes only pick the wording after a gate
+declined; they decide nothing. A secondary suspect is the 0.4 similarity floor of the
+unfiltered vector pass, for a page that scores near it.
 
-"Quais publicações técnicas o Projetos FESPSP oferece?"
+**Do.**
+- The judge runs at temperature 0, through chat options on its `Prompt`, with the
+  sampling fallback for models that refuse the parameter.
+- The chat path says which step declined (no documents, or the judge's verdict), as the
+  `retrieval` event already does for `/answer`; today chat sends no trace.
 
-- 3 runs: the decline message in about 1.0s, with no sources;
-- 2 runs: a grounded answer in 4.5 to 5.4s, citing the Projetos site's publications
-  (`localhost:8081`).
-
-A decline in 1s comes before any generation, so a step ahead of the model (retrieval
-across sibling sites, or a groundedness pre-check) gives different results for the same
-input. The other 17 suite questions are stable across runs.
-
-**Expected.** For the same question, index and agent configuration, the decision to
-decline is the same on every run. Where randomness is inherent (vector ties, a sampled
-judge), the pre-check runs deterministically, with ties broken by score and then id, and
-at temperature 0. `/answer`'s trace should say which step declined (T1370 added it for
-the answer path), so a flaky decline can be diagnosed from outside.
-
-**Workaround.** None. FI158's done-criterion is "passes twice in a row", and this
-question keeps it from ever passing reliably.
+**Done when.** A test pins the judge's options to temperature 0, and a declined chat
+turn's stream names the gate that declined it.
 
 ### CLXXXII.45 Go deeper: the research view in the WordPress plugin (T1404)
 
 **Where it happened.** fespsp-institucional FI162, "Aprofundar": a dossier with sources
 for a broad question ("o que a FESPSP já fez em saúde pública?").
 
-**What exists.** The engine already does it. Deep-dive research is `POST
-/api/sn/{site}/research` (T1220), which streams the plan, steps, sections with
-citations, `uncovered` and a timeline. The SDK exposes it as
-`createResearchController(client, { site })`.
+**What exists.** Deep-dive research is `POST /api/sn/{site}/research` (T1220), which
+streams the plan, steps, sections with citations, `uncovered` and a timeline, and
+accepts `filters`, so the site scope (sibling sites, D303) can be passed. The SDK
+exposes it as `createResearchController(client, { site })`.
 
-**What's missing.** The WordPress plugin doesn't draw it anywhere. There's no "Go
-deeper" action on the search block's answer, the instant overlay or the Site assistant,
-and no page or block that shows a research stream. A site would have to write its own
-front end on the SDK, while search, answer, assistant and AI mode all come ready-made.
+**What's missing.**
+- The WordPress plugin draws it nowhere: no "Go deeper" action on the search block's
+  answer, the instant overlay or the Site assistant, and no view for a research stream.
+- `/research` (`TurSNDeepDiveService`) ignores the agent's grounding mode and decline
+  routes, which only `TurSNGenAi` applies. A STRICT_RAG site would get research its
+  assistant refuses, so the plugin alone cannot honour them.
 
-**Expected.** Within the plugin:
+**Expected.**
+- `/research` applies the agent's `STRICT_RAG` gate and decline wording, as chat does;
 - a "Go deeper" action next to an answer (search block, immersive overlay, assistant);
 - it opens a research view that streams the steps, then sections with citation cards, a
   timeline when the sources carry dates, and "what the sources don't cover";
 - the view has a shareable address (`?research=…` on the search page), cached for a day,
   never indexed;
-- the same honest label and "Was it useful?" as the assistant;
-- decline routes (T1393) and the site scope (sibling sites, D303) apply;
+- the same honest label and "Was it useful?" as the assistant, and the site scope;
 - it runs only on the visitor's request, since each research costs several LLM calls.
 
 **Workaround.** None. FI162 waits on this.
 
-### CLXXXII.46 Flow router before the STRICT_RAG gate (T1405)
+### CLXXXII.46 The STRICT_RAG gate asks the flow router before it declines (T1405)
 
 **Where it happened.** fespsp-institucional FI163, image `b405864`. The site's default
-agent runs in `STRICT_RAG` with decline routes (T1393). Its imported flow, "Por onde
-começo?", has `triggerMode: ALWAYS` and the trigger "A pessoa não sabe por onde começar
-ou pede orientação". The graph is start, an aiQuestion, a five-way switch, one
-aiQuestion per branch, and end.
+agent runs in `STRICT_RAG` with decline routes (T1393). Its flow "Por onde começo?" has
+`triggerMode: ALWAYS` and the trigger "A pessoa não sabe por onde começar ou pede
+orientação". In the Site assistant, "Não sei por onde começar" gets the decline message
+and the flow never starts.
 
-**What happens.** In the WordPress Site assistant, "Não sei por onde começar" gets the
-decline message, and the flow never starts. The branch answers that follow are handled
-by plain RAG.
+**Why, from the code.** In `TurSNGenAi.assistantConversationStreaming`, the no-documents
+gate and the STRICT_RAG judge both decline unless
+`chatFlowEngineService.hasActiveFlow(conversationId)`. Trigger routing runs later,
+inside `TurAgentChatExecutor` (`resolveFlowContext` → `selectActiveFlow`), which is what
+creates the flow state. So on the triggering message no state exists and the gate
+declines first. The same holds for a forced `flowId` on a conversation's first turn, and
+for an `ALWAYS` flow re-triggered after it reached its end. `/flow-select` works, since
+it pins the state before the message. `/answer` runs no flows, and agent chat outside
+`/api/sn` has no gate.
 
-**Why, from the code.** `TurSNGenAi` skips the STRICT_RAG grounding gate (line ~474) and
-the no-documents path (line ~456) only when
-`chatFlowEngineService.hasActiveFlow(conversationId)`. A flow meant to start from its
-trigger is not active yet on the message that should trigger it, so the gate declines
-that message first. On a STRICT_RAG agent, trigger-started flows never start.
+**Do.** A read-only `TurChatFlowEngineService` check (active flow, a forced `flowId`, or
+the router picking a flow) that creates no state, called only where a gate is about to
+decline. Answered turns cost nothing more; a declined turn adds at most the router's
+call, which is cached per message, so the executor's own routing hits the cache.
 
-**Expected.** The flow router runs before the grounding gate. A message that matches a
-flow's trigger starts the flow, and its nodes answer, as on an OPEN agent. The gate
-still applies to free-form turns.
-
-**Workaround.** None. FI163 waits on this.
+**Done when.** On a STRICT_RAG agent with no matching documents, a trigger message, a
+forced `flowId` and a re-trigger each start the flow; a free-form turn is still
+declined.
 
 ### CLXXXII.47 Vibe Coding: documented path and runnable drafts (T1406)
 
-**Where it happened.** fespsp-institucional FI163, image `b405864`, while drafting a
-five-branch orientation flow ("Por onde começo?") with Chat Flow Vibe Coding.
+**Where it happened.** fespsp-institucional FI163, image `b405864`, drafting a
+five-branch orientation flow with Chat Flow Vibe Coding.
 
-**The path.** `chat-flow.md` (its REST table and the Vibe Coding section) gives the
-endpoint as `POST /api/ai-agent/{agentId}/chat-flow/ai-chat`. That path answers 405. The
-controller (`TurChatFlowAPI`) maps `POST …/chat-flow/chat`.
+**The path.** `chat-flow.md` gives `POST /api/ai-agent/{agentId}/chat-flow/ai-chat`,
+which answers 405. `TurChatFlowAPI` maps `…/chat-flow/chat`, which the console calls.
 
-**The draft.** The returned `state` could not run:
-- conditions were prose ("objetivo é estudar"), not expressions (`objetivo == 'estudar'`);
-- the question fanned out to five condition nodes, with no `yes`/`no` source handles;
-- there were five end nodes, where the docs say exactly one;
-- no branch carried content: every condition went straight to an end.
+**The draft.** The returned `state` could not run: prose conditions ("objetivo é
+estudar"), a question fanned out to five condition nodes without `yes`/`no` handles,
+five end nodes, and no branch content. The flow was written by hand as a `switch` with
+`switchOptions` and an `aiQuestion` per branch.
 
-The flow was written by hand instead: a `switch` with `switchOptions` and an
-`aiQuestion` per branch, from the shape of the harness fixtures.
+**Why, from the code.** `ChatFlowAuthoringSkill`'s prompt lists five node types and no
+`switch`, and `ChatFlowNodeGeneration` has no `switchVariable`/`switchOptions`, so the
+model cannot emit one. It asks for plain-language conditions, while the engine tries
+SpEL (`objetivo == 'estudar'`) first and an empty one goes to `yes`. It allows several
+ends. `normalize()` only drops dangling edges and logs duplicate ids; it adds no Start
+and checks no branches, though its javadoc and `chat-flow.md` say both are corrected.
 
-**Expected:**
-- the docs name the real path;
-- the authoring skill emits a `switch` for a choice among options, valid condition
-  syntax, one end, and branch content;
-- the post-processor (which already fixes missing Start and dangling edges) rejects or
-  repairs prose conditions and multiple ends.
+**Do.**
+- the docs name `/chat` and stop claiming corrections that do not happen;
+- the prompt and schema carry `switch`, ask for SpEL conditions, one end and branch
+  content;
+- the draft goes through `TurChatFlowLinterService` (a graph-level entry, not only a
+  saved flow) plus rules for one Start, one End and a `yes`/`no` pair per condition, and
+  `revise` gets the findings to repair.
 
 ### CLXXXII.48 Site update persists every GenAI field (T1407)
 
@@ -2594,29 +2591,37 @@ path).
 declined (2 of 2 through `/api/sn/fespsp/chat/conversation` with the history); the same
 history with a standalone question answers with sources.
 
+**Wider than the API.** None of those seven has a setter anywhere in the code, and the
+console's GenAI form (`sn.site.genai.form.tsx`) edits several of them and saves through
+`useUpdateSnSite`, the same PUT; its tests mock the service, so nothing caught it.
+
 **Expected.** The PUT persists every GenAI field the DTO carries, and a test round-trips
 each one (PUT then GET), so a new field cannot be dropped silently again.
 
 **Workaround.** None. The lab setup checks the value after the PUT and logs a warning.
 
-### CLXXXII.49 AI mode asks the visitor's words with the interpreted filters (T1408)
+### CLXXXII.49 AI mode asks the visitor's own words, not the interpreted query (T1408)
 
 **Where it happened.** fespsp-institucional FI202, image `b405864`, search block with
 `aiMode: true` on `/busca/`, query "palestras em dezembro".
 
 **What happens.** The tab's `showAi()` calls `aiAsk( state.query )`
-(`src/public/search-block.js`). Which text that is depends on timing:
-- clicked after the NL interpretation landed, it is the rewritten `q` ("palestra"); the
-  interpreted `fq` (`tipo_evento:Palestra`, `evento_inicio:[2026-12-01 TO 2026-12-31]`)
-  stays on the results and is not sent, so the answer lists January and November talks;
-- clicked before, it is the raw words without filters, and the STRICT_RAG agent declines.
+(`src/public/search-block.js`; `choose()` and the AI address on load do the same).
+`applyReading()` sets `state.query` to the sentence minus the words the filters came
+from, and puts the filters on the search request only:
+- clicked after the reading, AI mode asks "palestra" with only `site_key`, so the answer
+  lists January and November talks, and the thread shows the rewritten words;
+- clicked before, it asks the raw words, and the server's own reading decides.
 
-The chat request carries only `filters.site_key`. The visitor sees the question
-rewritten as "palestra" in the thread.
+**Why not send the filters.** Chat `filters` are plain values: `retrievalFilters` drops
+a range ("A range has no form there"), so the December dates cannot travel. And a caller
+filter on a field the server extracts switches its own reading off (T1390).
 
-**Expected.** AI mode asks the visitor's own words, and sends the interpreted filters in
-`filters` (the chat request already accepts them), so the answer reads the same December
-talks the results show. The thread shows what the visitor typed. Same on a reload.
+**Expected.** AI mode asks the visitor's own sentence (`beforeReading.q`, or the typed
+text), as the block's own answer already does. The server reads the filters again, dates
+included, and `onFilters` shows them as chips; the thread shows what the visitor typed.
+Same on a reload of the AI address. The overlay and the assistant already send the raw
+text.
 
 **Workaround.** None. FI202 waits on this.
 
@@ -2624,46 +2629,54 @@ talks the results show. The thread shows what the visitor typed. Same on a reloa
 
 **Where it happened.** fespsp-projetos FP112 (and fespsp-institucional FI143 before it),
 plugin from `turing/latest`, image `b405864`. A publication's "Leia também" asks
-`Viglet_Turing_Related::related( $id, 3, false, '', true )` for the sibling sites too.
+`Viglet_Turing_Related::related( $id, 3, false, '', true )` for the sibling sites too. A
+sibling document comes back as `{id, title, url, type, origin}`, and the theme's card is
+an empty grey cover and a bare title beside local posts with a photo and a lead (2 of
+the 3 cards on the Projetos publication page).
 
-**What comes back.** A sibling document is `{id, title, url, type, origin}`
-(`class-viglet-turing-related.php`, `neighbours()`). No image, no summary. The theme's
-card for it is an empty grey cover and a bare title, next to the site's own posts with a
-photo and a lead. Measured: 2 of the 3 cards on the Projetos publication page.
+**Why, from the code.** The server sends nothing more. `/search/similar` returns
+`TurSESimilarResult`, which has exactly `id, title, type, url`, and all four builders
+fill only those: vector (`TurSNSimilarDocumentsService`), Solr, Elasticsearch and
+Lucene. None reads the site's `defaultImageField` or `defaultDescriptionField`, which
+the search results path already resolves (`TurSNQueryContextBuilder`, falling back to
+`image` and `abstract`). Local related posts get theirs from WordPress.
 
-**Why.** `neighbours()` copies only those five keys from each `/search/similar`
-document. Whether `/search/similar` itself returns the document's image and abstract
-fields is to be checked; if it does not, it should.
+**Do.**
+- `TurSESimilarResult` gains `image` and `excerpt`, filled in every builder from the
+  site's default image and description fields; additive, so existing clients keep
+  working;
+- `neighbours()` copies them, and the Related block's markup (`render.php`) shows them
+  for a sibling item, as a local card does.
 
-**Expected.**
-- each sibling item carries `image` and `excerpt` (the fields the search results already
-  show for the same document), so the card looks like a local one;
-- the Related block's own markup shows them too.
-
-**Workaround.** None; the card renders the grey placeholder.
+**Done when.** A test per engine asks `/search/similar` on a site whose documents carry
+an image and an abstract and gets both, and a sibling card renders with its image.
 
 ### CLXXXII.51 A per-request preference that boosts without filtering (T1410)
 
 Found in fespsp-institucional FI207. Three WordPress sites share one SN site, told apart
 by `site_key`. A visitor who searches from a sibling site (Projetos) lands on the
 institucional search page with `site_key=projetos`, and the search runs across all three
-sites, as it should. The page now offers "only on Projetos" as a shortcut that is not
-applied (fespsp-base FB133).
+sites, as it should. When two results score about the same, the one from the visitor's
+site should come first.
 
-What is missing: when two results score about the same, the one from the site the
-visitor came from should come first. The only levers today are the site's ranking
-conditions (T1064, T1065, T1219), which are stored on the site and apply to every query.
-The search API (`POST /api/sn/{site}/search/query`, `TurSNSearchParams`, the plugin's
-search block) takes no per-request boost, so the order cannot depend on where the
-visitor came from. Workaround: none. The project waits.
+**What exists.** The site's ranking expressions (T1064, T1065, T1219) apply to every
+query. All three engines read them as engine-neutral `TurSERankingExpression`s from
+`TurSESiteSearchConfig` and translate them (Solr `bq`, Lucene SHOULD clauses,
+Elasticsearch `bool.should`). The public search API (`TurSNSearchParams`, the POST body)
+takes no boost. Internally `TurSEParameters.boostQueries` exists, set by the
+`SET_BOOST_QUERY` search-rule action, but no engine reads it, so that action changes no
+ranking today.
 
-**Do:** a request parameter that boosts, never filters, documents matching a field
-value, for example `prefer: ["site_key:projetos"]` with a weight bounded below the
-ranking conditions, on Solr (edismax `bq`) and Lucene (SHOULD clause), and the plugin's
-search block passing the visitor's origin from its URL.
+**Do:** replace the unused `boostQueries` with request-level `TurSERankingExpression`s
+on `TurSEParameters`, merged with the site's expressions in each engine's translator, so
+the DATE and EXISTS handling is reused. Expose them as `prefer: ["site_key:projetos"]`
+with a weight bounded below the site's own expressions; boost, never filter. Map
+`SET_BOOST_QUERY` onto the same path. The plugin's search block passes the visitor's
+origin from its URL.
 
-**Done when:** the same query with and without `prefer` returns the same total, and with
-it an equally scored document of the preferred site ranks above the other sites'.
+**Done when:** on each engine the same query with and without `prefer` returns the same
+total, and with it an equally scored document of the preferred site ranks above the
+others; a `SET_BOOST_QUERY` rule changes the order too.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
