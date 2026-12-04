@@ -37,8 +37,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block DB — Changing the embedding model carries every agent and collection along
-
 ## Block DC — Indexing runs beside query serving, never in front of it
 
 ## Table of contents
@@ -2438,30 +2436,6 @@ for both the Stable (latest release) and Development (trunk) sub-projects and ap
 it. The readme is a separate project and gets the same import. After that, keeping the
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
-
-### CLXXXII.58 Startup leaves the Default Agent following the defaults (T1417)
-
-**Where.** `TurDefaultRagInfraOnStartup.run` adopts the global default embedding model
-and store (or creates them and makes them the default), then writes both ids onto the
-Default AI Agent. Since T1414 an agent with no model or store of its own runs on the
-global defaults, so the pin is no longer what makes it work; it is what stops it
-following a later change. A fresh install's Default Agent is therefore always pinned,
-and the first change of default leaves it behind (Settings names it, but someone has to
-move it).
-
-**Fix.** When the piece the runner wires is the global default, leave the agent's id
-null and only turn RAG on. The idempotency guard changes with it: today it returns when
-the agent holds both ids, which would re-run provisioning (warm-up and a full reindex)
-on every boot for an agent that follows the defaults. Return instead when the agent's
-*effective* model and store (`TurAgentRagInfra.effectiveEmbeddingModelId` /
-`effectiveStoreId`) are both set and RAG is on.
-
-Agents pinned by earlier boots stay pinned: clearing an id that equals today's default
-would be a data migration, and the Settings warning already names them.
-
-**Tests.** A fresh install leaves the Default Agent's model and store null with RAG on,
-and a second run does nothing (no warm-up, no reindex); an agent pinned to a non-default
-model is left as it was; adopting an existing default writes no id.
 
 ### CLXXXII.59 Import indexing runs on one thread (T1418)
 

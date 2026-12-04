@@ -34,6 +34,7 @@ import org.springframework.util.StringUtils;
 import com.viglet.turing.answer.exchange.TurSNSiteContentExchangeService;
 import com.viglet.turing.llm.provider.llm.TurHuggingFaceEmbeddingModelFactory;
 import com.viglet.turing.llm.provider.llm.TurLocalEmbeddingModelFactory;
+import com.viglet.turing.agent.TurAgentRagInfra;
 import com.viglet.turing.agent.persistence.model.TurAIAgent;
 import com.viglet.turing.llm.persistence.model.embedding.TurEmbeddingModel;
 import com.viglet.turing.sn.persistence.model.TurSNSite;
@@ -90,8 +91,10 @@ import lombok.extern.slf4j.Slf4j;
  * <p>
  * <b>Gate + idempotency.</b> It runs when {@code turing.startup.default-rag.enabled}
  * is not {@code false} (default on) and a global Default AI Agent is configured,
- * and it never overrides an existing setup: an agent that already has an
- * embedding model and a store is left alone.
+ * and it never overrides an existing setup: an agent that already runs on an
+ * embedding model and a store, its own or the global defaults it follows, is left
+ * alone, RAG flag included (T1417). A piece that is the global default is not
+ * pinned onto the agent, so a later change of default moves the agent with it.
  *
  * <p>
  * <b>Each piece converges on its own (T1088).</b> The runner used to skip
@@ -146,6 +149,7 @@ public class TurDefaultRagInfraOnStartup implements ApplicationRunner {
     private final TurHuggingFaceEmbeddingModelFactory huggingFaceEmbeddingModelFactory;
     private final TurSNSiteContentExchangeService contentExchangeService;
     private final TurRagContextBuilder ragContextBuilder;
+    private final TurAgentRagInfra agentRagInfra;
 
     public TurDefaultRagInfraOnStartup(Environment environment,
             TurEmbeddingModelRepository turEmbeddingModelRepository,
@@ -157,8 +161,10 @@ public class TurDefaultRagInfraOnStartup implements ApplicationRunner {
             TurLocalEmbeddingModelFactory localEmbeddingModelFactory,
             TurHuggingFaceEmbeddingModelFactory huggingFaceEmbeddingModelFactory,
             TurSNSiteContentExchangeService contentExchangeService,
-            TurRagContextBuilder ragContextBuilder) {
+            TurRagContextBuilder ragContextBuilder,
+            TurAgentRagInfra agentRagInfra) {
         this.ragContextBuilder = ragContextBuilder;
+        this.agentRagInfra = agentRagInfra;
         this.environment = environment;
         this.turEmbeddingModelRepository = turEmbeddingModelRepository;
         this.turStoreInstanceRepository = turStoreInstanceRepository;
@@ -191,9 +197,19 @@ public class TurDefaultRagInfraOnStartup implements ApplicationRunner {
         // bootstrap when any embedding model or store exists: the seed ships its
         // "Default Vector Store", and the all-or-nothing guard left the agent with
         // neither model nor store. An agent already wired is left as it was.
-        if (agent.getEmbeddingModelInstanceId() != null && agent.getStoreInstanceId() != null) {
-            log.debug("Default local RAG backend: default agent '{}' already has an embedding model and a store.",
-                    agent.getId());
+        // T1417 — the agent is provisioned once it can run on a model and a store, its
+        // own or the global defaults it follows. Its RAG flag is then the admin's: an
+        // agent that follows the defaults with RAG turned off is not turned back on
+        // (and reindexed) on every boot.
+        if (StringUtils.hasText(agentRagInfra.effectiveEmbeddingModelId(agent))
+                && StringUtils.hasText(agentRagInfra.effectiveStoreId(agent))) {
+            if (agent.isRagEnabled()) {
+                log.debug("Default local RAG backend: default agent '{}' already has an embedding model and a store.",
+                        agent.getId());
+            } else {
+                log.info("Default local RAG backend: default agent '{}' has an embedding model and a store but RAG "
+                        + "is off; turn it on in the agent's settings to ground its answers.", agent.getId());
+            }
             return;
         }
         // T1315 — the agent holds both by id; the pieces it already has are read back.
@@ -210,12 +226,18 @@ public class TurDefaultRagInfraOnStartup implements ApplicationRunner {
         if (storeInstance == null) {
             return;
         }
-        agent.setEmbeddingModelInstanceId(embeddingModel.getId());
-        agent.setStoreInstanceId(storeInstance.getId());
+        // T1417 — a piece that is the global default is followed, not pinned: the
+        // agent's id stays null, so a later change of default moves the agent with it.
+        if (!embeddingModel.getId().equals(turGlobalSettingsService.getDefaultEmbeddingModelId())) {
+            agent.setEmbeddingModelInstanceId(embeddingModel.getId());
+        }
+        if (!storeInstance.getId().equals(turGlobalSettingsService.getDefaultEmbeddingStoreId())) {
+            agent.setStoreInstanceId(storeInstance.getId());
+        }
         agent.setRagEnabled(true);
         turAIAgentRepository.save(agent);
-        log.info("Default local RAG backend: wired embedding model '{}' and store '{}' onto default agent '{}' "
-                + "with RAG enabled.", embeddingModel.getId(), storeInstance.getId(), agent.getId());
+        log.info("Default local RAG backend: default agent '{}' runs on embedding model '{}' and store '{}' "
+                + "with RAG enabled.", agent.getId(), embeddingModel.getId(), storeInstance.getId());
         startWarmUpAndReindex(embeddingModel);
     }
 

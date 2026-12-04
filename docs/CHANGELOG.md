@@ -1951,6 +1951,7 @@
 ## Block DB — Changing the embedding model carries every agent and collection along
 
 - **T1414** — An agent with no embedding model or store of its own runs and reports ready on the global defaults, and saving a new default names the agents left on another model.
+- **T1417** — Startup leaves the Default AI Agent following the global default model and store instead of pinning them, and stops once the agent can run on both, leaving its RAG flag to the admin (design §CLXXXII.58 superseded: its guard also required RAG on, which would turn an admin's RAG-off back on with a full reindex every boot).
 
 ## Block DC — Indexing runs beside query serving, never in front of it
 

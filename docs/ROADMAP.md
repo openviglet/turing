@@ -24,10 +24,6 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block DB — Changing the embedding model carries every agent and collection along
-
-- 📋 **T1417** (deps: —) **Startup pins the default embedding model and store onto the Default Agent, so it never follows a later default** — A fresh install's Default Agent stays on the seeded model after the default changes, and has to be moved and reindexed by hand. → §CLXXXII.58
-
 ## Block DC — Indexing runs beside query serving, never in front of it
 
 - ⏳ **T1418** (deps: —) **The indexing queue writes import batches to the engine on one thread, and two consumers would break document order** — A large reindex is serial (3,237 documents took 33 minutes), and raising concurrency today could apply a DELETE before its CREATE. → §CLXXXII.59

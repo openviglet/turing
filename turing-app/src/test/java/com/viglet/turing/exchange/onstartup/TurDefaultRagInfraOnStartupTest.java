@@ -86,6 +86,9 @@ class TurDefaultRagInfraOnStartupTest {
 
     private TurDefaultRagInfraOnStartup runner;
     private TurAIAgent agent;
+    /** The global defaults, as the settings service would hold them across calls. */
+    private final String[] defaultModelId = {null};
+    private final String[] defaultStoreId = {null};
 
     @BeforeEach
     void setUp() {
@@ -95,11 +98,18 @@ class TurDefaultRagInfraOnStartupTest {
         runner = new TurDefaultRagInfraOnStartup(environment, turEmbeddingModelRepository,
                 turStoreInstanceRepository, turStoreVendorRepository, turAIAgentRepository, turSNSiteRepository,
                 settings, localEmbeddingModelFactory, huggingFaceEmbeddingModelFactory, contentExchangeService,
-                ragContextBuilder);
+                ragContextBuilder,
+                new com.viglet.turing.agent.TurAgentRagInfra(ragContextBuilder, turStoreInstanceRepository, settings));
         agent = new TurAIAgent();
         agent.setId("agent-1");
         when(settings.getDefaultAiAgentId()).thenReturn("agent-1");
         when(turAIAgentRepository.findById("agent-1")).thenReturn(Optional.of(agent));
+        lenient().when(settings.getDefaultEmbeddingModelId()).thenAnswer(inv -> defaultModelId[0]);
+        lenient().when(settings.getDefaultEmbeddingStoreId()).thenAnswer(inv -> defaultStoreId[0]);
+        lenient().doAnswer(inv -> defaultModelId[0] = inv.getArgument(0))
+                .when(settings).updateDefaultEmbeddingModelId(any());
+        lenient().doAnswer(inv -> defaultStoreId[0] = inv.getArgument(0))
+                .when(settings).updateDefaultEmbeddingStoreId(any());
         // T1315 — the agent stores ids, so a created row needs the id JPA would assign.
         lenient().when(turEmbeddingModelRepository.save(any(TurEmbeddingModel.class))).thenAnswer(inv -> {
             TurEmbeddingModel saved = inv.getArgument(0);
@@ -137,10 +147,12 @@ class TurDefaultRagInfraOnStartupTest {
 
         runner.run(null);
 
-        assertThat(agent.getEmbeddingModelInstanceId()).isEqualTo("created-model");
+        // T1417 — both pieces are the global defaults now, so the agent follows them.
+        assertThat(defaultModelId[0]).isEqualTo("created-model");
+        assertThat(agent.getEmbeddingModelInstanceId()).isNull();
         verify(turEmbeddingModelRepository).save(org.mockito.ArgumentMatchers.<TurEmbeddingModel>argThat(
                 m -> TurHuggingFaceEmbeddingModelFactory.PROVIDER_TYPE.equals(m.getProviderType())));
-        assertThat(agent.getStoreInstanceId()).isEqualTo("seed-store");
+        assertThat(agent.getStoreInstanceId()).isNull();
         assertThat(agent.isRagEnabled()).isTrue();
         verify(turStoreInstanceRepository, never()).save(any());
         verify(settings).updateDefaultEmbeddingStoreId("seed-store");
@@ -148,7 +160,7 @@ class TurDefaultRagInfraOnStartupTest {
     }
 
     @Test
-    @DisplayName("A fresh install gets both pieces created")
+    @DisplayName("A fresh install gets both pieces created, and the agent follows them")
     void freshInstallCreatesBoth() {
         TurStoreVendor vendor = new TurStoreVendor();
         vendor.setId("LUCENE");
@@ -159,31 +171,42 @@ class TurDefaultRagInfraOnStartupTest {
 
         runner.run(null);
 
-        assertThat(agent.getEmbeddingModelInstanceId()).isEqualTo("created-model");
-        assertThat(agent.getStoreInstanceId()).isEqualTo("created-store");
+        // T1417 — the created pieces are the global defaults, and the agent follows
+        // them rather than pinning them, so a later change of default moves it too.
+        assertThat(defaultModelId[0]).isEqualTo("created-model");
+        assertThat(defaultStoreId[0]).isEqualTo("created-store");
+        assertThat(agent.getEmbeddingModelInstanceId()).isNull();
+        assertThat(agent.getStoreInstanceId()).isNull();
         verify(turStoreInstanceRepository).save(org.mockito.ArgumentMatchers.<TurStoreInstance>argThat(
                 s -> s.getTurStoreVendor() == vendor));
         assertThat(agent.isRagEnabled()).isTrue();
     }
 
     @Test
-    @DisplayName("Global defaults are adopted rather than anything created")
-    void globalDefaultsAreAdopted() {
-        TurEmbeddingModel model = new TurEmbeddingModel();
-        model.setId("model-1");
-        model.setEnabled(1);
-        TurStoreInstance store = luceneStore("store-1");
-        when(settings.getDefaultEmbeddingModelId()).thenReturn("model-1");
-        when(settings.getDefaultEmbeddingStoreId()).thenReturn("store-1");
-        when(ragContextBuilder.resolveEmbeddingEntity("model-1")).thenReturn(model);
-        when(turStoreInstanceRepository.findById("store-1")).thenReturn(Optional.of(store));
+    @DisplayName("T1417 — a second boot after a fresh install does nothing")
+    void aSecondBootDoesNothing() {
+        defaultModelId[0] = "created-model";
+        defaultStoreId[0] = "created-store";
+        agent.setRagEnabled(true);
 
         runner.run(null);
 
-        assertThat(agent.getEmbeddingModelInstanceId()).isEqualTo("model-1");
-        assertThat(agent.getStoreInstanceId()).isEqualTo("store-1");
+        verify(turAIAgentRepository, never()).save(any());
         verify(turEmbeddingModelRepository, never()).save(any());
-        verify(turStoreInstanceRepository, never()).save(any());
+        verify(huggingFaceEmbeddingModelFactory, never()).resolve(any());
+        verify(contentExchangeService, never()).reindexVectorStore(any(), any());
+    }
+
+    @Test
+    @DisplayName("T1417 — an agent that follows the defaults with RAG off keeps RAG off")
+    void anAgentFollowingTheDefaultsWithRagOffIsLeftAlone() {
+        defaultModelId[0] = "model-1";
+        defaultStoreId[0] = "store-1";
+
+        runner.run(null);
+
+        assertThat(agent.isRagEnabled()).isFalse();
+        verify(turAIAgentRepository, never()).save(any());
     }
 
     @Test
@@ -195,18 +218,37 @@ class TurDefaultRagInfraOnStartupTest {
         instanceModel.setId("ollama-1");
         instanceModel.setProviderType("OLLAMA");
         instanceModel.setEnabled(1);
-        TurStoreInstance store = luceneStore("store-1");
-        when(settings.getDefaultEmbeddingModelId()).thenReturn("ollama-1");
-        when(settings.getDefaultEmbeddingStoreId()).thenReturn("store-1");
+        defaultModelId[0] = "ollama-1";
         when(ragContextBuilder.resolveEmbeddingEntity("ollama-1")).thenReturn(instanceModel);
-        when(turStoreInstanceRepository.findById("store-1")).thenReturn(Optional.of(store));
+        when(turStoreInstanceRepository.findAll()).thenReturn(List.of(luceneStore("seed-store")));
 
         runner.run(null);
 
-        assertThat(agent.getEmbeddingModelInstanceId()).isEqualTo("ollama-1");
+        // T1417 — adopting the existing default writes no id onto the agent.
+        assertThat(agent.getEmbeddingModelInstanceId()).isNull();
+        assertThat(agent.getStoreInstanceId()).isNull();
         assertThat(agent.isRagEnabled()).isTrue();
         verify(turEmbeddingModelRepository, never()).findById(any());
         verify(turEmbeddingModelRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("T1417 — an agent pinned to a model other than the default keeps it")
+    void anAgentPinnedToAnotherModelKeepsIt() {
+        TurEmbeddingModel own = new TurEmbeddingModel();
+        own.setId("own-model");
+        own.setEnabled(1);
+        agent.setEmbeddingModelInstanceId("own-model");
+        defaultModelId[0] = "model-1";
+        when(ragContextBuilder.resolveEmbeddingEntity("own-model")).thenReturn(own);
+        when(turStoreInstanceRepository.findAll()).thenReturn(List.of(luceneStore("seed-store")));
+
+        runner.run(null);
+
+        assertThat(agent.getEmbeddingModelInstanceId()).isEqualTo("own-model");
+        assertThat(agent.getStoreInstanceId()).isNull();
+        assertThat(defaultStoreId[0]).isEqualTo("seed-store");
+        assertThat(agent.isRagEnabled()).isTrue();
     }
 
     @Test
