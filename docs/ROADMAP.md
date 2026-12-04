@@ -24,6 +24,10 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
+## Block DB — Changing the embedding model carries every agent and collection along
+
+- 📋 **T1414** (deps: —) **An agent keeps its old embedding model when the default changes, and silently drops one it cannot resolve** — The chat then embeds with one model against another's vectors and fails on every turn, or turns its AI off, with no error saying why. → §CLXXXII.56
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

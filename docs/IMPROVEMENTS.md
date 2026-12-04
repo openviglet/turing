@@ -37,6 +37,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
+## Block DB — Changing the embedding model carries every agent and collection along
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2434,6 +2436,38 @@ for both the Stable (latest release) and Development (trunk) sub-projects and ap
 it. The readme is a separate project and gets the same import. After that, keeping the
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
+
+### CLXXXII.56 Embedding model change leaves agents behind (T1414)
+
+**Where.** fespsp-institucional search lab, Turing 3a20ef2, moving the vector store from
+the boot-provisioned `all-MiniLM-L6-v2` (ONNX, 384 dims) to `bge-m3` on Ollama (1024
+dims).
+
+**Steps.** `POST /api/llm` created an Ollama instance with `embeddingModelName:
+"bge-m3"`, which `GET /api/embedding-model` lists under the instance id. `PUT
+/api/system/global-settings` set `defaultEmbeddingModelId` to that id and was accepted.
+The Default Agent stayed on MiniLM.
+
+**Failure.** After `wp turing reindex`, the SN collection held bge-m3 vectors, but the
+RAG collection `fespsp_pt_BR`, filled with the agent's model, held 384-dim ones. Every
+chat turn failed with `vector query dimension: 1024 differs from field dimension: 384`.
+The plugin showed only "não consegui concluir".
+
+**Worse fix.** `PUT /api/ai-agent/{id}` with `embeddingModelInstanceId` set to the
+instance id returned 200 and stored `null`: `TurAIAgentAPI.existingId` checks only the
+legacy `embedding_model` table. `TurGenAiContextFactory` then returns `disabled()`, and
+the assistant hides.
+
+**Workaround** (docker/turing/setup.sh). `POST /api/embedding-model` with the whole
+instance as `turLLMInstance` (`{id}` alone gives a 500,
+TransientPropertyValueException). Point the default and every agent at that row, drop
+the collections, reindex.
+
+**Expected.**
+- The agent accepts any id the embedding-model list returns, or answers 400 naming it. It never stores null silently.
+- Changing the default offers to move the agents that use the old model.
+- A collection whose dimension differs from its model is reported before a query fails on it.
+- `turLLMInstance: {id}` is accepted.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
