@@ -26,6 +26,11 @@ public class TurSNSearchParams {
     private List<String> fl;
     /** T1250 — facet fields this request leaves out ({@code exf=year&exf=type}). */
     private List<String> exf;
+    /**
+     * T1410 — {@code field:value} preferences ({@code prefer=site_key:projetos}): documents
+     * that match rank higher, below the site's own ranking expressions; nothing is filtered.
+     */
+    private List<String> prefer;
     private String group;
     private Integer nfpr = 1;
 

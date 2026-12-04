@@ -119,6 +119,36 @@ class TurLuceneRankingExpressionsTest {
         }
     }
 
+    private static com.viglet.turing.commons.se.TurSEParameters preferring(String... preferences) {
+        com.viglet.turing.commons.se.TurSEParameters parameters = new com.viglet.turing.commons.se.TurSEParameters(
+                new com.viglet.turing.commons.sn.bean.TurSNSearchParams());
+        parameters.setBoostQueries(List.of(preferences));
+        return parameters;
+    }
+
+    /** T1410 — a preference moves the preferred documents up and keeps every document. */
+    @Test
+    void aPreferenceRanksItsDocumentsFirstWithoutDroppingAny() throws Exception {
+        fields("category", TurSEFieldType.STRING);
+        expressions();
+
+        List<String> plain = rank(rankingExpressions().boostQueries(site.getId(), null, NOW));
+        List<String> preferred = rank(rankingExpressions().boostQueries(site.getId(), preferring("category:sales"), NOW));
+
+        assertEquals(List.of("old-it", "new-sales", "mid-it"), plain);
+        assertEquals("new-sales", preferred.get(0));
+        assertEquals(3, preferred.size());
+    }
+
+    /** T1410 — a preference on a field the site does not configure changes nothing. */
+    @Test
+    void aPreferenceOnAnUnknownFieldIsIgnored() throws Exception {
+        fields("category", TurSEFieldType.STRING);
+        expressions();
+
+        assertEquals(List.of(), rankingExpressions().boostQueries(site.getId(), preferring("secret:x"), NOW));
+    }
+
     @Test
     void recencyExpressionRanksNewestFirst() throws Exception {
         fields("publicationDate", TurSEFieldType.DATE);

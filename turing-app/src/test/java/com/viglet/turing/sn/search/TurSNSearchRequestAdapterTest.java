@@ -207,6 +207,24 @@ class TurSNSearchRequestAdapterTest {
                 .isNull();
     }
 
+    /** T1410 - a preference reaches the engine, is echoed for the next page and stays in the link. */
+    @Test
+    void testPreferMapsEchoesAndRoundTrips() {
+        TurSNSearchRequest request = new TurSNSearchRequest();
+        request.setPrefer(List.of("site_key:projetos"));
+
+        TurSNSearchParams params = TurSNSearchRequestAdapter.toSearchParams(request, Locale.US);
+        assertThat(params.getPrefer()).containsExactly("site_key:projetos");
+        assertThat(new com.viglet.turing.commons.se.TurSEParameters(params).getBoostQueries())
+                .containsExactly("site_key:projetos");
+        assertThat(TurSNSearchRequestAdapter.effectiveRequest(request, params, Locale.US).getPrefer())
+                .containsExactly("site_key:projetos");
+        assertThat(TurSNSearchRequestAdapter.canonicalUri(POST_URI, request, Locale.US).getRawQuery())
+                .contains("prefer=site_key:projetos");
+        assertThat(TurSNSearchRequestAdapter.toSearchParams(new TurSNSearchRequest(), Locale.US).getPrefer())
+                .isNull();
+    }
+
     /**
      * The whole point of the block: a facet value carrying reserved characters
      * arrives verbatim because the JSON body has no query-string grammar.

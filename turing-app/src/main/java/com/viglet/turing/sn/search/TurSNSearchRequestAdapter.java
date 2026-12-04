@@ -105,6 +105,7 @@ public final class TurSNSearchRequestAdapter {
         }
         params.setFl(nullIfEmpty(request.getFieldList()));
         params.setExf(nullIfEmpty(request.getExcludeFacets()));
+        params.setPrefer(nullIfEmpty(request.getPrefer()));
         params.setNfpr(request.isAutoCorrectionDisabled() ? 1 : 0);
         params.setLocale(locale);
         return params;
@@ -203,6 +204,8 @@ public final class TurSNSearchRequestAdapter {
         effective.setGroup(params.getGroup());
         effective.setFieldList(orEmpty(params.getFl()));
         effective.setExcludeFacets(orEmpty(params.getExf()));
+        // T1410 - a preference is kept for the next page, as a filter is.
+        effective.setPrefer(orEmpty(params.getPrefer()));
         effective.setLocale(locale == null ? null : locale.toString());
         effective.setTargetingRules(new ArrayList<>());
         effective.setAutoCorrectionDisabled(params.getNfpr() == null || params.getNfpr() == 1);
@@ -252,6 +255,7 @@ public final class TurSNSearchRequestAdapter {
         }
         addAll(queryString, TurSNParamType.FIELD_LIST, request.getFieldList());
         addAll(queryString, TurSNParamType.EXCLUDE_FACETS, request.getExcludeFacets());
+        addAll(queryString, TurSNParamType.PREFER, request.getPrefer());
         if (locale != null) {
             TurCommonsUtils.addParameterToQueryString(queryString, TurSNParamType.LOCALE,
                     locale.toString());

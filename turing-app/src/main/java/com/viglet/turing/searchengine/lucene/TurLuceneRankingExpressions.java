@@ -90,15 +90,25 @@ public class TurLuceneRankingExpressions {
 
     /** The boost clauses for site {@code siteId}'s ranking expressions; empty when it has none. */
     public List<Query> boostQueries(String siteId) {
-        return boostQueries(siteId, System.currentTimeMillis());
+        return boostQueries(siteId, null, System.currentTimeMillis());
+    }
+
+    /** T1410 — the site's expressions and the request's preferences ({@link com.viglet.turing.searchengine.spi.TurSERankingPreferences}). */
+    public List<Query> boostQueries(String siteId, com.viglet.turing.commons.se.TurSEParameters parameters) {
+        return boostQueries(siteId, parameters, System.currentTimeMillis());
     }
 
     List<Query> boostQueries(String siteId, long nowMs) {
-        List<TurSERankingExpression> expressions = siteSearchConfig.rankingExpressions(siteId);
+        return boostQueries(siteId, null, nowMs);
+    }
+
+    List<Query> boostQueries(String siteId, com.viglet.turing.commons.se.TurSEParameters parameters, long nowMs) {
+        Map<String, TurSEFieldType> fieldTypes = siteSearchConfig.fieldTypes(siteId);
+        List<TurSERankingExpression> expressions = com.viglet.turing.searchengine.spi.TurSERankingPreferences.withPreferences(
+                siteSearchConfig.rankingExpressions(siteId), parameters, fieldTypes);
         if (expressions == null || expressions.isEmpty()) {
             return List.of();
         }
-        Map<String, TurSEFieldType> fieldTypes = siteSearchConfig.fieldTypes(siteId);
         // Solr's NOW/DAY: the start of the current UTC day.
         long origin = Instant.ofEpochMilli(nowMs).truncatedTo(ChronoUnit.DAYS).toEpochMilli();
         List<Query> boosts = new ArrayList<>();

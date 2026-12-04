@@ -64,6 +64,31 @@ class TurElasticsearchRankingExpressionsTest {
         return boosts.getFirst().toString();
     }
 
+    private static com.viglet.turing.commons.se.TurSEParameters preferring(String... preferences) {
+        com.viglet.turing.commons.se.TurSEParameters parameters = new com.viglet.turing.commons.se.TurSEParameters(
+                new com.viglet.turing.commons.sn.bean.TurSNSearchParams());
+        parameters.setBoostQueries(List.of(preferences));
+        return parameters;
+    }
+
+    /**
+     * T1410 — a preference is one more should boost, an exact match, weighing half the
+     * site's lightest expression; a field the site does not configure adds nothing.
+     */
+    @Test
+    void aPreferenceIsABoostBelowTheSitesOwnExpressions() {
+        fields("site_key", TurSEFieldType.STRING, "category", TurSEFieldType.STRING);
+        when(siteSearchConfig.rankingExpressions(any()))
+                .thenReturn(List.of(expression("it", 4f, Kind.IS, "category", "it")));
+
+        List<Query> boosts = rankingExpressions().boostQueries(site.getId(),
+                preferring("site_key:projetos", "secret:x"), NOW);
+
+        assertThat(boosts).hasSize(2);
+        assertThat(boosts.get(1).toString()).contains("\"boost\":2.0")
+                .contains("\"site_key.keyword\":{\"value\":\"projetos\"}");
+    }
+
     @Test
     void anExpressionIsAWeightedBoolOfItsConditions() {
         fields("category", TurSEFieldType.STRING, "title", TurSEFieldType.TEXT, "salary", TurSEFieldType.INT);

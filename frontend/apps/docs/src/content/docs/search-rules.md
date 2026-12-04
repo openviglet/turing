@@ -75,7 +75,7 @@ Actions define **what happens** when the rule matches. Multiple actions can be a
 | `ADD_FACETS` | Add facets to the response | Comma-separated field names (e.g., `brand,color`) |
 | `REMOVE_FACETS` | Hide facets from the response | Comma-separated facet names |
 | `ADD_FILTER_QUERY` | Automatically apply a filter | Filter expression (e.g., `type:article`) |
-| `SET_BOOST_QUERY` | Boost specific documents | Boost expression (e.g., `featured:true^10`) |
+| `SET_BOOST_QUERY` | Rank matching documents first among results that score about the same, on Solr, Elasticsearch and Lucene, without filtering any out | `field:value`, with an optional `^weight` (e.g., `featured:true`). The weight can lower the boost but never lift it above the site's [ranking expressions](/docs/semantic-navigation/#result-ranking). It is added to the request's own [`prefer`](/docs/rest-api/) pairs |
 
 :::tip[SET_SORT and SET_ROWS are single-use]
 Each rule can have at most one `SET_SORT` and one `SET_ROWS` action. The UI prevents adding duplicates.
@@ -124,7 +124,7 @@ When the query is empty (wildcard search), boost featured content and show fewer
 | Part | Configuration |
 |---|---|
 | **Condition** | QUERY IS_EMPTY |
-| **Actions** | SET_BOOST_QUERY → `featured:true^10`, SET_ROWS → `5` |
+| **Actions** | SET_BOOST_QUERY → `featured:true`, SET_ROWS → `5` |
 
 ### Example 4: Show specific facets for filtered searches
 

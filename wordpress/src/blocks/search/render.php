@@ -201,6 +201,8 @@ if ( $viglet_turing_parts && ! str_contains( (string) $content, 'viglet-turing-s
 		$viglet_turing_inner = Viglet_Turing_Search_Block::chips_to( (string) $content, $viglet_turing_target['searchPage'], $viglet_turing_target['queryParam'] );
 		// And its form submits there without JavaScript, with the scope (T1387).
 		$viglet_turing_inner = Viglet_Turing_Search_Block::form_to( $viglet_turing_inner, $viglet_turing_target['searchPage'], $viglet_turing_target['queryParam'], Viglet_Turing_Search_Block::scope( $attributes ) );
+		// On another site, with the key of this one, which that page ranks first (Turing T1410).
+		$viglet_turing_inner = ( new Viglet_Turing_Native_Search() )->with_origin( $viglet_turing_inner );
 	}
 }
 $viglet_turing_classes = implode(

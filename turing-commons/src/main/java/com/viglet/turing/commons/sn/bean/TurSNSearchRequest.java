@@ -110,6 +110,17 @@ public class TurSNSearchRequest implements Serializable {
     @JsonAlias("exf")
     private List<String> excludeFacets = new ArrayList<>();
 
+    /**
+     * T1410 — {@code field:value} preferences, at most five ({@code ["site_key:projetos"]}):
+     * a document that matches one ranks above an equally scored one that does not. They
+     * boost, never filter: the total is the same with or without them. A preference weighs
+     * half the site's lightest ranking expression, so it never outranks what the site set; one
+     * on a field the site does not configure is ignored. Echoed.
+     *
+     * @since 2026.3.8
+     */
+    private List<String> prefer = new ArrayList<>();
+
     /** Targeting rules to apply to this request (no conditional maps — read-only). */
     private List<String> targetingRules = new ArrayList<>();
 

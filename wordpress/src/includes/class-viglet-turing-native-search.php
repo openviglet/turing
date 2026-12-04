@@ -642,7 +642,27 @@ class Viglet_Turing_Native_Search {
 			}
 		}
 
-		return $tags->get_updated_html();
+		return $this->with_origin( $tags->get_updated_html() );
+	}
+
+	/**
+	 * Mark a form sent to the results page on another site with this site's key, as a hidden
+	 * `from` field (Turing T1410): that page ranks this site's documents first among equals,
+	 * without filtering any out. A form that stays on this site is returned as it is.
+	 *
+	 * @param string $html Markup holding the form.
+	 * @return string The markup, with the field after the first form tag.
+	 */
+	public function with_origin( string $html ): string {
+		if ( '' === $this->remote_search_url() ) {
+			return $html;
+		}
+		$field = sprintf(
+			'<input type="hidden" name="from" value="%s" />',
+			esc_attr( ( new Viglet_Turing_Indexer( $this->settings ) )->site_key() )
+		);
+
+		return (string) preg_replace( '/<form\b[^>]*>/i', '$0' . str_replace( array( '\\', '$' ), array( '\\\\', '\\$' ), $field ), $html, 1 );
 	}
 
 	/**

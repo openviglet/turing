@@ -237,6 +237,32 @@ final class NativeSearchTest extends PluginTestCase {
 		$this->assertSame( 's', $theme->search_page()['queryParam'] );
 	}
 
+	/**
+	 * A form sent to the results page on another site carries this site's key as `from`
+	 * (Turing T1410), which that page ranks first; a form that stays here is left alone.
+	 */
+	public function test_a_form_sent_to_another_site_says_which_site_it_came_from(): void {
+		Functions\when( 'esc_url_raw' )->returnArg();
+		Functions\when( 'esc_attr' )->returnArg();
+		$form = '<form role="search" action="/"><input name="q" /></form>';
+
+		$remote = new Viglet_Turing_Native_Search(
+			$this->settings(
+				array(
+					'search_url' => 'https://www.example.org/busca/',
+					'site_key'   => 'projetos',
+				)
+			)
+		);
+		$this->assertSame(
+			'<form role="search" action="/"><input type="hidden" name="from" value="projetos" /><input name="q" /></form>',
+			$remote->with_origin( $form )
+		);
+
+		$here = new Viglet_Turing_Native_Search( $this->settings( array( 'site_key' => 'projetos' ) ) );
+		$this->assertSame( $form, $here->with_origin( $form ) );
+	}
+
 	/** Only an absolute https page on another site is kept (D304). */
 	public function test_a_results_page_url_must_be_https_and_not_this_site(): void {
 		Functions\when( 'esc_url_raw' )->returnArg();

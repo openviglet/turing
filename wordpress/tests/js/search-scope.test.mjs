@@ -84,3 +84,24 @@ test( 'a GET search with fqi.op=NONE asks for OR', () => {
 		'OR'
 	);
 } );
+
+// Turing T1410: a search sent from a sibling site says so (`from`), and the results page
+// prefers that site's documents, never a key outside its scope nor its own.
+test( 'a visitor from a sibling site prefers that site, and nothing else does', async () => {
+	const { preferenceFrom } = await import( '../../src/public/search.js' );
+	assert.deepEqual( preferenceFrom( 'projetos' ), [ 'site_key:projetos' ] );
+	assert.deepEqual( preferenceFrom( 'institucional' ), [] );
+	assert.deepEqual( preferenceFrom( 'elsewhere' ), [] );
+	assert.deepEqual( preferenceFrom( null ), [] );
+} );
+
+test( 'a results page on another site is told where the search started', async () => {
+	const { withOrigin } = await import( '../../src/public/search.js' );
+	globalThis.location = { host: 'institucional.example' };
+	const away = withOrigin( new URL( 'https://projetos.example/busca/?q=x' ) );
+	assert.equal( away.searchParams.get( 'from' ), 'institucional' );
+	const here = withOrigin(
+		new URL( 'https://institucional.example/busca/?q=x' )
+	);
+	assert.equal( here.searchParams.has( 'from' ), false );
+} );

@@ -79,6 +79,9 @@ public class TurSEParameters implements Serializable {
                         .filter(name -> name != null && !name.isBlank())
                         .map(String::trim)
                         .collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+        // T1410 — the request's preferences; a SET_BOOST_QUERY rule adds its own.
+        this.boostQueries = turSNSearchParams.getPrefer() == null ? null
+                : new java.util.ArrayList<>(turSNSearchParams.getPrefer());
         this.turSNSitePostParamsBean = gTurSNSitePostParamsBean;
         overrideFromPost(gTurSNSitePostParamsBean);
     }

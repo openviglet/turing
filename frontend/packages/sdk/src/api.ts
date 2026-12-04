@@ -93,6 +93,8 @@ export interface SearchParams {
   fqOperator?: "AND" | "OR" | "NONE";
   /** T1223 — how the values of one field combine (`fqi.op`). */
   fqItemOperator?: "AND" | "OR" | "NONE";
+  /** T1410 — `field:value` pairs ranked first, never filtered on (`prefer`). */
+  prefer?: string[];
 }
 
 function buildQueryString(params: SearchParams): string {
@@ -109,6 +111,7 @@ function buildQueryString(params: SearchParams): string {
   if (params.fqOperator) qs.append("fq.op", params.fqOperator);
   if (params.fqItemOperator) qs.append("fqi.op", params.fqItemOperator);
   for (const v of params.tr ?? []) qs.append("tr[]", v);
+  for (const v of params.prefer ?? []) qs.append("prefer", v);
 
   if (params.nfpr) qs.append("nfpr", params.nfpr);
   if (params.group) qs.append("group", params.group);

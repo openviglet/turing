@@ -28,6 +28,7 @@ import {
 	siteUrl,
 	trackResultClick,
 	typeKey,
+	withOrigin,
 } from 'viglet-turing/search';
 /* eslint-enable import/no-unresolved */
 
@@ -164,7 +165,8 @@ function fullSearchUrl( query, type = '' ) {
 	if ( type ) {
 		url.searchParams.append( 'fq[]', `type:${ type }` );
 	}
-	return url.toString();
+	// A results page on another site ranks this site's documents first (Turing T1410).
+	return withOrigin( url ).toString();
 }
 
 /**

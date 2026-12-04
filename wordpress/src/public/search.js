@@ -134,6 +134,42 @@ export function originOf( documentId ) {
 }
 
 /**
+ * The parameter a search sent to a results page on another site carries: the key of the site
+ * it was typed on (Turing T1410), so that page ranks this site's documents first among equals.
+ */
+export const fromParam = 'from';
+
+/**
+ * A results page's address with this site's key as `from`, when that page is on another
+ * site (D304); an address on this site is returned as it is.
+ *
+ * @param {URL} url The results page's address, with its query.
+ * @return {URL} The same URL, marked with where the search started.
+ */
+export function withOrigin( url ) {
+	if ( url.host !== window.location.host && config.siteKey ) {
+		url.searchParams.set( fromParam, config.siteKey );
+	}
+	return url;
+}
+
+/**
+ * What a search on this page prefers (Turing T1410): the documents of the sibling site the
+ * visitor came from, named by `from`. A preference only orders equals and never filters; a
+ * key outside the scope, or this site's own, asks for nothing.
+ *
+ * @param {string|null} from The `from` the address carries.
+ * @return {string[]} The `prefer` to send, at most one.
+ */
+export function preferenceFrom( from ) {
+	const key = String( from || '' );
+	return key !== config.siteKey &&
+		siblingSites.some( ( site ) => site.key === key )
+		? [ `${ siteField }:${ key }` ]
+		: [];
+}
+
+/**
  * The same filter as a field-to-values map, for Turing's generative calls (the assistant's
  * turns, the copilot, the kit and nl-filters: Turing T1086, T1213), so on an SN site several
  * WordPress sites share, each reads only its own documents (D287) and the sibling sites' it

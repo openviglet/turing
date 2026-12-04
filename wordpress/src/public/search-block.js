@@ -37,6 +37,8 @@ import {
 	siteLabel,
 	siteImage,
 	siteSelection,
+	fromParam,
+	preferenceFrom,
 	siteUrl,
 	trackResultClick,
 	typeKey,
@@ -1753,6 +1755,17 @@ function send( changes ) {
 	// still the one the site gave; once the visitor types, the search is theirs.
 	if ( state.origin && next.q === state.initialQuery ) {
 		next.origin = state.origin;
+	}
+	// A visitor sent here from a sibling site's search (`from`, Turing T1410) sees that site's
+	// documents first among equals, on every page of the search; nothing is filtered out. The
+	// address keeps `from`, so a reload or a shared link ranks the same.
+	const prefer = preferenceFrom(
+		new URL( window.location.href ).searchParams.get( fromParam )
+	);
+	if ( prefer.length ) {
+		next.prefer = prefer;
+	} else {
+		delete next.prefer;
 	}
 	// A counted sentence asks Turing for its close matches itself (T1396): one request, logged
 	// as typed with the count the visitor is shown, where the block's own retry, uncounted,

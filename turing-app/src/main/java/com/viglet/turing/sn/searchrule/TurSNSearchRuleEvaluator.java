@@ -227,7 +227,16 @@ public class TurSNSearchRuleEvaluator {
                     params.getTurSNFilterParams().setDefaultValues(currentFq);
                 }
             }
-            case SET_BOOST_QUERY -> params.setBoostQueries(List.of(value));
+            // T1410 — a field:value preference, ranked as the request's prefer is (before
+            // them, so a rule is never crowded out by the cap); it never filters.
+            case SET_BOOST_QUERY -> {
+                List<String> preferences = new java.util.ArrayList<>();
+                preferences.add(value);
+                if (params.getBoostQueries() != null) {
+                    preferences.addAll(params.getBoostQueries());
+                }
+                params.setBoostQueries(preferences);
+            }
         }
     }
 }

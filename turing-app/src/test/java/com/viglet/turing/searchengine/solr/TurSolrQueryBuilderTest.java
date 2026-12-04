@@ -660,6 +660,45 @@ class TurSolrQueryBuilderTest {
                                                 + "recip(ms(eventEnd,NOW/DAY),3.16e-11,1,1),0)\")^4.0");
         }
 
+        /**
+         * T1410 — the request's prefer is one more bq, weighing half the site's lightest
+         * expression; a field the site does not configure and a value with a quote add nothing,
+         * and the match set (q, fq) is untouched.
+         */
+        @Test
+        void aPreferenceIsABoostQueryBelowTheSitesOwn() {
+                TurSNSite site = new TurSNSite();
+                site.setRowsPerPage(10);
+                site.setSpellCheck(0);
+                site.setSpellCheckFixes(0);
+                TurSNRankingExpression expression = new TurSNRankingExpression();
+                expression.setId("expr-news");
+                expression.setWeight(3.0f);
+                TurSNRankingCondition news = new TurSNRankingCondition();
+                news.setAttribute("type");
+                news.setValue("news");
+                news.setCondition(TurSNRankingCondition.IS);
+                java.util.Map<String, com.viglet.turing.commons.se.field.TurSEFieldType> types = new java.util.LinkedHashMap<>();
+                types.put("type", com.viglet.turing.commons.se.field.TurSEFieldType.STRING);
+                types.put("site_key", com.viglet.turing.commons.se.field.TurSEFieldType.STRING);
+                when(siteSearchConfig.fieldTypes(any())).thenReturn(types);
+                when(siteSearchConfig.rankingExpressions(any())).thenReturn(List.of(toSpi(expression, news)));
+
+                TurSNSearchParams params = new TurSNSearchParams();
+                params.setQ("query");
+                params.setRows(10);
+                params.setPrefer(List.of("site_key:projetos", "secret:x", "site_key:a\" OR *:*"));
+                TurSEParameters seParameters = new TurSEParameters(params, new TurSNSitePostParamsBean());
+
+                SolrQuery query = builder().prepareSolrQuery(
+                                contextFrom(seParameters, new TurSNSitePostParamsBean()), settings(site),
+                                seParameters, new TurSESpellCheckResult(false, ""));
+
+                assertThat(query.getParams("bq")).containsExactly("(type:\"news\")^3.0",
+                                "(site_key:\"projetos\")^1.5");
+                assertThat(query.getQuery()).isEqualTo("query");
+        }
+
         @Test
         void testPrepareSolrQueryBoostQueryNegatesIsNotCondition() {
                 TurSNSite site = new TurSNSite();

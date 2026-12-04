@@ -140,6 +140,7 @@ POST http://localhost:2700/api/sn/{siteName}/search
 | `fqi.op` | | How the values of one field combine: `AND`, `OR` or `NONE`. `fqi.op=OR` with `fq[]=site_key:a&fq[]=site_key:b` returns both sites' documents, and applies to every field in the request |
 | `group` | | Group results by a field value |
 | `exf` | | A facet field to leave out of this response, repeatable (`exf=year&exf=type`): the engine does not compute it and the response does not carry it, while a filter on it still applies. Unknown names are ignored. Lets one page drop a facet the rest of the site shows |
+| `prefer` | | A `field:value` pair whose documents rank first among results that score about the same, repeatable (`prefer=site_key:projetos`). It never filters: the total is the same with or without it. It weighs less than the site's own [ranking expressions](/docs/semantic-navigation/#result-ranking), so they still decide the order. Up to five are read; a field the site does not configure, or a value with a quote or backslash, is ignored |
 
 **Example (GET):**
 
@@ -319,6 +320,7 @@ bookmarkable, SEO-crawlable and no-JS search pages.
 | `fqOperator` / `fqItemOperator` | `string` | Operators between / within facet groups |
 | `fieldList` (alias `fl`) | `string[]` | Restrict which fields are returned |
 | `excludeFacets` (alias `exf`) | `string[]` | Facet fields to leave out of this response: they are not computed or returned, a filter on them still applies, and unknown names are ignored. Echoed |
+| `prefer` | `string[]` | `field:value` pairs ranked first among equally scored results, never filtered on; see the GET `prefer` above. Echoed, so the next page keeps them |
 | `targetingRules` | `string[]` | Targeting rules (no conditional maps, read-only) |
 | `autoCorrectionDisabled` | `boolean` | Skip spelling auto-correction (default `true`) |
 | `responseFormat` | `string` | `LINKS` (default) or `STRUCTURED` (see below) |

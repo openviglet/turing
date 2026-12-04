@@ -268,6 +268,14 @@ export interface TurSearchRequest {
    * still applies; unknown names are ignored. Echoed back on `request`.
    */
   excludeFacets?: string[];
+  /**
+   * T1410 — `field:value` pairs whose documents rank first among equally scored
+   * results, such as `"site_key:projetos"` for a visitor who came from that site.
+   * A preference boosts and never filters: the total is the same with or without
+   * it. Up to five are read; a field the site does not configure is ignored.
+   * Echoed back on `request`, so the next page keeps it.
+   */
+  prefer?: string[];
   targetingRules?: string[];
   autoCorrectionDisabled?: boolean;
   responseFormat?: TurResponseFormat;

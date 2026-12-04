@@ -176,7 +176,7 @@ public class TurLuceneQueryBuilder {
         // T1064 — ranking expressions raise the score of the documents they
         // describe (SHOULD beside the MUST main query), as Solr's bq does.
         if (rankingExpressions != null) {
-            rankingExpressions.boostQueries(site.id())
+            rankingExpressions.boostQueries(site.id(), params)
                     .forEach(boost -> builder.add(boost, BooleanClause.Occur.SHOULD));
         }
 

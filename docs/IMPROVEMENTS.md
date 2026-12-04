@@ -2463,33 +2463,6 @@ research stream.  The SDK reports it as `status: "declined"`.
 
 **Workaround.** None. FI162 waits on this.
 
-### CLXXXII.51 A per-request preference that boosts without filtering (T1410)
-
-Found in fespsp-institucional FI207. Three WordPress sites share one SN site, told apart
-by `site_key`. A visitor who searches from a sibling site (Projetos) lands on the
-institucional search page with `site_key=projetos`, and the search runs across all three
-sites, as it should. When two results score about the same, the one from the visitor's
-site should come first.
-
-**What exists.** The site's ranking expressions (T1064, T1065, T1219) apply to every
-query. All three engines read them as engine-neutral `TurSERankingExpression`s from
-`TurSESiteSearchConfig` and translate them (Solr `bq`, Lucene SHOULD clauses,
-Elasticsearch `bool.should`). The public search API (`TurSNSearchParams`, the POST body)
-takes no boost. Internally `TurSEParameters.boostQueries` exists, set by the
-`SET_BOOST_QUERY` search-rule action, but no engine reads it, so that action changes no
-ranking today.
-
-**Do:** replace the unused `boostQueries` with request-level `TurSERankingExpression`s
-on `TurSEParameters`, merged with the site's expressions in each engine's translator, so
-the DATE and EXISTS handling is reused. Expose them as `prefer: ["site_key:projetos"]`
-with a weight bounded below the site's own expressions; boost, never filter. Map
-`SET_BOOST_QUERY` onto the same path. The plugin's search block passes the visitor's
-origin from its URL.
-
-**Done when:** on each engine the same query with and without `prefer` returns the same
-total, and with it an equally scored document of the preferred site ranks above the
-others; a `SET_BOOST_QUERY` rule changes the order too.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

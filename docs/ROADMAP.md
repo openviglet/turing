@@ -22,7 +22,6 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - ⏳ **T1404** (deps: —) **The WordPress plugin has no Go deeper action or research view, so a site cannot offer the engine's deep-dive research** — The plugin still has no Go deeper action or research view; the server and the SDK now carry the research and its decline. → §CLXXXII.45
-- 📋 **T1410** (deps: —) **The search API takes no per-request boost, so results cannot favour the site a visitor came from** — A visitor arriving from a sibling site sees that site's results mixed in by score alone, though ties should go to where they started. → §CLXXXII.51
 
 ## Block CY — Filters from a sentence say what visitors say
 

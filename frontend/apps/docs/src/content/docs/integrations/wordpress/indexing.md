@@ -317,6 +317,11 @@ open that page with the query, as `?q=`, or as `?s=` when the address you set en
 where results are shown. The address must be `https`, and it can't be this site's own
 address.
 
+The search also carries this site's key, as `?from=`. When the results page searches this
+site too, it shows this site's documents first among results that score about the same.
+Nothing is filtered out, so the visitor still sees every site's results. The address keeps
+`from`, so a reload or a shared link ranks the same way.
+
 :::tip[Documents with `wp-<ID>` ids]
 The plugin's first releases used `wp-<ID>` ids. On a site indexed by one of them, run
 **Index All** (or `wp turing reindex`) once: it indexes every post under its

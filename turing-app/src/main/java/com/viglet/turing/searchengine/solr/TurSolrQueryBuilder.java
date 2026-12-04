@@ -139,7 +139,7 @@ public class TurSolrQueryBuilder {
         if (TurSEPaging.hasGroup(turSEParameters)) {
             prepareGroup(turSEParameters, query);
         }
-        prepareBoostQuery(turSNSite, query);
+        prepareBoostQuery(turSNSite, query, turSEParameters);
         prepareFieldWeights(turSNSite, query);
         return query;
     }
@@ -188,9 +188,11 @@ public class TurSolrQueryBuilder {
                 && turSNSite.exactMatch() != null && turSNSite.exactMatch().equals(1);
     }
 
-    private void prepareBoostQuery(TurSESiteSettings turSNSite, SolrQuery query) {
+    /** T1064 — the site's ranking expressions, and (T1410) the request's preferences, as {@code bq}. */
+    private void prepareBoostQuery(TurSESiteSettings turSNSite, SolrQuery query, TurSEParameters turSEParameters) {
         Map<String, TurSEFieldType> fieldTypes = siteSearchConfig.fieldTypes(turSNSite.id());
-        List<TurSERankingExpression> expressions = siteSearchConfig.rankingExpressions(turSNSite.id());
+        List<TurSERankingExpression> expressions = com.viglet.turing.searchengine.spi.TurSERankingPreferences.withPreferences(
+                siteSearchConfig.rankingExpressions(turSNSite.id()), turSEParameters, fieldTypes);
         if (expressions.stream().allMatch(expression -> expression.conditions().isEmpty())) {
             return;
         }

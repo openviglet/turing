@@ -195,9 +195,15 @@ describe("POST-native search (T709)", () => {
       sort: "newest",
       fq: [RESERVED],
       rows: "20",
+      prefer: ["site_key:projetos"],
     };
 
     expect(requestToSearchParams(searchParamsToRequest(params))).toMatchObject(params);
+  });
+
+  it("T1410 - leaves prefer out when there is none", () => {
+    expect(searchParamsToRequest({ q: "*" }).prefer).toBeUndefined();
+    expect(requestToSearchParams({ prefer: [] }).prefer).toBeUndefined();
   });
 
   it("defaults an empty param set the same way the GET path does", () => {

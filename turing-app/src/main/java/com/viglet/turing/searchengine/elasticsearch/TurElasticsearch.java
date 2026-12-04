@@ -379,7 +379,7 @@ public class TurElasticsearch {
      */
     private Query buildQuery(TurSESiteSettings turSNSite, Map<String, TurSESearchField> fields,
             TurSEParameters turSEParameters) {
-        Query query = withRankingExpressions(turSNSite.id(),
+        Query query = withRankingExpressions(turSNSite.id(), turSEParameters,
                 withTitlePhraseBoost(turSNSite, fields, turSEParameters.getQuery(),
                         buildTextQuery(turSEParameters)));
         List<Query> filters = filters(turSNSite, fields, turSEParameters);
@@ -482,7 +482,13 @@ public class TurElasticsearch {
      * raise the score of matching documents and never change which match.
      */
     Query withRankingExpressions(String siteId, Query text) {
-        List<Query> boosts = rankingExpressions == null ? List.of() : rankingExpressions.boostQueries(siteId);
+        return withRankingExpressions(siteId, null, text);
+    }
+
+    /** T1410 — with the request's preferences beside the site's expressions. */
+    Query withRankingExpressions(String siteId, TurSEParameters parameters, Query text) {
+        List<Query> boosts = rankingExpressions == null ? List.of()
+                : rankingExpressions.boostQueries(siteId, parameters);
         if (boosts.isEmpty()) {
             return text;
         }
