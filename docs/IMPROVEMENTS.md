@@ -2435,6 +2435,30 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.60 Pinning an indexed shortcut again (T1419)
+
+fespsp-institucional, search lab (docker/turing). Its versioned tuning (afinacao.json,
+applied by tuning.php through Viglet_Turing_Tuning::add_spotlight) pins five shortcuts.
+A shortcut is a custom post type `atalho` with no page of its own. The plugin indexes
+it, and the document links to its destination: graduação and MBA go to
+vestibular.fespsp.org.br, ava goes to the Moodle, and catálogo goes to the Pergamum
+catalog. These are the answers a visitor means by those one-word searches.
+
+T1372 made any indexed post pinnable, linked where its document points. T1398 then
+restricted spotlights to `is_post_publicly_viewable` posts and left shortcuts out
+explicitly. So `add_spotlight('graduação', [id of atalho graduacao])` now returns
+WP_Error `viglet_turing_spotlight` with the message "Name a search and at least one
+post.". That message names neither the post nor the reason. Every pin pointing at a
+shortcut stopped working, and the lab seed died on the first one.
+
+Expected: an indexed post whose document has a non-empty `url` (`indexed_url()`) can be
+pinned, whether or not WordPress gives it a page. That is the T1372 contract. If some
+types must stay out, the refusal should name the post and say why it was refused.
+
+Workaround: tuning.php skips a refused spotlight with a warning. The shortcut still
+ranks on its own text, but it is no longer pinned on top. FI213 in fespsp-institucional
+removes the skip once this ships.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

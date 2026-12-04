@@ -21,6 +21,7 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1419** (deps: —) **a spotlight refuses an indexed shortcut post whose document links to its destination, with an error that names no post** — Sites pinning a shortcut to an external page (admissions, LMS, catalog) lost every such pin with T1398, and the refusal says neither which post nor why. → §CLXXXII.60
 
 ## Block CY — Filters from a sentence say what visitors say
 
