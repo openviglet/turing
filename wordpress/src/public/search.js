@@ -394,6 +394,29 @@ export function createClient( options = {} ) {
 }
 
 /**
+ * What the search block's AI mode asks (T1408): the visitor's own sentence. Once a reading
+ * took the filter words out of the query ("palestras em dezembro" searched as "palestras"
+ * plus a December filter), that is the sentence before it, so Turing reads the filters again,
+ * a date range included, which a chat filter cannot carry. After a reload it is the sentence
+ * the address bar kept, while the query is still the one it was kept with.
+ *
+ * @param {?{q: string}}                before  What the applied reading replaced, if any.
+ * @param {?{asked: string, q: string}} address The address bar's `asked` and its query.
+ * @param {string}                      query   The query in the box.
+ * @return {string} The question.
+ */
+export function askedSentence( before, address, query ) {
+	const sentence = String( before?.q || '' ).trim();
+	if ( sentence && '*' !== sentence ) {
+		return before.q;
+	}
+	if ( address?.asked && address.q === query ) {
+		return address.asked;
+	}
+	return query;
+}
+
+/**
  * A structured search body (`POST …/search/query`, the search controller's) that reads
  * across the sites in scope (D303), as across() does a GET path: its `site_key` filters
  * scoped(), and with more than one of them `fqItemOperator: 'OR'`.

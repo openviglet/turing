@@ -8,6 +8,7 @@ import { getContext, getElement, store } from '@wordpress/interactivity';
 import {
 	addToCart,
 	anyOfWords,
+	askedSentence,
 	compare,
 	config,
 	createAnswerController,
@@ -71,6 +72,9 @@ let fruitless = '';
 let uncounted = '';
 // What an applied reading replaced (D199), so Undo puts the search back as the visitor typed it.
 let beforeReading = null;
+// T1408: the sentence the address bar carried (`asked`) and the words it went with, so a
+// reload of AI mode asks what the visitor typed, not the words left after the reading.
+let addressAsked = null;
 // The readings this page already paid for, by sentence: each one is an LLM call.
 const readings = new Map();
 // Whether the box asks its suggestions inside its scope (D318); off, for this page, once the
@@ -665,7 +669,7 @@ const { state, actions } = store( 'viglet-turing/search', {
 			state.aiActive = true;
 			writeAiUrl( true );
 			if ( ! aiChat.getState().messages.length ) {
-				aiAsk( state.query );
+				aiAsk( visitorSentence() );
 			}
 			focusAiQuestion();
 		},
@@ -1787,10 +1791,14 @@ function writeUrl( push ) {
 		retitle();
 		return;
 	}
-	[ 'q', 's', 'fq[]', 'pg', 'sort' ].forEach( ( key ) =>
+	[ 'q', 's', 'fq[]', 'pg', 'sort', 'asked' ].forEach( ( key ) =>
 		url.searchParams.delete( key )
 	);
 	url.searchParams.set( 'q', state.query );
+	const asked = visitorSentence();
+	if ( asked.trim() && asked !== state.query ) {
+		url.searchParams.set( 'asked', asked );
+	}
 	visitorFilters( request.fq ).forEach( ( fq ) =>
 		url.searchParams.append( 'fq[]', fq )
 	);
@@ -1815,6 +1823,9 @@ function readUrl() {
 	// 404's words, T1368), on load and on Back to the first entry, rather than searching `*`.
 	state.query =
 		params.get( 'q' ) ?? params.get( 's' ) ?? ( state.initialQuery || '' );
+	addressAsked = params.get( 'asked' )
+		? { asked: params.get( 'asked' ), q: state.query }
+		: null;
 	state.sort = params.get( 'sort' ) || 'relevance';
 	lastQuery = state.query.trim() || '*';
 	clearCorrection();
@@ -2640,8 +2651,20 @@ function readAiUrl() {
 		! aiChat.getState().messages.length &&
 		state.query.trim()
 	) {
-		aiAsk( state.query );
+		aiAsk( visitorSentence() );
 	}
+}
+
+/**
+ * What AI mode asks (T1408): the visitor's own sentence. After the reading took the filter
+ * words out of the query, that is the sentence before it, so the server reads the filters
+ * again, a date range included, which a chat filter cannot carry. On a reload it is the
+ * sentence the address bar kept, while the query is still the one it went with.
+ *
+ * @return {string} The question.
+ */
+function visitorSentence() {
+	return askedSentence( beforeReading, addressAsked, state.query );
 }
 
 /**

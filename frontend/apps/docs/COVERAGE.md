@@ -101,6 +101,7 @@ _Not a page: it sits outside `src/content/docs`, so Starlight never renders it. 
 | **Block CT** (T1404, server half): deep-dive research declines a question the documents do not answer in the site agent's decline words (`declined` event) | [rest-api § Deep-dive research](./src/content/docs/rest-api.md#deep-dive-research) | 🧩 |
 | **Block CT** (T1405): a Strict RAG agent lets a chat flow take a turn it would decline (active flow, forced `flowId`, or a trigger match) | [rag § When the site has no answer](./src/content/docs/rag.md#when-the-site-has-no-answer) | 🧩 |
 | **Block CT** (T1406): Chat Flow Vibe Coding drafts Switch nodes and SpEL conditions, its draft is linted and repaired once, and the docs name the real `/chat-flow/chat` endpoint | [chat-flow § Vibe coding](./src/content/docs/chat-flow.md#vibe-coding-author-your-flow-with-ai) | 🧩 |
+| **Block CT** (T1408): the WordPress search block's AI mode asks the sentence the visitor typed, not the words left after its filters were read, on a reload too | [WordPress search](./src/content/docs/integrations/wordpress/search.md) | 🧩 |
 | **Block M**: verifiable answers, native citations, citation-drift | [rag § Provenance & citations](./src/content/docs/rag.md#provenance--citations) | 🧩 |
 | **Block AD** RAG bridges: managed backends, lanes, fallback, guardrail, second-opinion | [rag § Advanced RAG](./src/content/docs/rag.md#advanced-rag-capabilities) | 🧩 |
 | **Block N** + T521: pluggable & managed rerankers | [reranking](./src/content/docs/reranking.md) | ✅ |

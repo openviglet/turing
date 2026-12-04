@@ -74,7 +74,9 @@ Interactivity API on Viglet Turing's JS SDK and takes its colours and type from 
 reads `?q=` (or `?s=`), so a page holding it can serve as the site's search page.
 
 With **AI mode** on, an **AI mode** tab shows beside **All** once Viglet Turing reports chat on
-for the site. It turns the page into a conversation over the same query: each answer with the
+for the site. It turns the page into a conversation over the same query, asked in the words the
+visitor typed: when the box read filters out of the sentence (see below), AI mode still asks the
+whole sentence, so a question such as "talks in December" keeps its period. Each answer comes with the
 sources it cites beside it (below it on a phone), suggested follow-ups as buttons, and a box for
 the next question. When a question names filters Viglet Turing can read ("events in Recife next
 week"), they show as chips under it, with a **See these results** link to the results page

@@ -2463,31 +2463,6 @@ research stream.  The SDK reports it as `status: "declined"`.
 
 **Workaround.** None. FI162 waits on this.
 
-### CLXXXII.49 AI mode asks the visitor's own words, not the interpreted query (T1408)
-
-**Where it happened.** fespsp-institucional FI202, image `b405864`, search block with
-`aiMode: true` on `/busca/`, query "palestras em dezembro".
-
-**What happens.** The tab's `showAi()` calls `aiAsk( state.query )`
-(`src/public/search-block.js`; `choose()` and the AI address on load do the same).
-`applyReading()` sets `state.query` to the sentence minus the words the filters came
-from, and puts the filters on the search request only:
-- clicked after the reading, AI mode asks "palestra" with only `site_key`, so the answer
-  lists January and November talks, and the thread shows the rewritten words;
-- clicked before, it asks the raw words, and the server's own reading decides.
-
-**Why not send the filters.** Chat `filters` are plain values: `retrievalFilters` drops
-a range ("A range has no form there"), so the December dates cannot travel. And a caller
-filter on a field the server extracts switches its own reading off (T1390).
-
-**Expected.** AI mode asks the visitor's own sentence (`beforeReading.q`, or the typed
-text), as the block's own answer already does. The server reads the filters again, dates
-included, and `onFilters` shows them as chips; the thread shows what the visitor typed.
-Same on a reload of the AI address. The overlay and the assistant already send the raw
-text.
-
-**Workaround.** None. FI202 waits on this.
-
 ### CLXXXII.50 Sibling related items carry image and excerpt (T1409)
 
 **Where it happened.** fespsp-projetos FP112 (and fespsp-institucional FI143 before it),
