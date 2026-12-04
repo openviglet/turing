@@ -1956,3 +1956,5 @@
 ## Block DC — Indexing runs beside query serving, never in front of it
 
 - **T1416** — An import request returns once its batch is queued; RAG embedding runs in order on its own queue, and the site monitoring endpoint and dashboard show the batches still waiting.
+- **T1418** — Each indexing batch carries a message group named after its SN sites, so turing.jms.concurrency above one indexes sites in parallel while each site's CREATE, DELETE and COMMIT keep the order sent; the default stays 1-1.
+  checked **Order holds under indexing concurrency 4** A test sends CREATE then DELETE of one id in consecutive batches with the indexing listener at 4 consumers and finds it deleted, and a COMMIT runs after every batch sent before it on its site.

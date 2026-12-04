@@ -24,10 +24,6 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block DC — Indexing runs beside query serving, never in front of it
-
-- ⏳ **T1418** (deps: —) **The indexing queue writes import batches to the engine on one thread, and two consumers would break document order** — A large reindex is serial (3,237 documents took 33 minutes), and raising concurrency today could apply a DELETE before its CREATE. → §CLXXXII.59
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console
@@ -48,12 +44,6 @@
 - **A browser spec drives AI mode end to end** A Playwright spec in tests/e2e opens a
   search, switches to AI mode, sees an answer with sources, asks a follow-up, reloads
   and finds the thread, and sees no tab with chat off.
-
-## Done when — T1418
-
-- **Order holds under indexing concurrency 4** A test sends CREATE then DELETE of one id
-  in consecutive batches with the indexing listener at 4 consumers and finds it deleted,
-  and a COMMIT runs after every batch sent before it on its site.
 
 ## Non-goals (do NOT add as tasks)
 

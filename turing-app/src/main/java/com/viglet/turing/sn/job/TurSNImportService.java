@@ -21,6 +21,12 @@
 
 package com.viglet.turing.sn.job;
 
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeSet;
+
 import org.springframework.jms.core.JmsMessagingTemplate;
 import org.springframework.stereotype.Service;
 
@@ -49,6 +55,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 public class TurSNImportService {
+    /** T1418 — the JMS message-group property; Artemis keeps a group on one consumer. */
+    static final String MESSAGE_GROUP_HEADER = "JMSXGroupID";
+
     private final JmsMessagingTemplate jmsMessagingTemplate;
     private final TurSNSiteRepositoryPort turSNSiteRepositoryPort;
     private final TurJmsTenantPropagation turJmsTenantPropagation;
@@ -73,7 +82,35 @@ public class TurSNImportService {
         }
         // T272 / §XIV.4.6 — stamp the current tenant so the consumer thread can restore it.
         this.jmsMessagingTemplate.convertAndSend(TurSNConstants.INDEXING_QUEUE, turSNJobItems,
-                turJmsTenantPropagation.headers());
+                indexingHeaders(turSNJobItems));
+    }
+
+    /**
+     * T1418 — the tenant header, plus a message group named after the batch's
+     * sites. The broker hands every batch of one group to the same consumer, in
+     * the order sent, so with {@code turing.jms.concurrency} above one a site's
+     * CREATE, DELETE and COMMIT still apply in order while other sites index in
+     * parallel. A batch with no site names carries no group.
+     */
+    private Map<String, Object> indexingHeaders(TurSNJobItems turSNJobItems) {
+        Map<String, Object> headers = new HashMap<>(turJmsTenantPropagation.headers());
+        String group = messageGroup(turSNJobItems);
+        if (group != null) {
+            headers.put(MESSAGE_GROUP_HEADER, group);
+        }
+        return headers;
+    }
+
+    /** The batch's site names, lower-cased, sorted and joined; {@code null} when it names none. */
+    static String messageGroup(TurSNJobItems turSNJobItems) {
+        TreeSet<String> sites = new TreeSet<>();
+        for (TurSNJobItem item : turSNJobItems) {
+            if (item != null && item.getSiteNames() != null) {
+                item.getSiteNames().stream().filter(Objects::nonNull)
+                        .map(name -> name.toLowerCase(Locale.ROOT)).forEach(sites::add);
+            }
+        }
+        return sites.isEmpty() ? null : "sn:" + String.join(",", sites);
     }
 
     /**

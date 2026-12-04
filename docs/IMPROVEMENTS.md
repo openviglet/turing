@@ -37,8 +37,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block DC — Indexing runs beside query serving, never in front of it
-
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2436,31 +2434,6 @@ for both the Stable (latest release) and Development (trunk) sub-projects and ap
 it. The readme is a separate project and gets the same import. After that, keeping the
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
-
-### CLXXXII.59 Import indexing runs on one thread (T1418)
-
-**Where.** The fespsp-institucional search lab, Turing cd4a585, ran `wp turing reindex`
-on 3,237 posts: the indexing listener indexed them serially in 33 minutes. Search
-answered in 2–2.6 s during the reindex against 0.6 s idle, with a CPU embedder (bge-m3
-on Ollama) on the same host. Since T1416 the embedding runs on its own one-consumer
-`embedding.queue`, so what is left serial is the engine write.
-
-**Seam.** `TurSNProcessQueue.receiveIndexingQueue`, at `${turing.jms.concurrency:1-1}`.
-Raising the default today is unsafe: two consumers can take a CREATE and a later DELETE
-of one document out of order, and a COMMIT can run before the batches sent ahead of it.
-
-**Fix.**
-- Keep a document's order across batches: Artemis message groups (`JMSXGroupID`) keyed
-  by site and locale are the likely seam, since a batch spans many ids; per-id grouping
-  would need the sender to split batches.
-- A COMMIT runs after every batch sent before it on the same site.
-- Only then may the default rise above `1-1`, and the embedding queue stays at one
-  consumer (its order is the RAG contract).
-- Measure where indexing competes with search before designing a separate pool: the CPU
-  embedder on the same host is the likely cost, not the engine write.
-
-**Tests.** CREATE then DELETE of one id in consecutive batches leaves it deleted under
-concurrency 4; a COMMIT runs after every batch sent before it on its site.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 

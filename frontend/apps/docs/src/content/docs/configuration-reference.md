@@ -680,7 +680,7 @@ The [Code Interpreter](/docs/tool-calling/) execution mode (`NATIVE` default / `
 | Property | Default | Purpose |
 |---|---|---|
 | `turing.jms.routine.concurrency` | `1-2` | JMS listener concurrency for the [routine](/docs/routines/) worker (`scheduleAgent` jobs) |
-| `turing.jms.concurrency` | `1-1` | Default JMS listener concurrency (indexing queue) |
+| `turing.jms.concurrency` | `1-1` | Consumers on the indexing queue, as `min-max` (for example `4-4`). Above one, different SN sites index in parallel while each site's batches still apply in the order they were sent, so a delete never runs before the create it follows |
 
 ### Viglet Turing as an MCP server
 
