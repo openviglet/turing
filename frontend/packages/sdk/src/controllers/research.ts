@@ -20,12 +20,14 @@ import type { TuringConfig } from "../types.js";
  *
  * <p>Fail-open like the answer controller: a refusal or a mid-stream `error`
  * lands in {@link ResearchControllerState.error}, and a superseded or stopped
- * request never clobbers a newer one.
+ * request never clobbers a newer one. T1404: a question no document answers ends in
+ * `status: "declined"` with the site agent's decline words in `declined`, not as an
+ * error.
  *
  * @since 2026.3.5
  */
 
-export type ResearchStatus = "idle" | "loading" | "success" | "error";
+export type ResearchStatus = "idle" | "loading" | "success" | "declined" | "error";
 
 export interface ResearchControllerState {
   status: ResearchStatus;
@@ -39,6 +41,8 @@ export interface ResearchControllerState {
   timeline: TurResearchTimelineEntry[];
   /** The cited documents by type; each `rank` is the `[n]` the sections cite. */
   sourceGroups: Record<string, TurResearchSource[]>;
+  /** T1404 — the site agent's decline words, when no document answers the question. */
+  declined: string | null;
   error: string | null;
   /** T1240 — the problem details behind `error`, when the server answered with them (a 429's `resetsAt`). */
   errorProblem?: TuringProblem;
@@ -72,6 +76,7 @@ const INITIAL: ResearchControllerState = {
   uncovered: [],
   timeline: [],
   sourceGroups: {},
+  declined: null,
   error: null,
   errorProblem: undefined,
   isStreaming: false,
@@ -123,11 +128,18 @@ export function createResearchController(client: TuringClient, config: TuringCon
         onSources: (sourceGroups) => {
           if (!isStale(requestId)) store.setState({ sourceGroups });
         },
+        onDeclined: (declined) => {
+          if (!isStale(requestId)) store.setState({ declined });
+        },
         onError: (message) => {
           if (!isStale(requestId)) store.setState({ error: message });
         },
       });
       if (isStale(requestId)) return;
+      if (result.declined) {
+        store.setState({ status: "declined", isStreaming: false, declined: result.declined, error: null });
+        return;
+      }
       store.setState({ status: result.error ? "error" : "success", isStreaming: false, error: result.error ?? null });
     } catch (err) {
       if (isStale(requestId) || isAbortError(err)) return;

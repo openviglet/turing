@@ -2888,6 +2888,8 @@ export interface ResearchStreamHandlers {
   onUncovered?: (items: string[]) => void;
   onTimeline?: (entries: TurResearchTimelineEntry[]) => void;
   onSources?: (groups: Record<string, TurResearchSource[]>) => void;
+  /** T1404 — no document answers the question: the site agent's decline words. */
+  onDeclined?: (message: string) => void;
   onError?: (message: string) => void;
 }
 
@@ -2901,6 +2903,11 @@ export interface ResearchResult {
   timeline: TurResearchTimelineEntry[];
   /** The sources by document type (`other` when a document has none). */
   sourceGroups: Record<string, TurResearchSource[]>;
+  /**
+   * T1404 — the decline, in the site agent's words, when no document answers the
+   * question. The stream still ends with `error` carrying the same message.
+   */
+  declined?: string;
   error?: string;
 }
 
@@ -2983,6 +2990,11 @@ export async function postResearch(
       case "sources": {
         result.sourceGroups = (parsed.groups as Record<string, TurResearchSource[]>) ?? {};
         handlers.onSources?.(result.sourceGroups);
+        return;
+      }
+      case "declined": {
+        result.declined = typeof parsed.message === "string" ? parsed.message : data;
+        handlers.onDeclined?.(result.declined);
         return;
       }
       case "error": {

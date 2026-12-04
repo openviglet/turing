@@ -72,6 +72,28 @@ describe("createResearchController (T1220)", () => {
     expect(controller.getState()).toMatchObject({ status: "error", error: "AI is not enabled", sections: [] });
   });
 
+  it("lands a declined research in declined, not in error (T1404)", async () => {
+    const words = "Valores estão no site do vestibular: https://vestibular.example.org/";
+    const fetchRaw = vi.fn().mockResolvedValueOnce(
+      sse([
+        frame("uncovered", { items: ["Mensalidade?"] }),
+        frame("declined", { message: words }),
+        frame("error", { message: words }),
+      ]),
+    );
+    const controller = createResearchController({ fetchRaw } as unknown as TuringClient, { site: "acervo" });
+
+    await controller.ask("Quanto custa a mensalidade?");
+
+    expect(controller.getState()).toMatchObject({
+      status: "declined",
+      declined: words,
+      error: null,
+      uncovered: ["Mensalidade?"],
+      sections: [],
+    });
+  });
+
   it("ignores a blank question", async () => {
     const fetchRaw = vi.fn();
     const controller = createResearchController({ fetchRaw } as unknown as TuringClient, { site: "s" });

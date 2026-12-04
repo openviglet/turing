@@ -758,6 +758,8 @@ research.subscribe((state) => render(state.sections, state.uncovered, state.sour
 await research.ask("What has the school done on public health?", { filters: { site_key: ["main"] } });
 ```
 
+A declined research ends with `status: "declined"` and the decline's words in `state.declined`, not as an error, so a view can show it as the site chat shows a decline. `postResearch` passes the same words to an `onDeclined` handler and in `result.declined`.
+
 <a id="ai-capabilities"></a>
 
 ### AI capabilities of a site

@@ -2449,7 +2449,7 @@ question no document answers ends with a `declined` event in the agent's decline
 
 **What's missing.** The WordPress plugin draws it nowhere: no "Go deeper" action on the
 search block's answer, the instant overlay or the Site assistant, and no view for a
-research stream. The SDK's `postResearch` has no `onDeclined` handler yet.
+research stream.  The SDK reports it as `status: "declined"`.
 
 **Expected.**
 - a "Go deeper" action next to an answer (search block, immersive overlay, assistant);
