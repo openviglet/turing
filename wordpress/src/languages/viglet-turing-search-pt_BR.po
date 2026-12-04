@@ -1539,11 +1539,11 @@ msgstr "O Viglet Turing não tem um site SN chamado %s."
 msgid "A synonym needs two words or more."
 msgstr "Um sinônimo precisa de duas palavras ou mais."
 
-#: src/includes/class-viglet-turing-tuning.php:203
+#: src/includes/class-viglet-turing-tuning.php:208
 msgid "Name a search and at least one post."
 msgstr "Informe uma busca e pelo menos um post."
 
-#: src/includes/class-viglet-turing-tuning.php:437
+#: src/includes/class-viglet-turing-tuning.php:488
 msgid "Only what this plugin added can be removed here; change the rest in Viglet Turing's console."
 msgstr "Só o que este plugin adicionou pode ser removido aqui; altere o resto no console do Viglet Turing."
 
@@ -1632,11 +1632,11 @@ msgstr "Tirar"
 msgid "Promote"
 msgstr "Destacar"
 
-#: src/includes/class-viglet-turing-tuning.php:313
+#: src/includes/class-viglet-turing-tuning.php:364
 msgid "newer first"
 msgstr "mais recentes primeiro"
 
-#: src/includes/class-viglet-turing-tuning.php:316
+#: src/includes/class-viglet-turing-tuning.php:367
 msgid "sticky posts first"
 msgstr "posts fixos primeiro"
 
@@ -3679,3 +3679,37 @@ msgstr "Não foi possível concluir a pesquisa agora. Tente novamente em instant
 #: src/blocks/search/parts/answer.php:90
 msgid "Close the research"
 msgstr "Fechar a pesquisa"
+
+#: src/includes/class-viglet-turing-tuning.php:195
+msgid "no such post"
+msgstr "não existe"
+
+#. translators: 1: a post's id, 2: why it cannot be promoted.
+#: src/includes/class-viglet-turing-tuning.php:201
+#, php-format
+msgid "post %1$d, %2$s"
+msgstr "post %1$d, %2$s"
+
+#. translators: %s: each post left out, with the reason.
+#: src/includes/class-viglet-turing-tuning.php:215
+#, php-format
+msgid "None of these posts can be promoted: %s."
+msgstr "Nenhum destes posts pode ser promovido: %s."
+
+#: src/includes/class-viglet-turing-tuning.php:258
+msgid "behind a password"
+msgstr "protegido por senha"
+
+#: src/includes/class-viglet-turing-tuning.php:261
+msgid "not published in search"
+msgstr "não está publicado na busca"
+
+#. translators: %s: the post type's name.
+#: src/includes/class-viglet-turing-tuning.php:275
+#, php-format
+msgid "its type %s is not shown by WordPress (the viglet_turing_spotlight_pinnable filter can let it in)"
+msgstr "o tipo %s não é exibido pelo WordPress (o filtro viglet_turing_spotlight_pinnable pode liberá-lo)"
+
+#: src/includes/class-viglet-turing-tuning.php:280
+msgid "its document has no web address"
+msgstr "o documento dele não tem endereço web"

@@ -177,15 +177,41 @@ final class TuningTest extends PluginTestCase {
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( array(), $this->calls() );
+		// T1419: the refusal names the post, its type and the way to let that type in.
+		$this->assertStringContainsString( 'post 4', $result->get_error_message() );
+		$this->assertStringContainsString( 'atalho', $result->get_error_message() );
+		$this->assertStringContainsString( 'viglet_turing_spotlight_pinnable', $result->get_error_message() );
+	}
+
+	/**
+	 * T1419: a site whose shortcut type is meant for visitors says so through the filter, and
+	 * the shortcut is pinned where its document points; one with no web address still is not.
+	 */
+	public function test_a_site_lets_a_shortcut_type_in_and_it_is_pinned_at_its_destination(): void {
+		$this->spotlight_posts();
+		\Brain\Monkey\Filters\expectApplied( 'viglet_turing_spotlight_pinnable' )->zeroOrMoreTimes()->andReturnUsing(
+			static fn ( bool $pinnable, \WP_Post $post ): bool => $pinnable || 'atalho' === $post->post_type
+		);
+
+		$result = ( new Viglet_Turing_Tuning( $this->settings() ) )->add_spotlight( 'graduação', array( 5, 4 ) );
+
+		$this->assertTrue( $result );
+		$documents = $this->body( 1 )['turSNSiteSpotlightDocuments'];
+		$this->assertSame( array( 'Graduação' ), array_column( $documents, 'title' ) );
+		$this->assertSame( 'https://vestibular.example.org/', $documents[0]['link'] );
 	}
 
 	public function test_a_spotlight_of_no_public_post_sends_nothing(): void {
 		$this->spotlight_posts();
 
-		$result = ( new Viglet_Turing_Tuning( $this->settings() ) )->add_spotlight( 'workshop', array( 2, 3 ) );
+		$result = ( new Viglet_Turing_Tuning( $this->settings() ) )->add_spotlight( 'workshop', array( 2, 3, 99 ) );
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( array(), $this->calls() );
+		$message = $result->get_error_message();
+		$this->assertStringContainsString( 'post 2, not published in search', $message );
+		$this->assertStringContainsString( 'post 3, behind a password', $message );
+		$this->assertStringContainsString( 'post 99, no such post', $message );
 	}
 
 	public function test_one_word_is_not_a_synonym_and_nothing_is_sent(): void {

@@ -177,7 +177,21 @@ the address its document holds. So a shortcut type whose `viglet_turing_document
 
 A promoted result is stricter, because its title and excerpt head the results for everyone who
 searches: the post must also be one a visitor can open, published in a post type WordPress
-shows. A shortcut can be related but not pinned.
+shows. A shortcut can be related, but it is pinned only when the site says its type is meant
+for visitors, through the `viglet_turing_spotlight_pinnable` filter:
+
+```php
+add_filter(
+	'viglet_turing_spotlight_pinnable',
+	fn ( $pinnable, $post ) => $pinnable || 'shortcut' === $post->post_type,
+	10,
+	2
+);
+```
+
+The pinned shortcut then opens the address its document holds. A post that can't be pinned is
+named in the refusal, with the reason: behind a password, not published in search, a type
+WordPress doesn't show, or no web address.
 
 A document whose address is not `http://` or `https://` is never pinned or listed.
 

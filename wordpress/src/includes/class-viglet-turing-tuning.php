@@ -182,25 +182,40 @@ class Viglet_Turing_Tuning {
 		// a post a visitor can open qualifies: published in a public post type, not behind a
 		// password, and in search with a web address, which is where the result links. A
 		// draft, a private or protected post, and a post type WordPress does not show (a
-		// shortcut, even an indexed one) are left out.
+		// shortcut, even an indexed one) are left out, unless the site says that type's
+		// posts are meant for visitors (T1419).
 		$indexer = new Viglet_Turing_Indexer( $this->settings );
 		$links   = array();
-		foreach ( array_map( 'get_post', array_map( 'intval', $post_ids ) ) as $post ) {
-			if (
-				count( $links ) < 3
-				&& $post instanceof WP_Post
-				&& is_post_publicly_viewable( $post )
-				&& '' === $post->post_password
-				&& $indexer->promotable( $post )
-			) {
-				$link = $indexer->indexed_url( $post );
-				if ( '' !== $link ) {
-					$links[] = array( $post, $link );
-				}
+		$refused = array();
+		foreach ( array_map( 'intval', $post_ids ) as $post_id ) {
+			if ( count( $links ) >= 3 ) {
+				break;
+			}
+			$post   = get_post( $post_id );
+			$reason = $post instanceof WP_Post ? $this->unpinnable( $post, $indexer ) : __( 'no such post', 'viglet-turing-search' );
+			if ( '' === $reason ) {
+				$links[] = array( $post, $indexer->indexed_url( $post ) );
+			} else {
+				$refused[] = sprintf(
+					/* translators: 1: a post's id, 2: why it cannot be promoted. */
+					__( 'post %1$d, %2$s', 'viglet-turing-search' ),
+					$post_id,
+					$reason
+				);
 			}
 		}
-		if ( '' === $query || ! $links ) {
+		if ( '' === $query || ( ! $links && ! $refused ) ) {
 			return new WP_Error( 'viglet_turing_spotlight', __( 'Name a search and at least one post.', 'viglet-turing-search' ) );
+		}
+		if ( ! $links ) {
+			return new WP_Error(
+				'viglet_turing_spotlight',
+				sprintf(
+					/* translators: %s: each post left out, with the reason. */
+					__( 'None of these posts can be promoted: %s.', 'viglet-turing-search' ),
+					implode( '; ', $refused )
+				)
+			);
 		}
 		$site = $this->site_id();
 		if ( is_wp_error( $site ) ) {
@@ -230,6 +245,42 @@ class Viglet_Turing_Tuning {
 		);
 
 		return is_wp_error( $saved ) ? $saved : true;
+	}
+
+	/**
+	 * Why a post cannot be promoted in a spotlight (T1419), or empty when it can.
+	 *
+	 * @param WP_Post               $post    The candidate post.
+	 * @param Viglet_Turing_Indexer $indexer The indexer, for what search holds of it.
+	 */
+	private function unpinnable( WP_Post $post, Viglet_Turing_Indexer $indexer ): string {
+		if ( '' !== $post->post_password ) {
+			return __( 'behind a password', 'viglet-turing-search' );
+		}
+		if ( ! $indexer->promotable( $post ) ) {
+			return __( 'not published in search', 'viglet-turing-search' );
+		}
+		/**
+		 * Filters whether a post in search may be promoted to every visitor in a spotlight.
+		 * WordPress's own answer by default: a post type it does not show (a shortcut to a page
+		 * elsewhere) stays out. Return true for a type whose posts are meant for visitors, which
+		 * then links where its document points.
+		 *
+		 * @param bool    $pinnable Whether WordPress shows this post to visitors.
+		 * @param WP_Post $post     The post.
+		 */
+		if ( ! apply_filters( 'viglet_turing_spotlight_pinnable', is_post_publicly_viewable( $post ), $post ) ) {
+			return sprintf(
+				/* translators: %s: the post type's name. */
+				__( 'its type %s is not shown by WordPress (the viglet_turing_spotlight_pinnable filter can let it in)', 'viglet-turing-search' ),
+				$post->post_type
+			);
+		}
+		if ( '' === $indexer->indexed_url( $post ) ) {
+			return __( 'its document has no web address', 'viglet-turing-search' );
+		}
+
+		return '';
 	}
 
 	/**

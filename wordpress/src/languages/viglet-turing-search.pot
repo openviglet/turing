@@ -7,7 +7,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T12:06:57+00:00\n"
+"POT-Creation-Date: 2026-12-04T23:35:25+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: viglet-turing-search\n"
@@ -1995,19 +1995,53 @@ msgstr ""
 msgid "A synonym needs two words or more."
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:203
+#: src/includes/class-viglet-turing-tuning.php:195
+msgid "no such post"
+msgstr ""
+
+#. translators: 1: a post's id, 2: why it cannot be promoted.
+#: src/includes/class-viglet-turing-tuning.php:201
+#, php-format
+msgid "post %1$d, %2$s"
+msgstr ""
+
+#: src/includes/class-viglet-turing-tuning.php:208
 msgid "Name a search and at least one post."
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:313
+#. translators: %s: each post left out, with the reason.
+#: src/includes/class-viglet-turing-tuning.php:215
+#, php-format
+msgid "None of these posts can be promoted: %s."
+msgstr ""
+
+#: src/includes/class-viglet-turing-tuning.php:258
+msgid "behind a password"
+msgstr ""
+
+#: src/includes/class-viglet-turing-tuning.php:261
+msgid "not published in search"
+msgstr ""
+
+#. translators: %s: the post type's name.
+#: src/includes/class-viglet-turing-tuning.php:275
+#, php-format
+msgid "its type %s is not shown by WordPress (the viglet_turing_spotlight_pinnable filter can let it in)"
+msgstr ""
+
+#: src/includes/class-viglet-turing-tuning.php:280
+msgid "its document has no web address"
+msgstr ""
+
+#: src/includes/class-viglet-turing-tuning.php:364
 msgid "newer first"
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:316
+#: src/includes/class-viglet-turing-tuning.php:367
 msgid "sticky posts first"
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:437
+#: src/includes/class-viglet-turing-tuning.php:488
 msgid "Only what this plugin added can be removed here; change the rest in Viglet Turing's console."
 msgstr ""
 
