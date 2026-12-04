@@ -2463,36 +2463,6 @@ research stream.  The SDK reports it as `status: "declined"`.
 
 **Workaround.** None. FI162 waits on this.
 
-### CLXXXII.48 Site update persists every GenAI field (T1407)
-
-**Where it happened.** fespsp-institucional FI202, image `b405864`. The lab setup turns
-on T1157's follow-up rewrite so AI mode can answer "e onde é?" after "palestras em
-dezembro".
-
-**The call.** `GET /api/sn/{id}`, set `.turSNSiteGenAi.followupQueryMode = "REWRITE"`,
-`PUT /api/sn/{id}` with the whole body. The PUT answers 200; a GET right after still
-says `LATEST_ONLY`. The same PUT does save `snRankingMode`.
-
-**Why, from the code.** `TurSNSiteAPI.update` copies GenAI fields one by one (agent,
-sitePrompt, RAG flags, snRankingMode, semantic recall, knowledgeBaseMode, content fit,
-media). `followupQueryMode` is not in the list, nor `fullContextAnsweringEnabled`,
-`fullContextTokenBudget`, `embeddingModelId`, `copilotPlanningStrategy`,
-`copilotPlanningMaxPasses` or `rankingLexicon` (check whether those have their own
-path).
-
-**Effect.** On a STRICT_RAG agent every follow-up searches its own three words and is
-declined (2 of 2 through `/api/sn/fespsp/chat/conversation` with the history); the same
-history with a standalone question answers with sources.
-
-**Wider than the API.** None of those seven has a setter anywhere in the code, and the
-console's GenAI form (`sn.site.genai.form.tsx`) edits several of them and saves through
-`useUpdateSnSite`, the same PUT; its tests mock the service, so nothing caught it.
-
-**Expected.** The PUT persists every GenAI field the DTO carries, and a test round-trips
-each one (PUT then GET), so a new field cannot be dropped silently again.
-
-**Workaround.** None. The lab setup checks the value after the PUT and logs a warning.
-
 ### CLXXXII.49 AI mode asks the visitor's own words, not the interpreted query (T1408)
 
 **Where it happened.** fespsp-institucional FI202, image `b405864`, search block with

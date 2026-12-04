@@ -297,6 +297,77 @@ class TurSNSiteAPITest {
                 verify(genAiRepository).save(existingGenAi);
         }
 
+        /**
+         * T1407 — every GenAI field but the id survives a site PUT. Each field gets a value
+         * other than its default, so a field the controller forgets to copy keeps the default
+         * and fails here, including one added after this test was written.
+         */
+        @Test
+        void everyGenAiFieldRoundTripsThroughASiteUpdate() throws Exception {
+                TurSNSiteRepository siteRepository = mock(TurSNSiteRepository.class);
+                com.viglet.turing.searchengine.persistence.repository.TurSEInstanceRepository seRepo =
+                                mock(com.viglet.turing.searchengine.persistence.repository.TurSEInstanceRepository.class);
+                com.viglet.turing.sn.api.TurSNSiteAgents siteAgents = mock(com.viglet.turing.sn.api.TurSNSiteAgents.class);
+                TurSNSiteAPI api = new TurSNSiteAPI(siteRepository, mock(TurSNSiteLocaleRepository.class),
+                                mock(TurSNSiteGenAiRepository.class), seRepo, mock(TurSNTemplate.class),
+                                mock(TurSNQueue.class), mock(TurSearchEnginePluginFactory.class),
+                                Mappers.getMapper(TurSNSiteMapper.class),
+                                mock(org.springframework.context.ApplicationEventPublisher.class),
+                                mock(com.viglet.turing.tenant.TurTenantQuotaService.class), siteAgents,
+                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues());
+                TurSNSite existing = new TurSNSite();
+                TurSNSiteGenAi stored = new TurSNSiteGenAi();
+                existing.setTurSNSiteGenAi(stored);
+                TurSNSiteGenAi sent = new TurSNSiteGenAi();
+                List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
+                for (java.lang.reflect.Field field : TurSNSiteGenAi.class.getDeclaredFields()) {
+                        if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || "id".equals(field.getName())) {
+                                continue;
+                        }
+                        field.setAccessible(true);
+                        field.set(sent, valueOtherThan(field.getType(), field.get(sent), field.getName()));
+                        fields.add(field);
+                }
+                TurSNSiteDto payload = new TurSNSiteDto();
+                payload.setName("X");
+                payload.setTurSNSiteGenAi(sent);
+                when(siteRepository.findByIdWithGenAi("site")).thenReturn(Optional.of(existing));
+                when(siteRepository.findByNameIgnoreCase("X")).thenReturn(Optional.empty());
+                when(seRepo.existsById(any())).thenReturn(true);
+                when(siteAgents.agentExists(any())).thenReturn(true);
+
+                api.turSNSiteUpdate("site", payload);
+
+                assertThat(fields).hasSizeGreaterThan(20);
+                for (java.lang.reflect.Field field : fields) {
+                        assertThat(field.get(stored)).as("TurSNSiteGenAi.%s after PUT", field.getName())
+                                        .isEqualTo(field.get(sent));
+                }
+        }
+
+        private static Object valueOtherThan(Class<?> type, Object current, String name) {
+                if (type == boolean.class || type == Boolean.class) {
+                        return !Boolean.TRUE.equals(current);
+                }
+                if (type == int.class || type == Integer.class) {
+                        return current == null ? 7 : ((Integer) current) + 7;
+                }
+                if (type == Double.class || type == double.class) {
+                        return current == null ? 0.37 : ((Double) current) + 0.37;
+                }
+                if (type == String.class) {
+                        return name + "-value";
+                }
+                if (type.isEnum()) {
+                        for (Object constant : type.getEnumConstants()) {
+                                if (!constant.equals(current)) {
+                                        return constant;
+                                }
+                        }
+                }
+                throw new IllegalStateException("No test value for TurSNSiteGenAi." + name + " of type " + type);
+        }
+
         @Test
         void testSiteDeleteDoesNotDeleteCores() {
                 TurSNSiteRepository siteRepository = mock(TurSNSiteRepository.class);

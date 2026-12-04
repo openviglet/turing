@@ -257,6 +257,18 @@ public class TurSNSiteAPI {
                 // field so the media's content becomes searchable.
                 turSNSiteGenAi.setMediaUnderstandingIndexingEnabled(
                         genAi.isMediaUnderstandingIndexingEnabled());
+                // T1407 — the rest of the GenAI settings the console form edits. Every
+                // field of TurSNSiteGenAi but the id is copied here; TurSNSiteAPITest
+                // round-trips each one, so a new field left out fails the build.
+                turSNSiteGenAi.setFullContextAnsweringEnabled(genAi.isFullContextAnsweringEnabled());
+                turSNSiteGenAi.setFullContextTokenBudget(genAi.getFullContextTokenBudget());
+                turSNSiteGenAi.setFollowupQueryMode(
+                        Optional.ofNullable(genAi.getFollowupQueryMode())
+                                .orElse(com.viglet.turing.sn.persistence.model.genai.TurFollowupQueryMode.LATEST_ONLY));
+                turSNSiteGenAi.setEmbeddingModelId(genAi.getEmbeddingModelId());
+                turSNSiteGenAi.setCopilotPlanningStrategy(genAi.getCopilotPlanningStrategy());
+                turSNSiteGenAi.setCopilotPlanningMaxPasses(genAi.getCopilotPlanningMaxPasses());
+                turSNSiteGenAi.setRankingLexicon(genAi.getRankingLexicon());
                 turSNSiteGenAiRepository.save(turSNSiteGenAi);
                 turSNSiteEdit.setTurSNSiteGenAi(turSNSiteGenAi);
             });
