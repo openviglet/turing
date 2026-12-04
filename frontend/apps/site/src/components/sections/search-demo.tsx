@@ -148,8 +148,11 @@ export function SearchDemo({
   placeholder,
 }: Readonly<SearchDemoProps>) {
   const { client, site, live, analytics } = useTuringDemo(siteOverride);
+  // An instance that never answers a search from this page (down, or refusing its
+  // origin) leaves the bundled sample in place rather than a widget that finds nothing.
+  const [unreachable, setUnreachable] = useState(false);
 
-  if (live && client && site) {
+  if (live && client && site && !unreachable) {
     return (
       <LiveSearchDemo
         key={site}
@@ -159,6 +162,7 @@ export function SearchDemo({
         bare={bare}
         onAskAbout={onAskAbout}
         placeholder={placeholder}
+        onUnreachable={() => setUnreachable(true)}
       />
     );
   }
@@ -182,6 +186,7 @@ function LiveSearchDemo({
   bare,
   onAskAbout,
   placeholder,
+  onUnreachable,
 }: Readonly<{
   client: NonNullable<ReturnType<typeof useTuringDemo>["client"]>;
   site: string;
@@ -189,6 +194,8 @@ function LiveSearchDemo({
   bare: boolean;
   onAskAbout?: (title: string, id?: string) => void;
   placeholder?: string;
+  /** The instance failed before it answered any search: show the sample instead. */
+  onUnreachable?: () => void;
 }>) {
   const { SEARCH_DEMO: t } = usePages();
   const [query, setQuery] = useState("");
@@ -214,6 +221,11 @@ function LiveSearchDemo({
   const acRef = useRef<AutoCompleteController | null>(null);
   const similarRef = useRef<SimilarController | null>(null);
   const searchTimer = useRef<number | undefined>(undefined);
+  // Read through a ref so a new callback identity never rebuilds the controllers.
+  const onUnreachableRef = useRef(onUnreachable);
+  useEffect(() => {
+    onUnreachableRef.current = onUnreachable;
+  }, [onUnreachable]);
 
   // Build the controllers once per (client, site). `chat:false` keeps this a
   // pure search surface: no LLM call on every keystroke (T484).
@@ -230,7 +242,14 @@ function LiveSearchDemo({
       { chat: false, analytics }
     );
     controllerRef.current = controller;
+    let answered = false;
     const unsub = controller.subscribe((s) => {
+      if (s.status === "success") {
+        answered = true;
+      } else if (s.status === "error" && !answered) {
+        onUnreachableRef.current?.();
+        return;
+      }
       setDocuments(s.documents);
       // T947: a site's facet groups arrive on two properties, and this bar is
       // one capped horizontal list with no primary/secondary distinction in its
