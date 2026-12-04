@@ -2463,34 +2463,6 @@ research stream.  The SDK reports it as `status: "declined"`.
 
 **Workaround.** None. FI162 waits on this.
 
-### CLXXXII.47 Vibe Coding: documented path and runnable drafts (T1406)
-
-**Where it happened.** fespsp-institucional FI163, image `b405864`, drafting a
-five-branch orientation flow with Chat Flow Vibe Coding.
-
-**The path.** `chat-flow.md` gives `POST /api/ai-agent/{agentId}/chat-flow/ai-chat`,
-which answers 405. `TurChatFlowAPI` maps `…/chat-flow/chat`, which the console calls.
-
-**The draft.** The returned `state` could not run: prose conditions ("objetivo é
-estudar"), a question fanned out to five condition nodes without `yes`/`no` handles,
-five end nodes, and no branch content. The flow was written by hand as a `switch` with
-`switchOptions` and an `aiQuestion` per branch.
-
-**Why, from the code.** `ChatFlowAuthoringSkill`'s prompt lists five node types and no
-`switch`, and `ChatFlowNodeGeneration` has no `switchVariable`/`switchOptions`, so the
-model cannot emit one. It asks for plain-language conditions, while the engine tries
-SpEL (`objetivo == 'estudar'`) first and an empty one goes to `yes`. It allows several
-ends. `normalize()` only drops dangling edges and logs duplicate ids; it adds no Start
-and checks no branches, though its javadoc and `chat-flow.md` say both are corrected.
-
-**Do.**
-- the docs name `/chat` and stop claiming corrections that do not happen;
-- the prompt and schema carry `switch`, ask for SpEL conditions, one end and branch
-  content;
-- the draft goes through `TurChatFlowLinterService` (a graph-level entry, not only a
-  saved flow) plus rules for one Start, one End and a `yes`/`no` pair per condition, and
-  `revise` gets the findings to repair.
-
 ### CLXXXII.48 Site update persists every GenAI field (T1407)
 
 **Where it happened.** fespsp-institucional FI202, image `b405864`. The lab setup turns

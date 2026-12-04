@@ -9,6 +9,8 @@
  */
 package com.viglet.turing.persona.authoring.chatflow;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
@@ -29,7 +31,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 public record ChatFlowNodeGeneration(
         /** Stable, semantic id (e.g. "ask-name"). */
         String id,
-        /** {@code "start" | "end" | "aiQuestion" | "condition" | "functionCall"}. */
+        /** {@code "start" | "end" | "aiQuestion" | "condition" | "switch" | "functionCall"}. */
         String type,
         /** Short uppercase title shown on the canvas card. */
         String label,
@@ -55,5 +57,29 @@ public record ChatFlowNodeGeneration(
         /** Name of the native @Tool method (when toolSource = NATIVE). */
         String functionName,
         /** Id of the MCP server to call (when toolSource = MCP). */
-        String mcpServerId) {
+        String mcpServerId,
+
+        // ---- switch only (T1406) ----
+        /** Flow variable whose value picks the branch, usually an upstream aiQuestion's outputVariable. */
+        String switchVariable,
+        /** The branches: each option's {@code id} is the {@code sourceHandle} of its outgoing edge. */
+        List<Option> switchOptions) {
+
+    /** Constructor for callers that predate the {@code switch} fields (T1406). */
+    public ChatFlowNodeGeneration(String id, String type, String label, String aiInstruction,
+            String outputVariable, String validationRule, String conditionExpression,
+            String toolSource, String functionName, String mcpServerId) {
+        this(id, type, label, aiInstruction, outputVariable, validationRule, conditionExpression,
+                toolSource, functionName, mcpServerId, null, null);
+    }
+
+    /**
+     * One branch of a {@code switch} node: the engine matches the variable's value against
+     * {@code label} and follows the edge whose {@code sourceHandle} is {@code id}.
+     *
+     * @since 2026.3.8
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Option(String id, String label) {
+    }
 }

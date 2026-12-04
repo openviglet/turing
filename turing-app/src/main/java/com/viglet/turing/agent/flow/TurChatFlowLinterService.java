@@ -144,6 +144,128 @@ public class TurChatFlowLinterService {
         return issues;
     }
 
+    /**
+     * Lints a graph that is not saved yet, such as a Vibe Coding draft (T1406). Runs the rules
+     * that read the graph alone ({@code dead_end_node}, {@code edge_without_label}) plus the
+     * structural rules a draft must meet before it can run, which a hand-built saved flow is
+     * not held to:
+     * <ul>
+     *   <li>{@code start_count} / {@code end_count} (ERROR): exactly one Start and one End.</li>
+     *   <li>{@code condition_branches} (ERROR): a condition with a blank expression, or without
+     *       exactly one {@code yes} and one {@code no} edge.</li>
+     *   <li>{@code switch_options} (ERROR): a switch with no variable, no options, or an option
+     *       with no edge of its own.</li>
+     *   <li>{@code empty_branch} (ERROR): an edge from a condition or a switch straight to an
+     *       End, so that branch says nothing.</li>
+     * </ul>
+     *
+     * @since 2026.3.8
+     */
+    public List<TurChatFlowLintIssueDto> lintDraft(ChatFlowGraph graph) {
+        if (graph == null) {
+            return List.of();
+        }
+        List<TurChatFlowLintIssueDto> issues = new ArrayList<>();
+        checkStartAndEndCount(graph, issues);
+        checkDeadEndNodes(graph, issues);
+        checkBranchingEdgeLabels(graph, issues);
+        checkBranches(graph, issues);
+        issues.sort((a, b) -> Integer.compare(priority(a.severity()), priority(b.severity())));
+        return issues;
+    }
+
+    private static void checkStartAndEndCount(ChatFlowGraph graph, List<TurChatFlowLintIssueDto> out) {
+        long starts = graph.nodes().stream().filter(n -> "start".equals(n.type())).count();
+        long ends = graph.nodes().stream().filter(n -> "end".equals(n.type())).count();
+        if (starts != 1) {
+            out.add(new TurChatFlowLintIssueDto(null, null, ERROR, "start_count",
+                    "The flow has " + starts + " start nodes; it needs exactly one",
+                    "Keep a single node of type 'start' and wire it to the first step."));
+        }
+        if (ends != 1) {
+            out.add(new TurChatFlowLintIssueDto(null, null, ERROR, "end_count",
+                    "The flow has " + ends + " end nodes; it needs exactly one",
+                    "Keep a single node of type 'end' and make every branch converge on it."));
+        }
+    }
+
+    private static void checkBranches(ChatFlowGraph graph, List<TurChatFlowLintIssueDto> out) {
+        java.util.Map<String, String> typeById = new java.util.HashMap<>();
+        for (ChatFlowNode node : graph.nodes()) {
+            typeById.put(node.id(), node.type());
+        }
+        for (ChatFlowNode node : graph.nodes()) {
+            List<ChatFlowEdge> outgoing = graph.edges().stream()
+                    .filter(e -> node.id() != null && node.id().equals(e.source()))
+                    .toList();
+            if ("condition".equals(node.type())) {
+                checkCondition(node, outgoing, out);
+            } else if ("switch".equals(node.type())) {
+                checkSwitch(node, outgoing, out);
+            } else {
+                continue;
+            }
+            checkEmptyBranches(node, outgoing, typeById, out);
+        }
+    }
+
+    private static void checkEmptyBranches(ChatFlowNode node, List<ChatFlowEdge> outgoing,
+            java.util.Map<String, String> typeById, List<TurChatFlowLintIssueDto> out) {
+        for (ChatFlowEdge edge : outgoing) {
+            if (!"end".equals(typeById.get(edge.target()))) {
+                continue;
+            }
+            String branch = edge.sourceHandle() == null || edge.sourceHandle().isBlank()
+                    ? "fallback" : edge.sourceHandle();
+            out.add(new TurChatFlowLintIssueDto(node.id(), edge.id(), ERROR, "empty_branch",
+                    "The '" + branch + "' branch of " + node.type() + " '" + node.id()
+                            + "' goes straight to the end",
+                    "Put the node that handles this case (an aiQuestion that answers or"
+                            + " guides for it) between the branch and the end."));
+        }
+    }
+
+    private static void checkCondition(ChatFlowNode node, List<ChatFlowEdge> outgoing,
+            List<TurChatFlowLintIssueDto> out) {
+        if (node.conditionExpression() == null || node.conditionExpression().isBlank()) {
+            out.add(new TurChatFlowLintIssueDto(node.id(), null, ERROR, "condition_branches",
+                    "Condition '" + node.id() + "' has no conditionExpression",
+                    "Write the test as SpEL over the flow variables, e.g. goal == 'study'."));
+        }
+        long yes = outgoing.stream().filter(e -> "yes".equals(e.sourceHandle())).count();
+        long no = outgoing.stream().filter(e -> "no".equals(e.sourceHandle())).count();
+        if (yes != 1 || no != 1 || outgoing.size() != 2) {
+            out.add(new TurChatFlowLintIssueDto(node.id(), null, ERROR, "condition_branches",
+                    "Condition '" + node.id() + "' needs exactly one 'yes' and one 'no' edge (has "
+                            + outgoing.size() + " outgoing)",
+                    "Give it two edges, sourceHandle 'yes' and 'no'; for more than two outcomes use"
+                            + " a switch node instead."));
+        }
+    }
+
+    private static void checkSwitch(ChatFlowNode node, List<ChatFlowEdge> outgoing,
+            List<TurChatFlowLintIssueDto> out) {
+        if (node.switchVariable() == null || node.switchVariable().isBlank()
+                || node.switchOptions().isEmpty()) {
+            out.add(new TurChatFlowLintIssueDto(node.id(), null, ERROR, "switch_options",
+                    "Switch '" + node.id() + "' needs a switchVariable and at least one option",
+                    "Set switchVariable to the outputVariable it routes on and list the options."));
+            return;
+        }
+        Set<String> handles = new HashSet<>();
+        for (ChatFlowEdge edge : outgoing) {
+            if (edge.sourceHandle() != null) handles.add(edge.sourceHandle());
+        }
+        for (ChatFlowNode.SwitchOption option : node.switchOptions()) {
+            if (option == null || option.id() == null || !handles.contains(option.id())) {
+                out.add(new TurChatFlowLintIssueDto(node.id(), null, ERROR, "switch_options",
+                        "Option '" + (option == null ? null : option.id()) + "' of switch '"
+                                + node.id() + "' has no edge",
+                        "Wire one edge per option with sourceHandle set to the option id."));
+            }
+        }
+    }
+
     private static int priority(String severity) {
         if (ERROR.equals(severity)) return 0;
         if (WARNING.equals(severity)) return 1;

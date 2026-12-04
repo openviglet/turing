@@ -278,6 +278,7 @@ function NodeIcon({ type }: { readonly type: ChatFlowNodeType }) {
     case "end": return <IconFlag3 className={`${cls} text-rose-500`} />;
     case "aiQuestion": return <IconBook2 className={`${cls} text-blue-500`} />;
     case "condition": return <IconDatabase className={`${cls} text-amber-500`} />;
+    case "switch": return <IconDatabase className={`${cls} text-yellow-500`} />;
     case "functionCall": return <IconBolt className={`${cls} text-orange-500`} />;
   }
 }
@@ -288,6 +289,7 @@ function NodeTypeBadge({ type }: { readonly type: ChatFlowNodeType }) {
     end: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
     aiQuestion: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30",
     condition: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+    switch: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 border-yellow-500/30",
     functionCall: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30",
   };
   return (
@@ -303,6 +305,8 @@ function NodeDetails({ node }: { readonly node: ChatFlowNodeGeneration }) {
   if (node.outputVariable) rows.push(["variable", node.outputVariable]);
   if (node.validationRule && node.validationRule !== "none") rows.push(["validation", node.validationRule]);
   if (node.conditionExpression) rows.push(["if", node.conditionExpression]);
+  if (node.switchVariable) rows.push(["switch on", node.switchVariable]);
+  if (node.switchOptions?.length) rows.push(["options", node.switchOptions.map((o) => o.label).join(", ")]);
   if (node.toolSource) rows.push(["source", node.toolSource]);
   if (node.functionName) rows.push(["function", node.functionName]);
   if (node.mcpServerId) rows.push(["mcp server", node.mcpServerId]);
@@ -414,6 +418,8 @@ function serializeForEditor(flow: ChatFlowGeneration): string {
       toolSource: n.toolSource ?? undefined,
       functionName: n.functionName ?? undefined,
       mcpServerId: n.mcpServerId ?? undefined,
+      switchVariable: n.switchVariable ?? undefined,
+      switchOptions: n.switchOptions ?? undefined,
     },
   }));
   const editorEdges = (flow.edges ?? []).map((e, i) => ({

@@ -35,7 +35,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.viglet.turing.agent.domain.TurAIAgentRepositoryPort;
 import com.viglet.turing.persona.authoring.AiAuthoringRequest;
 import com.viglet.turing.persona.authoring.AiAuthoringResponse;
-import com.viglet.turing.persona.authoring.chatflow.ChatFlowAuthoringSkill;
+import com.viglet.turing.agent.flow.TurChatFlowDraftService;
 import com.viglet.turing.persona.authoring.chatflow.ChatFlowGeneration;
 import com.viglet.turing.agent.flow.TurAgentPublishGate;
 import com.viglet.turing.agent.flow.TurChatFlowEngineService;
@@ -92,7 +92,7 @@ public class TurChatFlowAPI {
     private final TurAIAgentRepository turAIAgentRepository;
     private final TurAIAgentRepositoryPort turAIAgentRepositoryPort;
     private final TurChatFlowEngineService chatFlowEngineService;
-    private final ChatFlowAuthoringSkill chatFlowAuthoringSkill;
+    private final TurChatFlowDraftService chatFlowDraftService;
     private final TurPersonaRepository turPersonaRepository;
     private final TurAIAgentSlotRepository turAIAgentSlotRepository;
     private final TurTriggerConflictService triggerConflictService;
@@ -108,7 +108,7 @@ public class TurChatFlowAPI {
             TurAIAgentRepository turAIAgentRepository,
             TurAIAgentRepositoryPort turAIAgentRepositoryPort,
             TurChatFlowEngineService chatFlowEngineService,
-            ChatFlowAuthoringSkill chatFlowAuthoringSkill,
+            TurChatFlowDraftService chatFlowDraftService,
             TurPersonaRepository turPersonaRepository,
             TurAIAgentSlotRepository turAIAgentSlotRepository,
             TurTriggerConflictService triggerConflictService,
@@ -123,7 +123,7 @@ public class TurChatFlowAPI {
         this.turAIAgentRepository = turAIAgentRepository;
         this.turAIAgentRepositoryPort = turAIAgentRepositoryPort;
         this.chatFlowEngineService = chatFlowEngineService;
-        this.chatFlowAuthoringSkill = chatFlowAuthoringSkill;
+        this.chatFlowDraftService = chatFlowDraftService;
         this.turPersonaRepository = turPersonaRepository;
         this.turAIAgentSlotRepository = turAIAgentSlotRepository;
         this.triggerConflictService = triggerConflictService;
@@ -749,13 +749,13 @@ public class TurChatFlowAPI {
     /**
      * AI Authoring chat for chat flows.
      * <p>
-     * Routes to {@link ChatFlowAuthoringSkill#create} on the very first
+     * Routes to the authoring skill's create turn on the very first
      * turn (no prior assistant messages, no graph yet) — that path uses a
      * detailed system prompt that documents every node type, every
      * type-specific field, edge wiring rules, and guardrail / trigger
-     * policies, then post-processes for layout + validation. Subsequent
-     * turns route to {@link ChatFlowAuthoringSkill#revise}, a slimmer
-     * prompt focused on incremental edits to the existing state.
+     * policies. Subsequent turns route to a slimmer revision prompt focused
+     * on incremental edits. Either way the draft is linted, and a draft that
+     * cannot run gets one repair turn ({@link TurChatFlowDraftService}, T1406).
      */
     @Operation(summary = "AI Authoring chat for a Chat Flow — first turn invokes the planning skill, "
             + "subsequent turns do incremental edits.")
@@ -765,8 +765,6 @@ public class TurChatFlowAPI {
             @PathVariable String agentId,
             @RequestBody AiAuthoringRequest<ChatFlowGeneration> request) {
         requireAgentExists(agentId);
-        return ChatFlowAuthoringSkill.isFirstTurn(request)
-                ? chatFlowAuthoringSkill.create(request)
-                : chatFlowAuthoringSkill.revise(request);
+        return chatFlowDraftService.chat(request);
     }
 }

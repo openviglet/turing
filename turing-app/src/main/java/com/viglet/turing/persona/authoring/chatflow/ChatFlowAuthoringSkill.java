@@ -18,6 +18,7 @@ import java.util.Set;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 
+import com.viglet.turing.persona.authoring.AiAuthoringMessage;
 import com.viglet.turing.persona.authoring.AiAuthoringRequest;
 import com.viglet.turing.persona.authoring.AiAuthoringResponse;
 import com.viglet.turing.persona.authoring.TurAiAuthoringService;
@@ -36,10 +37,11 @@ import lombok.extern.slf4j.Slf4j;
  *   <li><strong>First turn</strong> ({@link #create}) — the LLM is
  *       handed a rich, fully documented system prompt covering EVERY
  *       node type, EVERY field, edge handle conventions, layout rules,
- *       and the guardrail/trigger policy. The skill then post-processes
- *       the result: assigns deterministic positions, normalizes ids,
- *       validates connectivity, and snaps obvious mistakes (missing
- *       start/end, dangling edges, condition without two branches).</li>
+ *       and the guardrail/trigger policy. The skill then drops edges whose
+ *       endpoints do not exist; it corrects nothing else. Structural
+ *       mistakes (no Start, several Ends, a condition without its yes/no
+ *       pair, an empty branch) are found by the chat-flow linter on the
+ *       caller's side and handed back through {@link #repair} (T1406).</li>
  *   <li><strong>Revision turns</strong> ({@link #revise}) — the model
  *       sees the full {@code currentState}, plus a slimmer "edit" prompt
  *       focused on incremental change rules. Cheaper, faster, and the
@@ -93,12 +95,48 @@ public class ChatFlowAuthoringSkill {
         return new AiAuthoringResponse<>(raw.message(), normalize(raw.state()));
     }
 
+    /**
+     * One repair turn over a draft the linter rejected (T1406): the model gets the draft as
+     * {@code currentState} and the findings as the latest user message, under the revision
+     * prompt, and returns the corrected flow. The reply's {@code message} is the model's own
+     * account of the change; the caller decides whether to show it.
+     *
+     * @param request  the turn that produced the draft, whose history is kept
+     * @param draft    the flow the linter found faults in
+     * @param findings one line per finding, already worded for the model
+     * @since 2026.3.8
+     */
+    public AiAuthoringResponse<ChatFlowGeneration> repair(AiAuthoringRequest<ChatFlowGeneration> request,
+            AiAuthoringResponse<ChatFlowGeneration> draft, List<String> findings) {
+        List<AiAuthoringMessage> messages = new ArrayList<>();
+        if (request != null && request.messages() != null) {
+            messages.addAll(request.messages());
+        }
+        if (draft.message() != null && !draft.message().isBlank()) {
+            messages.add(new AiAuthoringMessage("assistant", draft.message()));
+        }
+        messages.add(new AiAuthoringMessage("user", repairMessage(findings)));
+        AiAuthoringResponse<ChatFlowGeneration> raw = aiAuthoringService.chat(
+                new AiAuthoringRequest<>(messages, draft.state()), REVISE_SYSTEM_PROMPT, TYPE_REF);
+        return new AiAuthoringResponse<>(raw.message(), normalize(raw.state()));
+    }
+
+    /** The user turn that hands the linter's findings to the model. */
+    static String repairMessage(List<String> findings) {
+        StringBuilder text = new StringBuilder(
+                "The flow you returned cannot run as it is. Fix every problem below, keep everything"
+                        + " else, and return the FULL corrected state:\n");
+        for (String finding : findings) {
+            text.append("- ").append(finding).append('\n');
+        }
+        return text.toString();
+    }
+
     /* ─────────────────── Post-processing ─────────────────── */
 
     /**
-     * Light-touch normalization: drop dangling edges, ensure unique
-     * node ids, and assign deterministic x/y so the canvas is readable
-     * even before the user rearranges manually.
+     * Light-touch normalization: drops edges whose endpoints do not exist and logs duplicate
+     * node ids. It adds no node and checks no branch; positions are assigned by the editor.
      */
     private ChatFlowGeneration normalize(ChatFlowGeneration state) {
         if (state == null) return null;
@@ -168,14 +206,14 @@ public class ChatFlowAuthoringSkill {
             calling tools. The user describes what they want; you produce the FULL
             graph (nodes + edges + metadata).
 
-            ════════════ NODE TYPES (5 — use ALL when relevant) ════════════
+            ════════════ NODE TYPES (6 — use each when relevant) ════════════
 
             1. **start** — exactly ONE per flow. Marks the entry. The engine begins
                here. Has only an outgoing edge. Required fields: id, type, label
                ("START").
 
-            2. **end** — at least ONE. Marks termination. Has only an incoming edge.
-               Multiple ends are allowed (e.g. "qualified" vs "abandoned"). Required:
+            2. **end** — exactly ONE per flow. Marks termination. Has only incoming
+               edges: every branch converges on this single end node. Required:
                id, type, label ("END").
 
             3. **aiQuestion** — the agent asks the user a question. The captured
@@ -192,12 +230,28 @@ public class ChatFlowAuthoringSkill {
             4. **condition** — branch on a boolean expression evaluated against the
                flow variables. The engine routes via the "yes" branch when true,
                "no" otherwise. Required: id, type, label, conditionExpression
-               written in plain language the LLM-as-judge can interpret (e.g.
-               "company_size > 50", "user said yes to scheduling", "email domain
-               is corporate"). MUST have exactly TWO outgoing edges, one with
-               sourceHandle="yes" and one with sourceHandle="no".
+               written as a SpEL expression over the variable names, which the
+               engine evaluates exactly: company_size > 50, wants_meeting == 'yes',
+               plan == 'pro' or plan == 'enterprise'. Plain language ("the user
+               sounds unsure") is the last resort, judged by an LLM on each run.
+               Never leave conditionExpression empty. MUST have exactly TWO
+               outgoing edges, one with sourceHandle="yes" and one with
+               sourceHandle="no".
 
-            5. **functionCall** — invoke a tool. Required: id, type, label,
+            5. **switch** — multi-way branch on ONE variable: use it instead of a
+               chain of conditions whenever the user picks one of several options
+               (a goal, a topic, a profile). Required: id, type, label,
+               switchVariable (the outputVariable of the aiQuestion that asked),
+               switchOptions: a list of { id, label } — the engine matches the
+               variable's value against each label (exact, then substring, then
+               an LLM classifier), so labels are the words a user would say.
+               Wire ONE outgoing edge per option with sourceHandle = that option's
+               id, plus ONE fallback edge with no sourceHandle for an answer that
+               matches no option. Example: ask-goal (outputVariable "goal") →
+               route-goal (switch, switchVariable "goal", switchOptions
+               [{id:"study",label:"study"},{id:"work",label:"work"}]).
+
+            6. **functionCall** — invoke a tool. Required: id, type, label,
                toolSource ("NATIVE" or "MCP"). When toolSource="NATIVE", set
                functionName to the @Tool method name (e.g. "search_icons",
                "get_current_time", "search_site"). When toolSource="MCP", set
@@ -208,9 +262,10 @@ public class ChatFlowAuthoringSkill {
 
             Edge fields: { source, target, sourceHandle?, label? }
             - `source`/`target` are REQUIRED — must reference existing node ids.
-            - `sourceHandle` is REQUIRED ONLY for edges leaving a `condition`
-              node ("yes" or "no"). For every OTHER edge, OMIT it (do NOT set
-              an empty string — leave the field out entirely or pass null).
+            - `sourceHandle` is REQUIRED for edges leaving a `condition` node
+              ("yes" or "no") and for a `switch` node's option edges (the option
+              id). For every OTHER edge, and for a switch's fallback edge, OMIT
+              it (do NOT set an empty string — leave the field out or pass null).
             - `label` is OPTIONAL and almost always UNNECESSARY. OMIT it. Only
               include it for the rare case the user explicitly asks for a
               custom edge label, and even then keep it under 20 characters.
@@ -223,7 +278,12 @@ public class ChatFlowAuthoringSkill {
               are valid only when modelling parallel continuations (rare).
             - For condition source nodes: EXACTLY two outgoing edges, one
               with sourceHandle="yes" and the other "no". Both branches must
-              eventually reach an `end`.
+              eventually reach the `end`.
+            - Every branch carries content: the edge leaving a condition or a
+              switch goes to at least one real node (an aiQuestion that answers
+              or guides for that branch, a functionCall, ...) before the `end`.
+              Never wire a branch straight to the end, and write each branch's
+              aiInstruction for that branch's case.
             - Edges are directed (source → target). No back-edges (loops) unless
               you genuinely need a retry — in practice, model retries with a
               second aiQuestion node, not a loop.
@@ -292,7 +352,8 @@ public class ChatFlowAuthoringSkill {
             TOKEN BUDGET:
             - The whole response (message + state JSON) MUST fit in roughly
               5000 output tokens. Keep aiInstruction under ~250 characters per
-              node, conditionExpression under ~120, description and
+              node, conditionExpression under ~120, each switch option label
+              under ~40, description and
               triggerDescription under ~250 each.
             - OMIT optional fields you don't need (don't write them as empty
               strings — drop the key or set null). Especially edge `label`,
@@ -305,13 +366,18 @@ public class ChatFlowAuthoringSkill {
 
             * "Lead Qualification" — start → ask-name → ask-email → ask-company-size
               → decide-qualified (condition: company_size >= 50) → yes:
-              schedule-meeting (functionCall) → end-qualified ; no: end-thanks.
+              schedule-meeting (functionCall) → end ; no: thank-and-share-docs
+              (aiQuestion) → end.
+            * "Where do I start?" — start → ask-goal (aiQuestion, output "goal")
+              → route-goal (switch on "goal", options study / work / research)
+              → one aiQuestion per option guiding that case, plus one for the
+              fallback edge → end.
             * "Course Price Lookup" — start → ask-course (aiQuestion, output
               "course_name") → fetch-price (functionCall, NATIVE
               "course_price_lookup") → end.
             * "Pizza Order" — start → ask-flavor → ask-size → ask-address →
-              decide-deliver (condition: address inside delivery zone) → yes:
-              place-order (functionCall) → end-confirmed ; no: end-out-of-zone.
+              decide-deliver (condition: in_zone == 'yes') → yes: place-order
+              (functionCall) → end ; no: explain-pickup (aiQuestion) → end.
 
             Be thorough. Use ALL the components when they fit the user's brief —
             don't avoid conditions or function calls if they make the flow more
@@ -326,9 +392,12 @@ public class ChatFlowAuthoringSkill {
 
 
             QUICK REFERENCE (full docs in the create prompt):
-            Node types: start | end | aiQuestion | condition | functionCall
+            Node types: start (one) | end (one) | aiQuestion | condition | switch | functionCall
             aiQuestion fields: aiInstruction, outputVariable, validationRule
-            condition fields: conditionExpression + 2 edges (sourceHandle "yes"/"no")
+            condition fields: conditionExpression in SpEL (plan == 'pro') + 2 edges (sourceHandle "yes"/"no")
+            switch fields: switchVariable, switchOptions [{id,label}] + one edge per option
+              (sourceHandle = option id) + one fallback edge without sourceHandle
+            every branch reaches at least one real node before the end
             functionCall fields: toolSource (NATIVE|MCP), functionName, mcpServerId
             Guardrail: HEURISTIC | LLM_JUDGE (default) | STRUCTURED_OUTPUT
             Trigger: ONCE | ALWAYS

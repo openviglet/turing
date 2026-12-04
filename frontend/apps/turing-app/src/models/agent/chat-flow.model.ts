@@ -356,13 +356,20 @@ export interface ChatFlowGeneration {
   edges: ChatFlowEdgeGeneration[];
 }
 
-/** {@code "start" | "end" | "aiQuestion" | "condition" | "functionCall"} */
+/** {@code "start" | "end" | "aiQuestion" | "condition" | "switch" | "functionCall"} */
 export type ChatFlowNodeType =
   | "start"
   | "end"
   | "aiQuestion"
   | "condition"
+  | "switch"
   | "functionCall";
+
+/** One branch of a switch node: its `id` is the `sourceHandle` of its edge (T1406). */
+export interface ChatFlowSwitchOptionGeneration {
+  id: string;
+  label: string;
+}
 
 export interface ChatFlowNodeGeneration {
   /** Stable, semantic id (e.g. "ask-name"). */
@@ -382,12 +389,16 @@ export interface ChatFlowNodeGeneration {
   functionName?: string | null;
   /** functionCall + MCP. */
   mcpServerId?: string | null;
+  /** switch only: the variable whose value picks the branch. */
+  switchVariable?: string | null;
+  /** switch only: the branches. */
+  switchOptions?: ChatFlowSwitchOptionGeneration[] | null;
 }
 
 export interface ChatFlowEdgeGeneration {
   source: string;
   target: string;
-  /** "yes" / "no" for condition branches; null otherwise. */
+  /** "yes" / "no" for condition branches, the option id for a switch branch; null otherwise. */
   sourceHandle?: string | null;
   label?: string | null;
 }

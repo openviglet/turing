@@ -374,8 +374,9 @@ The flow appears on the canvas. You can drag, edit, save.
 
 What's happening under the hood:
 
-- The assistant is given a **rich system prompt** documenting every node type, every field, edge handle conventions, layout rules, and current guardrail/trigger policy.
-- It returns a structured `ChatFlowGeneration` JSON the engine post-processes: deterministic positioning, id normalization, connectivity validation. Common mistakes (missing Start, dangling edges, Condition without two branches) are auto-corrected.
+- The assistant is given a **rich system prompt** documenting the Start, End, Question, Condition, Switch and Tool nodes, their fields and the edge handle conventions. It is asked for one Start and one End, a Switch when the visitor picks one of several options, Conditions written as SpEL over the flow variables (`goal == 'study'`), and a node with content on every branch.
+- It returns a structured `ChatFlowGeneration` JSON. Edges that point at a node that does not exist are dropped, and the editor positions the nodes.
+- Before you see it, the draft is checked the way the editor's **Lint** sidebar checks a flow, plus rules only a draft is held to: exactly one Start and one End, a `yes` and a `no` edge on every Condition, an edge for every Switch option, no node without a way out, and no branch that goes straight to the End. A draft that breaks one goes back to the assistant once, with the findings to fix. What is still wrong after that turn shows in the **Lint** sidebar.
 
 ### Revision turns
 
@@ -443,7 +444,7 @@ That's the loop. Conversation → flow → submission → analytics → product 
 | `PUT` | `/api/ai-agent/{agentId}/chat-flow/{flowId}` | Update a flow's graph or settings |
 | `DELETE` | `/api/ai-agent/{agentId}/chat-flow/{flowId}` | Delete a flow |
 | `GET` | `/api/ai-agent/{agentId}/chat-flow/{flowId}/submissions` | List collected submissions |
-| `POST` | `/api/ai-agent/{agentId}/chat-flow/ai-chat` | Vibe Coding endpoint: describe a flow, get a graph back |
+| `POST` | `/api/ai-agent/{agentId}/chat-flow/chat` | Vibe Coding endpoint: describe a flow, get a graph back |
 
 The Vibe Coding endpoint follows the standard [AI Authoring](/docs/ai-agents/) shape: a chat over `AiAuthoringRequest<ChatFlowGeneration>` / `AiAuthoringResponse<ChatFlowGeneration>`.
 
@@ -494,7 +495,7 @@ One flow, two outcomes, no human intervention.
 | Flow drifts off-topic mid-conversation | `HEURISTIC` strategy is too lenient for this flow | Switch to `STRUCTURED_OUTPUT`; if the issue persists, switch to `LLM_JUDGE` with a stronger judge model |
 | User messages bypass the flow router | The trigger description is too narrow; or the router LLM is too small | Broaden the Trigger Description with more user-language variations; or upgrade the default LLM |
 | Variables aren't being collected | The Question node's Output Variable name doesn't match the validation rule's expected output | Check the Output Variable on the Question node; check the Tool node downstream for matching arg names |
-| Sub-flow runs but never returns | The sub-flow has no End node, or there's a dangling edge before End | Open the sub-flow in the editor: Vibe Coding's auto-fix usually catches this; visual editing can introduce it |
+| Sub-flow runs but never returns | The sub-flow has no End node, or there's a dangling edge before End | Open the sub-flow in the editor. The **Lint** sidebar flags a node with no way out, and a Vibe Coding draft is checked for a single End before you see it |
 | Router picks the wrong flow | Two flows have overlapping trigger descriptions | Run the [trigger-conflict resolver](#trigger-conflict-resolver) and differentiate the flagged pair |
 | A `functionCall`/`scheduleAgent`/`webhook` step fails silently | No error edge wired | Set `continueOnFailure` and draw a `failure` edge (see [Error Handling](#error-handling-continueonfailure--error-edges)) |
 | State accumulates indefinitely | TTL housekeeping isn't running | Verify `turing.chat.flow.state.ttl-hours` and that the housekeeping `@Scheduled` is firing |
