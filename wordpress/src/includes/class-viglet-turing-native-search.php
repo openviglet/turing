@@ -150,7 +150,7 @@ class Viglet_Turing_Native_Search {
 	 */
 	public static function robots( array $robots ): array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only look at the URL.
-		$refined = isset( $_GET['fq'] ) || isset( $_GET['pg'] ) || isset( $_GET['sort'] );
+		$refined = isset( $_GET['fq'] ) || isset( $_GET['pg'] ) || isset( $_GET['sort'] ) || isset( $_GET['research'] );
 		if ( $refined && is_singular() && has_block( 'viglet-turing/search', get_queried_object() ) ) {
 			$robots['noindex'] = true;
 			$robots['follow']  = true;

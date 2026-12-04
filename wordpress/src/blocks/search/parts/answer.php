@@ -36,5 +36,52 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<p class="viglet-turing-search__answer-continue" hidden data-wp-bind--hidden="!state.canContinue">
 			<button type="button" class="viglet-turing-search__link" data-wp-on--click="actions.continueInAssistant"><?php esc_html_e( 'Ask a follow-up in the assistant', 'viglet-turing-search' ); ?></button>
 		</p>
+		<p class="viglet-turing-search__answer-deeper" hidden data-wp-bind--hidden="!state.canGoDeeper">
+			<button type="button" class="viglet-turing-search__link" data-wp-on--click="actions.goDeeper"><?php esc_html_e( 'Go deeper', 'viglet-turing-search' ); ?></button>
+		</p>
+	</section>
+	<section class="viglet-turing-search__research" aria-labelledby="<?php echo esc_attr( $viglet_turing_id ); ?>-research" hidden data-wp-bind--hidden="!state.researchOpen" data-wp-bind--aria-busy="state.researchStreaming">
+		<h2 class="viglet-turing-search__answer-label" id="<?php echo esc_attr( $viglet_turing_id ); ?>-research"><?php esc_html_e( 'Research generated from this site', 'viglet-turing-search' ); ?></h2>
+		<p class="viglet-turing-search__research-question" data-wp-text="state.researchAsked"></p>
+		<p class="viglet-turing-search__research-summary" data-wp-text="state.research.summary"></p>
+		<ol class="viglet-turing-search__research-steps" aria-label="<?php esc_attr_e( 'Research steps', 'viglet-turing-search' ); ?>">
+			<template data-wp-each--step="state.research.steps" data-wp-each-key="context.step.key">
+				<li data-wp-class--is-done="context.step.done" data-wp-class--is-empty="context.step.empty" data-wp-text="context.step.question"></li>
+			</template>
+		</ol>
+		<template data-wp-each--section="state.research.sections" data-wp-each-key="context.section.key">
+			<section class="viglet-turing-search__research-section">
+				<h3 data-wp-text="context.section.title"></h3>
+				<div class="viglet-turing-search__answer-text" data-wp-watch="callbacks.renderResearchSection"></div>
+			</section>
+		</template>
+		<div class="viglet-turing-search__research-timeline" hidden data-wp-bind--hidden="!state.hasResearchTimeline">
+			<h3><?php esc_html_e( 'Timeline', 'viglet-turing-search' ); ?></h3>
+			<ol>
+				<template data-wp-each--entry="state.research.timeline" data-wp-each-key="context.entry.key">
+					<li><time data-wp-bind--datetime="context.entry.date" data-wp-text="context.entry.date"></time> <a data-wp-bind--href="context.entry.url" data-wp-text="context.entry.title"></a></li>
+				</template>
+			</ol>
+		</div>
+		<div class="viglet-turing-search__research-uncovered" hidden data-wp-bind--hidden="!state.hasResearchUncovered">
+			<h3><?php esc_html_e( 'What the sources don’t cover', 'viglet-turing-search' ); ?></h3>
+			<ul>
+				<template data-wp-each--gap="state.research.uncovered">
+					<li data-wp-text="context.gap"></li>
+				</template>
+			</ul>
+		</div>
+		<ol class="viglet-turing-search__sources" aria-label="<?php esc_attr_e( 'Sources', 'viglet-turing-search' ); ?>">
+			<template data-wp-each--source="state.research.sources" data-wp-each-key="context.source.key">
+				<li data-wp-bind--value="context.source.rank">
+					<a data-wp-bind--href="context.source.url" data-wp-text="context.source.title"></a>
+				</li>
+			</template>
+		</ol>
+		<div class="viglet-turing-search__research-declined" hidden data-wp-bind--hidden="!state.researchRefusalShown" data-wp-watch="callbacks.renderResearchDecline"></div>
+		<p class="viglet-turing-search__research-failed" role="status" hidden data-wp-bind--hidden="!state.researchFailed"><?php esc_html_e( 'The research could not be finished right now. Try again in a moment.', 'viglet-turing-search' ); ?></p>
+		<p>
+			<button type="button" class="viglet-turing-search__link" data-wp-on--click="actions.closeResearch"><?php esc_html_e( 'Close the research', 'viglet-turing-search' ); ?></button>
+		</p>
 	</section>
 <?php endif; ?>

@@ -709,6 +709,48 @@
 	margin: 0;
 }
 
+/* Go deeper (Turing T1404): the research, framed as the answer is, its steps ticked off as
+   their reading finishes and one that found nothing struck through. */
+.viglet-turing-search__research {
+	border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+	border-radius: 8px;
+	margin: 0 0 1.5rem;
+	padding: 1rem 1.25rem;
+}
+
+.viglet-turing-search__research h3 {
+	font-size: var(--wp--preset--font-size--medium, 1.125rem);
+	margin: 1rem 0 0.5rem;
+}
+
+.viglet-turing-search__research-question {
+	font-weight: 600;
+	margin: 0 0 0.5rem;
+}
+
+.viglet-turing-search__research-steps,
+.viglet-turing-search__research-timeline,
+.viglet-turing-search__research-uncovered {
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+}
+
+.viglet-turing-search__research-steps li {
+	opacity: 0.6;
+}
+
+.viglet-turing-search__research-steps li.is-done {
+	opacity: 1;
+}
+
+.viglet-turing-search__research-steps li.is-empty {
+	text-decoration: line-through;
+}
+
+.viglet-turing-search__research-timeline time {
+	font-variant-numeric: tabular-nums;
+	margin-right: 0.5rem;
+}
+
 /* Answers paused while the site's AI budget in Turing is spent (D332): one quiet line. */
 .viglet-turing-search__answer-paused {
 	font-size: var(--wp--preset--font-size--small, 0.875rem);

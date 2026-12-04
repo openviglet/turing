@@ -14,6 +14,7 @@ import {
 	createAnswerController,
 	createChatController,
 	createClient,
+	createResearchController,
 	createSiteAutoComplete,
 	createSiteSearch,
 	fetchSpellCheck,
@@ -39,6 +40,7 @@ import {
 	siteSelection,
 	fromParam,
 	preferenceFrom,
+	researchView,
 	siteUrl,
 	trackResultClick,
 	typeKey,
@@ -54,6 +56,11 @@ let answerer = null;
 // to continue from (T1258).
 let answeredQuestion = '';
 let answeredSources = [];
+// The deep-dive research behind Go deeper (Turing T1404), made on the first click: each one
+// costs several LLM calls, so it runs only when the visitor asks.
+let researcher = null;
+// The parameter that keeps an open research in the address, so it can be shared.
+const researchParam = 'research';
 // Whether the results on the page are the server's (D209), not yet answered by the script.
 let prerendered = false;
 // The query last sent, so a late spell-check answer for an older one is dropped.
@@ -352,6 +359,30 @@ const { state, actions } = store( 'viglet-turing/search', {
 				'success' === state.answerStatus &&
 				'' !== answeredQuestion
 			);
+		},
+		// Turing T1404: a finished answer can be researched in depth, from the same question.
+		get canGoDeeper() {
+			return (
+				state.showAnswer &&
+				'success' === state.answerStatus &&
+				'' !== answeredQuestion &&
+				! state.researchOpen
+			);
+		},
+		get researchStreaming() {
+			return 'loading' === state.researchStatus;
+		},
+		get researchFailed() {
+			return 'error' === state.researchStatus;
+		},
+		get researchRefusalShown() {
+			return 'declined' === state.researchStatus;
+		},
+		get hasResearchTimeline() {
+			return state.research.timeline.length > 1;
+		},
+		get hasResearchUncovered() {
+			return state.research.uncovered.length > 0;
 		},
 		get hasResults() {
 			return 'success' === state.status && state.total > 0;
@@ -663,6 +694,14 @@ const { state, actions } = store( 'viglet-turing/search', {
 				} )
 			);
 		},
+		// Turing T1404: the answer's question as a research, in its own entry of the history.
+		goDeeper() {
+			research( answeredQuestion, true );
+		},
+		closeResearch() {
+			closeResearch();
+			writeResearchUrl( true );
+		},
 		// AI mode (T1375): the conversation over the query, in its own entry of the history.
 		showAi() {
 			if ( ! state.aiAvailable || state.aiActive ) {
@@ -723,6 +762,13 @@ const { state, actions } = store( 'viglet-turing/search', {
 		// The answer's Markdown as lists and emphasis (D247), from text nodes, never HTML.
 		renderAnswer() {
 			renderMarkdown( getElement().ref, state.answer );
+		},
+		// A research section's Markdown and a research's decline, link included (T1404).
+		renderResearchSection() {
+			renderMarkdown( getElement().ref, getContext().section.text );
+		},
+		renderResearchDecline() {
+			renderMarkdown( getElement().ref, state.researchRefusal );
 		},
 		// An AI mode answer's Markdown (T1375), the same way.
 		renderAiAnswer() {
@@ -833,6 +879,10 @@ const { state, actions } = store( 'viglet-turing/search', {
 				readAiUrl();
 				window.addEventListener( 'popstate', readAiUrl );
 			}
+			if ( state.answerEnabled ) {
+				readResearchUrl();
+				window.addEventListener( 'popstate', readResearchUrl );
+			}
 		},
 	},
 } );
@@ -877,6 +927,81 @@ function footnotesIn( text ) {
 		}
 	}
 	return used;
+}
+
+/**
+ * Research a question in depth (Turing T1404) and open the view that streams it: the steps,
+ * then the cited sections, the dated sources and what the sources don't cover, inside the
+ * site's scope (D303). A question no document answers shows the decline, as the assistant does.
+ *
+ * @param {string}  question The question.
+ * @param {boolean} push     A new history entry (the visitor's click) rather than a replacement.
+ */
+function research( question, push ) {
+	const asked = String( question || '' ).trim();
+	if ( ! asked ) {
+		return;
+	}
+	if ( ! researcher ) {
+		researcher = createResearchController( createClient(), {
+			site: config.site,
+			locale: config.locale,
+		} );
+		researcher.subscribe( ( s ) => {
+			state.researchStatus = s.status;
+			state.researchRefusal = s.declined || '';
+			state.research = researchView( s );
+		} );
+	}
+	state.researchOpen = true;
+	state.researchAsked = asked;
+	if ( push ) {
+		writeResearchUrl( true );
+	}
+	researcher.ask( asked, { locale: config.locale, filters: siteFilters } );
+}
+
+/**
+ * Close the research view and stop a research still streaming.
+ */
+function closeResearch() {
+	researcher?.stop();
+	state.researchOpen = false;
+	state.researchAsked = '';
+}
+
+/**
+ * Keep the open research in the address bar (`?research=`), or take it out once closed.
+ *
+ * @param {boolean} push A new history entry rather than a replacement.
+ */
+function writeResearchUrl( push ) {
+	const url = new URL( window.location.href );
+	url.searchParams.delete( researchParam );
+	if ( state.researchOpen ) {
+		url.searchParams.set( researchParam, state.researchAsked );
+	}
+	if ( url.href !== window.location.href ) {
+		window.history[ push ? 'pushState' : 'replaceState' ]( null, '', url );
+	}
+}
+
+/**
+ * Open the research the address bar names, on load (a shared link) and on Back and Forward.
+ */
+function readResearchUrl() {
+	const asked = (
+		new URL( window.location.href ).searchParams.get( researchParam ) || ''
+	).trim();
+	if ( ! asked ) {
+		if ( state.researchOpen ) {
+			closeResearch();
+		}
+		return;
+	}
+	if ( asked !== state.researchAsked ) {
+		research( asked, false );
+	}
 }
 
 /**

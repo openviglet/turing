@@ -128,9 +128,11 @@ final class NativeSearchTest extends PluginTestCase {
 		$this->assertSame( array(), Viglet_Turing_Native_Search::robots( array() ) );
 
 		foreach ( array(
-			'fq'   => array( 'seats:40' ),
-			'pg'   => '2',
-			'sort' => 'newest',
+			'fq'       => array( 'seats:40' ),
+			'pg'       => '2',
+			'sort'     => 'newest',
+			// A research's own address (Turing T1404) is one of endless questions too.
+			'research' => 'o que a fundação já fez em saúde pública?',
 		) as $key => $value ) {
 			$_GET = array(
 				'q'  => 'workshop',

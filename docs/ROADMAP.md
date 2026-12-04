@@ -21,7 +21,7 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- ⏳ **T1404** (deps: —) **The WordPress plugin has no Go deeper action or research view, so a site cannot offer the engine's deep-dive research** — The plugin still has no Go deeper action or research view; the server and the SDK now carry the research and its decline. → §CLXXXII.45
+- 📋 **T1404b** (deps: —) **The research view opens only from the search block's answer, has no Was it useful? and is computed afresh on every open** — A shared research link reruns several LLM calls, and the overlay and assistant answers cannot go deeper. → §CLXXXII.52
 
 ## Block CY — Filters from a sentence say what visitors say
 
@@ -45,13 +45,6 @@
 - **A browser spec drives AI mode end to end** A Playwright spec in tests/e2e opens a
   search, switches to AI mode, sees an answer with sources, asks a follow-up, reloads
   and finds the thread, and sees no tab with chat off.
-
-## Done when — T1404
-
-- **A visitor opens Go deeper from an answer and reads a cited research view** An e2e in
-  the plugin's AI suite clicks Go deeper on the search block, the overlay and the
-  assistant, sees steps then cited sections, and a declined research shows the decline
-  with its link.
 
 ## Non-goals (do NOT add as tasks)
 

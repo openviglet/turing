@@ -1137,3 +1137,47 @@ export function trackResultClick(
 		position,
 	} );
 }
+
+/**
+ * What the search block's research view draws from the SDK's research state (Turing T1220,
+ * T1404): the plan's steps, each marked done and empty once its retrieval ran, the cited
+ * sections, the dated sources, what the sources don't cover, and every cited source once, by
+ * the `[n]` the sections cite, linked as a result card links it.
+ *
+ * @param {Object} research The research controller's state.
+ * @return {{summary: string, steps: Object[], sections: Object[], timeline: Object[], uncovered: string[], sources: Object[]}} The view.
+ */
+export function researchView( research ) {
+	const sources = Object.values( research.sourceGroups || {} )
+		.flat()
+		.filter( ( source ) => source.url )
+		.sort( ( a, b ) => a.rank - b.rank )
+		.map( ( source ) => ( {
+			key: `${ source.rank }`,
+			rank: source.rank,
+			title: source.title || source.url,
+			url: siteUrl( source.url, source.id ),
+		} ) );
+	return {
+		summary: research.summary || '',
+		steps: ( research.steps || [] ).map( ( step ) => ( {
+			key: `${ step.index }`,
+			question: step.question,
+			done: undefined !== step.hits,
+			empty: 0 === step.hits,
+		} ) ),
+		sections: ( research.sections || [] ).map( ( section, i ) => ( {
+			key: `${ i }`,
+			title: section.title,
+			text: section.text,
+		} ) ),
+		timeline: ( research.timeline || [] ).map( ( entry ) => ( {
+			key: `${ entry.source }-${ entry.date }`,
+			date: entry.date,
+			title: entry.title,
+			url: entry.url,
+		} ) ),
+		uncovered: [ ...( research.uncovered || [] ) ],
+		sources,
+	};
+}

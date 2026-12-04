@@ -92,6 +92,17 @@ tab, and an AI mode link shows the results. Each answer is an LLM call. When the
 page has AI mode on, the **Site assistant** offers **Continue in AI mode**: it opens that page
 in AI mode with the conversation so far, where each answer has room for its sources.
 
+**Go deeper.** When the block shows an answer, the answer ends with **Go deeper**. It runs a
+[deep-dive research](/docs/rest-api/#deep-dive-research) on the same question, inside the
+sites the block searches, and opens it under the answer. The steps show first, each crossed
+out when the site has nothing on it. Then come the sections with numbered sources, a
+timeline when at least two sources carry a date, and what the sources don't cover. A
+question the site's content does not answer shows the site agent's decline instead. The
+research runs only when the visitor clicks, since each one is several LLM calls. Its address
+carries `research=` with the question, so it can be shared, and Back closes it. Search
+engines are told not to index that address. This needs Viglet Turing 2026.3.8 or later, which
+sends the decline.
+
 **Placeholder** sets the box's hint, and **Button text** the words on its button. The button
 says "Search" by default, as a verb, so it reads "Buscar" in Portuguese.
 

@@ -105,3 +105,55 @@ test( 'a results page on another site is told where the search started', async (
 	);
 	assert.equal( here.searchParams.has( 'from' ), false );
 } );
+
+// Turing T1404: the research view draws the controller's state as cards and lists.
+test( 'a research becomes steps, sections, a timeline and its sources once each', async () => {
+	const { researchView } = await import( '../../src/public/search.js' );
+	const view = researchView( {
+		summary: 'Public health work',
+		steps: [
+			{ index: 0, question: 'Courses?', hits: 3 },
+			{ index: 1, question: 'Projects?', hits: 0 },
+			{ index: 2, question: 'Events?' },
+		],
+		sections: [
+			{ title: 'Courses', text: 'Two courses [1].', citations: [ 1 ] },
+		],
+		uncovered: [ 'Budget' ],
+		timeline: [
+			{
+				date: '2024-01-02',
+				title: 'A',
+				url: 'https://a.example',
+				source: 2,
+			},
+		],
+		sourceGroups: {
+			page: [
+				{ rank: 2, id: 'x', title: 'B', url: 'https://b.example' },
+			],
+			post: [
+				{ rank: 1, id: 'y', title: null, url: 'https://c.example' },
+				{ rank: 3, id: 'z', title: 'No link', url: null },
+			],
+		},
+	} );
+	assert.deepEqual(
+		view.steps.map( ( s ) => [ s.done, s.empty ] ),
+		[
+			[ true, false ],
+			[ true, true ],
+			[ false, false ],
+		]
+	);
+	assert.deepEqual(
+		view.sources.map( ( s ) => [ s.rank, s.title ] ),
+		[
+			[ 1, 'https://c.example' ],
+			[ 2, 'B' ],
+		]
+	);
+	assert.equal( view.sections[ 0 ].text, 'Two courses [1].' );
+	assert.deepEqual( view.uncovered, [ 'Budget' ] );
+	assert.equal( view.timeline[ 0 ].date, '2024-01-02' );
+} );

@@ -304,13 +304,13 @@ msgstr "Visão geral do conteúdo"
 msgid "Loading stats..."
 msgstr "Carregando estatísticas..."
 
-#: src/blocks/search/render.php:156
+#: src/blocks/search/render.php:169
 #: src/includes/class-viglet-turing-native-search.php:355
 #: src/templates/search-results.php:113
 msgid "No results found. Try different keywords."
 msgstr "Nenhum resultado. Tente outras palavras."
 
-#: src/blocks/search/render.php:161
+#: src/blocks/search/render.php:174
 #: src/includes/class-viglet-turing-native-search.php:356
 msgid "Search is unavailable right now."
 msgstr "A busca está indisponível no momento."
@@ -652,9 +652,9 @@ msgstr "Indexação concluída. %d documentos indexados."
 msgid "Indexed %1$d of %2$d documents..."
 msgstr "%1$d de %2$d documentos indexados..."
 
-#: src/blocks/search/render.php:137
+#: src/blocks/search/render.php:150
 #: src/includes/class-viglet-turing-mapping.php:469
-#: src/includes/class-viglet-turing-native-search.php:912
+#: src/includes/class-viglet-turing-native-search.php:932
 msgid "Site"
 msgstr "Site"
 
@@ -931,7 +931,7 @@ msgstr "Origem"
 msgid "Viglet Turing field"
 msgstr "Campo no Viglet Turing"
 
-#: src/blocks/search/render.php:134
+#: src/blocks/search/render.php:147
 #: assets/admin/mapping.js:330
 #: assets/admin/mapping.js:587
 #: assets/admin/mapping.js:924
@@ -1433,6 +1433,7 @@ msgstr "Resposta gerada a partir deste site"
 
 #: src/blocks/search/parts/aimode.php:48
 #: src/blocks/search/parts/answer.php:23
+#: src/blocks/search/parts/answer.php:74
 msgid "Sources"
 msgstr "Fontes"
 
@@ -1534,11 +1535,11 @@ msgstr "O Viglet Turing não tem um site SN chamado %s."
 msgid "A synonym needs two words or more."
 msgstr "Um sinônimo precisa de duas palavras ou mais."
 
-#: src/includes/class-viglet-turing-tuning.php:196
+#: src/includes/class-viglet-turing-tuning.php:203
 msgid "Name a search and at least one post."
 msgstr "Informe uma busca e pelo menos um post."
 
-#: src/includes/class-viglet-turing-tuning.php:430
+#: src/includes/class-viglet-turing-tuning.php:437
 msgid "Only what this plugin added can be removed here; change the rest in Viglet Turing's console."
 msgstr "Só o que este plugin adicionou pode ser removido aqui; altere o resto no console do Viglet Turing."
 
@@ -1627,11 +1628,11 @@ msgstr "Tirar"
 msgid "Promote"
 msgstr "Destacar"
 
-#: src/includes/class-viglet-turing-tuning.php:306
+#: src/includes/class-viglet-turing-tuning.php:313
 msgid "newer first"
 msgstr "mais recentes primeiro"
 
-#: src/includes/class-viglet-turing-tuning.php:309
+#: src/includes/class-viglet-turing-tuning.php:316
 msgid "sticky posts first"
 msgstr "posts fixos primeiro"
 
@@ -1819,12 +1820,12 @@ msgstr[0] "%d sugestão. Use as setas para cima e para baixo para escolhê-la."
 msgstr[1] "%d sugestões. Use as setas para cima e para baixo para escolher uma."
 
 #. translators: %d: how many results Turing found.
-#: src/blocks/search/render.php:152
-#: src/blocks/search/render.php:154
+#: src/blocks/search/render.php:165
+#: src/blocks/search/render.php:167
 #: src/includes/class-viglet-turing-native-search.php:351
 #: src/includes/class-viglet-turing-native-search.php:353
-#: src/includes/class-viglet-turing-native-search.php:815
-#: src/includes/class-viglet-turing-native-search.php:1064
+#: src/includes/class-viglet-turing-native-search.php:835
+#: src/includes/class-viglet-turing-native-search.php:1084
 #, php-format
 msgid "%d result"
 msgid_plural "%d results"
@@ -1976,7 +1977,7 @@ msgstr "Filtrar pelo que você pediu:"
 msgid "Apply this filter"
 msgstr "Aplicar este filtro"
 
-#: src/blocks/search/render.php:135
+#: src/blocks/search/render.php:148
 msgid "Published"
 msgstr "Publicado"
 
@@ -2069,18 +2070,18 @@ msgstr "Adicionar ao carrinho"
 
 #. translators: %s: the product's name.
 #: src/blocks/copilot/render.php:104
-#: src/blocks/search/render.php:125
+#: src/blocks/search/render.php:138
 #, php-format
 msgid "Add to cart: %s"
 msgstr "Adicionar ao carrinho: %s"
 
 #: src/blocks/copilot/render.php:110
-#: src/blocks/search/render.php:130
+#: src/blocks/search/render.php:143
 msgid "Added to your cart."
 msgstr "Adicionado ao seu carrinho."
 
 #: src/blocks/copilot/render.php:111
-#: src/blocks/search/render.php:131
+#: src/blocks/search/render.php:144
 msgid "It could not be added to the cart."
 msgstr "Não foi possível adicionar ao carrinho."
 
@@ -2361,7 +2362,7 @@ msgid "Where they differ"
 msgstr "Onde diferem"
 
 #: src/blocks/copilot/render.php:184
-#: src/blocks/related/render.php:151
+#: src/blocks/related/render.php:163
 #: src/blocks/search/parts/main.php:96
 msgid "Compare"
 msgstr "Comparar"
@@ -2369,15 +2370,15 @@ msgstr "Comparar"
 #. translators: %d: how many products, two to four.
 #: src/blocks/copilot/render.php:109
 #: src/blocks/related/render.php:56
-#: src/blocks/search/render.php:127
+#: src/blocks/search/render.php:140
 #, php-format
 msgid "Compare %d products"
 msgstr "Comparar %d produtos"
 
 #. translators: %s: a product's name.
 #: src/blocks/copilot/render.php:107
-#: src/blocks/related/render.php:150
-#: src/blocks/search/render.php:129
+#: src/blocks/related/render.php:162
+#: src/blocks/search/render.php:142
 #, php-format
 msgid "Compare %s"
 msgstr "Comparar %s"
@@ -2567,7 +2568,7 @@ msgid "Ask this site"
 msgstr "Pergunte a este site"
 
 #: src/blocks/assistant/render.php:36
-#: src/blocks/search/render.php:111
+#: src/blocks/search/render.php:124
 msgid "The assistant could not answer right now. Try again in a moment."
 msgstr "O assistente não conseguiu responder agora. Tente de novo em instantes."
 
@@ -2724,7 +2725,7 @@ msgid "Undo"
 msgstr "Desfazer"
 
 #. translators: %s: the filters read from the visitor's sentence, comma-separated.
-#: src/blocks/search/render.php:122
+#: src/blocks/search/render.php:135
 #, php-format
 msgid "Understood: %s"
 msgstr "Entendido: %s"
@@ -2777,7 +2778,7 @@ msgstr "O site SN %s responde a buscas sem chave."
 msgid "Ask about %s"
 msgstr "Pergunte sobre %s"
 
-#: src/blocks/search/render.php:158
+#: src/blocks/search/render.php:171
 msgid "Reading your search…"
 msgstr "Lendo sua busca…"
 
@@ -3540,7 +3541,7 @@ msgid "A button in the corner of every page opens a chat that answers from this 
 msgstr "Um botão no canto de todas as páginas abre um chat que responde a partir do conteúdo deste site e lista as fontes que usou. Ele só aparece enquanto o chat do Viglet Turing estiver ligado para este site. Sem isso, coloque o bloco Assistente do site onde quiser."
 
 #: src/blocks/assistant/render.php:35
-#: src/blocks/search/render.php:110
+#: src/blocks/search/render.php:123
 msgid "Reading this site’s content…"
 msgstr "Lendo o conteúdo deste site…"
 
@@ -3644,3 +3645,31 @@ msgstr "Resultados em média"
 #: assets/admin/insights.js:381
 msgid "None: owed a redirect"
 msgstr "Nenhum: precisa de redirecionamento"
+
+#: src/blocks/search/parts/answer.php:40
+msgid "Go deeper"
+msgstr "Aprofundar"
+
+#: src/blocks/search/parts/answer.php:44
+msgid "Research generated from this site"
+msgstr "Pesquisa gerada a partir deste site"
+
+#: src/blocks/search/parts/answer.php:47
+msgid "Research steps"
+msgstr "Etapas da pesquisa"
+
+#: src/blocks/search/parts/answer.php:59
+msgid "Timeline"
+msgstr "Linha do tempo"
+
+#: src/blocks/search/parts/answer.php:67
+msgid "What the sources don’t cover"
+msgstr "O que as fontes não cobrem"
+
+#: src/blocks/search/parts/answer.php:82
+msgid "The research could not be finished right now. Try again in a moment."
+msgstr "Não foi possível concluir a pesquisa agora. Tente novamente em instantes."
+
+#: src/blocks/search/parts/answer.php:84
+msgid "Close the research"
+msgstr "Fechar a pesquisa"

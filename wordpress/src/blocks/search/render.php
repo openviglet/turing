@@ -91,6 +91,19 @@ $viglet_turing_state = array(
 	'answerSources'   => array(),
 	'answerStatus'    => 'idle',
 	'answerRated'     => false,
+	// Go deeper (Turing T1404): the research view, opened only on the visitor's request.
+	'researchOpen'    => false,
+	'researchAsked'   => '',
+	'researchStatus'  => 'idle',
+	'researchRefusal' => '',
+	'research'        => array(
+		'summary'   => '',
+		'steps'     => array(),
+		'sections'  => array(),
+		'timeline'  => array(),
+		'uncovered' => array(),
+		'sources'   => array(),
+	),
 	// A Site assistant on the page that can continue the answer (T1258), told by assistant.js.
 	'assistantHere'   => false,
 	// Turing refused the answer with 429: the site's AI budget is spent until it resets (D332).
