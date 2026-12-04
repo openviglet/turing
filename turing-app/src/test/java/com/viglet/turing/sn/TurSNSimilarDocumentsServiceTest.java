@@ -189,6 +189,27 @@ class TurSNSimilarDocumentsServiceTest {
         verify(plugin, never()).getSimilarDocuments(any(), anyString(), anyInt());
     }
 
+    /** T1409 — a vector neighbour carries its image and summary, the first of a list. */
+    @Test
+    void vectorNeighboursCarryImageAndExcerpt() {
+        snapshotExists(Locale.ENGLISH);
+        when(hybridRankingService.isEnabled(any())).thenReturn(true);
+        when(plugin.getDocumentsByIds(any(), eq(List.of(SEED))))
+                .thenReturn(List.of(doc(SEED, "Data Science")));
+        when(hybridRankingService.findNeighbors(any(), any(), eq(10))).thenReturn(List.of("doc-2"));
+        Map<String, Object> neighbour = new java.util.HashMap<>(doc("doc-2", "Stats"));
+        neighbour.put(TurSNFieldName.IMAGE, List.of("https://x.example/stats.jpg"));
+        neighbour.put(TurSNFieldName.ABSTRACT, "Numbers, explained.");
+        when(plugin.getDocumentsByIds(any(), eq(List.of("doc-2")))).thenReturn(List.of(neighbour));
+
+        List<TurSESimilarResult> results = service.findSimilar(SITE, SEED, 10, Locale.ENGLISH, null);
+
+        assertThat(results).singleElement().satisfies(r -> {
+            assertThat(r.getImage()).isEqualTo("https://x.example/stats.jpg");
+            assertThat(r.getExcerpt()).isEqualTo("Numbers, explained.");
+        });
+    }
+
     @Test
     void vectorPathExcludesSeedFromHydratedResults() {
         snapshotExists(Locale.ENGLISH);

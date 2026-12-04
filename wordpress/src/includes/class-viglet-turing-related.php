@@ -178,14 +178,15 @@ class Viglet_Turing_Related {
 	/**
 	 * What the Related content block lists, best first: this site's published posts, and with
 	 * `$all_sites` the documents of the sites it also searches (D303, `sites: all`), each as
-	 * its id, title, address, type and the label of its site. Never the post itself.
+	 * its id, title, address, type, the label of its site, and its image and summary when its
+	 * site keeps them (T1409, empty otherwise). Never the post itself.
 	 *
 	 * @param int    $post_id   The post being read.
 	 * @param int    $count     How many to return.
 	 * @param bool   $same_type Only posts of the same post type.
 	 * @param string $mode      As for posts().
 	 * @param bool   $all_sites The sibling sites' documents too.
-	 * @return array<int, WP_Post|array{id: string, title: string, url: string, type: string, origin: string}>
+	 * @return array<int, WP_Post|array{id: string, title: string, url: string, type: string, origin: string, image?: string, excerpt?: string}>
 	 */
 	public function related( int $post_id, int $count, bool $same_type = false, string $mode = '', bool $all_sites = false ): array {
 		$post = get_post( $post_id );
@@ -250,14 +251,15 @@ class Viglet_Turing_Related {
 	 * @param string $mode      The similarity, as for posts().
 	 * @param int    $rows      How many to ask Turing for.
 	 * @param bool   $all_sites The sibling sites' documents too.
-	 * @return array<int, int|array{id: string, title: string, url: string, type: string, origin: string}>
+	 * @return array<int, int|array{id: string, title: string, url: string, type: string, origin: string, image: string, excerpt: string}>
 	 */
 	private function neighbours( int $post_id, string $mode, int $rows, bool $all_sites = false ): array {
 		$indexer = new Viglet_Turing_Indexer( $this->settings );
 		$scope   = $all_sites ? implode( ',', $indexer->scope_keys() ) : '';
 		// T1372: the entry holds the posts' indexed addresses too, under a key of its own so an
-		// entry cached before them is never read as one that has them.
-		$key    = 'viglet_turing_related_urls_' . md5( $post_id . '|' . $mode . '|' . $rows . '|' . $this->settings['site_name'] . '|' . $this->settings['locale'] . '|' . $scope );
+		// entry cached before them is never read as one that has them; the same for a sibling's
+		// image and summary (T1409).
+		$key    = 'viglet_turing_related_cards_' . md5( $post_id . '|' . $mode . '|' . $rows . '|' . $this->settings['site_name'] . '|' . $this->settings['locale'] . '|' . $scope );
 		$cached = get_transient( $key );
 		if ( is_array( $cached ) && isset( $cached['items'], $cached['urls'] ) ) {
 			$this->urls = (array) $cached['urls'] + $this->urls;
@@ -294,11 +296,14 @@ class Viglet_Turing_Related {
 			$sibling = $all_sites ? $indexer->sibling_of( $doc_id ) : null;
 			if ( null !== $sibling && '' !== (string) $document['url'] ) {
 				$found[] = array(
-					'id'     => $doc_id,
-					'title'  => html_entity_decode( wp_strip_all_tags( (string) $document['title'] ) ),
-					'url'    => (string) $document['url'],
-					'type'   => (string) ( $document['type'] ?? '' ),
-					'origin' => $sibling['label'],
+					'id'      => $doc_id,
+					'title'   => html_entity_decode( wp_strip_all_tags( (string) $document['title'] ) ),
+					'url'     => (string) $document['url'],
+					'type'    => (string) ( $document['type'] ?? '' ),
+					'origin'  => $sibling['label'],
+					// T1409: the picture and summary its own site keeps, from Turing 2026.3.8 on.
+					'image'   => Viglet_Turing_Indexer::web_url( (string) ( $document['image'] ?? '' ) ),
+					'excerpt' => trim( html_entity_decode( wp_strip_all_tags( (string) ( $document['excerpt'] ?? '' ) ) ) ),
 				);
 			}
 		}//end foreach

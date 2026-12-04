@@ -703,11 +703,10 @@ public class TurSolrSearchEnginePlugin implements TurSearchEnginePlugin {
             query.set("mlt.mindf", "1");
             query.set("mlt.minwl", "3");
             query.set("mlt.maxqt", "40");
-            query.setFields(TurSNFieldName.ID, TurSNFieldName.TITLE, TurSNFieldName.TYPE,
-                    TurSNFieldName.URL);
+            query.setFields(similarFields(site));
             query.setRows(rows + 1);
             return TurSolr.executeSolrQuery(instance, query)
-                    .map(response -> toSimilarResults(response.getResults(), id, rows))
+                    .map(response -> toSimilarResults(response.getResults(), id, rows, site))
                     .orElse(List.of());
         } catch (Exception e) {
             log.debug("[Solr] /mlt similar handler unavailable ('{}') — falling back to BM25",
@@ -735,11 +734,10 @@ public class TurSolrSearchEnginePlugin implements TurSearchEnginePlugin {
                     TurSNFieldName.TEXT, escaped);
             SolrQuery query = new SolrQuery().setQuery(q);
             turSolr.prepareConstraints(constraints, query, site == null ? null : site.name());
-            query.setFields(TurSNFieldName.ID, TurSNFieldName.TITLE, TurSNFieldName.TYPE,
-                    TurSNFieldName.URL);
+            query.setFields(similarFields(site));
             query.setRows(rows + 1);
             return TurSolr.executeSolrQuery(instance, query)
-                    .map(response -> toSimilarResults(response.getResults(), id, rows))
+                    .map(response -> toSimilarResults(response.getResults(), id, rows, site))
                     .orElse(List.of());
         } catch (Exception e) {
             log.warn("[Solr] similar BM25 fallback for id '{}' failed: {}", id, e.getMessage());
@@ -876,8 +874,15 @@ public class TurSolrSearchEnginePlugin implements TurSearchEnginePlugin {
                 : text;
     }
 
-    private static List<TurSESimilarResult> toSimilarResults(
-            org.apache.solr.common.SolrDocumentList docs, String excludeId, int rows) {
+    /** T1409 — what a similar document is read with: its card's fields, image and summary included. */
+    private static String[] similarFields(TurSESite site) {
+        TurSESite fields = site == null ? new TurSESite(null, null, null) : site;
+        return new String[] { TurSNFieldName.ID, TurSNFieldName.TITLE, TurSNFieldName.TYPE,
+                TurSNFieldName.URL, fields.imageFieldOrDefault(), fields.descriptionFieldOrDefault() };
+    }
+
+    static List<TurSESimilarResult> toSimilarResults(
+            org.apache.solr.common.SolrDocumentList docs, String excludeId, int rows, TurSESite site) {
         if (docs == null || docs.isEmpty()) {
             return List.of();
         }
@@ -885,11 +890,11 @@ public class TurSolrSearchEnginePlugin implements TurSearchEnginePlugin {
         for (org.apache.solr.common.SolrDocument doc : docs) {
             String docId = firstString(doc, TurSNFieldName.ID);
             if (docId != null && !docId.equals(excludeId)) {
-                results.add(TurSESimilarResult.builder()
+                results.add(TurSESite.withCard(site, TurSESimilarResult.builder()
                         .id(docId)
                         .title(firstString(doc, TurSNFieldName.TITLE))
                         .type(firstString(doc, TurSNFieldName.TYPE))
-                        .url(firstString(doc, TurSNFieldName.URL))
+                        .url(firstString(doc, TurSNFieldName.URL)), field -> firstString(doc, field))
                         .build());
                 if (results.size() >= rows) {
                     break;

@@ -167,7 +167,7 @@ public class TurLuceneSearchEnginePlugin implements TurSearchEnginePlugin {
                 continue;
             }
             for (TurSESimilarResult hit : searchSimilarDocuments(instance, like, seedId,
-                    MLT_ROWS_PER_SEED, mltFields, null)) {
+                    MLT_ROWS_PER_SEED, mltFields, null, null)) {
                 if (hit.getId() != null && !resultIds.contains(hit.getId())) {
                     merged.putIfAbsent(hit.getId(), hit);
                 }
@@ -715,14 +715,15 @@ public class TurLuceneSearchEnginePlugin implements TurSearchEnginePlugin {
                     Map<String, Collection<Object>> like = seedFields(instance, id, mltFields);
                     return like.isEmpty()
                             ? List.<TurSESimilarResult>of()
-                            : searchSimilarDocuments(instance, like, id, rows, mltFields, filter);
+                            : searchSimilarDocuments(instance, like, id, rows, mltFields, filter, site);
                 })
                 .orElse(List.of());
     }
 
     /** Runs a Lucene {@link MoreLikeThis} query built from the seed fields, excluding the seed and capping at {@code rows}. */
     private List<TurSESimilarResult> searchSimilarDocuments(TurLuceneInstance instance,
-            Map<String, Collection<Object>> like, String id, int rows, String[] mltFields, Query filter) {
+            Map<String, Collection<Object>> like, String id, int rows, String[] mltFields, Query filter,
+            TurSESite site) {
         try {
             // One snapshot for the term statistics and the search: a second
             // refresh in between would close the reader MoreLikeThis reads.
@@ -752,11 +753,11 @@ public class TurLuceneSearchEnginePlugin implements TurSearchEnginePlugin {
                 if (docId == null || docId.equals(id)) {
                     continue;
                 }
-                results.add(TurSESimilarResult.builder()
+                results.add(TurSESite.withCard(site, TurSESimilarResult.builder()
                         .id(docId)
                         .title(doc.get(TurSNFieldName.TITLE))
                         .type(doc.get(TurSNFieldName.TYPE))
-                        .url(doc.get(TurSNFieldName.URL))
+                        .url(doc.get(TurSNFieldName.URL)), doc::get)
                         .build());
                 if (results.size() >= rows) {
                     break;

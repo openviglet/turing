@@ -22,6 +22,9 @@ final class RelatedTest extends PluginTestCase {
 	/** The transients set, by key. */
 	private array $transients = array();
 
+	/** The image and excerpt Turing sends for a document id (T1409), when it sends them. */
+	private array $cards = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 
@@ -67,12 +70,12 @@ final class RelatedTest extends PluginTestCase {
 					'response' => array( 'code' => $this->status ),
 					'body'     => json_encode(
 						array_map(
-							static fn ( $id ) => array(
+							fn ( $id ) => array(
 								'id'    => $id,
 								'title' => 'Title of ' . $id,
 								'type'  => 'post',
 								'url'   => 'https://b.example/' . $id,
-							),
+							) + ( $this->cards[ $id ] ?? array() ),
 							$this->similar
 						)
 					),
@@ -137,6 +140,39 @@ final class RelatedTest extends PluginTestCase {
 		$this->assertSame( array( 1, 6 ), $this->ids( $related->related( 2, 5 ) ) );
 		$this->assertStringContainsString( 'fq%5B%5D=site_key%3Asite-a', $this->requests[1][0] );
 		$this->assertSame( 'secret', $this->requests[1][1]['headers']['Key'] );
+	}
+
+	/**
+	 * T1409: a sibling's document keeps the image and summary Turing sends for it, the image
+	 * only when it is a web address and the summary as plain text; a Turing that sends neither
+	 * leaves both empty.
+	 */
+	public function test_a_siblings_document_keeps_its_image_and_excerpt(): void {
+		Functions\when( 'wp_strip_all_tags' )->alias( static fn ( $text ) => strip_tags( $text ) );
+		$this->similar = array( 'site-b:post:4', 'site-b:post:5', 'site-b:post:7' );
+		$this->cards   = array(
+			'site-b:post:4' => array(
+				'image'   => 'https://b.example/talk.jpg',
+				'excerpt' => '<p>What the talk is about &amp; who gives it.</p>',
+			),
+			'site-b:post:5' => array( 'image' => 'javascript:alert(1)' ),
+		);
+		$related       = new Viglet_Turing_Related(
+			$this->settings(
+				array(
+					'site_key'         => 'site-a',
+					'search_site_keys' => 'site-b | Site B',
+				)
+			)
+		);
+
+		$items = $related->related( 2, 5, false, '', true );
+
+		$this->assertSame( 'https://b.example/talk.jpg', $items[0]['image'] );
+		$this->assertSame( 'What the talk is about & who gives it.', $items[0]['excerpt'] );
+		$this->assertSame( '', $items[1]['image'], 'not a web address' );
+		$this->assertSame( '', $items[2]['image'] );
+		$this->assertSame( '', $items[2]['excerpt'] );
 	}
 
 	/**

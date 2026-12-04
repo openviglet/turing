@@ -29,6 +29,7 @@ import java.util.Optional;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
+import org.apache.lucene.document.StoredField;
 import org.apache.lucene.document.StringField;
 import org.apache.lucene.document.TextField;
 import org.apache.lucene.facet.FacetsConfig;
@@ -583,6 +584,40 @@ class TurLuceneSearchEnginePluginTest {
         var similar = plugin.getSimilarDocuments(TurSNSiteRefs.toSE(siteLocale), "probe-a", 5);
 
         assertEquals(List.of("probe-b"), similar.stream().map(r -> r.getId()).toList());
+    }
+
+    /**
+     * T1409 — a similar document carries the image and summary the site's default
+     * fields name, so a sibling site's related card has a picture and a lead.
+     */
+    @Test
+    void similarDocumentsCarryTheSitesImageAndDescription() throws Exception {
+        Directory dir = new ByteBuffersDirectory();
+        IndexWriter writer = new IndexWriter(dir, new IndexWriterConfig(new StandardAnalyzer()));
+        for (String id : List.of("talk-a", "talk-b")) {
+            Document doc = new Document();
+            doc.add(new StringField("id", id, Field.Store.YES));
+            doc.add(new TextField("title", "december lecture series " + id, Field.Store.YES));
+            doc.add(new StoredField("cover", "https://projetos.example/" + id + ".jpg"));
+            doc.add(new TextField("lead", "A lecture about " + id, Field.Store.YES));
+            writer.addDocument(doc);
+        }
+        writer.commit();
+        TurLuceneInstance instance = new TurLuceneInstance(writer, dir, Path.of("mem-index"), new FacetsConfig());
+        TurSNSite site = new TurSNSite();
+        site.setId("site-card");
+        site.setDefaultImageField("cover");
+        site.setDefaultDescriptionField("lead");
+        TurSNSiteLocale siteLocale = new TurSNSiteLocale();
+        siteLocale.setTurSNSite(site);
+        when(siteSearchConfig.mltFields("site-card")).thenReturn(List.of("title"));
+        when(turLuceneInstanceProcess.initLuceneInstance(TurSNSiteRefs.toSE(siteLocale))).thenReturn(Optional.of(instance));
+
+        var similar = plugin.getSimilarDocuments(TurSNSiteRefs.toSE(siteLocale), "talk-a", 5);
+
+        assertEquals(1, similar.size());
+        assertEquals("https://projetos.example/talk-b.jpg", similar.get(0).getImage());
+        assertEquals("A lecture about talk-b", similar.get(0).getExcerpt());
     }
 
     @Test

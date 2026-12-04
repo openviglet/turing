@@ -1893,6 +1893,13 @@ export interface TurSimilarResult {
   readonly title: string;
   readonly type: string;
   readonly url: string;
+  /**
+   * T1409: the document's image, from the site's default image field (`image` when it names
+   * none). Absent when the document has none, or from a Turing before 2026.3.8.
+   */
+  readonly image?: string | null;
+  /** T1409: the document's summary, from the site's default description field (`abstract`). */
+  readonly excerpt?: string | null;
 }
 
 export interface FetchSimilarParams {

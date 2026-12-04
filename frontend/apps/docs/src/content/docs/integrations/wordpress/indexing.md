@@ -282,7 +282,10 @@ too. The assistant may open a page on a listed site only when its address is giv
 
 The **Related content** block stays on this site's posts unless its **Include the sites this
 one also searches** setting is on. With it on, the other sites' documents appear with their
-title, their site's label and a link to their own site, asked of Viglet Turing inside the same
+title, their site's label and a link to their own site, plus the image and summary their own
+site keeps when the block shows images and excerpts. Viglet Turing reads those from the fields
+the other site sets as its default image and description (`image` and `abstract` when it
+sets none), so a document with neither shows as a title. Everything is asked of Viglet Turing inside the same
 scope the search uses, so the nearest posts across those sites come first. This needs a
 Viglet Turing whose similar-documents search reads the site keys as alternatives (2026.3.9 or
 later). The automatic placement after content keeps the default.

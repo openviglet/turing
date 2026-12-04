@@ -711,7 +711,7 @@ class Viglet_Turing_API_Client {
 	 * @param array  $fq     Filter queries, as the search takes them (Turing T1132), or a scope
 	 *                       as `Viglet_Turing_Indexer::scope_query()` builds it, `fqi.op`
 	 *                       included (Turing T1235 reads it here as the search does).
-	 * @return array<int, array{id: string, title: string, url: string, type?: string}>|WP_Error An empty list when the id is not indexed.
+	 * @return array<int, array{id: string, title: string, url: string, type?: string, image?: string, excerpt?: string}>|WP_Error An empty list when the id is not indexed.
 	 */
 	public function similar( string $doc_id, int $rows = 5, string $mode = '', array $fq = array() ) {
 		$scope  = isset( $fq['fq[]'] ) ? $fq : array( 'fq[]' => $fq );

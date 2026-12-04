@@ -174,11 +174,13 @@ public class TurSNSimilarDocumentsService {
             if (docId == null || docId.equals(id)) {
                 continue;
             }
-            results.add(TurSESimilarResult.builder()
-                    .id(docId)
-                    .title(asString(doc.get(TurSNFieldName.TITLE)))
-                    .type(asString(doc.get(TurSNFieldName.TYPE)))
-                    .url(asString(doc.get(TurSNFieldName.URL)))
+            results.add(com.viglet.turing.searchengine.spi.TurSESite.withCard(TurSNSiteRefs.toSE(site),
+                    TurSESimilarResult.builder()
+                            .id(docId)
+                            .title(asString(doc.get(TurSNFieldName.TITLE)))
+                            .type(asString(doc.get(TurSNFieldName.TYPE)))
+                            .url(asString(doc.get(TurSNFieldName.URL))),
+                    field -> asString(doc.get(field)))
                     .build());
         }
         return results;
@@ -232,7 +234,11 @@ public class TurSNSimilarDocumentsService {
         return Math.min(rows, MAX_ROWS);
     }
 
+    /** A stored value as text: the first of a multi-valued field, {@code null} when absent. */
     private static String asString(Object value) {
+        if (value instanceof java.util.Collection<?> values) {
+            return values.isEmpty() ? null : asString(values.iterator().next());
+        }
         return value == null ? null : value.toString();
     }
 }

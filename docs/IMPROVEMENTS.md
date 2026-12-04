@@ -2463,32 +2463,6 @@ research stream.  The SDK reports it as `status: "declined"`.
 
 **Workaround.** None. FI162 waits on this.
 
-### CLXXXII.50 Sibling related items carry image and excerpt (T1409)
-
-**Where it happened.** fespsp-projetos FP112 (and fespsp-institucional FI143 before it),
-plugin from `turing/latest`, image `b405864`. A publication's "Leia também" asks
-`Viglet_Turing_Related::related( $id, 3, false, '', true )` for the sibling sites too. A
-sibling document comes back as `{id, title, url, type, origin}`, and the theme's card is
-an empty grey cover and a bare title beside local posts with a photo and a lead (2 of
-the 3 cards on the Projetos publication page).
-
-**Why, from the code.** The server sends nothing more. `/search/similar` returns
-`TurSESimilarResult`, which has exactly `id, title, type, url`, and all four builders
-fill only those: vector (`TurSNSimilarDocumentsService`), Solr, Elasticsearch and
-Lucene. None reads the site's `defaultImageField` or `defaultDescriptionField`, which
-the search results path already resolves (`TurSNQueryContextBuilder`, falling back to
-`image` and `abstract`). Local related posts get theirs from WordPress.
-
-**Do.**
-- `TurSESimilarResult` gains `image` and `excerpt`, filled in every builder from the
-  site's default image and description fields; additive, so existing clients keep
-  working;
-- `neighbours()` copies them, and the Related block's markup (`render.php`) shows them
-  for a sibling item, as a local card does.
-
-**Done when.** A test per engine asks `/search/similar` on a site whose documents carry
-an image and an abstract and gets both, and a sibling card renders with its image.
-
 ### CLXXXII.51 A per-request preference that boosts without filtering (T1410)
 
 Found in fespsp-institucional FI207. Three WordPress sites share one SN site, told apart

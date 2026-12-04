@@ -41,7 +41,9 @@ public final class TurSNSiteRefs {
 
     /** The site as the search engine sees it, or {@code null} for a {@code null} site. */
     public static TurSESite toSE(TurSNSite site) {
-        return site == null ? null : new TurSESite(site.getId(), site.getName(), site.getTurSEInstanceId());
+        return site == null ? null
+                : new TurSESite(site.getId(), site.getName(), site.getTurSEInstanceId(),
+                        site.getDefaultImageField(), site.getDefaultDescriptionField());
     }
 
     /** The site locale as the search engine sees it, or {@code null} for a {@code null} locale. */

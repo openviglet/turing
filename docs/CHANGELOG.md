@@ -1796,6 +1796,7 @@
 - **T1406** — The docs name POST /chat-flow/chat; Vibe Coding drafts switch nodes, SpEL conditions, one End and content on every branch, and TurChatFlowDraftService lints each draft (lintDraft: one Start, one End, yes/no pairs, switch option edges, no empty branch) and hands the errors back for one repair turn
 - **T1407** — PUT /api/sn/{id} now persists followupQueryMode, fullContextAnsweringEnabled, fullContextTokenBudget, embeddingModelId, copilotPlanningStrategy, copilotPlanningMaxPasses and rankingLexicon, and a reflection test round-trips every TurSNSiteGenAi field so one left out fails the build
 - **T1408** — The search block's AI mode asks the visitor's own sentence (askedSentence: the words before the applied reading, else the address bar's asked, else the box), so Turing reads the filters, a date range included, again; the address keeps asked across a reload
+- **T1409** — TurSESimilarResult carries image and excerpt, filled by the Solr, Elasticsearch, Lucene and vector builders from the site's default image and description fields (TurSESite now names them), and the WordPress Related block shows them on a sibling site's card when it shows images and excerpts
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

@@ -95,10 +95,22 @@ if ( $viglet_turing_shop ) {
 					?>
 										"
 				>
+					<?php
+					// T1409: the picture and summary its own site keeps, drawn as a local card's are.
+					$viglet_turing_remote_image = ! empty( $attributes['showImage'] ) ? (string) ( $viglet_turing_related['image'] ?? '' ) : '';
+					if ( '' !== $viglet_turing_remote_image ) :
+						?>
+						<a class="viglet-turing-related__image" href="<?php echo esc_url( $viglet_turing_related['url'] ); ?>" tabindex="-1" aria-hidden="true" data-wp-on--click="actions.open" data-wp-on--auxclick="actions.open" style="<?php echo esc_attr( "background-image: url('" . esc_url( $viglet_turing_remote_image ) . "')" ); ?>">
+							<img src="<?php echo esc_url( $viglet_turing_remote_image ); ?>" alt="" loading="lazy" />
+						</a>
+					<?php endif; ?>
 					<p class="viglet-turing-related__origin"><?php echo esc_html( $viglet_turing_related['origin'] ); ?></p>
 					<h3 class="viglet-turing-related__title">
 						<a href="<?php echo esc_url( $viglet_turing_related['url'] ); ?>" data-wp-on--click="actions.open" data-wp-on--auxclick="actions.open"><?php echo esc_html( '' !== $viglet_turing_related['title'] ? $viglet_turing_related['title'] : $viglet_turing_related['url'] ); ?></a>
 					</h3>
+					<?php if ( ! empty( $attributes['showExcerpt'] ) && '' !== (string) ( $viglet_turing_related['excerpt'] ?? '' ) ) : ?>
+						<p class="viglet-turing-related__excerpt"><?php echo esc_html( wp_trim_words( (string) $viglet_turing_related['excerpt'], 24 ) ); ?></p>
+					<?php endif; ?>
 				</li>
 				<?php
 				continue;

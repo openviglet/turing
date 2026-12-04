@@ -37,6 +37,16 @@ public class TurSESimilarResult implements Serializable {
 	private String title;
 	private String type;
 	private String url;
+	/**
+	 * T1409: the document's image, read from the site's default image field
+	 * ({@code image} when it names none); {@code null} when the document has none.
+	 */
+	private String image;
+	/**
+	 * T1409: the document's summary, read from the site's default description field
+	 * ({@code abstract} when it names none); {@code null} when the document has none.
+	 */
+	private String excerpt;
 
 	@Override
 	public String toString() {
@@ -45,6 +55,8 @@ public class TurSESimilarResult implements Serializable {
 				", title='" + title + '\'' +
 				", type='" + type + '\'' +
 				", url='" + url + '\'' +
+				", image='" + image + '\'' +
+				", excerpt='" + excerpt + '\'' +
 				'}';
 	}
 }

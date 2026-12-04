@@ -24,8 +24,50 @@ package com.viglet.turing.searchengine.spi;
  * @param id           the site's id
  * @param name         the site's name
  * @param seInstanceId the id of the site's SE instance; {@code null} when it names none
+ * @param imageField       the field the site keeps each document's image in (T1409);
+ *                         {@code null} for {@code image}
+ * @param descriptionField the field the site keeps each document's summary in (T1409);
+ *                         {@code null} for {@code abstract}
  * @author Alexandre Oliveira
  * @since 2026.3.8
  */
-public record TurSESite(String id, String name, String seInstanceId) {
+public record TurSESite(String id, String name, String seInstanceId, String imageField,
+        String descriptionField) {
+
+    /** A site that names no image or description field: {@code image} and {@code abstract}. */
+    public TurSESite(String id, String name, String seInstanceId) {
+        this(id, name, seInstanceId, null, null);
+    }
+
+    /** The field a document's image is read from: the site's own, else {@code image}. */
+    public String imageFieldOrDefault() {
+        return imageField == null || imageField.isBlank()
+                ? com.viglet.turing.commons.sn.field.TurSNFieldName.IMAGE
+                : imageField;
+    }
+
+    /** The field a document's summary is read from: the site's own, else {@code abstract}. */
+    public String descriptionFieldOrDefault() {
+        return descriptionField == null || descriptionField.isBlank()
+                ? com.viglet.turing.commons.sn.field.TurSNFieldName.ABSTRACT
+                : descriptionField;
+    }
+
+    /**
+     * T1409 — fills a similar document's image and excerpt from a stored document, read
+     * through {@code value} (each engine's own field accessor), as the site names the fields.
+     *
+     * @param site    the site, or {@code null} for the default field names
+     * @param builder the result being built
+     * @param value   reads one field of the document as a string, {@code null} when absent
+     * @return the builder
+     */
+    public static com.viglet.turing.commons.se.similar.TurSESimilarResult.TurSESimilarResultBuilder withCard(
+            TurSESite site,
+            com.viglet.turing.commons.se.similar.TurSESimilarResult.TurSESimilarResultBuilder builder,
+            java.util.function.Function<String, String> value) {
+        TurSESite fields = site == null ? new TurSESite(null, null, null) : site;
+        return builder.image(value.apply(fields.imageFieldOrDefault()))
+                .excerpt(value.apply(fields.descriptionFieldOrDefault()));
+    }
 }

@@ -568,15 +568,16 @@ public class TurElasticsearchSearchEnginePlugin implements TurSearchEnginePlugin
             return List.of();
         }
         return turElasticsearchInstanceProcess.initElasticsearchInstance(siteLocale)
-                .map(instance -> searchSimilarDocuments(instance, like, id, rows,
+                .map(instance -> searchSimilarDocuments(instance, like, id, rows, siteLocale.site(),
                         constraints == null || siteLocale.site() == null ? List.of()
                                 : turElasticsearch.filters(siteLocale.site().name(), constraints)))
                 .orElse(List.of());
     }
 
     private List<TurSESimilarResult> searchSimilarDocuments(TurElasticsearchInstance instance,
-            String like, String id, int rows,
+            String like, String id, int rows, TurSESite site,
             List<co.elastic.clients.elasticsearch._types.query_dsl.Query> filters) {
+        TurSESite fields = site == null ? new TurSESite(null, null, null) : site;
         try {
             co.elastic.clients.elasticsearch._types.query_dsl.Query mlt =
                     co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.moreLikeThis(m -> m
@@ -595,7 +596,8 @@ public class TurElasticsearchSearchEnginePlugin implements TurSearchEnginePlugin
                     .index(instance.getIndex())
                     .size(rows + 1)
                     .source(src -> src.filter(f -> f.includes(TurSNFieldName.ID,
-                            TurSNFieldName.TITLE, TurSNFieldName.TYPE, TurSNFieldName.URL)))
+                            TurSNFieldName.TITLE, TurSNFieldName.TYPE, TurSNFieldName.URL,
+                            fields.imageFieldOrDefault(), fields.descriptionFieldOrDefault())))
                     .query(query),
                     (java.lang.reflect.Type) Map.class);
             List<TurSESimilarResult> results = new java.util.ArrayList<>();
@@ -604,12 +606,7 @@ public class TurElasticsearchSearchEnginePlugin implements TurSearchEnginePlugin
                 Map<String, Object> source = (Map<String, Object>) hit.source();
                 String docId = firstString(source, TurSNFieldName.ID, hit.id());
                 if (docId != null && !docId.equals(id)) {
-                    results.add(TurSESimilarResult.builder()
-                            .id(docId)
-                            .title(firstString(source, TurSNFieldName.TITLE, null))
-                            .type(firstString(source, TurSNFieldName.TYPE, null))
-                            .url(firstString(source, TurSNFieldName.URL, null))
-                            .build());
+                    results.add(similarResult(docId, source, site));
                     if (results.size() >= rows) {
                         break;
                     }
@@ -621,6 +618,17 @@ public class TurElasticsearchSearchEnginePlugin implements TurSearchEnginePlugin
                     id, e.getMessage());
             return List.of();
         }
+    }
+
+    /** One similar document from its {@code _source}, image and summary included (T1409). */
+    static TurSESimilarResult similarResult(String docId, Map<String, Object> source, TurSESite site) {
+        return TurSESite.withCard(site, TurSESimilarResult.builder()
+                .id(docId)
+                .title(firstString(source, TurSNFieldName.TITLE, null))
+                .type(firstString(source, TurSNFieldName.TYPE, null))
+                .url(firstString(source, TurSNFieldName.URL, null)),
+                field -> firstString(source, field, null))
+                .build();
     }
 
     @Override
