@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1413** (deps: —) **An AI answer's numbered list renders each item as its own list, so every item reads 1** — A three-step answer reads 1, 1, 1 in the search block, which looks broken to a visitor and makes a theme renumber it with CSS. → §CLXXXII.55
 
 ## Block CY — Filters from a sentence say what visitors say
 

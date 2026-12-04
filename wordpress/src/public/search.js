@@ -802,12 +802,18 @@ export function renderMarkdown( element, text ) {
 		const line = raw.replace( /^#{1,6}\s+/, '' );
 		const match = line.match( item );
 		if ( ! line.trim() ) {
-			list = null;
+			// A blank line ends a paragraph but not a list (T1413): items the model writes
+			// apart are one loose list, as CommonMark reads them, not one list per item.
 			paragraph = null;
 		} else if ( match ) {
 			const tag = match[ 1 ] ? 'ul' : 'ol';
 			if ( ! list || list.tagName.toLowerCase() !== tag ) {
 				list = doc.createElement( tag );
+				// A list resumed after a paragraph keeps the number its first item was given.
+				const start = match[ 2 ] ? Number( match[ 2 ] ) : 1;
+				if ( start !== 1 ) {
+					list.start = start;
+				}
 				element.append( list );
 			}
 			const li = doc.createElement( 'li' );

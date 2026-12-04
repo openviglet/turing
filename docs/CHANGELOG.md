@@ -1801,6 +1801,7 @@
 - **T1404b** — A finished deep-dive research is replayed for a day with no LLM call (turing.sn.research.cache-ttl, per tenant, site, locale, question, steps and filters); the WordPress research view takes a vote through the answer signals under its own id, and the immersive overlay and the Site assistant offer Go deeper on the search page.
 - **T1411** — Every chat turn now fuses the site search's first hits by reciprocal rank, so a wide vector pass no longer buries the lexical top hit past the judge; the retrieval event names the judged documents.
 - **T1412** — In STRICT_RAG the judge now reads every flow turn's retrieval, one in progress included, and a flow taking a rejected turn answers with no documents, so a planted text cannot reach its prompt.
+- **T1413** — renderMarkdown keeps numbered items written apart by blank lines in one list numbered 1 to n, and a list resumed after a paragraph starts at its written number, in every plugin surface.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 
