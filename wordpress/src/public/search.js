@@ -398,13 +398,20 @@ export function createClient( options = {} ) {
  * across the sites in scope (D303), as across() does a GET path: its `site_key` filters
  * scoped(), and with more than one of them `fqItemOperator: 'OR'`.
  *
+ * The path is matched without its query string, since a search with an origin posts to
+ * `…/search/query?origin=…` (T1388c), and an operator of `NONE` counts as unset: it is what
+ * Turing echoes for a request that sent none, and a search that copies the echoed request
+ * (the block's send()) would otherwise keep the keys ANDed for good (T1402).
+ *
  * @param {string} path The path the SDK posts to.
  * @param {Object} body The request body.
  * @return {Object} The body to send.
  */
 export function acrossBody( path, body ) {
 	if (
-		! /\/search(\/list)?\/query$/.test( String( path ) ) ||
+		! /\/search(\/list)?\/query$/.test(
+			String( path ).split( '?' )[ 0 ]
+		) ||
 		! Array.isArray( body?.fq ) ||
 		! body.fq.some( ( f ) => f.startsWith( `${ siteField }:` ) )
 	) {
@@ -415,10 +422,21 @@ export function acrossBody( path, body ) {
 	return {
 		...body,
 		fq,
-		...( sites.length > 1 && ! body.fqItemOperator
+		...( sites.length > 1 && unsetOperator( body.fqItemOperator )
 			? { fqItemOperator: 'OR' }
 			: {} ),
 	};
+}
+
+/**
+ * Whether a request's item operator leaves the choice to Turing: absent, empty or `NONE`,
+ * which is what Turing echoes back for a request that named none.
+ *
+ * @param {string|undefined|null} op The operator a request carries.
+ * @return {boolean} True when it says nothing.
+ */
+function unsetOperator( op ) {
+	return ! op || String( op ).toUpperCase() === 'NONE';
 }
 
 /**
@@ -445,7 +463,7 @@ export function across( path ) {
 	const kept = scoped( fq );
 	kept.forEach( ( f ) => params.append( 'fq[]', f ) );
 	const sites = kept.filter( ( f ) => f.startsWith( `${ siteField }:` ) );
-	if ( sites.length > 1 && ! params.has( 'fqi.op' ) ) {
+	if ( sites.length > 1 && unsetOperator( params.get( 'fqi.op' ) ) ) {
 		params.set( 'fqi.op', 'OR' );
 	}
 	return `${ base }?${ params.toString().replaceAll( '%5B%5D', '[]' ) }`;

@@ -1,0 +1,86 @@
+// The scope a search reads across sibling sites (D303): every body the search block posts
+// keeps `fqItemOperator: OR` across the site keys, including a search with an origin
+// (`…/search/query?origin=404`) and one that copies the request Turing echoed with
+// `fqItemOperator: NONE` (T1402). Run with `npm run test:js`.
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+// The plugin has no vitest: Node's own runner needs nothing installed.
+// eslint-disable-next-line vitest/no-import-node-test
+import { test } from 'node:test';
+
+register( './stubs/loader.mjs', import.meta.url );
+
+globalThis.document = {
+	documentElement: { lang: 'en' },
+	readyState: 'complete',
+	querySelectorAll: () => [],
+	addEventListener: () => {},
+};
+globalThis.window = globalThis;
+globalThis.vigletTuringConfig = {
+	url: 'https://turing.example',
+	site: 'shared',
+	siteKey: 'institucional',
+	sites: [
+		{ key: 'projetos', label: 'Projetos', url: 'https://projetos.example' },
+		{ key: 'iwl', label: 'IWL', url: 'https://iwl.example' },
+	],
+};
+
+const { acrossBody, across } = await import( '../../src/public/search.js' );
+
+const keys = [ 'site_key:institucional', 'site_key:projetos', 'site_key:iwl' ];
+const query = '/sn/shared/search/query';
+
+test( 'a structured search across the site keys asks for OR', () => {
+	const body = acrossBody( query, { q: 'x', fq: keys } );
+	assert.equal( body.fqItemOperator, 'OR' );
+	assert.deepEqual( body.fq, keys );
+} );
+
+test( 'a search with an origin in its path still asks for OR', () => {
+	const body = acrossBody( `${ query }?origin=404`, { q: 'x', fq: keys } );
+	assert.equal( body.fqItemOperator, 'OR' );
+} );
+
+test( 'a search that copies the echoed NONE asks for OR', () => {
+	for ( const echoed of [ 'NONE', 'none', '' ] ) {
+		const body = acrossBody( `${ query }?origin=404`, {
+			q: 'x',
+			fq: keys,
+			fqItemOperator: echoed,
+		} );
+		assert.equal( body.fqItemOperator, 'OR', `echoed ${ echoed }` );
+	}
+} );
+
+test( 'an operator the caller chose is kept', () => {
+	const body = acrossBody( query, {
+		q: 'x',
+		fq: keys,
+		fqItemOperator: 'AND',
+	} );
+	assert.equal( body.fqItemOperator, 'AND' );
+} );
+
+test( 'one site picked needs no operator', () => {
+	const body = acrossBody( query, { q: 'x', fq: [ 'site_key:projetos' ] } );
+	assert.deepEqual( body.fq, [ 'site_key:projetos' ] );
+	assert.equal( body.fqItemOperator, undefined );
+} );
+
+test( 'a path that is not a search is left alone', () => {
+	const body = { q: 'x', fq: keys };
+	assert.equal( acrossBody( '/sn/shared/chat', body ), body );
+} );
+
+test( 'a GET search with fqi.op=NONE asks for OR', () => {
+	const fq = keys
+		.map( ( f ) => `fq[]=${ encodeURIComponent( f ) }` )
+		.join( '&' );
+	const path = across( `/sn/shared/search?q=x&${ fq }&fqi.op=NONE` );
+	assert.equal(
+		new URLSearchParams( path.split( '?' )[ 1 ] ).get( 'fqi.op' ),
+		'OR'
+	);
+} );

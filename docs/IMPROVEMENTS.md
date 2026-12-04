@@ -2435,31 +2435,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.40 Scope operator lost on the server-drawn first page's next search (T1402)
-
-**Where it happened.** fespsp-base FB122, image `b405864`, plugin from the same
-checkout. The 404 page has a `viglet-turing/search` block with `origin: 404`, and the
-site searches its sibling sites (D303). After the server-drawn first page (D209), the
-block searches again through `send()` with `POST /search/query?origin=404` and `fq:
-[site_key:institucional, site_key:projetos, site_key:iwl]`, but no `fqItemOperator`. The
-keys are ANDed and the search finds 0 (3 with `OR`); the page ends on the empty state,
-and the origin report logs every 404 term at `avgResults: 0`.
-
-**Why, from the code.** A regression from T1388c (`665577cddf`), which appends
-`?origin=…` to the path. `acrossBody()` (`wordpress/src/public/search.js`, the
-`createClient()` wrapper every search shares) adds `fqItemOperator: 'OR'` only to a path
-ending in `/search/query`, so it no longer matches. It then sticks: the server echoes
-`fqItemOperator: "NONE"`, `send()` copies the echoed request, and `acrossBody()` takes
-`"NONE"` as set. Pagination, sort, facets and suggestion chips all lose the OR.
-
-**Do.** Fix the seam, not `send()`: `acrossBody()` matches the path without its query
-string and treats `NONE` or empty as unset. Not a server rule that ORs several values of
-one field: sites whose facets intersect on purpose would change.
-
-**Done when.** A test drives a block with sibling sites and an origin, first page drawn
-on the server, then a search through `send()`, then a second page: each body carries
-`fqItemOperator: OR`.
-
 ### CLXXXII.44 Deterministic decline decision in STRICT_RAG (T1403)
 
 **Where it happened.** fespsp-institucional FI158, the AI suite, image `b405864`. The
