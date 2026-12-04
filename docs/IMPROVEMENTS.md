@@ -2484,6 +2484,24 @@ said.
 declined by the judge, and a test fails if a RAG answer leaves with `declinedBy` null
 after a gate stepped aside.
 
+### CLXXXII.55 One list for consecutive numbered items (T1413)
+
+Found in fespsp-base FB135, the AI mode of the WordPress search block (image 3a20ef2).
+For "palestras em dezembro" the answer lists three talks as a numbered list, and the
+block renders each item as its own `<ol>` with one `<li>`, so every item reads "1." (the
+DOM: `div.viglet-turing-search__ai-answer > p, ol > li, ol > li, ol > li`). The model
+writes the items separated by blank lines, which CommonMark reads as one loose list.
+
+Workaround: fespsp-base numbers the items with a CSS counter across the answer
+(`busca.css`, FB135). Without it any theme shows 1, 1, 1.
+
+**Do:** the answer renderer keeps consecutive ordered items, blank lines between them
+included, in one list, as CommonMark does, in the search block, the overlay and the
+assistant.
+
+**Done when:** an answer with three numbered items separated by blank lines renders one
+`<ol>` with three `<li>`, numbered 1 to 3.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
