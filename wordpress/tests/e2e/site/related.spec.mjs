@@ -44,6 +44,10 @@ test( 'opening a related post reports it to Turing with its rank', async ( {
 	page,
 	seed,
 } ) => {
+	// Nothing is reported without the visitor's consent: a consent plugin that allows it.
+	await page.addInitScript( () => {
+		window.wp_has_consent = ( category ) => 'statistics' === category;
+	} );
 	await page.goto( `/?p=${ seed.relatedPostId }` );
 	const links = related( page ).locator( '.viglet-turing-related__title a' );
 	await expect( links ).toHaveCount( 3 );

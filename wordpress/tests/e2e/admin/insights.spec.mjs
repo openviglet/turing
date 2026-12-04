@@ -5,6 +5,10 @@ import { expect, test } from '../fixtures.mjs';
 
 const turingURL = process.env.TURING_URL || 'http://localhost:2700';
 
+// The period's report itself, not the summary or origin requests the screen makes beside it.
+const isReport = ( url ) =>
+	/viglet-turing\/v1\/insights(?!\/)/.test( decodeURIComponent( url.href ) );
+
 test( 'a search that found nothing is listed, with a draft to write about it', async ( {
 	page,
 	look,
@@ -115,23 +119,18 @@ test( 'a summary is asked for on a click, and another on the next', async ( {
 } );
 
 test( 'a period with no searches says so', async ( { page } ) => {
-	await page.route(
-		( url ) =>
-			decodeURIComponent( url.href ).includes(
-				'viglet-turing/v1/insights'
-			),
-		( route ) =>
-			route.fulfill( {
-				json: {
-					period: 'today',
-					searches: 0,
-					clicks: 0,
-					ctr: 0,
-					top: [],
-					failed: [],
-					unopened: [],
-				},
-			} )
+	await page.route( isReport, ( route ) =>
+		route.fulfill( {
+			json: {
+				period: 'today',
+				searches: 0,
+				clicks: 0,
+				ctr: 0,
+				top: [],
+				failed: [],
+				unopened: [],
+			},
+		} )
 	);
 	await page.goto( '/wp-admin/admin.php?page=viglet-turing-insights' );
 	// The notice, not WordPress's screen-reader echo of it.
@@ -148,24 +147,19 @@ test( 'metrics turned off in Turing are said, not shown as a quiet period', asyn
 	look,
 } ) => {
 	// This stack keeps metrics; the report as the plugin answers when Turing does not.
-	await page.route(
-		( url ) =>
-			decodeURIComponent( url.href ).includes(
-				'viglet-turing/v1/insights'
-			),
-		( route ) =>
-			route.fulfill( {
-				json: {
-					period: 'this-week',
-					searches: 0,
-					clicks: 0,
-					ctr: 0,
-					top: [],
-					failed: [],
-					unopened: [],
-					metricsOff: true,
-				},
-			} )
+	await page.route( isReport, ( route ) =>
+		route.fulfill( {
+			json: {
+				period: 'this-week',
+				searches: 0,
+				clicks: 0,
+				ctr: 0,
+				top: [],
+				failed: [],
+				unopened: [],
+				metricsOff: true,
+			},
+		} )
 	);
 	await page.goto( '/wp-admin/admin.php?page=viglet-turing-insights' );
 	const notices = page.locator( '.components-notice' );
@@ -191,28 +185,23 @@ test( 'each top search reads against the period before: up, down, steady or new'
 		lastSeen: '',
 		previous,
 	} );
-	await page.route(
-		( url ) =>
-			decodeURIComponent( url.href ).includes(
-				'viglet-turing/v1/insights'
-			),
-		( route ) =>
-			route.fulfill( {
-				json: {
-					period: 'this-week',
-					searches: 50,
-					clicks: 0,
-					ctr: 0,
-					top: [
-						term( 'boots', 14, 10 ),
-						term( 'tents', 6, 10 ),
-						term( 'stoves', 10, 10 ),
-						term( 'kayaks', 3, 0 ),
-					],
-					failed: [],
-					unopened: [],
-				},
-			} )
+	await page.route( isReport, ( route ) =>
+		route.fulfill( {
+			json: {
+				period: 'this-week',
+				searches: 50,
+				clicks: 0,
+				ctr: 0,
+				top: [
+					term( 'boots', 14, 10 ),
+					term( 'tents', 6, 10 ),
+					term( 'stoves', 10, 10 ),
+					term( 'kayaks', 3, 0 ),
+				],
+				failed: [],
+				unopened: [],
+			},
+		} )
 	);
 	await page.goto( '/wp-admin/admin.php?page=viglet-turing-insights' );
 	const rows = page

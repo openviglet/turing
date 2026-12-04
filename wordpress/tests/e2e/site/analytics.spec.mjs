@@ -1,6 +1,6 @@
 // Search analytics (D176): the result a visitor opens is reported to Turing's click-through
 // rates and, with the searches they settled on, to Google Analytics, never before the
-// visitor allows statistics. The seed turns both on; gtag is a stub that keeps its calls in
+// visitor allows statistics. The seed turns both on, a stubbed consent plugin allows them; gtag is a stub that keeps its calls in
 // sessionStorage, so they survive the navigation a click starts.
 import { expect, test } from '../fixtures.mjs';
 
@@ -11,12 +11,13 @@ const titles = ( page ) =>
 	);
 
 /**
- * Stub the Google tag, and the WP Consent API when `consent` is a boolean.
+ * Stub the Google tag, and the WP Consent API when `consent` is a boolean. Nothing is sent
+ * without a visitor's consent, so a test about what is reported gives it (the default).
  *
  * @param {import('@playwright/test').Page} page
  * @param {boolean|null}                    consent What the consent plugin answers for statistics.
  */
-async function stub( page, consent = null ) {
+async function stub( page, consent = true ) {
 	await page.addInitScript( ( allowed ) => {
 		window.gtag = ( ...args ) => {
 			const kept = JSON.parse( sessionStorage.getItem( 'gtag' ) || '[]' );
