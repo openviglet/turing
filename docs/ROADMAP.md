@@ -22,6 +22,7 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 📋 **T1422** (deps: —) **deep-dive research on a pt_BR site always ends in 'Could not plan the research', and the model's raw plan is not logged** — Go deeper fails for every question in the search block, overlay and assistant of a Portuguese site, and nothing says why. → §CLXXXII.61
+- 📋 **T1423** (deps: —) **the assistant shows a bare web address in an answer as plain text: only a markdown link becomes clickable** — A chat-flow branch that exists to hand the visitor one link hands them text to copy, whenever the model writes the address plainly. → §CLXXXII.62
 
 ## Block CY — Filters from a sentence say what visitors say
 

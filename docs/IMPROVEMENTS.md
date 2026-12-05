@@ -2439,6 +2439,30 @@ Impact: the search block's Go deeper, the overlay's and the assistant's (T1404, 
 fail for every question on a pt_BR site. FI162 in fespsp-institucional waits on this
 line.
 
+### CLXXXII.62 A bare address in an answer is a link (T1423)
+
+fespsp-institucional, search lab on Turing 39d3983. The site assistant runs the chat
+flow "Por onde começo?" (fluxos.json). The model writes the branch answers, for example:
+"As vagas abertas ... estão em Trabalhe conosco:
+http://localhost:8085/trabalhe-conosco/. Você procura alguma área específica?"
+
+`renderMarkdown` in wordpress/src/public/search.js makes an anchor only from
+`[label](url)` (D247, T1395). The bare address above stays plain text, so the visitor
+cannot click the one link the answer exists to give. That is the case for every flow
+branch whose model wrote a plain URL (estudar, trabalhar, visitar), and for any RAG
+answer that does the same. The lab AI suite reads the anchors in the answer, so it sees
+no link either.
+
+Expected: an absolute http(s) address standing alone in the text becomes an anchor whose
+label is the address. It should follow the same rules as a markdown link: http(s) only,
+`rel="noopener nofollow"`, built from DOM nodes. A trailing sentence period or closing
+parenthesis is not part of the address.
+
+Workaround: the flow instructions in fluxos.json spell each link as markdown, `[Trabalhe
+conosco]({{site}}/trabalhe-conosco/)`, and ask the model to keep it as written. This
+holds as long as the model obeys. Free RAG answers have no such guard. FI163 in
+fespsp-institucional names this line beside the workaround.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
