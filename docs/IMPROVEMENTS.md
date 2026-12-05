@@ -2407,6 +2407,38 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.61 Research plans in the site's language (T1422)
+
+fespsp-institucional, search lab on Turing 39d3983, SN site `fespsp` (pt_BR), default
+LLM gpt-4o-mini.
+
+Request: `POST /api/sn/fespsp/research` with `{"question":"O que a FESPSP já fez em
+saúde
+pública?","locale":"pt_BR","filters":{"site_key":["institucional","projetos","iwl"]}}`.
+
+Response: the stream is a single `event:error` with `{"message":"Could not plan the
+research for this question"}`, after 2 s. It happened on every try. The log shows the
+planning call went through ("[TokenUsage] ... input=140, output=153"), so the model did
+answer. `TurSNDeepDiveService.parsePlan` then found no step.
+
+Likely cause: `planPrompt` asks for `SUMMARY:` and `STEP:` lines and also says "Write
+the summary, the sub-questions and the search words in Portuguese (Brazil)". The model
+then plausibly translates the labels too ("RESUMO:", "PASSO:"), or bolds them with text
+after the closing `**`. `parsePlan` accepts only the literal English labels. The raw
+reply is never logged, so a site cannot tell which of these happened.
+
+Expected:
+- The prompt says the labels stay in English while the content follows the locale.
+- `parsePlan` also accepts the labels in the request's language, and a bolded label.
+- A plan that parses to nothing logs the raw reply at WARN, so the next failure shows its cause.
+
+The same parsing pattern in `composePrompt` (`SECTION:`, `UNCOVERED:`) has the same
+exposure.
+
+Impact: the search block's Go deeper, the overlay's and the assistant's (T1404, T1404b)
+fail for every question on a pt_BR site. FI162 in fespsp-institucional waits on this
+line.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
