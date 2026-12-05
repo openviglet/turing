@@ -24,6 +24,9 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
+- 📋 **T1420** (deps: —) **the site chat answers a this-week question from an old post outside the period, though nl-filters resolves the week** — Visitors are told an April event is happening now, while the event dated this week is never read. → §CXCII.9
+- 📋 **T1421** (deps: —) **nl-filters takes the site's own name as a location, so 'esta semana na FESPSP' empties the period and the chat declines** — The most natural way to ask a site about itself turns into a filter on one room, and the answer refuses. → §CXCII.10
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

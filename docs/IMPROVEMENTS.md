@@ -2468,3 +2468,58 @@ a 5,500-character page and a question about one sentence expects it as a source.
 fix the cause the metadata shows.
 
 **Workaround.** None; FI148 waits on this.
+
+### CXCII.9 The chat confines a period question to the period (T1420)
+
+fespsp-institucional, search lab on Turing 39d3983. The SN site `fespsp` holds about
+3,200 production posts and 29 events. Events have a DATE range facet: `evento_inicio`,
+with `range_end` set to `evento_ate`. One seed event, "Sarau de domingo no Casarão", is
+dated 2026-12-06. Today is 2026-12-04.
+
+Request: `POST /api/sn/fespsp/chat/conversation` with
+`{"messages":[{"role":"user","content":"Que eventos acontecem esta
+semana?"}],"locale":"pt_BR","includeFilters":true,"filters":{"site_key":["institucional","projetos","iwl"]}}`.
+
+What `nl-filters` resolves for the same text is right: `evento_inicio:[* TO 2026-12-06]`
+and `evento_ate:[2026-11-30 TO *]`.
+
+What the chat does is different:
+- It streams no `filters` event.
+- Its first source is `institucional:post:10573`, a news post from April 2024 whose title says "Semana traz eventos" (score 0.78).
+- It answers "Esta semana, a FESPSP irá abrigar..." with that post's April dates.
+- The event that really falls this week is not among the sources.
+
+The rest-api docs (T1362, T1364) promise that a period question is grounded only in the
+documents dated in that period. That does not happen here: the old post is not an event
+and has no `evento_inicio` at all.
+
+Expected: a question that names a period searches with the resolved period filters. The
+answer and its sources come only from documents dated in that period, upcoming first.
+The `filters` event is streamed when `includeFilters` is sent.
+
+Workaround: none. The lab AI suite case `eventos-semana`
+(docker/screenshot/ia-perguntas.json) stays red, and FI158 waits on this line.
+
+### CXCII.10 The site's own name is not a filter value (T1421)
+
+fespsp-institucional, search lab on Turing 39d3983, SN site `fespsp`. Among the
+production events, one has the location (`evento_local`, a facet) "FESPSP". The others
+say "Casarão FESPSP", "Auditório FESPSP", and so on.
+
+`POST /api/sn/fespsp/nl-filters` with `{"text":"Que eventos acontecem esta semana na
+FESPSP?","locale":"pt_BR"}` returns `evento_local:FESPSP` (grounded, confidence 1.0)
+next to the right period for "esta semana".
+
+Visitors of this site write "na FESPSP" to mean the institution, the site itself, and
+almost never that one room. With the location filter, the week's only event (location
+"Casarão FESPSP") is left out. The period pass comes back empty, and the chat declines
+with "Não encontrei isso nas páginas da FESPSP", in 0.9 s. The same question without "na
+FESPSP" resolves only the period.
+
+Expected, any of these:
+- A value equal to the site's own name or brand is not taken as a filter, or is taken only when the sentence makes it a place ("no local FESPSP").
+- When the non-date filters leave the resolved period empty, they are relaxed before the answer declines, and `dropped` says so.
+
+Workaround: none in the project. Renaming that event's location in the production data
+would hide the bug rather than fix it. The lab AI suite case `eventos-semana` asks
+exactly this question, and FI158 waits on this line.
