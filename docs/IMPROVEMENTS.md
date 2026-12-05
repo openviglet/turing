@@ -2463,6 +2463,32 @@ conosco]({{site}}/trabalhe-conosco/)`, and ask the model to keep it as written. 
 holds as long as the model obeys. Free RAG answers have no such guard. FI163 in
 fespsp-institucional names this line beside the workaround.
 
+### CLXXXII.63 The assistant says when it is rate-limited (T1424)
+
+fespsp-institucional, search lab on Turing 39d3983. The WordPress site assistant
+("Pergunte à FESPSP") runs an anonymous chat. The AI suite (docker/screenshot/ia.js)
+drives it from one IP: 25 conversations in about 2 minutes, each loading the home page
+with its searches.
+
+Turing logged "[AbuseControl] Rate limit exceeded for /api/sn/fespsp/chat/conversation
+(ip=172.25.0.7, session=sess:none)" (TurAnonymousAbuseRateLimitFilter,
+turing.abuse.chat.requests-per-minute-per-ip = 60). In the browser the visitor's message
+stayed in the log, and no answer, error or retry hint ever appeared. The suite waited
+its full 60 s and found an empty last message.
+
+A real visitor behind a shared NAT can hit the same thing: a school lab, a library, one
+office IP. They see the assistant go silent.
+
+Expected:
+- The assistant shows the refusal as a message ("Muitas perguntas seguidas; tente de novo em um minuto"), with the seconds from the response's Retry-After when Turing sends it.
+- The stream ends, so the input is enabled again.
+- Turing's 429 for this filter carries Retry-After and a JSON body the SDK's chat controller surfaces as an error state, not a hang.
+
+Workaround: the lab raises TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERIP to 600 in
+docker/turing/docker-compose.yml, so the suite does not trip it. Production keeps 60,
+and the blank assistant there is untouched. FI163 in fespsp-institucional names this
+line.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
