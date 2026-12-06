@@ -1807,6 +1807,7 @@
 - **T1423** — A plain http(s) address in an assistant answer becomes a link labelled with itself, on the markdown link's rules; a trailing sentence mark or unopened parenthesis stays text, and its own underscores are never emphasis.
 - **T1424** — A throttled visitor's 429 is a problem typed rate-limited with retryAfter; the SDK reads Retry-After and drops the empty bubble; the plugin says try again shortly and reports no budget.
 - **T1425** — The anonymous session limit counts each conversation, its conversationId read from a replayed JSON body too; a request with no conversation or session is limited per IP only.
+- **T1427** — citationParts in @viglet/turing-sdk resolves [n] markers against their sources, and the WordPress research draws each as a link to its source, named by its title, that counts as a citation click.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

@@ -95,8 +95,10 @@ in AI mode with the conversation so far, where each answer has room for its sour
 **Go deeper.** When the block shows an answer, the answer ends with **Go deeper**. It runs a
 [deep-dive research](/docs/rest-api/#deep-dive-research) on the same question, inside the
 sites the block searches, and opens it under the answer. The steps show first, each crossed
-out when the site has nothing on it. Then come the sections with numbered sources, a
-timeline when at least two sources carry a date, and what the sources don't cover. A
+out when the site has nothing on it. Then come the sections, where each `[n]` is a link to
+source n, named by its title for screen readers, then the numbered sources, a timeline when
+at least two sources carry a date, and what the sources don't cover. A click on a `[n]`
+reaches Viglet Turing as a citation click, as one on an answer's source does. A
 question the site's content does not answer shows the site agent's decline instead. A
 finished research ends with **Was this helpful?**, whose vote reaches Viglet Turing with the
 answers' votes, under an id of its own. The research runs only when the visitor clicks, since

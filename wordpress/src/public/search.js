@@ -771,11 +771,52 @@ export function siteImage( image, url, documentId ) {
  * `rel="noopener nofollow"`; that is how an agent's declined answer sends the visitor to the
  * page that answers it (T1395). Images stay text.
  *
- * @param {HTMLElement} element Where the answer goes; its children are replaced.
- * @param {string}      text    The answer.
+ * With `cite`, the SDK's `citationParts` over the text's sources (Turing T1427), each `[n]`
+ * that names a source with a web address is an anchor to it, labelled `[n]` and named by the
+ * source's title for screen readers, carrying `data-citation="n"` for a click handler.
+ *
+ * @param {HTMLElement}                                                                                                  element Where the answer goes; its children are replaced.
+ * @param {string}                                                                                                       text    The answer.
+ * @param {(text: string) => Array<{type: string, text?: string, rank?: number, source?: {title: string, url: string}}>} [cite]
+ *                                                                                                                               Text to its parts: text, or a citation of one source.
  */
-export function renderMarkdown( element, text ) {
+export function renderMarkdown( element, text, cite ) {
 	const doc = element.ownerDocument;
+	// One `[n]` as an anchor to its source, only to a web address; the marker stays otherwise.
+	const citation = ( parent, piece ) => {
+		const marker = `[${ piece.rank }]`;
+		let url = null;
+		try {
+			url = new URL( piece.source?.url );
+		} catch {
+			// No address: the marker stays text.
+		}
+		if ( ! url || ! [ 'http:', 'https:' ].includes( url.protocol ) ) {
+			parent.append( doc.createTextNode( marker ) );
+			return;
+		}
+		const a = doc.createElement( 'a' );
+		a.href = url.href;
+		a.className = 'viglet-turing-search__citation';
+		a.dataset.citation = String( piece.rank );
+		a.setAttribute( 'aria-label', piece.source.title || url.href );
+		a.textContent = marker;
+		parent.append( a );
+	};
+	// Plain text, with its `[n]` markers as citations when there is a `cite`.
+	const plain = ( parent, part ) => {
+		if ( ! cite ) {
+			parent.append( doc.createTextNode( part ) );
+			return;
+		}
+		for ( const piece of cite( part ) ) {
+			if ( 'citation' === piece.type ) {
+				citation( parent, piece );
+			} else {
+				parent.append( doc.createTextNode( piece.text ) );
+			}
+		}
+	};
 	// An anchor labelled `label` to `href`, only to a web address; `fallback` stays otherwise.
 	const anchor = ( parent, label, href, fallback ) => {
 		let url = null;
@@ -847,7 +888,7 @@ export function renderMarkdown( element, text ) {
 				);
 				parent.append( node );
 			} else {
-				parent.append( doc.createTextNode( part ) );
+				plain( parent, part );
 			}
 		}
 	};

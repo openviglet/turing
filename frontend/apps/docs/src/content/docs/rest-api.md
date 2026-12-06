@@ -768,6 +768,17 @@ await research.ask("What has the school done on public health?", { filters: { si
 
 A declined research ends with `status: "declined"` and the decline's words in `state.declined`, not as an error, so a view can show it as the site chat shows a decline. `postResearch` passes the same words to an `onDeclined` handler and in `result.declined`.
 
+A section's `text` cites its sources as `[n]`, where n is a source's `rank`. `citationParts(text, state.sourceGroups)` splits the text into `{ type: "text", text }` and `{ type: "citation", rank, source }` parts, so a view can draw each marker as a link to its source. A marker whose number no source carries stays text:
+
+```js
+import { citationParts } from "@viglet/turing-sdk";
+
+for (const part of citationParts(section.text, state.sourceGroups)) {
+  if (part.type === "citation") appendLink(`[${part.rank}]`, part.source.url, part.source.title);
+  else appendText(part.text);
+}
+```
+
 <a id="ai-capabilities"></a>
 
 ### AI capabilities of a site

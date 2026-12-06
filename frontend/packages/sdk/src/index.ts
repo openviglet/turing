@@ -196,6 +196,10 @@ export { resolveSandboxUrl, isSandboxUrl, absolutizeArtifactUrls } from "./sandb
 export { splitRichContent, hasHtmlBlock } from "./rich-content.js";
 export type { TurRichSegment } from "./rich-content.js";
 
+// ── T1427: `[n]` citation markers resolved against their sources ──
+export { citationParts } from "./citations.js";
+export type { TurCitationPart } from "./citations.js";
+
 // ── Slots SSE multiplexer (advanced) ──
 export { subscribeSlotsSse } from "./slots-sse.js";
 export type {

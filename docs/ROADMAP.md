@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1427** (deps: —) **In the Go deeper research the [n] markers are plain text, not links to their sources** — A visitor cannot jump from a claim to its document and has to count down a list of up to twenty sources. → §CLXXXII.66
 - 📋 **T1428** (deps: —) **Lucene DATE values reach Go deeper and RAG context as epoch millis, so no timeline; uncovered restates the question** — The research of a news site, where every source is dated, loses its timeline, and the not-covered list tells the visitor nothing. → §CLXXXII.65
 
 ## Block CY — Filters from a sentence say what visitors say

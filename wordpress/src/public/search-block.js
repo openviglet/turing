@@ -22,6 +22,7 @@ import {
 	cardLines,
 	cardOverride,
 	cardWhen,
+	citationParts,
 	documentType,
 	formatCardDate,
 	isAiPaused,
@@ -725,6 +726,12 @@ const { state, actions } = store( 'viglet-turing/search', {
 		researchNotHelpful() {
 			rateResearch( 'THUMBS_DOWN' );
 		},
+		// Turing T1427: a research's `[n]` link counts as a citation click, as the answer's do.
+		researchCitationClicked( event ) {
+			if ( event.target?.closest?.( 'a[data-citation]' ) ) {
+				recordResearchSignal( 'CITATION_CLICKED' );
+			}
+		},
 		// AI mode (T1375): the conversation over the query, in its own entry of the history.
 		showAi() {
 			if ( ! state.aiAvailable || state.aiActive ) {
@@ -787,8 +794,14 @@ const { state, actions } = store( 'viglet-turing/search', {
 			renderMarkdown( getElement().ref, state.answer );
 		},
 		// A research section's Markdown and a research's decline, link included (T1404).
+		// Turing T1427: each `[n]` a link to source n, once the sources have arrived.
 		renderResearchSection() {
-			renderMarkdown( getElement().ref, getContext().section.text );
+			const sources = state.research.sources;
+			renderMarkdown(
+				getElement().ref,
+				getContext().section.text,
+				( text ) => citationParts( text, sources )
+			);
 		},
 		renderResearchDecline() {
 			renderMarkdown( getElement().ref, state.researchRefusal );
@@ -998,12 +1011,21 @@ function research( question, push ) {
  * @param {string} signal `THUMBS_UP` or `THUMBS_DOWN`.
  */
 function rateResearch( signal ) {
+	recordResearchSignal( signal );
+	state.researchRated = true;
+}
+
+/**
+ * Record a signal on the open research with the answer signals, under the research's id.
+ *
+ * @param {string} signal `THUMBS_UP`, `THUMBS_DOWN` or `CITATION_CLICKED`.
+ */
+function recordResearchSignal( signal ) {
 	void recordAnswerSignal( createClient(), config.site, {
 		signal,
 		conversationId: researchId,
 		query: state.researchAsked,
 	} );
-	state.researchRated = true;
 }
 
 /**

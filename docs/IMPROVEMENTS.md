@@ -2407,27 +2407,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.66 Research citations as links (T1427)
-
-fespsp-institucional, search lab with the plugin from Turing 076d540. On `/busca/?q=O
-que a FESPSP já fez em saúde pública?`, Aprofundar opens a research of five sections
-with markers such as `[2]` and `[1][9]`, and 19 numbered sources below.
-
-The markers are plain text: `callbacks.renderResearchSection`
-(`wordpress/src/public/search-block.js`) hands `section.text` to `renderMarkdown`. No
-client parses `[n]`: not the plugin, not `@viglet/turing-sdk`, not the React SDK, though
-the research controller already says each source's `rank` is the `[n]` the sections
-cite.
-
-Expected:
-- `@viglet/turing-sdk` exports a helper that splits a section's text into text parts and citation parts (`[n]` resolved against the research's sources; an unknown n stays text). Every adopter gets it, and the plugin receives it through its SDK copy.
-- The plugin builds each citation as a link to source n (its URL, or the anchor of item n in the sources list), labelled with the source title for screen readers, from DOM nodes and never HTML.
-- A click counts as `citationClicked`, as in the answer.
-- Optionally, the cited sources under each section as cards, as the answer shows them.
-- An SDK test splits `a [1][3] b [99]` into two citations and text; a plugin test renders `[1][3]` and finds links to sources 1 and 3.
-
-Workaround: none. FI216 in fespsp-institucional waits on this line.
-
 ### CLXXXII.65 DATE values in research and RAG context (T1428)
 
 fespsp-institucional, search lab on Turing 076d540, SN site `fespsp` on Lucene. `POST

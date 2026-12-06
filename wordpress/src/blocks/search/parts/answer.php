@@ -52,7 +52,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<template data-wp-each--section="state.research.sections" data-wp-each-key="context.section.key">
 			<section class="viglet-turing-search__research-section">
 				<h3 data-wp-text="context.section.title"></h3>
-				<div class="viglet-turing-search__answer-text" data-wp-watch="callbacks.renderResearchSection"></div>
+				<div class="viglet-turing-search__answer-text" data-wp-watch="callbacks.renderResearchSection" data-wp-on--click="actions.researchCitationClicked"></div>
 			</section>
 		</template>
 		<div class="viglet-turing-search__research-timeline" hidden data-wp-bind--hidden="!state.hasResearchTimeline">

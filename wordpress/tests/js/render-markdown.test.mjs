@@ -16,6 +16,11 @@ class Node {
 		this.ownerDocument = doc;
 		this.children = [];
 		this.childNodes = [];
+		this.dataset = {};
+		this.attributes = {};
+	}
+	setAttribute( name, value ) {
+		this.attributes[ name ] = value;
 	}
 	append( child ) {
 		this.childNodes.push( child );
@@ -157,6 +162,44 @@ test( 'trailing punctuation and an unopened parenthesis stay text', () => {
 	);
 	assert.ok( text.includes( 'x), then' ) && text.includes( 'y; or' ) );
 	assert.ok( text.endsWith( '(bar)!' ) );
+} );
+
+// Turing T1427 — a research section's [n] markers, as the SDK's citationParts splits them.
+test( 'each [n] a cite names is an anchor to its source, labelled by its title', () => {
+	const sources = {
+		1: { title: 'Um', url: 'https://example.org/1' },
+		3: { title: 'Três', url: 'https://example.org/3' },
+		4: { title: 'Sem endereço', url: '' },
+	};
+	const cite = ( text ) =>
+		text.split( /(\[\d+\])/ ).flatMap( ( piece ) => {
+			const rank = Number( ( piece.match( /^\[(\d+)\]$/ ) || [] )[ 1 ] );
+			if ( sources[ rank ] ) {
+				return [ { type: 'citation', rank, source: sources[ rank ] } ];
+			}
+			return piece ? [ { type: 'text', text: piece } ] : [];
+		} );
+	const element = new Node( 'div', fakeDocument );
+	renderMarkdown( element, 'Feito em **2024 [1][3]** e [4], não [9].', cite );
+	const found = [];
+	const walk = ( node ) =>
+		node.children.forEach( ( child ) => {
+			if ( 'A' === child.tagName ) {
+				found.push( [
+					child.textContent,
+					child.href,
+					child.dataset.citation,
+					child.attributes[ 'aria-label' ],
+				] );
+			}
+			walk( child );
+		} );
+	walk( element );
+	assert.deepEqual( found, [
+		[ '[1]', 'https://example.org/1', '1', 'Um' ],
+		[ '[3]', 'https://example.org/3', '3', 'Três' ],
+	] );
+	assert.equal( element.textContent, 'Feito em 2024 [1][3] e [4], não [9].' );
 } );
 
 test( 'only http(s) addresses become anchors', () => {
