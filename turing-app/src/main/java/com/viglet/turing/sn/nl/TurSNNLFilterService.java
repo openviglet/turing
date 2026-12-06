@@ -88,6 +88,16 @@ public class TurSNNLFilterService {
      * period held no document; the period was read without it.
      */
     public static final String EMPTIES_PERIOD = "EMPTIES_PERIOD";
+    /**
+     * T1426 — in the chat's {@code filters} event, a value no word of the question
+     * names, left out of the chat's retrieval.
+     */
+    public static final String UNGROUNDED_VALUE = "UNGROUNDED_VALUE";
+    /**
+     * T1426 — in the chat's {@code filters} event, a value on a field the caller
+     * filtered that is not among the caller's values.
+     */
+    public static final String OUTSIDE_SCOPE = "OUTSIDE_SCOPE";
     /** T1117 — a date range nothing in the text dates: a guess, never sent as a filter. */
     static final String UNGROUNDED_DATE = "UNGROUNDED_DATE";
     static final double LITERAL = 1.0;

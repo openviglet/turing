@@ -26,8 +26,6 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
-- 📋 **T1426** (deps: —) **the chat applies filters no word of the question names (empty sourceWords), and drops a named sibling site from q** — A question about the Projetos publications is narrowed to one guessed author and type and declined, where it used to be answered. → §CXCII.11
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

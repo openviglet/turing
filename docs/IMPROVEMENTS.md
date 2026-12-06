@@ -2517,22 +2517,3 @@ a 5,500-character page and a question about one sentence expects it as a source.
 fix the cause the metadata shows.
 
 **Workaround.** None; FI148 waits on this.
-
-### CXCII.11 Only a filter the question names narrows the chat (T1426)
-
-fespsp-institucional, search lab on Turing 076d540, SN site `fespsp` with the Projetos
-documents (`site_key` `projetos`). `POST /api/sn/fespsp/chat/conversation`, question
-"Quais publicações técnicas o Projetos FESPSP oferece?", `filters.site_key`
-`[institucional, projetos, iwl]`. The filters event: `q` without "Projetos";
-`publicacao_autores:Núcleo de Estudos e Pesquisas` and `tipo_publicacao:Nota técnica`,
-both `sourceWords: []`, confidence 0.6; `dropped: []`. The answer declines; on 39d3983,
-before T1420 turned extraction on inside a fence, it answered.
-
-Two faults, two seams:
-1. `TurSNNLFilterService.termFilter` scores a value no word names `INFERRED`, and `TurSNGenAi.retrievalFilters` applies it like any other. The fix belongs on the chat/answer retrieval path, not in the extractor: `/nl-filters` keeps returning such values with their confidence, since its clients use synonyms ("jaquetas" → Outerwear). In retrieval, a term value with empty `sourceWords` is left out and listed in `dropped` as `UNGROUNDED_VALUE`, as `UNGROUNDED_DATE` already is. The T1300 partial match keeps its source words and stays.
-2. `TurSNGenAi.outsideCallerFields` discards an extracted filter on a field the caller filtered, but keeps the `q` its words were removed from, and lists nothing in `dropped`. An extracted value inside the caller's values narrows to it (`site_key:projetos`); one outside goes to `dropped` and its words stay in `q`.
-
-Tests: the request above narrows to `site_key:projetos` with no author or type filter;
-an unsourced value is in `dropped`; `/nl-filters` output is unchanged.
-
-Workaround: none. The lab AI suite case `projetos` fails.

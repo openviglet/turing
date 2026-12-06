@@ -1636,10 +1636,55 @@ class TurSNGenAiTest {
                 Map.of("city", List.of("Recife")));
         assertEquals(List.of(week), fenced.filters());
         assertEquals(List.of("data:[2026-11-30 TO 2026-12-06]"), fenced.fq());
+        // T1426 — a value outside the caller's is named, and its words go back to q.
+        assertEquals(List.of(new com.viglet.turing.sn.nl.TurSNNLFilters.Dropped("city", "São Paulo",
+                com.viglet.turing.sn.nl.TurSNNLFilterService.OUTSIDE_SCOPE)), fenced.dropped());
+        assertEquals("sao paulo", fenced.q());
         assertNull(TurSNGenAi.outsideCallerFields(null, Map.of("city", List.of("Recife"))));
         assertEquals(Map.of("site_key", List.of("a"), "city", List.of("Recife")),
                 TurSNGenAi.insideFence(Map.of("site_key", List.of("a")), Map.of("city", List.of("Recife"),
                         "site_key", List.of("b"))));
+    }
+
+    @Test
+    void aSiblingSiteTheQuestionNamesNarrowsInsideTheCallersScope() {
+        com.viglet.turing.sn.nl.TurSNNLFilters parsed = new com.viglet.turing.sn.nl.TurSNNLFilters(true,
+                "Quais publicações técnicas o Pesquisa oferece?", "Quais publicações técnicas oferece?",
+                List.of(new com.viglet.turing.sn.nl.TurSNNLFilters.Filter("site_key", List.of("Pesquisa"), null, null,
+                        List.of("Pesquisa"), 1.0, true)),
+                List.of("site_key:Pesquisa"), List.of());
+        Map<String, List<String>> scope = Map.of("site_key", List.of("portal", "pesquisa", "blog"));
+
+        com.viglet.turing.sn.nl.TurSNNLFilters fenced = TurSNGenAi.outsideCallerFields(parsed, scope);
+
+        assertEquals(List.of("pesquisa"), fenced.filters().get(0).values());
+        assertEquals(List.of("site_key:pesquisa"), fenced.fq());
+        assertEquals(List.of(), fenced.dropped());
+        assertEquals(Map.of("site_key", List.of("pesquisa")),
+                TurSNGenAi.insideFence(scope, TurSNGenAi.retrievalFilters(fenced)));
+    }
+
+    @Test
+    void aValueNoWordOfTheQuestionNamesIsLeftOutOfTheChat() {
+        com.viglet.turing.sn.nl.TurSNNLFilters.Filter author = new com.viglet.turing.sn.nl.TurSNNLFilters.Filter(
+                "autores", List.of("Núcleo de Estudos"), null, null, List.of(), 0.6, true);
+        com.viglet.turing.sn.nl.TurSNNLFilters.Filter type = new com.viglet.turing.sn.nl.TurSNNLFilters.Filter(
+                "tipo", List.of("Nota técnica"), null, null, List.of("notas técnicas"), 1.0, true);
+        com.viglet.turing.sn.nl.TurSNNLFilters.Filter week = new com.viglet.turing.sn.nl.TurSNNLFilters.Filter(
+                "data", List.of(), "2026-11-30", "2026-12-06", List.of(), 1.0, true);
+        com.viglet.turing.sn.nl.TurSNNLFilters parsed = new com.viglet.turing.sn.nl.TurSNNLFilters(true, "t", "q",
+                List.of(author, type, week),
+                List.of("autores:Núcleo de Estudos", "tipo:Nota técnica", "data:[2026-11-30 TO 2026-12-06]"),
+                List.of());
+
+        com.viglet.turing.sn.nl.TurSNNLFilters named = TurSNGenAi.namedOnly(parsed);
+
+        assertEquals(List.of(type, week), named.filters());
+        assertEquals(List.of("tipo:Nota técnica", "data:[2026-11-30 TO 2026-12-06]"), named.fq());
+        assertEquals(List.of(new com.viglet.turing.sn.nl.TurSNNLFilters.Dropped("autores", "Núcleo de Estudos",
+                com.viglet.turing.sn.nl.TurSNNLFilterService.UNGROUNDED_VALUE)), named.dropped());
+        assertSame(SAO_PAULO, TurSNGenAi.namedOnly(SAO_PAULO));
+        assertNull(TurSNGenAi.namedOnly(null));
     }
 
     @Test

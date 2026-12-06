@@ -604,8 +604,8 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             return null;
         }
         try {
-            return outsideCallerFields(nlFilterService.parse(request.siteName(),
-                    request.locale() == null ? null : request.locale().toString(), query), callerFilters);
+            return namedOnly(outsideCallerFields(nlFilterService.parse(request.siteName(),
+                    request.locale() == null ? null : request.locale().toString(), query), callerFilters));
         } catch (RuntimeException e) {
             log.warn("RAG chat NL filter extraction failed for site '{}', plain similarity follows: {}",
                     request.siteName(), e.getMessage());
@@ -614,37 +614,107 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     }
 
     /**
-     * T1420 — {@code nlFilters} without the filters on a field the caller already
-     * filtered, and without their {@code fq}: the caller's choice on its own field
-     * wins. As it is when the caller sent no filter.
+     * T1420 — {@code nlFilters} inside the caller's filters: the caller's choice on
+     * its own field wins. T1426 — a value the question names on such a field that is
+     * one of the caller's values narrows to it ("o Projetos" inside
+     * {@code site_key:[institucional, projetos]}), spelled as the caller spells it;
+     * a value outside them is named in {@code dropped} as {@code OUTSIDE_SCOPE} and
+     * its words go back to {@code q}. A range on a caller's field is left out. As it
+     * is when the caller sent no filter.
      */
     static com.viglet.turing.sn.nl.TurSNNLFilters outsideCallerFields(com.viglet.turing.sn.nl.TurSNNLFilters nlFilters,
             java.util.Map<String, List<String>> callerFilters) {
-        if (nlFilters == null || callerFilters == null || callerFilters.isEmpty()) {
+        if (nlFilters == null || callerFilters == null || callerFilters.isEmpty()
+                || nlFilters.filters().stream().noneMatch(filter -> callerFilters.containsKey(filter.field()))) {
             return nlFilters;
         }
-        java.util.Set<String> taken = callerFilters.keySet();
-        List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> kept = nlFilters.filters().stream()
-                .filter(filter -> !taken.contains(filter.field()))
-                .toList();
-        if (kept.size() == nlFilters.filters().size()) {
+        List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> kept = new ArrayList<>();
+        List<String> fq = new ArrayList<>(nlFilters.fq().stream()
+                .filter(query -> callerFilters.keySet().stream().noneMatch(field -> query.startsWith(field + ":")))
+                .toList());
+        List<com.viglet.turing.sn.nl.TurSNNLFilters.Dropped> dropped = new ArrayList<>(nlFilters.dropped());
+        StringBuilder q = new StringBuilder(nlFilters.q() == null ? "" : nlFilters.q());
+        for (com.viglet.turing.sn.nl.TurSNNLFilters.Filter filter : nlFilters.filters()) {
+            List<String> scope = callerFilters.get(filter.field());
+            if (scope == null) {
+                kept.add(filter);
+                continue;
+            }
+            if (filter.isRange()) {
+                continue;
+            }
+            List<String> inside = new ArrayList<>();
+            for (String value : filter.values()) {
+                java.util.Optional<String> held = scope.stream().filter(value::equalsIgnoreCase).findFirst();
+                if (held.isPresent()) {
+                    inside.add(held.get());
+                } else {
+                    dropped.add(new com.viglet.turing.sn.nl.TurSNNLFilters.Dropped(filter.field(), value,
+                            com.viglet.turing.sn.nl.TurSNNLFilterService.OUTSIDE_SCOPE));
+                }
+            }
+            if (inside.isEmpty()) {
+                filter.sourceWords().stream()
+                        .filter(words -> !q.toString().toLowerCase(Locale.ROOT).contains(words.toLowerCase(Locale.ROOT)))
+                        .forEach(words -> q.append(q.isEmpty() ? "" : " ").append(words));
+                continue;
+            }
+            kept.add(new com.viglet.turing.sn.nl.TurSNNLFilters.Filter(filter.field(), List.copyOf(inside), null, null,
+                    filter.sourceWords(), filter.confidence(), filter.grounded()));
+            inside.forEach(value -> fq.add(filter.field() + ":" + value));
+        }
+        return new com.viglet.turing.sn.nl.TurSNNLFilters(nlFilters.available(), nlFilters.text(), q.toString(),
+                List.copyOf(kept), List.copyOf(fq), List.copyOf(dropped));
+    }
+
+    /**
+     * T1426 — {@code nlFilters} without the value filters no word of the question
+     * names (empty {@code sourceWords}): a value read from meaning alone ("publicações
+     * técnicas" as one author and one type) never narrows the chat's retrieval. Each
+     * is named in {@code dropped} as {@code UNGROUNDED_VALUE}. Ranges are kept, an
+     * ungrounded date having been left out by the extractor already. The public
+     * {@code /nl-filters} answer is not read through this, and keeps such values.
+     */
+    static com.viglet.turing.sn.nl.TurSNNLFilters namedOnly(com.viglet.turing.sn.nl.TurSNNLFilters nlFilters) {
+        if (nlFilters == null || nlFilters.filters().stream().noneMatch(TurSNGenAi::unnamed)) {
             return nlFilters;
         }
-        List<String> fq = nlFilters.fq().stream()
-                .filter(query -> taken.stream().noneMatch(field -> query.startsWith(field + ":")))
-                .toList();
+        List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> unnamed = nlFilters.filters().stream()
+                .filter(TurSNGenAi::unnamed).toList();
+        java.util.Set<String> fields = new java.util.HashSet<>();
+        unnamed.forEach(filter -> fields.add(filter.field()));
+        List<com.viglet.turing.sn.nl.TurSNNLFilters.Dropped> dropped = new ArrayList<>(nlFilters.dropped());
+        unnamed.forEach(filter -> filter.values().forEach(value -> dropped.add(
+                new com.viglet.turing.sn.nl.TurSNNLFilters.Dropped(filter.field(), value,
+                        com.viglet.turing.sn.nl.TurSNNLFilterService.UNGROUNDED_VALUE))));
         return new com.viglet.turing.sn.nl.TurSNNLFilters(nlFilters.available(), nlFilters.text(), nlFilters.q(),
-                kept, fq, nlFilters.dropped());
+                nlFilters.filters().stream().filter(filter -> !unnamed(filter)).toList(),
+                nlFilters.fq().stream()
+                        .filter(query -> fields.stream().noneMatch(field -> query.startsWith(field + ":")))
+                        .toList(),
+                List.copyOf(dropped));
+    }
+
+    private static boolean unnamed(com.viglet.turing.sn.nl.TurSNNLFilters.Filter filter) {
+        return !filter.isRange() && (filter.sourceWords() == null || filter.sourceWords().isEmpty());
     }
 
     /**
      * T1390 — the question's own filters inside the caller's fence: the fence's
-     * fields kept as sent, the extracted ones added beside them.
+     * fields kept as sent, the extracted ones added beside them. T1426 — on a fence
+     * field, extracted values that are all among the fence's narrow it.
      */
     static java.util.Map<String, List<String>> insideFence(java.util.Map<String, List<String>> fence,
             java.util.Map<String, List<String>> extracted) {
         java.util.Map<String, List<String>> merged = new java.util.LinkedHashMap<>(extracted);
-        merged.putAll(fence);
+        fence.forEach((field, allowed) -> {
+            List<String> named = extracted.get(field);
+            boolean narrows = named != null && !named.isEmpty() && named.stream()
+                    .allMatch(value -> allowed.stream().anyMatch(value::equalsIgnoreCase));
+            if (!narrows) {
+                merged.put(field, allowed);
+            }
+        });
         return merged;
     }
 

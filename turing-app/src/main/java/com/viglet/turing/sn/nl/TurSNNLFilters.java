@@ -80,7 +80,10 @@ public record TurSNNLFilters(boolean available, String text, String q, List<Filt
      * @param value  the value as the parser spelled it
      * @param reason {@code UNKNOWN_FIELD} or {@code NOT_IN_SITE}; in the chat's
      *               {@code filters} event also {@code EMPTIES_PERIOD} (T1421), a value
-     *               left out because with it the question's period held nothing
+     *               left out because with it the question's period held nothing,
+     *               {@code UNGROUNDED_VALUE} (T1426), a value no word of the question
+     *               names, and {@code OUTSIDE_SCOPE} (T1426), a value on a field the
+     *               caller filtered that is not among the caller's values
      */
     public record Dropped(String field, String value, String reason) {
     }
