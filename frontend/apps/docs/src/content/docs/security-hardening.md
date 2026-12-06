@@ -130,9 +130,9 @@ protect it without relying solely on a reverse proxy. See the
 
 | Property | Default | Effect |
 |---|---|---|
-| `rate-limit-enabled` | `true` | Per-IP + per-session fixed-window rate limit on the LLM-cost chat surface (`/chat`, persona content-fit). Over the limit → HTTP 429. |
+| `rate-limit-enabled` | `true` | Per-IP + per-session fixed-window rate limit on the LLM-cost SN paths (`chat`, `answer`, `copilot`, `nl-filters`, `research`, persona content-fit). Over the limit → HTTP 429. |
 | `requests-per-minute-per-ip` | `60` | IP-dimension limit. |
-| `requests-per-minute-per-session` | `30` | Session/conversation-dimension limit. |
+| `requests-per-minute-per-session` | `30` | Limit per conversation: the `conversationId` of the JSON body or the query string, else the HTTP session. A request with neither is not counted on this dimension, only per IP. |
 | `hard-monthly-cap-usd` | `0` (off) | When `> 0`, a hard month-to-date LLM-spend ceiling: once reached, new anonymous conversations are refused with a friendly message and **no** upstream call fires. |
 | `anonymous-tools-enabled` | `true` | When `false`, strips **all** tool callbacks for anonymous SN chat, so an anonymous visitor (or an injection payload in retrieved content) cannot trigger tool execution. |
 | `max-upload-bytes` | `10 MB` | Per-file cap on anonymous slot uploads, enforced before text extraction / vision. |

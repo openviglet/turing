@@ -2407,30 +2407,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.64 The anonymous AI session limit keys on the conversation (T1425)
-
-fespsp-institucional, search lab on Turing 076d540. The WordPress assistant posts every
-turn to `POST /api/sn/fespsp/chat/conversation` with `conversationId` in the JSON body,
-and the anonymous visitor has no HTTP session. The log: "Rate limit exceeded for
-/api/sn/fespsp/chat/conversation (ip=172.25.0.7, session=sess:none)".
-
-`TurAnonymousAbuseRateLimitFilter.sessionKey` reads `conversationId` from the query
-string only, then the HTTP session, else `sess:none`. The filter guards every LLM-cost
-path (`RATE_LIMITED_PATH`: chat, answer, copilot, nl-filters, research, content-fit), so
-all anonymous AI calls of a site share one bucket of `requests-per-minute-per-session`
-(30). A search page that asks for an answer on each query reaches it first.
-
-Expected:
-- The filter runs before the body is read, so on these paths it buffers a JSON body up to a small cap in a wrapper that replays it, and takes `conversationId` from it. A query parameter or header carrying it also counts. Clients already deployed need no change. Multipart bodies are not buffered.
-- With no conversation and no session, the session dimension is skipped, never one shared bucket. The per-IP limit and the AI budget (T1424) still bound a client that rotates ids.
-- A test sends two conversations past the per-session limit from different IPs and both pass; one with no key passes the session dimension; the body reaches the controller intact.
-
-Check: the refused turn showed an empty assistant message in the lab, though
-`assistant.js` maps a 429 to `rateLimited`. Likely an unrebuilt plugin.
-
-Workaround: the lab sets TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERSESSION high. FI215 in
-fespsp-institucional waits on this line.
-
 ### CLXXXII.66 Research citations as links (T1427)
 
 fespsp-institucional, search lab with the plugin from Turing 076d540. On `/busca/?q=O

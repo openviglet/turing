@@ -343,7 +343,7 @@ In-process protection for the anonymous public chat/search surface (all on by de
 |---|---|---|
 | `turing.abuse.chat.rate-limit-enabled` | `true` | Per-IP + per-session fixed-window rate limit on the LLM-cost chat surface. Over the limit → HTTP 429 + `Retry-After`. |
 | `turing.abuse.chat.requests-per-minute-per-ip` | `60` | IP-dimension request limit. `≤0` disables it. |
-| `turing.abuse.chat.requests-per-minute-per-session` | `30` | Session/conversation-dimension limit. `≤0` disables it. |
+| `turing.abuse.chat.requests-per-minute-per-session` | `30` | Limit per conversation: the `conversationId` of the JSON body or the query string, else the HTTP session; a request with neither is limited per IP only. `≤0` disables it. |
 | `turing.abuse.chat.hard-monthly-cap-usd` | `0` | `>0` enforces a hard month-to-date LLM-spend ceiling on anonymous chat (refuses new conversations, no upstream call). |
 | `turing.abuse.chat.anonymous-tools-enabled` | `true` | `false` strips all tool callbacks for anonymous SN chat (visitors can't trigger tool execution). |
 | `turing.abuse.chat.max-upload-bytes` | `10485760` | Per-file cap on anonymous slot uploads, enforced before extraction/vision. |

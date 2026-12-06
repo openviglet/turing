@@ -14,8 +14,10 @@ import java.util.regex.Pattern;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.viglet.turing.shared.exception.TurErrorTypes;
@@ -26,6 +28,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * T641 / §XXXVII.3 — per-IP / per-session request throttle for the anonymous
@@ -70,6 +75,11 @@ public class TurAnonymousAbuseRateLimitFilter extends OncePerRequestFilter {
             "^/api/sn/[^/]+/(?:chat|answer|copilot|nl-filters|research)(?:/.*)?$"
                     + "|^/api/sn/[^/]+/persona/[^/]+/content-fit$");
 
+    /** T1425 — the body bytes read for its conversation; a longer body passes on whole, unparsed. */
+    static final int BODY_PEEK_BYTES = 64 * 1024;
+    private static final String CONVERSATION_ID = "conversationId";
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
     private final TurAbuseControlProperty properties;
     private final TurFixedWindowRateLimiter ipLimiter;
     private final TurFixedWindowRateLimiter sessionLimiter;
@@ -92,13 +102,23 @@ public class TurAnonymousAbuseRateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
+        HttpServletRequest forwarded = request;
+        String conversationId = request.getParameter(CONVERSATION_ID);
+        if (!StringUtils.hasText(conversationId) && isJson(request)) {
+            TurReplayableBodyRequest replayable = TurReplayableBodyRequest.of(request, BODY_PEEK_BYTES);
+            forwarded = replayable;
+            conversationId = conversationId(replayable.completeBody());
+        }
+
         String ip = clientIp(request);
-        String session = sessionKey(request);
+        String session = sessionKey(conversationId, request);
         boolean ipOk = ipLimiter.tryAcquire(ip);
-        boolean sessionOk = sessionLimiter.tryAcquire(session);
+        // T1425 — no conversation and no session: the dimension is skipped, never one
+        // bucket every anonymous visitor of the site shares.
+        boolean sessionOk = session == null || sessionLimiter.tryAcquire(session);
 
         if (ipOk && sessionOk) {
-            filterChain.doFilter(request, response);
+            filterChain.doFilter(forwarded, response);
             return;
         }
 
@@ -164,13 +184,44 @@ public class TurAnonymousAbuseRateLimitFilter extends OncePerRequestFilter {
         return request.getRemoteAddr();
     }
 
-    /** Session dimension: the conversationId query param when present, else the HTTP session id. */
-    private static String sessionKey(HttpServletRequest request) {
-        String conversationId = request.getParameter("conversationId");
-        if (conversationId != null && !conversationId.isBlank()) {
+    /**
+     * Session dimension: the conversation the request carries, else the HTTP
+     * session id; {@code null} when it has neither, so the dimension is skipped.
+     */
+    private static String sessionKey(String conversationId, HttpServletRequest request) {
+        if (StringUtils.hasText(conversationId)) {
             return "conv:" + conversationId.trim();
         }
         var session = request.getSession(false);
-        return session != null ? "sess:" + session.getId() : "sess:none";
+        return session != null ? "sess:" + session.getId() : null;
+    }
+
+    private static boolean isJson(HttpServletRequest request) {
+        String contentType = request.getContentType();
+        if (contentType == null) {
+            return false;
+        }
+        try {
+            return MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(contentType));
+        } catch (InvalidMediaTypeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * T1425 — the top-level {@code conversationId} of a JSON body, as the SDKs and
+     * the WordPress plugin send it; {@code null} for a body that did not fit the
+     * peek, is not JSON or carries none.
+     */
+    static String conversationId(byte[] body) {
+        if (body == null || body.length == 0) {
+            return null;
+        }
+        try {
+            JsonNode node = JSON.readTree(body).get(CONVERSATION_ID);
+            return node != null && node.isString() && StringUtils.hasText(node.asString()) ? node.asString() : null;
+        } catch (JacksonException e) {
+            return null;
+        }
     }
 }
