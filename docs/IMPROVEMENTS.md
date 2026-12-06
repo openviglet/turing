@@ -2407,38 +2407,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.61 Research plans in the site's language (T1422)
-
-educacao-institucional, search lab on Turing 39d3983, SN site `educacao` (pt_BR),
-default LLM gpt-4o-mini.
-
-Request: `POST /api/sn/educacao/research` with `{"question":"O que a Educacao já fez em
-saúde pública?","locale":"pt_BR"}`. The stream is a single `event:error`, "Could not
-plan the research for this question", on every try. The planning call was answered
-(input=140, output=153 tokens), so `TurSNDeepDiveService.parsePlan` found no `STEP:`.
-
-The cause is inferred, not seen: `planPrompt` asks for `SUMMARY:`/`STEP:` lines and also
-for the content in Portuguese, so the model plausibly translates the labels ("PASSO:")
-or bolds them as `**STEP**:`, which `stripBullet` misses (it handles `**STEP:**`). The
-raw reply is never logged.
-
-Three parsers share the shape: the deep-dive plan (`SUMMARY:`/`STEP:`), its composition
-(`SECTION:`/`UNCOVERED:`), and `TurCatalogKitService.parse` (`SUMMARY:`/`GAP:`), which
-strips no bold at all.
-
-Expected:
-- One label-line reader the three parsers use: it accepts the label bolded
-  (`**STEP**:`, `**STEP:**`), as a heading (`## STEP:`) or in backticks, any case.
-- Every prompt says the labels stay in English while the content follows the locale.
-- A reply that yields nothing logs the raw text at WARN, per parser.
-- No per-language label tables: they do not scale past the locales someone wrote.
-
-Tests: a pt_BR reply with each label form; a reply with translated labels still fails
-but logs.
-
-Impact: Go deeper in the search block, overlay and assistant (T1404, T1404b) fails for
-every question on a pt_BR site. FI162 in educacao-institucional waits on this line.
-
 ### CLXXXII.62 A bare address in an answer is a link (T1423)
 
 educacao-institucional, search lab on Turing 39d3983. The site assistant runs the chat

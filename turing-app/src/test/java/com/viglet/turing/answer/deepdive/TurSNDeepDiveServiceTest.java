@@ -369,6 +369,53 @@ class TurSNDeepDiveServiceTest {
                 .containsExactly("words one", "two?");
     }
 
+    /** T1422 — a pt_BR model decorates the labels: every Markdown form still plans. */
+    @Test
+    void parsePlanReadsTheLabelsAModelDecorates() {
+        TurSNDeepDiveService.Plan plan = TurSNDeepDiveService.parsePlan("""
+                **SUMMARY**: Entender a atuação em saúde pública
+                1. **STEP:** O que foi feito? | saúde pública projetos
+                ## STEP: Quais parcerias? | parcerias saúde
+                - `STEP`: Quais eventos? | eventos saúde
+                * __step__: Quais publicações? | publicações saúde**
+                """, 5);
+
+        assertThat(plan.summary()).isEqualTo("Entender a atuação em saúde pública");
+        assertThat(plan.steps()).extracting(TurSNDeepDiveService.Step::question)
+                .containsExactly("O que foi feito?", "Quais parcerias?", "Quais eventos?", "Quais publicações?");
+        assertThat(plan.steps()).extracting(TurSNDeepDiveService.Step::query)
+                .containsExactly("saúde pública projetos", "parcerias saúde", "eventos saúde", "publicações saúde");
+    }
+
+    /** T1422 — a translated label is not guessed: the plan is empty, and the service logs the reply. */
+    @Test
+    void parsePlanDoesNotGuessATranslatedLabel() {
+        TurSNDeepDiveService.Plan plan = TurSNDeepDiveService.parsePlan("""
+                RESUMO: Entender a atuação
+                PASSO: O que foi feito? | saúde pública
+                """, 5);
+
+        assertThat(plan.steps()).isEmpty();
+        assertThat(TurSNDeepDiveService.planPrompt("educacao", "pt_BR", "q", 3))
+                .contains("keep the labels SUMMARY and STEP exactly as written, in English");
+    }
+
+    /** T1422 — the composition reads a bolded SECTION and UNCOVERED like the bare ones. */
+    @Test
+    void parseCompositionReadsDecoratedLabels() {
+        TurSNDeepDiveService.Composition composition = TurSNDeepDiveService.parseComposition("""
+                **SECTION: Projetos**
+                O núcleo atende a rede pública [1].
+                ### SECTION: Eventos
+                Um seminário em 2024 [2].
+                - **UNCOVERED**: os resultados de longo prazo
+                """, 2);
+
+        assertThat(composition.sections()).extracting(TurSNDeepDiveService.Section::title)
+                .containsExactly("Projetos", "Eventos");
+        assertThat(composition.uncovered()).containsExactly("os resultados de longo prazo");
+    }
+
     @Test
     void collectNumbersDocumentsOnceAcrossSteps() {
         List<TurSNDeepDiveService.Source> sources = new ArrayList<>();

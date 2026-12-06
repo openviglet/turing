@@ -1803,6 +1803,7 @@
 - **T1412** — In STRICT_RAG the judge now reads every flow turn's retrieval, one in progress included, and a flow taking a rejected turn answers with no documents, so a planted text cannot reach its prompt.
 - **T1413** — renderMarkdown keeps numbered items written apart by blank lines in one list numbered 1 to n, and a list resumed after a paragraph starts at its written number, in every plugin surface.
 - **T1419** — A refused spotlight names each post and why, and the viglet_turing_spotlight_pinnable filter lets a site pin a shortcut type WordPress does not show, at its document's address; the reviewed default stays
+- **T1422** — Deep-dive research and the catalog kit read their labelled lines through one reader that takes bold, heading, bullet and backtick forms; prompts keep labels in English, and an unreadable reply is logged.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

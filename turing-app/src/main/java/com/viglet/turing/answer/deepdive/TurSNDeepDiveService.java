@@ -36,6 +36,7 @@ import com.viglet.turing.answer.TurSNChatRouteResolver;
 import com.viglet.turing.rag.catalog.TurCatalogCitation;
 import com.viglet.turing.rag.catalog.TurCatalogCopilotService;
 import com.viglet.turing.rag.catalog.TurCatalogKitService;
+import com.viglet.turing.rag.catalog.TurLabelLine;
 import com.viglet.turing.agent.persistence.model.TurAIAgent;
 import com.viglet.turing.sn.persistence.model.TurSNSite;
 import com.viglet.turing.agent.llm.cost.budget.TurChatCostBudgetGate;
@@ -287,9 +288,14 @@ public class TurSNDeepDiveService {
         String localeName = locale.toString();
         int stepLimit = Math.clamp(maxSteps == null ? DEFAULT_STEPS : maxSteps, MIN_STEPS, MAX_STEPS);
 
-        Plan plan = parsePlan(call(chatModel.get(), siteName, agentId,
-                planPrompt(siteName, localeName, question, stepLimit)), stepLimit);
+        String planReply = call(chatModel.get(), siteName, agentId,
+                planPrompt(siteName, localeName, question, stepLimit));
+        Plan plan = parsePlan(planReply, stepLimit);
         if (plan.steps().isEmpty()) {
+            // T1422 — the reply is the only evidence of why: a translated label, a format
+            // the reader does not know, or no plan at all.
+            log.warn("[SNResearch] the plan for site '{}' ({}) held no STEP line; the model replied: {}",
+                    siteName, localeName, TurLabelLine.excerpt(planReply, 2000));
             emit.accept(error("Could not plan the research for this question"));
             return;
         }
@@ -319,9 +325,12 @@ public class TurSNDeepDiveService {
             return;
         }
 
-        Composition composition = parseComposition(call(chatModel.get(), siteName, agentId,
-                composePrompt(siteName, localeName, question, plan, sources)), sources.size());
+        String composeReply = call(chatModel.get(), siteName, agentId,
+                composePrompt(siteName, localeName, question, plan, sources));
+        Composition composition = parseComposition(composeReply, sources.size());
         if (composition.sections().isEmpty()) {
+            log.warn("[SNResearch] the overview for site '{}' ({}) held no cited SECTION; the model replied: {}",
+                    siteName, localeName, TurLabelLine.excerpt(composeReply, 2000));
             List<String> uncovered = new ArrayList<>(emptySteps);
             composition.uncovered().stream().filter(item -> !uncovered.contains(item)).forEach(uncovered::add);
             emit.accept(event(EVENT_UNCOVERED, Map.of("items", uncovered)));
@@ -573,7 +582,9 @@ public class TurSNDeepDiveService {
                 SUMMARY: one sentence restating what the visitor wants to understand
                 STEP: the sub-question | plain search words for the site's search
                 The search words are what a person would type, never a field name.
-                Write the summary, the sub-questions and the search words in %s.
+                Write the summary, the sub-questions and the search words in %s, but keep \
+                the labels SUMMARY and STEP exactly as written, in English, plain and at the \
+                start of each line.
 
                 QUESTION: %s""".formatted(siteName, Math.min(MIN_STEPS, stepLimit), stepLimit,
                 TurCatalogKitService.language(locale), question);
@@ -588,12 +599,12 @@ public class TurSNDeepDiveService {
         List<Step> steps = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (String line : raw.split("\\r?\\n")) {
-            String text = stripBullet(line);
-            String upper = text.toUpperCase(Locale.ROOT);
-            if (upper.startsWith("SUMMARY:") && summary == null) {
-                summary = text.substring("SUMMARY:".length()).strip();
-            } else if (upper.startsWith("STEP:") && steps.size() < stepLimit) {
-                String[] parts = text.substring("STEP:".length()).split("\\|", 2);
+            String summaryText = TurLabelLine.after(line, "SUMMARY");
+            String stepText = TurLabelLine.after(line, "STEP");
+            if (summaryText != null && summary == null) {
+                summary = summaryText;
+            } else if (stepText != null && steps.size() < stepLimit) {
+                String[] parts = stepText.split("\\|", 2);
                 String question = parts[0].strip();
                 if (question.isEmpty() || !seen.add(question.toLowerCase(Locale.ROOT))) {
                     continue;
@@ -630,7 +641,8 @@ public class TurSNDeepDiveService {
                 UNCOVERED: what the sources do not say
                 Never state anything the sources do not say, never cite a number that is \
                 not listed, and never fill a gap from general knowledge.
-                Write in %s.
+                Write in %s, but keep the labels SECTION and UNCOVERED exactly as written, \
+                in English, plain and at the start of their lines.
 
                 QUESTION: %s
                 SUB-QUESTIONS:
@@ -654,14 +666,13 @@ public class TurSNDeepDiveService {
         String title = null;
         StringBuilder body = new StringBuilder();
         for (String line : raw.split("\\r?\\n")) {
-            String text = stripBullet(line);
-            String upper = text.toUpperCase(Locale.ROOT);
-            if (upper.startsWith("SECTION:")) {
+            String heading = TurLabelLine.after(line, "SECTION");
+            String item = TurLabelLine.after(line, "UNCOVERED");
+            if (heading != null) {
                 addSection(title, body, sourceCount, sections, uncovered);
-                title = text.substring("SECTION:".length()).strip();
+                title = heading;
                 body.setLength(0);
-            } else if (upper.startsWith("UNCOVERED:")) {
-                String item = text.substring("UNCOVERED:".length()).strip();
+            } else if (item != null) {
                 if (!item.isEmpty() && !uncovered.contains(item)) {
                     uncovered.add(item);
                 }
@@ -698,10 +709,6 @@ public class TurSNDeepDiveService {
             return;
         }
         sections.add(new Section(title.isEmpty() ? "—" : title, text, List.copyOf(cited)));
-    }
-
-    private static String stripBullet(String line) {
-        return line.strip().replaceFirst("^\\s*(?:[-*•]|\\d+[.)])\\s*", "").replaceAll("^\\*\\*|\\*\\*$", "");
     }
 
     private static String nullToEmpty(String value) {

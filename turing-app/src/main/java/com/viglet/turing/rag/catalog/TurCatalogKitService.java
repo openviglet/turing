@@ -200,14 +200,18 @@ public class TurCatalogKitService {
         Map<String, List<String>> vocabulary = vocabulary(siteName, locale);
         Map<String, String> reasonLabels = reasonLabels(siteName, locale, vocabulary);
         Plan named;
+        String reply;
         try {
-            named = parse(callModel(chatModel.get(), siteName,
-                    gapPrompt(siteName, locale, plan, gapLimit, vocabulary)), gapLimit, vocabulary);
+            reply = callModel(chatModel.get(), siteName, gapPrompt(siteName, locale, plan, gapLimit, vocabulary));
+            named = parse(reply, gapLimit, vocabulary);
         } catch (RuntimeException e) {
             log.warn("[CatalogKit] gap naming failed for site '{}': {}", siteName, e.getMessage());
             return Result.error("Could not name the needs of the plan: " + e.getMessage());
         }
         if (named.gaps().isEmpty()) {
+            // T1422 — the reply is the only evidence of why no need was read.
+            log.warn("[CatalogKit] the gaps for site '{}' ({}) held no GAP line; the model replied: {}",
+                    siteName, locale, TurLabelLine.excerpt(reply, 2000));
             return new Result(named.summary(), List.of(), List.of(), "The plan implied no need to search for");
         }
 
@@ -522,7 +526,8 @@ public class TurCatalogKitService {
                 where, for whom, at what level, for how many), so it asks for what fits \
                 this plan and not for the need in general.
                 Write the summary, the need names, the search queries and the reasons \
-                in %s%s.
+                in %s%s. Keep the labels SUMMARY and GAP exactly as written, in English, \
+                plain and at the start of each line.
 
                 PLAN: %s""".formatted(siteName, gapLimit, catalogWords,
                 words.isEmpty() ? "" : " | field=value (optional)", language(locale),
@@ -601,12 +606,12 @@ public class TurCatalogKitService {
         List<Gap> gaps = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (String line : raw.split("\\r?\\n")) {
-            String text = line.strip().replaceFirst("^\\s*(?:[-*•]|\\d+[.)])\\s*", "");
-            String upper = text.toUpperCase(java.util.Locale.ROOT);
-            if (upper.startsWith("SUMMARY:") && summary == null) {
-                summary = text.substring("SUMMARY:".length()).strip();
-            } else if (upper.startsWith("GAP:") && gaps.size() < gapLimit) {
-                Gap gap = parseGap(text.substring("GAP:".length()), vocabulary);
+            String summaryText = TurLabelLine.after(line, "SUMMARY");
+            String gapText = TurLabelLine.after(line, "GAP");
+            if (summaryText != null && summary == null) {
+                summary = summaryText;
+            } else if (gapText != null && gaps.size() < gapLimit) {
+                Gap gap = parseGap(gapText, vocabulary);
                 if (gap != null && seen.add(gap.name().toLowerCase(java.util.Locale.ROOT))) {
                     gaps.add(gap);
                 }
