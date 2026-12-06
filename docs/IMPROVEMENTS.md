@@ -2407,6 +2407,59 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.67 Uncovered names only what no section answers (T1429)
+
+fespsp-institucional, search lab on Turing dbb80d0 (T1428 shipped). `POST
+/api/sn/fespsp/research` with `{"question":"O que a FESPSP já fez em saúde
+pública?","locale":"pt_BR","filters":{"site_key":["institucional","projetos","iwl"]}}`.
+
+The plan had five sub-questions. Every `step` event came back with `hits: 8` and
+sources. Four `section` events were written (projects, events, partnerships, research).
+The `uncovered` event still listed all five sub-questions, plus a sixth item that
+restates the fifth as a heading:
+
+`["Quais são os projetos da FESPSP em saúde pública?", "Quais eventos a FESPSP
+organizou…", "Quais parcerias…", "Que pesquisas…", "Quais cursos a FESPSP oferece
+voltados para saúde pública?", "Cursos que a FESPSP oferece voltados para saúde
+pública"]`
+
+The plugin shows that list under "O que as fontes não cobrem" right below the four
+sections that answer it, so the research contradicts itself.
+
+The same duplication appears in "Como nasceu a Cátedra Celso Furtado?". The uncovered
+list there is correct (the founders question has no section), but the item appears
+twice: as the plan question and as the composer's heading ("Principais idealizadores da
+Cátedra Celso Furtado").
+
+Expected:
+- A sub-question is uncovered only when its step found nothing, or when no section covers it. A step with hits whose section was written is never listed.
+- A composer heading that maps to a plan sub-question is merged into that sub-question, never listed beside it.
+- A test where every step has hits and every sub-question but one has a section expects `uncovered` to hold exactly that one item.
+
+Workaround: none. FI216 in fespsp-institucional names this line.
+
+### CLXXXII.68 A stale SDK bundle is detected and named (T1430)
+
+fespsp-institucional, search lab. The WordPress container mounts the plugin from a
+Turing checkout (`turing/latest/wordpress/src`), as the plugin's demo compose does.
+
+A `git pull` brought in T1427, and the lab's search page broke without any visible sign. The browser logged `The requested module 'viglet-turing/search' does not provide an export named 'citationParts'`. `public/search.js` re-exports `@viglet/turing-sdk` from the gitignored `src/admin/build/turing-sdk.js`, and that file was still the 2 December build. The failed import takes down every module that imports `search.js`:
+- results come from the server render, but no answer is requested and Go deeper never appears;
+- the assistant and overlay are dead too.
+
+Nothing in wp-admin says so. Running `node bin/copy-sdk.mjs` fixed it.
+
+T1392 rebuilds a stale SDK, but only when someone runs the build. A checkout is a
+supported way to run the plugin (the demo and E2E composes mount one), and a pull is
+enough to break it.
+
+Expected, either of:
+- The plugin knows the minimum SDK version its sources need. A mismatch shows a notice on its Health page naming `npm run build`, and the blocks keep their server render with a console line saying why.
+- Or the SDK build is produced so that a checkout never disagrees with itself.
+
+Workaround: run `node wordpress/bin/copy-sdk.mjs` in the Turing checkout after a pull
+(noted in fespsp-institucional docker/README.md).
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
