@@ -103,6 +103,8 @@ try {
 
 `problem` carries every member Viglet Turing sent (`title`, `detail`, `used`, `limit`, `upgradeUrl`, and any other), and is `undefined` when the error body is not JSON. The React SDK throws the same error.
 
+A visitor who sends too many requests in a short time also gets a 429, with a `type` ending in `rate-limited` instead. It clears in seconds: `problem.retryAfter`, and `err.retryAfter` from the `Retry-After` header, say how many. A chat turn refused this way, or any other way, before a token arrived leaves no empty assistant message behind.
+
 The controllers catch the error and keep it as text on `error`, with the problem details beside it on `errorProblem`: the answer, chat, search, research, similar and slots controllers, and every React hook that returns an `error`. A streaming surface reads `resetsAt` from its own state:
 
 ```ts

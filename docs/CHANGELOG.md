@@ -1805,6 +1805,7 @@
 - **T1419** — A refused spotlight names each post and why, and the viglet_turing_spotlight_pinnable filter lets a site pin a shortcut type WordPress does not show, at its document's address; the reviewed default stays
 - **T1422** — Deep-dive research and the catalog kit read their labelled lines through one reader that takes bold, heading, bullet and backtick forms; prompts keep labels in English, and an unreadable reply is logged.
 - **T1423** — A plain http(s) address in an assistant answer becomes a link labelled with itself, on the markdown link's rules; a trailing sentence mark or unopened parenthesis stays text, and its own underscores are never emphasis.
+- **T1424** — A throttled visitor's 429 is a problem typed rate-limited with retryAfter; the SDK reads Retry-After and drops the empty bubble; the plugin says try again shortly and reports no budget.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

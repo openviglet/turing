@@ -46,8 +46,15 @@ export class TuringHttpError extends Error {
    * `quota-exhausted`, so `error.problem?.resetsAt` says when answers come back.
    */
   readonly problem?: TuringProblem;
+  /**
+   * T1424 — the seconds the server asked the caller to wait, from its
+   * `Retry-After` header (a number of seconds or an HTTP date). A throttled
+   * visitor's 429 carries it, and its problem `type` ends in `rate-limited`;
+   * `undefined` when the server sent none.
+   */
+  readonly retryAfter?: number;
 
-  constructor(status: number, statusText: string, url: string, problem?: TuringProblem) {
+  constructor(status: number, statusText: string, url: string, problem?: TuringProblem, retryAfter?: number) {
     super(`HTTP ${status}${statusText ? `: ${statusText}` : ""}${problem?.detail ? ` - ${problem.detail}` : ""}`);
     // Set explicitly rather than inherited: a subclass of Error reports the base
     // name otherwise, so a log line or a Sentry group would read "Error".
@@ -56,6 +63,7 @@ export class TuringHttpError extends Error {
     this.statusText = statusText;
     this.url = url;
     this.problem = problem;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -82,6 +90,8 @@ export interface TuringProblem {
   limit?: number;
   /** Quota errors: where the budget can be raised. */
   upgradeUrl?: string;
+  /** T1424 — rate-limited errors: the seconds to wait before trying again. */
+  retryAfter?: number;
   /** Any other member the server sent. */
   [member: string]: unknown;
 }
@@ -166,8 +176,27 @@ function describe(cause: unknown): string {
  */
 export async function assertOk(response: Response): Promise<void> {
   if (!response.ok) {
-    throw new TuringHttpError(response.status, response.statusText, response.url, await readProblem(response));
+    throw new TuringHttpError(
+      response.status,
+      response.statusText,
+      response.url,
+      await readProblem(response),
+      readRetryAfter(response),
+    );
   }
+}
+
+/**
+ * T1424 — the `Retry-After` header as whole seconds from now: either form the
+ * header allows (delta-seconds or an HTTP date), `undefined` when absent or
+ * unreadable.
+ */
+export function readRetryAfter(response: Response, now: number = Date.now()): number | undefined {
+  const raw = response.headers?.get?.("retry-after")?.trim();
+  if (!raw) return undefined;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  const at = Date.parse(raw);
+  return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - now) / 1000));
 }
 
 /**

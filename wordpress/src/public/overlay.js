@@ -21,6 +21,7 @@ import {
 	documentType,
 	formatCardDate,
 	isAiPaused,
+	isRateLimited,
 	isQuestion,
 	originOf,
 	reportAiPaused,
@@ -264,12 +265,19 @@ function build() {
 			answerer.subscribe( ( s ) => {
 				// A spent AI budget says so where the answer would be, and tells the
 				// server (D336); the results below go on as ever.
-				const paused = 'error' === s.status && isAiPaused( s.error );
+				const failed = 'error' === s.status;
+				const paused = failed && isAiPaused( s.error, s.errorProblem );
 				if ( paused ) {
 					reportAiPaused();
 				}
-				answerBox.textContent = paused ? labels.paused : s.answer || '';
-				answerBox.hidden = ! paused && ! s.answer;
+				// Turing T1424: asking too often says to wait, not that the budget is spent.
+				const refused =
+					( paused && labels.paused ) ||
+					( failed &&
+						isRateLimited( s.error, s.errorProblem ) &&
+						labels.rateLimited );
+				answerBox.textContent = refused || s.answer || '';
+				answerBox.hidden = ! refused && ! s.answer;
 				// Turing T1404b: a finished answer can be researched on the search page.
 				const deeper =
 					research &&

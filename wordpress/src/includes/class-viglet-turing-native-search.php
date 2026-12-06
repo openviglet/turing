@@ -331,34 +331,36 @@ class Viglet_Turing_Native_Search {
 					// The zero state's Explore row: links the site chose (D311).
 					'explore'    => $this->overlay_explore(),
 					'labels'     => array(
-						'popular'  => __( 'Popular searches', 'viglet-turing-search' ),
-						'explore'  => __( 'Explore', 'viglet-turing-search' ),
-						'answer'   => __( 'Answer', 'viglet-turing-search' ),
+						'popular'     => __( 'Popular searches', 'viglet-turing-search' ),
+						'explore'     => __( 'Explore', 'viglet-turing-search' ),
+						'answer'      => __( 'Answer', 'viglet-turing-search' ),
 						// Turing T1404b: the answer's question, researched on the search page.
-						'deeper'   => __( 'Go deeper', 'viglet-turing-search' ),
+						'deeper'      => __( 'Go deeper', 'viglet-turing-search' ),
 						// A spent AI budget, with its reset when the site knows it (D336).
-						'paused'   => Viglet_Turing_AI_Quota::visitor_line(),
-						'preview'  => __( 'Preview', 'viglet-turing-search' ),
+						'paused'      => Viglet_Turing_AI_Quota::visitor_line(),
+						// Asking too often in a short time: try again shortly (Turing T1424).
+						'rateLimited' => Viglet_Turing_AI_Quota::visitor_rate_limited(),
+						'preview'     => __( 'Preview', 'viglet-turing-search' ),
 						/* translators: %s: a type's name, e.g. "Events". */
-						'seeAll'   => __( 'See all %s', 'viglet-turing-search' ),
-						'recent'   => __( 'Recent searches', 'viglet-turing-search' ),
-						'title'    => __( 'Search this site', 'viglet-turing-search' ),
-						'search'   => __( 'Search', 'viglet-turing-search' ),
-						'close'    => __( 'Close', 'viglet-turing-search' ),
-						'results'  => __( 'Results', 'viglet-turing-search' ),
-						'loading'  => __( 'Searching…', 'viglet-turing-search' ),
+						'seeAll'      => __( 'See all %s', 'viglet-turing-search' ),
+						'recent'      => __( 'Recent searches', 'viglet-turing-search' ),
+						'title'       => __( 'Search this site', 'viglet-turing-search' ),
+						'search'      => __( 'Search', 'viglet-turing-search' ),
+						'close'       => __( 'Close', 'viglet-turing-search' ),
+						'results'     => __( 'Results', 'viglet-turing-search' ),
+						'loading'     => __( 'Searching…', 'viglet-turing-search' ),
 						// A count's forms for one and for more, which overlay.js picks between (D184).
-						'found'    => array(
+						'found'       => array(
 							/* translators: %d: how many results Turing found. */
 							'one'   => _n( '%d result', '%d results', 1, 'viglet-turing-search' ),
 							/* translators: %d: how many results Turing found. */
 							'other' => _n( '%d result', '%d results', 2, 'viglet-turing-search' ),
 						),
-						'none'     => __( 'No results found. Try different keywords.', 'viglet-turing-search' ),
-						'error'    => __( 'Search is unavailable right now.', 'viglet-turing-search' ),
-						'all'      => __( 'See all results', 'viglet-turing-search' ),
-						'hint'     => __( 'Enter: all results · Up and Down: choose one · Esc: close', 'viglet-turing-search' ),
-						'shortcut' => __( 'Search (Ctrl+K)', 'viglet-turing-search' ),
+						'none'        => __( 'No results found. Try different keywords.', 'viglet-turing-search' ),
+						'error'       => __( 'Search is unavailable right now.', 'viglet-turing-search' ),
+						'all'         => __( 'See all results', 'viglet-turing-search' ),
+						'hint'        => __( 'Enter: all results · Up and Down: choose one · Esc: close', 'viglet-turing-search' ),
+						'shortcut'    => __( 'Search (Ctrl+K)', 'viglet-turing-search' ),
 					),
 				)
 			)

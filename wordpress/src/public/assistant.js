@@ -13,6 +13,7 @@ import {
 	createChatController,
 	createClient,
 	isAiPaused,
+	isRateLimited,
 	recordAnswerSignal,
 	renderMarkdown,
 	reportAiPaused,
@@ -208,12 +209,19 @@ function sync( s ) {
 	state.status = s.isStreaming ? state.thinking : '';
 	if ( 'error' === s.status ) {
 		// A spent AI budget says so, with its reset when the site knows it, and tells the
-		// server (D336); anything else is the assistant failing.
-		const paused = isAiPaused( s.error );
+		// server (D336); asking too often says to wait (Turing T1424); anything else is the
+		// assistant failing.
+		const paused = isAiPaused( s.error, s.errorProblem );
 		if ( paused ) {
 			reportAiPaused();
 		}
-		state.status = paused ? state.paused : state.failed;
+		if ( paused ) {
+			state.status = state.paused;
+		} else {
+			state.status = isRateLimited( s.error, s.errorProblem )
+				? state.rateLimited
+				: state.failed;
+		}
 	}
 	state.messages = s.messages.map( ( message, i ) => {
 		const last = i === s.messages.length - 1;

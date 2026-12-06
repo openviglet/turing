@@ -348,19 +348,45 @@ export function anyOfWords( query ) {
 }
 
 /**
- * Whether Turing refused an AI call because the site's AI budget is spent (D332): HTTP 429.
- * The SDK's TuringHttpError carries the status but never the body, so the reset date is the
- * server's to read (reportAiPaused). Takes the error a call threw, or the `error` text an
- * answer controller keeps ("HTTP 429", with the reason phrase when the server sent one).
+ * Whether an AI call was refused with HTTP 429, from the error a call threw or the `error`
+ * text a controller keeps ("HTTP 429", with the reason phrase when the server sent one).
  *
  * @param {unknown} error What the call threw, or the controller's error text.
  * @return {boolean} Whether it is a 429.
  */
-export function isAiPaused( error ) {
+function is429( error ) {
 	if ( 'string' === typeof error ) {
 		return /^HTTP 429\b/.test( error );
 	}
 	return 429 === error?.status;
+}
+
+/**
+ * Whether Turing refused an AI call because the site's AI budget is spent (D332): a 429 whose
+ * problem `type` ends in `quota-exhausted` (Turing T1234). Turing T1424: a visitor who asked
+ * too often in a short time gets a 429 too, typed `rate-limited`, and a proxy's 429 has no
+ * problem at all; neither is a spent budget, and neither is reported to the server.
+ *
+ * @param {unknown} error   What the call threw, or the controller's error text.
+ * @param {Object}  problem The controller's `errorProblem`; a thrown error carries its own.
+ * @return {boolean} Whether the AI budget is spent.
+ */
+export function isAiPaused( error, problem ) {
+	const type = String( ( problem ?? error?.problem )?.type ?? '' );
+	return is429( error ) && type.endsWith( 'quota-exhausted' );
+}
+
+/**
+ * Whether Turing refused an AI call with 429 for anything but a spent budget: the visitor
+ * asked too often in a short time (Turing T1424), or a proxy in front of it throttled. It
+ * clears in seconds, so the visitor is told to try again shortly.
+ *
+ * @param {unknown} error   What the call threw, or the controller's error text.
+ * @param {Object}  problem The controller's `errorProblem`; a thrown error carries its own.
+ * @return {boolean} Whether it is a short-lived 429.
+ */
+export function isRateLimited( error, problem ) {
+	return is429( error ) && ! isAiPaused( error, problem );
 }
 
 /**

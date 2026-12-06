@@ -51,6 +51,12 @@ budget is spent. The line goes away when the reset date passes, or as soon as an
 WordPress makes goes through again. A **Check AI features** asks Viglet Turing again first, so a
 budget raised in Viglet Turing shows at once.
 
+A visitor who asks too many questions in a short time meets Viglet Turing's
+[rate limit](/docs/security-hardening/#5-abuse-controls-on-the-anonymous-chatsearch-surface)
+instead. That refusal is a 429 too, but not a spent budget: the blocks say *Too many questions
+in a short time; try again in a moment*, nothing is reported to WordPress, and Health is
+unaffected.
+
 ## The post list and the editor
 
 The post lists gain a **Search** column: *Indexed 2 mins ago*, *Queued*, *Failed* (the

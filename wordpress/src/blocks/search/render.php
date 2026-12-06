@@ -46,58 +46,58 @@ $viglet_turing_price = Viglet_Turing_Search_Block::price_field();
 $viglet_turing_query = Viglet_Turing_Search_Block::query( $attributes );
 
 $viglet_turing_state = array(
-	'query'           => $viglet_turing_query,
+	'query'             => $viglet_turing_query,
 	// A query the theme gave (T1368), not the address bar's: the script keeps it, and its
 	// results, while the address bar has no query, and writes nothing there for it.
-	'initialQuery'    => Viglet_Turing_Search_Block::address_query() !== $viglet_turing_query ? $viglet_turing_query : '',
+	'initialQuery'      => Viglet_Turing_Search_Block::address_query() !== $viglet_turing_query ? $viglet_turing_query : '',
 	// Where that query's search comes from (T1388), `404` say: sent with it, never with one the
 	// visitor types.
-	'origin'          => Viglet_Turing_Search_Block::address_query() !== $viglet_turing_query ? Viglet_Turing_Search_Block::origin( $attributes ) : '',
-	'status'          => 'idle',
-	'results'         => array(),
-	'spotlights'      => array(),
-	'facets'          => array(),
-	'pages'           => array(),
-	'suggestions'     => array(),
-	'applied'         => array(),
-	'total'           => 0,
-	'corrected'       => '',
-	'showingFor'      => '',
-	'insteadOf'       => '',
-	'closeMatches'    => false,
-	'error'           => '',
-	'open'            => false,
-	'active'          => -1,
-	'recent'          => array(),
-	'inputId'         => $viglet_turing_id,
-	'listId'          => $viglet_turing_id . '-suggestions',
+	'origin'            => Viglet_Turing_Search_Block::address_query() !== $viglet_turing_query ? Viglet_Turing_Search_Block::origin( $attributes ) : '',
+	'status'            => 'idle',
+	'results'           => array(),
+	'spotlights'        => array(),
+	'facets'            => array(),
+	'pages'             => array(),
+	'suggestions'       => array(),
+	'applied'           => array(),
+	'total'             => 0,
+	'corrected'         => '',
+	'showingFor'        => '',
+	'insteadOf'         => '',
+	'closeMatches'      => false,
+	'error'             => '',
+	'open'              => false,
+	'active'            => -1,
+	'recent'            => array(),
+	'inputId'           => $viglet_turing_id,
+	'listId'            => $viglet_turing_id . '-suggestions',
 	// A count's forms for one and for more, which search-block.js picks between (D184).
-	'optionsLabels'   => array(
+	'optionsLabels'     => array(
 		/* translators: %d: how many suggestions the search box offers. */
 		'one'   => _n( '%d suggestion. Use the up and down arrows to choose it.', '%d suggestions. Use the up and down arrows to choose one.', 1, 'viglet-turing-search' ),
 		/* translators: %d: how many suggestions the search box offers. */
 		'other' => _n( '%d suggestion. Use the up and down arrows to choose it.', '%d suggestions. Use the up and down arrows to choose one.', 2, 'viglet-turing-search' ),
 	),
-	'drawerOpen'      => false,
-	'expanded'        => array(),
-	'filtersLabel0'   => __( 'Filters', 'viglet-turing-search' ),
+	'drawerOpen'        => false,
+	'expanded'          => array(),
+	'filtersLabel0'     => __( 'Filters', 'viglet-turing-search' ),
 	/* translators: %d: how many filters are applied. */
-	'filtersLabelN'   => __( 'Filters (%d)', 'viglet-turing-search' ),
+	'filtersLabelN'     => __( 'Filters (%d)', 'viglet-turing-search' ),
 	/* translators: %d: how many more values the facet has. */
-	'moreValues'      => __( 'Show %d more', 'viglet-turing-search' ),
-	'fewerLabel'      => __( 'Show fewer', 'viglet-turing-search' ),
-	'answerEnabled'   => ! empty( $attributes['showAnswer'] ),
-	'answer'          => '',
-	'answerSources'   => array(),
-	'answerStatus'    => 'idle',
-	'answerRated'     => false,
+	'moreValues'        => __( 'Show %d more', 'viglet-turing-search' ),
+	'fewerLabel'        => __( 'Show fewer', 'viglet-turing-search' ),
+	'answerEnabled'     => ! empty( $attributes['showAnswer'] ),
+	'answer'            => '',
+	'answerSources'     => array(),
+	'answerStatus'      => 'idle',
+	'answerRated'       => false,
 	// Go deeper (Turing T1404): the research view, opened only on the visitor's request.
-	'researchOpen'    => false,
-	'researchAsked'   => '',
-	'researchStatus'  => 'idle',
-	'researchRefusal' => '',
-	'researchRated'   => false,
-	'research'        => array(
+	'researchOpen'      => false,
+	'researchAsked'     => '',
+	'researchStatus'    => 'idle',
+	'researchRefusal'   => '',
+	'researchRated'     => false,
+	'research'          => array(
 		'summary'   => '',
 		'steps'     => array(),
 		'sections'  => array(),
@@ -106,44 +106,47 @@ $viglet_turing_state = array(
 		'sources'   => array(),
 	),
 	// A Site assistant on the page that can continue the answer (T1258), told by assistant.js.
-	'assistantHere'   => false,
+	'assistantHere'     => false,
 	// Turing refused the answer with 429: the site's AI budget is spent until it resets (D332).
-	'answerPaused'    => false,
+	'answerPaused'      => false,
 	// A spent AI budget, with its reset when the site knows it (D336).
-	'pausedLabel'     => Viglet_Turing_AI_Quota::visitor_line(),
-	'pausedUntil'     => Viglet_Turing_AI_Quota::visitor_until(),
+	'pausedLabel'       => Viglet_Turing_AI_Quota::visitor_line(),
+	'pausedUntil'       => Viglet_Turing_AI_Quota::visitor_until(),
+	// Asking too often in a short time: try again shortly (Turing T1424).
+	'answerRateLimited' => false,
+	'rateLimitedLabel'  => Viglet_Turing_AI_Quota::visitor_rate_limited(),
 	// AI mode (T1375): the page as a conversation over the query, once Turing says chat is on.
-	'aiEnabled'       => ! empty( $attributes['aiMode'] ),
-	'aiAvailable'     => false,
-	'aiActive'        => false,
-	'aiStreaming'     => false,
-	'aiTurns'         => array(),
-	'aiFollowups'     => array(),
-	'aiQuestion'      => '',
-	'aiStatus'        => '',
-	'aiThinking'      => __( 'Reading this site’s content…', 'viglet-turing-search' ),
-	'aiFailed'        => __( 'The assistant could not answer right now. Try again in a moment.', 'viglet-turing-search' ),
+	'aiEnabled'         => ! empty( $attributes['aiMode'] ),
+	'aiAvailable'       => false,
+	'aiActive'          => false,
+	'aiStreaming'       => false,
+	'aiTurns'           => array(),
+	'aiFollowups'       => array(),
+	'aiQuestion'        => '',
+	'aiStatus'          => '',
+	'aiThinking'        => __( 'Reading this site’s content…', 'viglet-turing-search' ),
+	'aiFailed'          => __( 'The assistant could not answer right now. Try again in a moment.', 'viglet-turing-search' ),
 	// The filters a sentence names (D170), and the names of the core fields they may filter.
-	'suggestEnabled'  => ! empty( $attributes['suggestFilters'] ),
-	'suggested'       => array(),
+	'suggestEnabled'    => ! empty( $attributes['suggestFilters'] ),
+	'suggested'         => array(),
 	// D199: with applyFilters on, the filters a sentence names are applied, said in a line and
 	// undone with one click, instead of offered; a price it names is read in code as well, so
 	// "under R$400" filters with no language model in Turing.
-	'applyEnabled'    => ! empty( $attributes['suggestFilters'] ) && ! empty( $attributes['applyFilters'] ),
-	'priceField'      => $viglet_turing_price ? $viglet_turing_price['field'] : '',
-	'understood'      => '',
+	'applyEnabled'      => ! empty( $attributes['suggestFilters'] ) && ! empty( $attributes['applyFilters'] ),
+	'priceField'        => $viglet_turing_price ? $viglet_turing_price['field'] : '',
+	'understood'        => '',
 	/* translators: %s: the filters read from the visitor's sentence, comma-separated. */
-	'understoodText'  => __( 'Understood: %s', 'viglet-turing-search' ),
+	'understoodText'    => __( 'Understood: %s', 'viglet-turing-search' ),
 	// A product result's "Add to cart" (D173): its name for a screen reader, and what it did.
 	/* translators: %s: the product's name. */
-	'cartLabel'       => __( 'Add to cart: %s', 'viglet-turing-search' ),
+	'cartLabel'         => __( 'Add to cart: %s', 'viglet-turing-search' ),
 	/* translators: %d: how many products, two to four. */
-	'compareLabel'    => __( 'Compare %d products', 'viglet-turing-search' ),
+	'compareLabel'      => __( 'Compare %d products', 'viglet-turing-search' ),
 	/* translators: %s: a product's name. */
-	'compareFor'      => __( 'Compare %s', 'viglet-turing-search' ),
-	'cartAdded'       => __( 'Added to your cart.', 'viglet-turing-search' ),
-	'cartFailed'      => __( 'It could not be added to the cart.', 'viglet-turing-search' ),
-	'fieldLabels'     => array_merge(
+	'compareFor'        => __( 'Compare %s', 'viglet-turing-search' ),
+	'cartAdded'         => __( 'Added to your cart.', 'viglet-turing-search' ),
+	'cartFailed'        => __( 'It could not be added to the cart.', 'viglet-turing-search' ),
+	'fieldLabels'       => array_merge(
 		array(
 			'type'             => __( 'Type', 'viglet-turing-search' ),
 			'publication_date' => __( 'Published', 'viglet-turing-search' ),
@@ -152,27 +155,27 @@ $viglet_turing_state = array(
 		),
 		$viglet_turing_price ? array( $viglet_turing_price['field'] => $viglet_turing_price['label'] ) : array()
 	),
-	'sort'            => Viglet_Turing_Search_Block::sort(),
-	'perPage'         => max( 1, min( 100, (int) ( $attributes['perPage'] ?? 10 ) ) ),
+	'sort'              => Viglet_Turing_Search_Block::sort(),
+	'perPage'           => max( 1, min( 100, (int) ( $attributes['perPage'] ?? 10 ) ) ),
 	// The block's scope (D306): applied to every search it makes, never a chip to remove, and
 	// where "Search the whole site" leads with the same query.
-	'fixedFilters'    => Viglet_Turing_Search_Block::scope( $attributes ),
-	'wholeSiteUrl'    => Viglet_Turing_Search_Block::whole_site_url( $attributes ),
-	'wholeSiteParam'  => ( new Viglet_Turing_Native_Search() )->search_page()['queryParam'],
-	'typeLabels'      => $viglet_turing_types,
-	'homeUrl'         => home_url( '/' ),
-	'foundLabels'     => array(
+	'fixedFilters'      => Viglet_Turing_Search_Block::scope( $attributes ),
+	'wholeSiteUrl'      => Viglet_Turing_Search_Block::whole_site_url( $attributes ),
+	'wholeSiteParam'    => ( new Viglet_Turing_Native_Search() )->search_page()['queryParam'],
+	'typeLabels'        => $viglet_turing_types,
+	'homeUrl'           => home_url( '/' ),
+	'foundLabels'       => array(
 		/* translators: %d: how many results Turing found. */
 		'one'   => _n( '%d result', '%d results', 1, 'viglet-turing-search' ),
 		/* translators: %d: how many results Turing found. */
 		'other' => _n( '%d result', '%d results', 2, 'viglet-turing-search' ),
 	),
-	'noneLabel'       => __( 'No results found. Try different keywords.', 'viglet-turing-search' ),
+	'noneLabel'         => __( 'No results found. Try different keywords.', 'viglet-turing-search' ),
 	// While a sentence's filters are read, its words as typed are not the search (D262).
-	'readingLabel'    => __( 'Reading your search…', 'viglet-turing-search' ),
-	'readingSentence' => false,
-	'typingSentence'  => false,
-	'errorLabel'      => __( 'Search is unavailable right now.', 'viglet-turing-search' ),
+	'readingLabel'      => __( 'Reading your search…', 'viglet-turing-search' ),
+	'readingSentence'   => false,
+	'typingSentence'    => false,
+	'errorLabel'        => __( 'Search is unavailable right now.', 'viglet-turing-search' ),
 );
 
 // In the block editor the script does not run: draw Turing's answer to * on the server instead,

@@ -25,6 +25,7 @@ import {
 	documentType,
 	formatCardDate,
 	isAiPaused,
+	isRateLimited,
 	isQuestion,
 	isScopeFilter,
 	originOf,
@@ -346,7 +347,16 @@ const { state, actions } = store( 'viglet-turing/search', {
 		// Turing refused the answer with 429 (D332): a line says answers are paused, in place of
 		// a panel that would otherwise just stay hidden.
 		get showAnswerPaused() {
-			return state.answerEnabled && state.answerPaused;
+			return (
+				state.answerEnabled &&
+				( state.answerPaused || state.answerRateLimited )
+			);
+		},
+		// The line in that place: a spent budget, or asking too often (Turing T1424).
+		get answerRefusedLabel() {
+			return state.answerRateLimited
+				? state.rateLimitedLabel
+				: state.pausedLabel;
 		},
 		get hasSuggested() {
 			return state.suggestEnabled && state.suggested.length > 0;
@@ -817,10 +827,15 @@ const { state, actions } = store( 'viglet-turing/search', {
 					state.answer = s.answer;
 					state.answerStatus = s.status;
 					state.answerPaused =
-						'error' === s.status && isAiPaused( s.error );
+						'error' === s.status &&
+						isAiPaused( s.error, s.errorProblem );
 					if ( state.answerPaused ) {
 						reportAiPaused();
 					}
+					// Turing T1424: asking too often says to wait, in the same line.
+					state.answerRateLimited =
+						'error' === s.status &&
+						isRateLimited( s.error, s.errorProblem );
 					// T1261: only what the answer's text cites by its [n] footnotes. Turing
 					// fails open to every retrieved document when the text has no marker, and
 					// retrieval is wider than the answer; with none cited the panel stays
@@ -2705,11 +2720,18 @@ function aiSync( s ) {
 	state.aiStatus = s.isStreaming ? state.aiThinking : '';
 	if ( 'error' === s.status ) {
 		// A spent AI budget says so, with its reset, and tells the server (D336).
-		const paused = isAiPaused( s.error );
+		const paused = isAiPaused( s.error, s.errorProblem );
 		if ( paused ) {
 			reportAiPaused();
 		}
-		state.aiStatus = paused ? state.pausedLabel : state.aiFailed;
+		// Turing T1424: asking too often says to wait.
+		if ( paused ) {
+			state.aiStatus = state.pausedLabel;
+		} else {
+			state.aiStatus = isRateLimited( s.error, s.errorProblem )
+				? state.rateLimitedLabel
+				: state.aiFailed;
+		}
 	}
 	const turns = [];
 	s.messages.forEach( ( message ) => {

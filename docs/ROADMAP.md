@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1424** (deps: —) **a rate-limited visitor is told the AI budget is spent: the plugin reads every 429 as a spent budget and reports it** — Visitors behind one shared IP read a false budget message, and the site is told its budget is spent. → §CLXXXII.63
 
 ## Block CY — Filters from a sentence say what visitors say
 

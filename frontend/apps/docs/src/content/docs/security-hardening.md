@@ -140,6 +140,11 @@ protect it without relying solely on a reverse proxy. See the
 | `max-message-chars` | `24000` | Max characters per anonymous message. |
 | `max-zip-entries` / `max-zip-entry-bytes` / `max-zip-total-bytes` | `5000` / `50 MB` / `250 MB` | Zip-bomb guards on page/skill ZIP import. |
 
+A request over the limit gets HTTP 429 with a `Retry-After` header and a problem-details
+body whose `type` ends in `rate-limited` and whose `retryAfter` gives the same wait in seconds.
+A spent AI budget answers 429 as well, but typed `quota-exhausted`, so a client tells "try
+again in a few seconds" from "answers are paused until the budget resets".
+
 Autocomplete and plain search are intentionally **not** app-rate-limited (they
 are cheap and fire per keystroke); shed them at the reverse proxy instead. The
 shipped `containers/nginx/conf.d/app.conf` now includes `limit_req` / `limit_conn`

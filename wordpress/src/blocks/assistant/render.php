@@ -27,27 +27,29 @@ $viglet_turing_results = ( new Viglet_Turing_Native_Search() )->search_page();
 wp_interactivity_state(
 	'viglet-turing/assistant',
 	array(
-		'available'  => false,
-		'question'   => '',
-		'messages'   => array(),
-		'streaming'  => false,
-		'status'     => '',
-		'thinking'   => __( 'Reading this site’s content…', 'viglet-turing-search' ),
-		'failed'     => __( 'The assistant could not answer right now. Try again in a moment.', 'viglet-turing-search' ),
+		'available'   => false,
+		'question'    => '',
+		'messages'    => array(),
+		'streaming'   => false,
+		'status'      => '',
+		'thinking'    => __( 'Reading this site’s content…', 'viglet-turing-search' ),
+		'failed'      => __( 'The assistant could not answer right now. Try again in a moment.', 'viglet-turing-search' ),
 		// A spent AI budget, with its reset when the site knows it (D336).
-		'paused'     => Viglet_Turing_AI_Quota::visitor_line(),
-		'documentId' => $viglet_turing_subject ? $viglet_turing_indexer->build_doc_id( $viglet_turing_subject->ID ) : '',
+		'paused'      => Viglet_Turing_AI_Quota::visitor_line(),
+		// Asking too often in a short time: try again shortly (Turing T1424).
+		'rateLimited' => Viglet_Turing_AI_Quota::visitor_rate_limited(),
+		'documentId'  => $viglet_turing_subject ? $viglet_turing_indexer->build_doc_id( $viglet_turing_subject->ID ) : '',
 		// A chat flow's form (T1259): its select's empty choice and its submit button.
-		'chooseOne'  => __( 'Choose one', 'viglet-turing-search' ),
-		'sendLabel'  => __( 'Send', 'viglet-turing-search' ),
-		'searchPage' => $viglet_turing_results['searchPage'],
-		'queryParam' => $viglet_turing_results['queryParam'],
+		'chooseOne'   => __( 'Choose one', 'viglet-turing-search' ),
+		'sendLabel'   => __( 'Send', 'viglet-turing-search' ),
+		'searchPage'  => $viglet_turing_results['searchPage'],
+		'queryParam'  => $viglet_turing_results['queryParam'],
 		// The search page in AI mode (T1375): the conversation can go on there, with room for
 		// its sources and an address of its own. Empty when that page has no AI mode.
-		'aiModePage' => $viglet_turing_results['aiMode'] ? $viglet_turing_results['searchPage'] : '',
+		'aiModePage'  => $viglet_turing_results['aiMode'] ? $viglet_turing_results['searchPage'] : '',
 		// The search page whose answer opens a research (Turing T1404b): Go deeper goes there.
 		// Empty when that page's search block shows no answer.
-		'deeperPage' => $viglet_turing_results['research'] ? $viglet_turing_results['searchPage'] : '',
+		'deeperPage'  => $viglet_turing_results['research'] ? $viglet_turing_results['searchPage'] : '',
 	)
 );
 $viglet_turing_context = (string) wp_json_encode(

@@ -2407,34 +2407,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.63 The assistant says when it is rate-limited (T1424)
-
-educacao-institucional, search lab on Turing 39d3983. The AI suite drives the WordPress
-assistant from one IP, 25 conversations in about 2 minutes. Turing logged
-"[AbuseControl] Rate limit exceeded for /api/sn/educacao/chat/conversation"
-(`turing.abuse.chat.requests-per-minute-per-ip` = 60), and the suite found an empty last
-message. A visitor behind a shared NAT (a school lab, a library) meets the same.
-
-The section first blamed the server. It already answers 429 with `Retry-After` and a JSON
-body (`TurAnonymousAbuseRateLimitFilter`), and the SDK's chat controller turns it into
-an `error` state (`assertOk`, `handleSendError`). The defects are elsewhere:
-- `isAiPaused` in wordpress/src/public/search.js matches any 429 as a spent AI budget,
-  in all seven callers (assistant, overlay, search block answer and research, copilot),
-  and each then calls `reportAiPaused()`: a rate limit tells the server its budget is spent.
-- The filter's body is `{"error":"Too Many Requests"}`, so nothing tells it from the
-  budget's 429, which carries the `quota-exhausted` problem type (T1234).
-- The SDK keeps its pre-committed empty assistant bubble after an error: the empty message.
-
-Expected:
-- The filter answers `application/problem+json` with a new `rate-limited` type in
-  `TurErrorTypes` and the seconds to wait.
-- The SDK's HTTP error exposes `Retry-After` (an added field only).
-- `isAiPaused` matches only `quota-exhausted`; a rate limit reads "try again in N s".
-- A failed turn removes its empty bubble.
-
-Workaround: the lab raises TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERIP to 600. FI163 in
-educacao-institucional names this line.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

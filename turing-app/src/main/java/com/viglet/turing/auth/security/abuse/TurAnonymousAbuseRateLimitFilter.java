@@ -18,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.viglet.turing.shared.exception.TurErrorTypes;
 import com.viglet.turing.system.properties.TurAbuseControlProperty;
 
 import jakarta.servlet.FilterChain;
@@ -105,8 +106,22 @@ public class TurAnonymousAbuseRateLimitFilter extends OncePerRequestFilter {
                 request.getRequestURI(), ip, session);
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.getWriter().write("{\"error\":\"Too Many Requests\"}");
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        response.getWriter().write(problem(retryAfterSeconds));
+    }
+
+    /**
+     * T1424 — the 429 body as RFC 7807 problem details with its own type, so a
+     * client tells "wait a few seconds" from a spent AI budget
+     * ({@code quota-exhausted}), which answers 429 as well. {@code error} is kept
+     * for clients that read the earlier body.
+     *
+     * @since 2026.3.8
+     */
+    static String problem(int retryAfterSeconds) {
+        return "{\"type\":\"" + TurErrorTypes.RATE_LIMITED + "\",\"title\":\"Too Many Requests\",\"status\":429,"
+                + "\"detail\":\"Too many requests in a short time. Try again in " + retryAfterSeconds
+                + " seconds.\",\"retryAfter\":" + retryAfterSeconds + ",\"error\":\"Too Many Requests\"}";
     }
 
     private boolean isRateLimited(HttpServletRequest request) {

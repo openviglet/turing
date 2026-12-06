@@ -19,6 +19,7 @@ import {
 	config,
 	createClient,
 	isAiPaused,
+	isRateLimited,
 	pausedText,
 	postIdOf,
 	renderMarkdown,
@@ -33,6 +34,21 @@ const client = createClient();
 const site = encodeURIComponent( config.site );
 // The conversation so far, as the copilot reads it: follow-ups refer back to it.
 const messages = [];
+/**
+ * What a visitor reads for a refused call, or empty for an ordinary failure: a spent AI
+ * budget with its reset, the server told (D332, D336); asking too often, a line to wait
+ * (Turing T1424).
+ *
+ * @param {unknown} error What the call threw.
+ * @return {string} The line, or empty.
+ */
+function refusedText( error ) {
+	if ( isAiPaused( error ) ) {
+		reportAiPaused();
+		return pausedText( error, state.paused, state.pausedUntil );
+	}
+	return isRateLimited( error ) ? state.rateLimited : '';
+}
 /**
  * What the plan stages, cites and reads availability from (D323), as render.php resolved them:
  * on a shop, products (D255, Turing T1175), posts as guides and `stock_status`, where Turing
@@ -190,18 +206,13 @@ const { state } = store( 'viglet-turing/copilot', {
 				);
 			} catch ( error ) {
 				answer = null;
-				paused = isAiPaused( error )
-					? pausedText( error, state.paused, state.pausedUntil )
-					: '';
+				paused = refusedText( error );
 			}
 			state.busy = false;
 			if ( ! answer?.available ) {
 				messages.pop();
 				// A spent AI budget is said as such, with its reset (D332, D336), and the server told.
 				state.status = paused || state.failed;
-				if ( paused ) {
-					reportAiPaused();
-				}
 				return;
 			}
 			messages.push( {
@@ -345,16 +356,11 @@ async function buildKit() {
 		);
 	} catch ( error ) {
 		kit = null;
-		paused = isAiPaused( error )
-			? pausedText( error, state.paused, state.pausedUntil )
-			: '';
+		paused = refusedText( error );
 	}
 	state.busy = false;
 	if ( ! kit || kit.error ) {
 		state.status = paused || state.failed;
-		if ( paused ) {
-			reportAiPaused();
-		}
 		return;
 	}
 	const stages = ( kit.stages || [] ).map( ( stage, index ) => ( {

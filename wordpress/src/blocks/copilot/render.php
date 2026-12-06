@@ -116,6 +116,8 @@ wp_interactivity_state(
 		// A spent AI budget, with its reset when the site or the 429 says it (D336).
 		'paused'            => Viglet_Turing_AI_Quota::visitor_line(),
 		'pausedUntil'       => Viglet_Turing_AI_Quota::visitor_until(),
+		// Asking too often in a short time: try again shortly (Turing T1424).
+		'rateLimited'       => Viglet_Turing_AI_Quota::visitor_rate_limited(),
 		// Build my kit (D201).
 		'kitOffered'        => $viglet_turing_kit,
 		'mode'              => $viglet_turing_plan_only ? 'kit' : 'ask',

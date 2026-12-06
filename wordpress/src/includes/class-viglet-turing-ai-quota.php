@@ -189,6 +189,14 @@ class Viglet_Turing_AI_Quota {
 	}
 
 	/**
+	 * What a visitor reads when Turing refused an AI call because they asked too often in a
+	 * short time (Turing T1424): a 429 that clears in seconds, never a spent budget.
+	 */
+	public static function visitor_rate_limited(): string {
+		return __( 'Too many questions in a short time; try again in a moment.', 'viglet-turing-search' );
+	}
+
+	/**
 	 * Ask Turing once, through an AI call, whether the budget is spent: a short nl-filters
 	 * reading, as the search block sends one. observe() records what it answers.
 	 *

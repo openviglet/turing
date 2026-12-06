@@ -65,6 +65,16 @@ public final class TurErrorTypes {
      */
     public static final String QUOTA_EXHAUSTED = BASE + "quota-exhausted";
     /**
+     * T1424 — too many requests in a short window from one visitor (the anonymous
+     * abuse throttle). Unlike {@link #QUOTA_EXHAUSTED}, this clears within
+     * seconds: the body carries {@code retryAfter} in seconds, as the
+     * {@code Retry-After} header does, so a client can say "try again shortly"
+     * rather than "the budget is spent".
+     *
+     * @since 2026.3.8
+     */
+    public static final String RATE_LIMITED = BASE + "rate-limited";
+    /**
      * T1046 — the request is well-formed and the site exists, but the search
      * engine bound to that site has no implementation of the requested API. The
      * response body carries {@code engine}, and the message names the engines

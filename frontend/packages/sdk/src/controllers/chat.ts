@@ -775,10 +775,10 @@ export function createChatController(
     turnFilters: Readonly<Record<string, readonly string[]>> | undefined = options.filters,
     turnDocumentId: string | undefined = options.documentId,
   ): Promise<void> {
+    const assistantId = newId();
     try {
       // Pre-commit an empty assistant bubble so a UI can render a typing
       // animation immediately, then patch it in place as tokens arrive.
-      const assistantId = newId();
       const assistantMsgInitial: ChatMessage = {
         id: assistantId,
         role: "assistant",
@@ -907,8 +907,22 @@ export function createChatController(
       // conversion off the freshly-updated server state. Site mode only.
       if (analytics && site) void runAnalyticsPostTurn(activeConversationId);
     } catch (err) {
+      dropEmptyBubble(assistantId, err, requestId);
       handleSendError(err, requestId);
     }
+  }
+
+  /**
+   * T1424 — a turn that failed before a single token arrived leaves no empty
+   * assistant bubble behind: the error is the controller's `error`, and a UI
+   * that renders the bubble would otherwise show a blank answer above it. A
+   * bubble that already holds text or tool activity is kept.
+   */
+  function dropEmptyBubble(assistantId: string, err: unknown, requestId: number): void {
+    if (requestId !== latestRequestId || aborted || isAbortError(err)) return;
+    const bubble = messages.find((m) => m.id === assistantId);
+    if (!bubble || bubble.content || bubble.toolCalls?.length) return;
+    commitMessages(messages.filter((m) => m.id !== assistantId));
   }
 
   async function submitForm(
