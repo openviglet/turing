@@ -2437,6 +2437,58 @@ Workaround: the lab sets TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERSESSION high in
 docker/turing/docker-compose.yml. Production is affected as it stands. FI158 in
 fespsp-institucional names this line.
 
+### CLXXXII.66 Research citations as links (T1427)
+
+fespsp-institucional, search lab with the plugin from Turing 076d540. The search block
+has `showAnswer: true`. On `/busca/?q=O que a FESPSP já fez em saúde pública?`,
+Aprofundar opens the research: five sections with markers such as `[2]` and `[1][9]`,
+and 19 numbered sources below.
+
+The markers are plain text. `callbacks.renderResearchSection`
+(`src/public/search-block.js`) passes `section.text` to `renderMarkdown`, which leaves
+`[n]` as is. The visitor cannot jump from a claim to its document, and has to count down
+a list of 19. The answer strip turns its citations into links and cards (T1375,
+`citationClicked`), but the research does not.
+
+Expected:
+- Each `[n]` in a section is a link to source n: its URL, or an anchor to item n of the sources list, labelled with the source title for screen readers.
+- A click counts as `citationClicked`, as in the answer.
+- Optionally, show the cited sources under each section as cards, the way the answer does.
+- A plugin test renders a section with `[1][3]` and finds two links whose targets are sources 1 and 3.
+
+Workaround: none. FI162 in fespsp-institucional ships the research with plain markers
+and names this line.
+
+### CLXXXII.65 Research timeline from DATE fields (T1428)
+
+fespsp-institucional, search lab on Turing 076d540, SN site `fespsp` (institucional,
+projetos, iwl). `POST /api/sn/fespsp/research` with `{"question":"O que a FESPSP já fez
+em saúde
+pública?","locale":"pt_BR","filters":{"site_key":["institucional","projetos","iwl"]}}`.
+
+Five broad questions all returned cited sections and 10 to 19 sources, almost all dated
+news posts. None emitted a `timeline` event.
+
+Cause: `TurSNDeepDiveService.date(attributes)` takes a source's date only from an
+attribute whose value *starts with* `yyyy-MM-dd` (`ISO_DATE.lookingAt()`). The search
+API returns this site's dates as epoch milliseconds, e.g. `GET
+/api/sn/fespsp/search?q=...` gives `publication_date: "1782609820000"`,
+`modification_date: "1794958065000"` and `evento_inicio: "1795696200000"` (a DATE
+field). So every `Source.date` is null, and `timeline()` never reaches `MIN_TIMELINE`.
+
+Expected:
+- `date()` reads the field's type, not its spelling. A DATE field (or a value that parses as epoch millis or ISO) becomes `yyyy-MM-dd`.
+- An event's own date (`evento_inicio`, or the SN site's `card_date` field) wins over publication. Modification stays the last fallback.
+- A test with epoch-millis attributes produces a timeline.
+
+Same run: the `uncovered` list held one item, "O que a FESPSP não menciona sobre suas
+atividades na área de saúde pública", which tells the visitor nothing. An uncovered item
+should name a sub-question the plan asked that found no document, never a restatement of
+the question. Drop items that only restate it.
+
+Workaround: none. FI162 in fespsp-institucional ships the research without a timeline
+and names this line.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
