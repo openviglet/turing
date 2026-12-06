@@ -1579,7 +1579,6 @@ class TurSNGenAiTest {
     @Test
     void aScopedTurnStillReadsItsQuestionsFiltersInsideTheScope() {
         var nlFilterService = mock(com.viglet.turing.sn.nl.TurSNNLFilterService.class);
-        when(nlFilterService.filterableFields("vagas")).thenReturn(java.util.Set.of("city", "type"));
         when(nlFilterService.parse("vagas", "pt_BR", "quais vagas em sao paulo")).thenReturn(SAO_PAULO);
         VectorStore vectorStore = mock(VectorStore.class);
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
@@ -1599,26 +1598,45 @@ class TurSNGenAiTest {
     }
 
     @Test
-    void aTurnFilteredOnAFacetKeepsItsOwnChoiceAndReadsNoMore() {
+    void aTurnFencedOnAFacetStillReadsItsQuestionsOtherFilters() {
+        // T1420 — the WordPress plugin declares site_key a facet: the fence must not turn
+        // the extraction off; the caller's own field keeps the caller's value.
         var nlFilterService = mock(com.viglet.turing.sn.nl.TurSNNLFilterService.class);
-        when(nlFilterService.filterableFields("vagas")).thenReturn(java.util.Set.of("city", "type"));
+        com.viglet.turing.sn.nl.TurSNNLFilters cityAndKey = new com.viglet.turing.sn.nl.TurSNNLFilters(
+                true, "quais vagas em sao paulo", "quais vagas",
+                List.of(SAO_PAULO.filters().get(0), new com.viglet.turing.sn.nl.TurSNNLFilters.Filter("site_key",
+                        List.of("outro"), null, null, List.of("outro"), 0.6, true)),
+                List.of("city:São Paulo", "site_key:outro"), List.of());
+        when(nlFilterService.parse("vagas", "pt_BR", "quais vagas em sao paulo")).thenReturn(cityAndKey);
         VectorStore vectorStore = mock(VectorStore.class);
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
 
         List<TurAgentChatExecutor.ChatResponse> events = streamListQuestion(nlFilterService, true, vectorStore,
-                Map.of("site_key", List.of("blog"), "type", List.of("event")));
+                Map.of("site_key", List.of("blog")));
 
         assertNotNull(events);
-        assertTrue(events.stream().noneMatch(e -> TurSNGenAi.FILTERS_EVENT.equals(e.type())));
-        verify(nlFilterService, never()).parse(any(), any(), any());
+        assertEquals(TurSNGenAi.FILTERS_EVENT, events.get(0).type());
+        assertTrue(events.get(0).content().contains("\"fq\":[\"city:São Paulo\"]"), events.get(0).content());
+        org.mockito.ArgumentCaptor<SearchRequest> searches = org.mockito.ArgumentCaptor.forClass(SearchRequest.class);
+        verify(vectorStore, times(2)).similaritySearch(searches.capture());
+        String first = String.valueOf(searches.getAllValues().get(0).getFilterExpression());
+        assertTrue(first.contains("blog") && first.contains("city") && !first.contains("outro"), first);
     }
 
     @Test
-    void onlyFencesAndInsideFence() {
-        java.util.function.Supplier<java.util.Set<String>> facets = () -> java.util.Set.of("type");
-        assertTrue(TurSNGenAi.onlyFences(null, facets));
-        assertTrue(TurSNGenAi.onlyFences(Map.of("site_key", List.of("a")), facets));
-        assertFalse(TurSNGenAi.onlyFences(Map.of("site_key", List.of("a"), "type", List.of("event")), facets));
+    void outsideCallerFieldsAndInsideFence() {
+        com.viglet.turing.sn.nl.TurSNNLFilters.Filter week = new com.viglet.turing.sn.nl.TurSNNLFilters.Filter(
+                "data", List.of(), "2026-11-30", "2026-12-06", List.of("esta semana"), 1.0, true);
+        com.viglet.turing.sn.nl.TurSNNLFilters parsed = new com.viglet.turing.sn.nl.TurSNNLFilters(true, "t", "",
+                List.of(SAO_PAULO.filters().get(0), week), List.of("city:São Paulo", "data:[2026-11-30 TO 2026-12-06]"),
+                List.of());
+        assertSame(parsed, TurSNGenAi.outsideCallerFields(parsed, null));
+        assertSame(parsed, TurSNGenAi.outsideCallerFields(parsed, Map.of("site_key", List.of("a"))));
+        com.viglet.turing.sn.nl.TurSNNLFilters fenced = TurSNGenAi.outsideCallerFields(parsed,
+                Map.of("city", List.of("Recife")));
+        assertEquals(List.of(week), fenced.filters());
+        assertEquals(List.of("data:[2026-11-30 TO 2026-12-06]"), fenced.fq());
+        assertNull(TurSNGenAi.outsideCallerFields(null, Map.of("city", List.of("Recife"))));
         assertEquals(Map.of("site_key", List.of("a"), "city", List.of("Recife")),
                 TurSNGenAi.insideFence(Map.of("site_key", List.of("a")), Map.of("city", List.of("Recife"),
                         "site_key", List.of("b"))));

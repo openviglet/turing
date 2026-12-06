@@ -169,6 +169,28 @@ class TurSNGenAiDatedRetrievalTest {
         assertThat(TurSNGenAi.cutNote(genAi.datedRetrieval("fespsp", PT, thisWeek("")))).isEmpty();
     }
 
+    @Test
+    @DisplayName("T1420: the period's search carries the caller's fence, so its capped list is the fence's documents")
+    void thePeriodSearchCarriesTheFence() {
+        ArgumentCaptor<TurDslQueryRequest> body = ArgumentCaptor.forClass(TurDslQueryRequest.class);
+        when(dslSearchService.search(eq("fespsp"), eq("pt_BR"), body.capture()))
+                .thenReturn(Optional.of(hits("sarau")));
+
+        TurSNGenAi.DatedRetrieval dated = genAi.datedRetrieval("fespsp", PT, thisWeek(""),
+                Map.of("site_key", List.of("institucional", "projetos")));
+
+        assertThat(dated.filters()).containsExactly(Map.entry(TurSNGenAi.SOURCE_ID, List.of("sarau")));
+        TurDslQuery.Bool query = (TurDslQuery.Bool) body.getValue().query();
+        assertThat(query.filter()).hasSize(3).anySatisfy(clause -> assertThat(clause)
+                .isInstanceOfSatisfying(TurDslQuery.Terms.class, terms -> {
+                    assertThat(terms.field()).isEqualTo("site_key");
+                    assertThat(terms.values()).containsExactly("institucional", "projetos");
+                }));
+        // Without a fence the period's search is the whole site's, as before.
+        genAi.datedRetrieval("fespsp", PT, thisWeek(""), null);
+        assertThat(((TurDslQuery.Bool) body.getValue().query()).filter()).hasSize(2);
+    }
+
     private static TurDslSearchResponse.Hit dated(String id, String end) {
         return new TurDslSearchResponse.Hit(id, 1.0, Map.of("data_fim", end), null);
     }

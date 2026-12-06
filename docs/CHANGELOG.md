@@ -1832,6 +1832,7 @@
 - **T1364** — A question about a period now reads every document dated in it, upcoming first and past ones after, each with a chunk; leftover words no longer narrow it, and a cut list is said.
 - **T1370 (judges + retrieval counts)** — The STRICT_RAG and groundedness judges read 10 chunks whole, not 6 cut at 500 characters; /answer's trace carries retrieval, naming the pass that lost a sourceless answer.
 - **T1390** — A chat turn filtered only on non-facet fields (site_key) is fenced, not chosen: the extractor reads the question's filters inside the fence, emits the filters event, and widening keeps the fence.
+- **T1420** — A chat turn's filters are a scope whatever their field: a facet site_key no longer turns extraction off, the turn's value wins on its own field, and the period is searched inside the scope.
 
 ## Block CZ — Backend modules with verified boundaries
 

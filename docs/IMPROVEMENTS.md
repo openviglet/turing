@@ -2556,36 +2556,6 @@ fix the cause the metadata shows.
 
 **Workaround.** None; FI148 waits on this.
 
-### CXCII.9 The chat confines a period question to the period (T1420)
-
-fespsp-institucional, search lab on Turing 39d3983. SN site `fespsp`: about 3,200 posts
-and 29 events, with a DATE range facet `evento_inicio` (`range_end` = `evento_ate`). One
-event is dated 2026-12-06; today is 2026-12-04.
-
-`POST /api/sn/fespsp/chat/conversation` with "Que eventos acontecem esta semana?",
-`includeFilters`, and `filters: {site_key: [...]}` streams no `filters` event and
-answers from an April 2024 post. `nl-filters` on the same text, without `site_key`,
-resolves the week right.
-
-Cause, in the code: the WordPress plugin's field manifest declares `site_key` a facet
-(D303). So `TurSNGenAi.onlyFences` sees a caller filter on a field the extractor can
-write, and `siteNlFilters` skips the extraction entirely: no period, no `filters` event,
-plain similarity. T1390 made a caller filter a fence only for non-facet fields. Every
-WordPress site that scopes the chat by `site_key` loses period questions, not this one.
-
-Expected:
-- The extraction always runs. On a field the caller filtered, the caller's value wins
-  and an extracted value is dropped; every other extracted filter, and every range, is
-  added inside the fence.
-- The dated search in `datedRetrieval` carries the fence: today it searches the whole
-  site, so its capped id list (`DATED_HITS`) can fill with other sub-sites' documents.
-- The `filters` event is streamed when `includeFilters` is sent.
-
-Tests: a fence on a facet field plus a period; a caller value and an extracted value on
-the same field; a period whose first `DATED_HITS` documents are outside the fence.
-
-The lab case `eventos-semana` stays red; FI158 waits on this line.
-
 ### CXCII.10 A period the value filters empty is searched without them (T1421)
 
 fespsp-institucional, search lab on Turing 39d3983, SN site `fespsp`. One production

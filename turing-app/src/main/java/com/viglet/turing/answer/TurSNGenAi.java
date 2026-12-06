@@ -414,7 +414,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         com.viglet.turing.sn.nl.TurSNNLFilters nlFilters = context.getPartition() != null ? null
                 : siteNlFilters(request, filters, searchQuery);
         DatedRetrieval dated = nlFilters == null ? null
-                : datedRetrieval(request.siteName(), locale, nlFilters);
+                : datedRetrieval(request.siteName(), locale, nlFilters, filters);
         java.util.Map<String, List<String>> extracted = dated == null ? null : dated.filters();
         // T1362 — a question confined to a period's documents tells the judge and the
         // answer what today and that period are, or "this week" reads as unanswerable.
@@ -585,23 +585,24 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
 
     /**
      * T1085 — the filters the shared extractor reads from a list-style question,
-     * or {@code null} when it does not run: the caller sent a filter the extractor
-     * could write itself (it wins; T1390: a filter on any other field, such as the
-     * {@code site_key} a shared site is scoped by, is a fence the extraction runs inside),
-     * the request names no site, or the question is neither list-style nor dated
-     * (T1360: "o que tem esta semana" asks for a period, not a list). A failure is
-     * logged and reads as no filters, as the extractor before it did.
+     * or {@code null} when it does not run: the request names no site, or the
+     * question is neither list-style nor dated (T1360: "o que tem esta semana" asks
+     * for a period, not a list). T1390 / T1420 — the caller's filters are a fence the
+     * extraction runs inside, whatever their fields: on a field the caller filtered
+     * the caller's value wins and the extracted one is left out, and every other
+     * extracted filter, ranges included, narrows inside the fence. A facet
+     * {@code site_key}, as the WordPress plugin declares it, no longer turns the
+     * extraction off. A failure is logged and reads as no filters.
      */
     private com.viglet.turing.sn.nl.TurSNNLFilters siteNlFilters(TurSNGenAiChatRequest request,
             java.util.Map<String, List<String>> callerFilters, String query) {
         if (nlFilterService == null || request.siteName() == null
-                || !(looksLikeEnumerationIntent(query) || namesADate(query))
-                || !onlyFences(callerFilters, () -> nlFilterService.filterableFields(request.siteName()))) {
+                || !(looksLikeEnumerationIntent(query) || namesADate(query))) {
             return null;
         }
         try {
-            return nlFilterService.parse(request.siteName(),
-                    request.locale() == null ? null : request.locale().toString(), query);
+            return outsideCallerFields(nlFilterService.parse(request.siteName(),
+                    request.locale() == null ? null : request.locale().toString(), query), callerFilters);
         } catch (RuntimeException e) {
             log.warn("RAG chat NL filter extraction failed for site '{}', plain similarity follows: {}",
                     request.siteName(), e.getMessage());
@@ -610,16 +611,27 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     }
 
     /**
-     * T1390 — whether every caller filter is a fence: none, or each on a field the
-     * extractor never writes. {@code filterable} is read only when there are filters.
+     * T1420 — {@code nlFilters} without the filters on a field the caller already
+     * filtered, and without their {@code fq}: the caller's choice on its own field
+     * wins. As it is when the caller sent no filter.
      */
-    static boolean onlyFences(java.util.Map<String, List<String>> callerFilters,
-            java.util.function.Supplier<java.util.Set<String>> filterable) {
-        if (callerFilters == null || callerFilters.isEmpty()) {
-            return true;
+    static com.viglet.turing.sn.nl.TurSNNLFilters outsideCallerFields(com.viglet.turing.sn.nl.TurSNNLFilters nlFilters,
+            java.util.Map<String, List<String>> callerFilters) {
+        if (nlFilters == null || callerFilters == null || callerFilters.isEmpty()) {
+            return nlFilters;
         }
-        java.util.Set<String> fields = filterable.get();
-        return callerFilters.keySet().stream().noneMatch(fields::contains);
+        java.util.Set<String> taken = callerFilters.keySet();
+        List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> kept = nlFilters.filters().stream()
+                .filter(filter -> !taken.contains(filter.field()))
+                .toList();
+        if (kept.size() == nlFilters.filters().size()) {
+            return nlFilters;
+        }
+        List<String> fq = nlFilters.fq().stream()
+                .filter(query -> taken.stream().noneMatch(field -> query.startsWith(field + ":")))
+                .toList();
+        return new com.viglet.turing.sn.nl.TurSNNLFilters(nlFilters.available(), nlFilters.text(), nlFilters.q(),
+                kept, fq, nlFilters.dropped());
     }
 
     /**
@@ -779,14 +791,35 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
      */
     DatedRetrieval datedRetrieval(String siteName, Locale locale,
             com.viglet.turing.sn.nl.TurSNNLFilters nlFilters) {
+        return datedRetrieval(siteName, locale, nlFilters, null);
+    }
+
+    /**
+     * T1420 — {@link #datedRetrieval(String, Locale, com.viglet.turing.sn.nl.TurSNNLFilters)}
+     * inside the caller's {@code fence}: the period's search carries the fence's values,
+     * so its capped id list ({@link #DATED_HITS}) holds the fence's documents and not the
+     * whole site's. The returned filters stay the question's own; the fence joins them
+     * where retrieval resolves its filters.
+     */
+    DatedRetrieval datedRetrieval(String siteName, Locale locale,
+            com.viglet.turing.sn.nl.TurSNNLFilters nlFilters, java.util.Map<String, List<String>> fence) {
         java.util.Map<String, List<String>> filters = retrievalFilters(nlFilters);
         if (dslSearchService == null || !StringUtils.hasText(siteName) || locale == null
                 || nlFilters.filters().stream().noneMatch(com.viglet.turing.sn.nl.TurSNNLFilters.Filter::isRange)) {
             return new DatedRetrieval(filters, 0);
         }
         try {
+            List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> fenced = new ArrayList<>(nlFilters.filters());
+            if (fence != null) {
+                fence.forEach((field, values) -> {
+                    if (values != null && !values.isEmpty()) {
+                        fenced.add(new com.viglet.turing.sn.nl.TurSNNLFilters.Filter(field, List.copyOf(values),
+                                null, null, List.of(), 1.0, true));
+                    }
+                });
+            }
             com.viglet.turing.sn.nl.TurSNNLFilters scoped = new com.viglet.turing.sn.nl.TurSNNLFilters(true,
-                    nlFilters.text(), "", nlFilters.filters(), nlFilters.fq(), nlFilters.dropped());
+                    nlFilters.text(), "", List.copyOf(fenced), nlFilters.fq(), nlFilters.dropped());
             com.viglet.turing.searchengine.dsl.TurDslQuery query =
                     com.viglet.turing.sn.nl.TurSNNLFilterService.toQuery(scoped, null, null);
             String startField = periodStartField(nlFilters);
@@ -1195,8 +1228,9 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             java.util.Map<String, List<String>> callerFilters,
             java.util.Map<String, List<String>> preExtracted) {
         if (callerFilters != null && !callerFilters.isEmpty()) {
-            // T1390 — the shared extractor ran inside the caller's fence (siteNlFilters
-            // runs it only then), so what it read narrows retrieval inside the fence.
+            // T1390 / T1420 — the shared extractor ran inside the caller's fence (siteNlFilters
+            // leaves out what it read on the caller's own fields), so the rest narrows
+            // retrieval inside the fence.
             if (preExtracted != null && !preExtracted.isEmpty()) {
                 return new ResolvedFilters(insideFence(callerFilters, preExtracted), true, callerFilters);
             }
