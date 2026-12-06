@@ -2407,33 +2407,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.62 A bare address in an answer is a link (T1423)
-
-educacao-institucional, search lab on Turing 39d3983. The site assistant runs the chat
-flow "Por onde começo?" (fluxos.json). The model writes the branch answers, for example:
-"As vagas abertas ... estão em Trabalhe conosco:
-http://localhost:8085/trabalhe-conosco/. Você procura alguma área específica?"
-
-`renderMarkdown` in wordpress/src/public/search.js makes an anchor only from
-`[label](url)` (D247, T1395). The bare address above stays plain text, so the visitor
-cannot click the one link the answer exists to give. That is the case for every flow
-branch whose model wrote a plain URL (estudar, trabalhar, visitar), and for any RAG
-answer that does the same. The lab AI suite reads the anchors in the answer, so it sees
-no link either.
-
-Expected: an absolute http(s) address standing alone in the text becomes an anchor whose
-label is the address. It should follow the same rules as a markdown link: http(s) only,
-`rel="noopener nofollow"`, built from DOM nodes. A trailing sentence period or closing
-parenthesis is not part of the address. Tests the reporter did not meet: an address with
-`_` or `*` in it is not split by the italic or bold pattern (the address is matched
-first); an address inside a `[label](url)` is not linked twice; a trailing `,;:!?` stays
-text.
-
-Workaround: the flow instructions in fluxos.json spell each link as markdown, `[Trabalhe
-conosco]({{site}}/trabalhe-conosco/)`, and ask the model to keep it as written. This
-holds as long as the model obeys. Free RAG answers have no such guard. FI163 in
-educacao-institucional names this line beside the workaround.
-
 ### CLXXXII.63 The assistant says when it is rate-limited (T1424)
 
 educacao-institucional, search lab on Turing 39d3983. The AI suite drives the WordPress

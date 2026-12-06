@@ -61,9 +61,11 @@ lasts across the pages of the visitor's tab, so a cited page can be opened witho
 opening another page of the same site, or of a site it [also searches](/docs/integrations/wordpress/indexing/#searching-other-sites-too)
 whose address the setting gives.
 
-A link the answer writes opens as a link: when the agent declines a question with an
+A link the answer writes opens as a link, whether the model wrote it as a Markdown link or as
+a plain web address: when the agent declines a question with an
 [official link for its topic](/docs/rag/#when-the-site-has-no-answer), the visitor clicks
-through to that page. Only `http` and `https` addresses become links; any other stays text.
+through to that page. A period or comma right after a plain address is not part of it. Only
+`http` and `https` addresses become links; any other stays text.
 
 Place the **Site assistant** block where you want it, or turn on **Settings → Search →
 Generative AI → Site assistant on every page** for a button in the corner of every page.

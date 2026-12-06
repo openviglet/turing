@@ -92,3 +92,76 @@ test( 'a bulleted list after a numbered one is a list of its own', () => {
 		[ 'ul', undefined, [ 'a', 'b' ] ],
 	] );
 } );
+
+// T1423 — a bare address the model writes is a link, labelled with itself.
+const anchors = ( text ) => {
+	const element = new Node( 'div', fakeDocument );
+	renderMarkdown( element, text );
+	const found = [];
+	const walk = ( node ) =>
+		node.children.forEach( ( child ) => {
+			if ( 'A' === child.tagName ) {
+				found.push( [ child.textContent, child.href, child.rel ] );
+			}
+			walk( child );
+		} );
+	walk( element );
+	return { found, text: element.textContent };
+};
+
+test( 'a bare address is an anchor, and the sentence mark after it is not', () => {
+	const { found, text } = anchors(
+		'As vagas estão em Trabalhe conosco: http://localhost:8085/trabalhe-conosco/. Você procura algo?'
+	);
+	assert.deepEqual( found, [
+		[
+			'http://localhost:8085/trabalhe-conosco/',
+			'http://localhost:8085/trabalhe-conosco/',
+			'noopener nofollow',
+		],
+	] );
+	assert.ok( text.includes( 'trabalhe-conosco/. Você procura algo?' ) );
+} );
+
+test( 'an address with underscores or asterisks is not read as emphasis', () => {
+	const { found } = anchors(
+		'Veja https://example.org/a_b_c/d*e*f e _isto_.'
+	);
+	assert.deepEqual(
+		found.map( ( [ label ] ) => label ),
+		[ 'https://example.org/a_b_c/d*e*f' ]
+	);
+} );
+
+test( 'an address inside a markdown link is linked once, by the link', () => {
+	const { found } = anchors(
+		'[Trabalhe conosco](https://example.org/vagas/) e [https://example.org/](https://example.org/)'
+	);
+	assert.deepEqual(
+		found.map( ( [ label ] ) => label ),
+		[ 'Trabalhe conosco', 'https://example.org/' ]
+	);
+} );
+
+test( 'trailing punctuation and an unopened parenthesis stay text', () => {
+	const { found, text } = anchors(
+		'(see https://example.org/x), then https://example.org/y; or https://en.example.org/Foo_(bar)!'
+	);
+	assert.deepEqual(
+		found.map( ( [ label ] ) => label ),
+		[
+			'https://example.org/x',
+			'https://example.org/y',
+			'https://en.example.org/Foo_(bar)',
+		]
+	);
+	assert.ok( text.includes( 'x), then' ) && text.includes( 'y; or' ) );
+	assert.ok( text.endsWith( '(bar)!' ) );
+} );
+
+test( 'only http(s) addresses become anchors', () => {
+	assert.deepEqual(
+		anchors( 'ftp://example.org and javascript:alert(1)' ).found,
+		[]
+	);
+} );

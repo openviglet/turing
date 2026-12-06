@@ -738,10 +738,10 @@ export function siteImage( image, url, documentId ) {
 
 /**
  * Write a model's answer into an element as the small Markdown it is written in (D247):
- * paragraphs, line breaks, bulleted and numbered lists, bold, italic and `[label](url)`
- * links. Built from DOM nodes and text nodes only, never from HTML, so nothing the model
- * writes becomes markup: a `<script>` in an answer is the text "<script>". A link is an
- * anchor whose label is text, only to an http(s) address (any other stays text), with
+ * paragraphs, line breaks, bulleted and numbered lists, bold, italic, `[label](url)` links
+ * and bare http(s) addresses (T1423). Built from DOM nodes and text nodes only, never
+ * from HTML, so nothing the model writes becomes markup: a `<script>` in an answer is the
+ * text "<script>". A link is an anchor whose label is text, only to an http(s) address (any other stays text), with
  * `rel="noopener nofollow"`; that is how an agent's declined answer sends the visitor to the
  * page that answers it (T1395). Images stay text.
  *
@@ -750,29 +750,58 @@ export function siteImage( image, url, documentId ) {
  */
 export function renderMarkdown( element, text ) {
 	const doc = element.ownerDocument;
-	// [label](url) as an anchor, only to a web address; anything else stays the text it was.
-	const link = ( parent, part ) => {
-		const match = part.match( /^\[([^\]]+)\]\(([^)\s]+)\)$/ );
+	// An anchor labelled `label` to `href`, only to a web address; `fallback` stays otherwise.
+	const anchor = ( parent, label, href, fallback ) => {
 		let url = null;
 		try {
-			url = new URL( match[ 2 ] );
+			url = new URL( href );
 		} catch {
 			// Not an absolute address: no link.
 		}
 		if ( ! url || ! [ 'http:', 'https:' ].includes( url.protocol ) ) {
-			parent.append( doc.createTextNode( part ) );
+			parent.append( doc.createTextNode( fallback ) );
 			return;
 		}
-		const anchor = doc.createElement( 'a' );
-		anchor.href = url.href;
-		anchor.rel = 'noopener nofollow';
-		anchor.textContent = match[ 1 ];
-		parent.append( anchor );
+		const a = doc.createElement( 'a' );
+		a.href = url.href;
+		a.rel = 'noopener nofollow';
+		a.textContent = label;
+		parent.append( a );
 	};
-	// Links, **bold**, then *italic* or _italic_; a link inside bold or italic is one too.
+	// [label](url) as an anchor, only to a web address; anything else stays the text it was.
+	const link = ( parent, part ) => {
+		const match = part.match( /^\[([^\]]+)\]\(([^)\s]+)\)$/ );
+		anchor( parent, match[ 1 ], match[ 2 ], part );
+	};
+	// A bare http(s) address as an anchor labelled with itself (T1423), on the same rules as
+	// a [label](url) link. A trailing sentence mark is not part of it, nor a closing
+	// parenthesis the address does not open.
+	const bare = ( parent, part ) => {
+		let address = part;
+		let tail = '';
+		for (;;) {
+			const last = address.slice( -1 );
+			const unopened =
+				')' === last &&
+				( address.match( /\(/g ) || [] ).length <
+					( address.match( /\)/g ) || [] ).length;
+			if ( ! /[.,;:!?'"]/.test( last ) && ! unopened ) {
+				break;
+			}
+			tail = last + tail;
+			address = address.slice( 0, -1 );
+		}
+		anchor( parent, address, address, address );
+		if ( tail ) {
+			parent.append( doc.createTextNode( tail ) );
+		}
+	};
+	// Links, bare addresses, **bold**, then *italic* or _italic_; a link inside bold or italic
+	// is one too. An address is matched where it starts, so its own `_` or `*` is never read
+	// as emphasis.
 	const inline = ( parent, line ) => {
 		const parts = String( line ).split(
-			/(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/
+			/(\[[^\]]+\]\([^)\s]+\)|https?:\/\/[^\s<>[\]]+|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/
 		);
 		for ( const part of parts ) {
 			if ( ! part ) {
@@ -782,6 +811,8 @@ export function renderMarkdown( element, text ) {
 			const italic = part.match( /^(?:\*([^*]+)\*|_([^_]+)_)$/ );
 			if ( /^\[[^\]]+\]\([^)\s]+\)$/.test( part ) ) {
 				link( parent, part );
+			} else if ( /^https?:\/\/\S+$/.test( part ) ) {
+				bare( parent, part );
 			} else if ( bold || italic ) {
 				const node = doc.createElement( bold ? 'strong' : 'em' );
 				inline(
