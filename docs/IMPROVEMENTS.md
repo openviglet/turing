@@ -2413,31 +2413,31 @@ fespsp-institucional, search lab on Turing 39d3983, SN site `fespsp` (pt_BR), de
 LLM gpt-4o-mini.
 
 Request: `POST /api/sn/fespsp/research` with `{"question":"O que a FESPSP já fez em
-saúde
-pública?","locale":"pt_BR","filters":{"site_key":["institucional","projetos","iwl"]}}`.
+saúde pública?","locale":"pt_BR"}`. The stream is a single `event:error`, "Could not
+plan the research for this question", on every try. The planning call was answered
+(input=140, output=153 tokens), so `TurSNDeepDiveService.parsePlan` found no `STEP:`.
 
-Response: the stream is a single `event:error` with `{"message":"Could not plan the
-research for this question"}`, after 2 s. It happened on every try. The log shows the
-planning call went through ("[TokenUsage] ... input=140, output=153"), so the model did
-answer. `TurSNDeepDiveService.parsePlan` then found no step.
+The cause is inferred, not seen: `planPrompt` asks for `SUMMARY:`/`STEP:` lines and also
+for the content in Portuguese, so the model plausibly translates the labels ("PASSO:")
+or bolds them as `**STEP**:`, which `stripBullet` misses (it handles `**STEP:**`). The
+raw reply is never logged.
 
-Likely cause: `planPrompt` asks for `SUMMARY:` and `STEP:` lines and also says "Write
-the summary, the sub-questions and the search words in Portuguese (Brazil)". The model
-then plausibly translates the labels too ("RESUMO:", "PASSO:"), or bolds them with text
-after the closing `**`. `parsePlan` accepts only the literal English labels. The raw
-reply is never logged, so a site cannot tell which of these happened.
+Three parsers share the shape: the deep-dive plan (`SUMMARY:`/`STEP:`), its composition
+(`SECTION:`/`UNCOVERED:`), and `TurCatalogKitService.parse` (`SUMMARY:`/`GAP:`), which
+strips no bold at all.
 
 Expected:
-- The prompt says the labels stay in English while the content follows the locale.
-- `parsePlan` also accepts the labels in the request's language, and a bolded label.
-- A plan that parses to nothing logs the raw reply at WARN, so the next failure shows its cause.
+- One label-line reader the three parsers use: it accepts the label bolded
+  (`**STEP**:`, `**STEP:**`), as a heading (`## STEP:`) or in backticks, any case.
+- Every prompt says the labels stay in English while the content follows the locale.
+- A reply that yields nothing logs the raw text at WARN, per parser.
+- No per-language label tables: they do not scale past the locales someone wrote.
 
-The same parsing pattern in `composePrompt` (`SECTION:`, `UNCOVERED:`) has the same
-exposure.
+Tests: a pt_BR reply with each label form; a reply with translated labels still fails
+but logs.
 
-Impact: the search block's Go deeper, the overlay's and the assistant's (T1404, T1404b)
-fail for every question on a pt_BR site. FI162 in fespsp-institucional waits on this
-line.
+Impact: Go deeper in the search block, overlay and assistant (T1404, T1404b) fails for
+every question on a pt_BR site. FI162 in fespsp-institucional waits on this line.
 
 ### CLXXXII.62 A bare address in an answer is a link (T1423)
 
@@ -2456,7 +2456,10 @@ no link either.
 Expected: an absolute http(s) address standing alone in the text becomes an anchor whose
 label is the address. It should follow the same rules as a markdown link: http(s) only,
 `rel="noopener nofollow"`, built from DOM nodes. A trailing sentence period or closing
-parenthesis is not part of the address.
+parenthesis is not part of the address. Tests the reporter did not meet: an address with
+`_` or `*` in it is not split by the italic or bold pattern (the address is matched
+first); an address inside a `[label](url)` is not linked twice; a trailing `,;:!?` stays
+text.
 
 Workaround: the flow instructions in fluxos.json spell each link as markdown, `[Trabalhe
 conosco]({{site}}/trabalhe-conosco/)`, and ask the model to keep it as written. This
@@ -2465,29 +2468,31 @@ fespsp-institucional names this line beside the workaround.
 
 ### CLXXXII.63 The assistant says when it is rate-limited (T1424)
 
-fespsp-institucional, search lab on Turing 39d3983. The WordPress site assistant
-("Pergunte à FESPSP") runs an anonymous chat. The AI suite (docker/screenshot/ia.js)
-drives it from one IP: 25 conversations in about 2 minutes, each loading the home page
-with its searches.
+fespsp-institucional, search lab on Turing 39d3983. The AI suite drives the WordPress
+assistant from one IP, 25 conversations in about 2 minutes. Turing logged
+"[AbuseControl] Rate limit exceeded for /api/sn/fespsp/chat/conversation"
+(`turing.abuse.chat.requests-per-minute-per-ip` = 60), and the suite found an empty last
+message. A visitor behind a shared NAT (a school lab, a library) meets the same.
 
-Turing logged "[AbuseControl] Rate limit exceeded for /api/sn/fespsp/chat/conversation
-(ip=172.25.0.7, session=sess:none)" (TurAnonymousAbuseRateLimitFilter,
-turing.abuse.chat.requests-per-minute-per-ip = 60). In the browser the visitor's message
-stayed in the log, and no answer, error or retry hint ever appeared. The suite waited
-its full 60 s and found an empty last message.
-
-A real visitor behind a shared NAT can hit the same thing: a school lab, a library, one
-office IP. They see the assistant go silent.
+The section first blamed the server. It already answers 429 with `Retry-After` and a JSON
+body (`TurAnonymousAbuseRateLimitFilter`), and the SDK's chat controller turns it into
+an `error` state (`assertOk`, `handleSendError`). The defects are elsewhere:
+- `isAiPaused` in wordpress/src/public/search.js matches any 429 as a spent AI budget,
+  in all seven callers (assistant, overlay, search block answer and research, copilot),
+  and each then calls `reportAiPaused()`: a rate limit tells the server its budget is spent.
+- The filter's body is `{"error":"Too Many Requests"}`, so nothing tells it from the
+  budget's 429, which carries the `quota-exhausted` problem type (T1234).
+- The SDK keeps its pre-committed empty assistant bubble after an error: the empty message.
 
 Expected:
-- The assistant shows the refusal as a message ("Muitas perguntas seguidas; tente de novo em um minuto"), with the seconds from the response's Retry-After when Turing sends it.
-- The stream ends, so the input is enabled again.
-- Turing's 429 for this filter carries Retry-After and a JSON body the SDK's chat controller surfaces as an error state, not a hang.
+- The filter answers `application/problem+json` with a new `rate-limited` type in
+  `TurErrorTypes` and the seconds to wait.
+- The SDK's HTTP error exposes `Retry-After` (an added field only).
+- `isAiPaused` matches only `quota-exhausted`; a rate limit reads "try again in N s".
+- A failed turn removes its empty bubble.
 
-Workaround: the lab raises TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERIP to 600 in
-docker/turing/docker-compose.yml, so the suite does not trip it. Production keeps 60,
-and the blank assistant there is untouched. FI163 in fespsp-institucional names this
-line.
+Workaround: the lab raises TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERIP to 600. FI163 in
+fespsp-institucional names this line.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
@@ -2553,55 +2558,60 @@ fix the cause the metadata shows.
 
 ### CXCII.9 The chat confines a period question to the period (T1420)
 
-fespsp-institucional, search lab on Turing 39d3983. The SN site `fespsp` holds about
-3,200 production posts and 29 events. Events have a DATE range facet: `evento_inicio`,
-with `range_end` set to `evento_ate`. One seed event, "Sarau de domingo no Casarão", is
-dated 2026-12-06. Today is 2026-12-04.
+fespsp-institucional, search lab on Turing 39d3983. SN site `fespsp`: about 3,200 posts
+and 29 events, with a DATE range facet `evento_inicio` (`range_end` = `evento_ate`). One
+event is dated 2026-12-06; today is 2026-12-04.
 
-Request: `POST /api/sn/fespsp/chat/conversation` with
-`{"messages":[{"role":"user","content":"Que eventos acontecem esta
-semana?"}],"locale":"pt_BR","includeFilters":true,"filters":{"site_key":["institucional","projetos","iwl"]}}`.
+`POST /api/sn/fespsp/chat/conversation` with "Que eventos acontecem esta semana?",
+`includeFilters`, and `filters: {site_key: [...]}` streams no `filters` event and
+answers from an April 2024 post. `nl-filters` on the same text, without `site_key`,
+resolves the week right.
 
-What `nl-filters` resolves for the same text is right: `evento_inicio:[* TO 2026-12-06]`
-and `evento_ate:[2026-11-30 TO *]`.
+Cause, in the code: the WordPress plugin's field manifest declares `site_key` a facet
+(D303). So `TurSNGenAi.onlyFences` sees a caller filter on a field the extractor can
+write, and `siteNlFilters` skips the extraction entirely: no period, no `filters` event,
+plain similarity. T1390 made a caller filter a fence only for non-facet fields. Every
+WordPress site that scopes the chat by `site_key` loses period questions, not this one.
 
-What the chat does is different:
-- It streams no `filters` event.
-- Its first source is `institucional:post:10573`, a news post from April 2024 whose title says "Semana traz eventos" (score 0.78).
-- It answers "Esta semana, a FESPSP irá abrigar..." with that post's April dates.
-- The event that really falls this week is not among the sources.
+Expected:
+- The extraction always runs. On a field the caller filtered, the caller's value wins
+  and an extracted value is dropped; every other extracted filter, and every range, is
+  added inside the fence.
+- The dated search in `datedRetrieval` carries the fence: today it searches the whole
+  site, so its capped id list (`DATED_HITS`) can fill with other sub-sites' documents.
+- The `filters` event is streamed when `includeFilters` is sent.
 
-The rest-api docs (T1362, T1364) promise that a period question is grounded only in the
-documents dated in that period. That does not happen here: the old post is not an event
-and has no `evento_inicio` at all.
+Tests: a fence on a facet field plus a period; a caller value and an extracted value on
+the same field; a period whose first `DATED_HITS` documents are outside the fence.
 
-Expected: a question that names a period searches with the resolved period filters. The
-answer and its sources come only from documents dated in that period, upcoming first.
-The `filters` event is streamed when `includeFilters` is sent.
+The lab case `eventos-semana` stays red; FI158 waits on this line.
 
-Workaround: none. The lab AI suite case `eventos-semana`
-(docker/screenshot/ia-perguntas.json) stays red, and FI158 waits on this line.
+### CXCII.10 A period the value filters empty is searched without them (T1421)
 
-### CXCII.10 The site's own name is not a filter value (T1421)
+fespsp-institucional, search lab on Turing 39d3983, SN site `fespsp`. One production
+event has the location (`evento_local`, a facet) "FESPSP"; the others say "Casarão
+FESPSP", "Auditório FESPSP".
 
-fespsp-institucional, search lab on Turing 39d3983, SN site `fespsp`. Among the
-production events, one has the location (`evento_local`, a facet) "FESPSP". The others
-say "Casarão FESPSP", "Auditório FESPSP", and so on.
+`POST /api/sn/fespsp/nl-filters` with "Que eventos acontecem esta semana na FESPSP?"
+returns `evento_local:FESPSP` (grounded, confidence 1.0) beside the right period.
+Visitors write "na FESPSP" to mean the institution. With that filter the week's only
+event (at "Casarão FESPSP") is out, `datedRetrieval` finds nothing in the period
+(`TurSNGenAi`, "nothing on site ... falls in"), and the chat declines.
 
-`POST /api/sn/fespsp/nl-filters` with `{"text":"Que eventos acontecem esta semana na
-FESPSP?","locale":"pt_BR"}` returns `evento_local:FESPSP` (grounded, confidence 1.0)
-next to the right period for "esta semana".
+The extraction is right by the site's own values, and the search page shows it as a chip
+the visitor can remove, so `nl-filters` keeps returning it. The chat has no chip: it
+needs to recover by itself.
 
-Visitors of this site write "na FESPSP" to mean the institution, the site itself, and
-almost never that one room. With the location filter, the week's only event (location
-"Casarão FESPSP") is left out. The period pass comes back empty, and the chat declines
-with "Não encontrei isso nas páginas da FESPSP", in 0.9 s. The same question without "na
-FESPSP" resolves only the period.
+Expected: when the extracted value filters leave the resolved period empty, the chat
+searches the period again without them, and lists each relaxed filter in `dropped` and
+in the `filters` event. The period itself never widens (T1362). A caller's filter is
+never relaxed.
 
-Expected, any of these:
-- A value equal to the site's own name or brand is not taken as a filter, or is taken only when the sentence makes it a place ("no local FESPSP").
-- When the non-date filters leave the resolved period empty, they are relaxed before the answer declines, and `dropped` says so.
+Rejected: ignoring a value equal to the site's own name. It is brand-specific, and it
+misses the same failure with any other over-narrow value.
 
-Workaround: none in the project. Renaming that event's location in the production data
-would hide the bug rather than fix it. The lab AI suite case `eventos-semana` asks
-exactly this question, and FI158 waits on this line.
+Tests: a value filter that empties the period; one that does not (kept); a caller filter
+on the same field (kept).
+
+Depends on T1420: the same seam, and under a `site_key` fence the extraction does not
+run until it ships. FI158 waits on this line.

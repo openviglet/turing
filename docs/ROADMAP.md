@@ -21,14 +21,14 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1422** (deps: —) **deep-dive research on a pt_BR site always ends in 'Could not plan the research', and the model's raw plan is not logged** — Go deeper fails for every question in the search block, overlay and assistant of a Portuguese site, and nothing says why. → §CLXXXII.61
+- 📋 **T1422** (deps: —) **LLM label-line parsers (deep-dive plan and composition, catalog kit) accept only bare English labels and log nothing** — Go deeper fails for every question in the search block, overlay and assistant of a Portuguese site, and nothing says why. → §CLXXXII.61
 - 📋 **T1423** (deps: —) **the assistant shows a bare web address in an answer as plain text: only a markdown link becomes clickable** — A chat-flow branch that exists to hand the visitor one link hands them text to copy, whenever the model writes the address plainly. → §CLXXXII.62
-- 📋 **T1424** (deps: —) **a rate-limited visitor's question gets no answer in the assistant: no message, no retry hint, the stream just hangs** — Visitors behind one shared IP (a school lab, a library) see the assistant go silent and cannot tell why. → §CLXXXII.63
+- 📋 **T1424** (deps: —) **a rate-limited visitor is told the AI budget is spent: the plugin reads every 429 as a spent budget and reports it** — Visitors behind one shared IP read a false budget message, and the site is told its budget is spent. → §CLXXXII.63
 
 ## Block CY — Filters from a sentence say what visitors say
 
-- 📋 **T1420** (deps: —) **the site chat answers a this-week question from an old post outside the period, though nl-filters resolves the week** — Visitors are told an April event is happening now, while the event dated this week is never read. → §CXCII.9
-- 📋 **T1421** (deps: —) **nl-filters takes the site's own name as a location, so 'esta semana na FESPSP' empties the period and the chat declines** — The most natural way to ask a site about itself turns into a filter on one room, and the answer refuses. → §CXCII.10
+- 📋 **T1420** (deps: —) **a chat scoped by a facet field (site_key) skips filter extraction, so a this-week question is answered from an old post** — Every WordPress site scoping its chat by site_key loses period questions; T1390 fenced only non-facet fields. → §CXCII.9
+- 📋 **T1421** (deps: T1420) **when an extracted value filter empties the resolved period, the chat declines instead of relaxing the value filter** — 'Esta semana na FESPSP' filters on one room, empties the week and the answer refuses. → §CXCII.10
 
 ## Done when — T1184
 
