@@ -21,8 +21,11 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1425** (deps: —) **every anonymous chat turn shares one rate-limit bucket, sess:none, so the whole site gets 30 chat turns a minute** — A busy minute on a public site refuses visitors who have asked nothing yet, because the body's conversationId is never read. → §CLXXXII.64
 
 ## Block CY — Filters from a sentence say what visitors say
+
+- 📋 **T1426** (deps: —) **the chat applies filters no word of the question names (empty sourceWords), and drops a named sibling site from q** — A question about the Projetos publications is narrowed to one guessed author and type and declined, where it used to be answered. → §CXCII.11
 
 ## Done when — T1184
 

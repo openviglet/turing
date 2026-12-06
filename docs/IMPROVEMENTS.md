@@ -2407,6 +2407,36 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.64 The chat's session limit keys on the conversation (T1425)
+
+fespsp-institucional, search lab on Turing 076d540. The WordPress site assistant posts
+every turn to `POST /api/sn/fespsp/chat/conversation` with `conversationId` in the JSON
+body. The anonymous visitor has no HTTP session.
+
+`TurAnonymousAbuseRateLimitFilter.sessionKey` reads `conversationId` only from the query
+string (`request.getParameter`), then falls back to `request.getSession(false)`. Both
+are absent, so every anonymous turn of every visitor is counted under one key,
+`sess:none`, against `requests-per-minute-per-session` (30). The log shows it: "Rate
+limit exceeded for /api/sn/fespsp/chat/conversation (ip=172.25.0.7, session=sess:none)".
+
+The effect is a site-wide cap of 30 chat turns a minute across all visitors, not per
+conversation. In the lab it showed up as the AI suite's ~30th turn in a minute being
+refused after the per-IP limit had been raised to 600. On a public site, a busy minute
+refuses visitors who have asked nothing yet.
+
+Expected:
+- The session dimension keys on the conversation the request carries: the body's `conversationId` (cached from the already-parsed body, or sent by the SDK as a header or query parameter too).
+- With no conversation and no session, the session dimension is skipped. It is never one shared bucket.
+- A test sends two conversations past the per-session limit from different IPs and both pass.
+
+The refused turn also showed an empty assistant message in the plugin's suite run rather
+than T1424's "try again shortly". Worth checking that the 429 reaches the UI as a
+message.
+
+Workaround: the lab sets TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERSESSION high in
+docker/turing/docker-compose.yml. Production is affected as it stands. FI158 in
+fespsp-institucional names this line.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
@@ -2468,3 +2498,34 @@ a 5,500-character page and a question about one sentence expects it as a source.
 fix the cause the metadata shows.
 
 **Workaround.** None; FI148 waits on this.
+
+### CXCII.11 Only a filter the question names narrows the chat (T1426)
+
+fespsp-institucional, search lab on Turing 076d540, SN site `fespsp` with the Projetos
+site's documents (site_key `projetos`). Their facets include `publicacao_autores` and
+`tipo_publicacao`.
+
+Request: `POST /api/sn/fespsp/chat/conversation` with
+`{"messages":[{"role":"user","content":"Quais publicações técnicas o Projetos FESPSP
+oferece?"}],"locale":"pt_BR","includeFilters":true,"filters":{"site_key":["institucional","projetos","iwl"]}}`.
+
+The filters event:
+- `q`: "Quais publicações técnicas o FESPSP oferece?" ("Projetos" removed);
+- `publicacao_autores:Núcleo de Estudos e Pesquisas`, with `sourceWords: []` and confidence 0.6;
+- `tipo_publicacao:Nota técnica`, with `sourceWords: []` and confidence 0.6;
+- `dropped: []`.
+
+The answer: "Não encontrei isso nas páginas da FESPSP." On Turing 39d3983 the same
+question answered from the Projetos site. That was because extraction was off in the
+chat whenever a `site_key` filter was present, and T1420 turned it on.
+
+Two faults:
+1. A filter that no word of the question names (`sourceWords` empty, confidence below the grounded threshold) is applied as `fq`. A value guessed from meaning ("publicações técnicas" → one author, one type) should never narrow the search. At most it could boost.
+2. "Projetos" is taken out of `q` but becomes no filter. The site the visitor named is lost instead of scoping the turn to `site_key:projetos`.
+
+Expected: unsourced values are left out and listed in `dropped` (reason like
+UNGROUNDED). When the remaining filters empty the answer, they are relaxed as T1421 does
+for a period. A word that names a sibling site in the turn's `site_key` scope narrows to
+that site, or stays in `q`.
+
+Workaround: none. The lab AI suite case `projetos` fails, and FI158 waits on this line.
