@@ -2407,87 +2407,78 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.64 The chat's session limit keys on the conversation (T1425)
+### CLXXXII.64 The anonymous AI session limit keys on the conversation (T1425)
 
-fespsp-institucional, search lab on Turing 076d540. The WordPress site assistant posts
-every turn to `POST /api/sn/fespsp/chat/conversation` with `conversationId` in the JSON
-body. The anonymous visitor has no HTTP session.
+fespsp-institucional, search lab on Turing 076d540. The WordPress assistant posts every
+turn to `POST /api/sn/fespsp/chat/conversation` with `conversationId` in the JSON body,
+and the anonymous visitor has no HTTP session. The log: "Rate limit exceeded for
+/api/sn/fespsp/chat/conversation (ip=172.25.0.7, session=sess:none)".
 
-`TurAnonymousAbuseRateLimitFilter.sessionKey` reads `conversationId` only from the query
-string (`request.getParameter`), then falls back to `request.getSession(false)`. Both
-are absent, so every anonymous turn of every visitor is counted under one key,
-`sess:none`, against `requests-per-minute-per-session` (30). The log shows it: "Rate
-limit exceeded for /api/sn/fespsp/chat/conversation (ip=172.25.0.7, session=sess:none)".
-
-The effect is a site-wide cap of 30 chat turns a minute across all visitors, not per
-conversation. In the lab it showed up as the AI suite's ~30th turn in a minute being
-refused after the per-IP limit had been raised to 600. On a public site, a busy minute
-refuses visitors who have asked nothing yet.
+`TurAnonymousAbuseRateLimitFilter.sessionKey` reads `conversationId` from the query
+string only, then the HTTP session, else `sess:none`. The filter guards every LLM-cost
+path (`RATE_LIMITED_PATH`: chat, answer, copilot, nl-filters, research, content-fit), so
+all anonymous AI calls of a site share one bucket of `requests-per-minute-per-session`
+(30). A search page that asks for an answer on each query reaches it first.
 
 Expected:
-- The session dimension keys on the conversation the request carries: the body's `conversationId` (cached from the already-parsed body, or sent by the SDK as a header or query parameter too).
-- With no conversation and no session, the session dimension is skipped. It is never one shared bucket.
-- A test sends two conversations past the per-session limit from different IPs and both pass.
+- The filter runs before the body is read, so on these paths it buffers a JSON body up to a small cap in a wrapper that replays it, and takes `conversationId` from it. A query parameter or header carrying it also counts. Clients already deployed need no change. Multipart bodies are not buffered.
+- With no conversation and no session, the session dimension is skipped, never one shared bucket. The per-IP limit and the AI budget (T1424) still bound a client that rotates ids.
+- A test sends two conversations past the per-session limit from different IPs and both pass; one with no key passes the session dimension; the body reaches the controller intact.
 
-The refused turn also showed an empty assistant message in the plugin's suite run rather
-than T1424's "try again shortly". Worth checking that the 429 reaches the UI as a
-message.
+Check: the refused turn showed an empty assistant message in the lab, though
+`assistant.js` maps a 429 to `rateLimited`. Likely an unrebuilt plugin.
 
-Workaround: the lab sets TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERSESSION high in
-docker/turing/docker-compose.yml. Production is affected as it stands. FI158 in
-fespsp-institucional names this line.
+Workaround: the lab sets TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERSESSION high. FI215 in
+fespsp-institucional waits on this line.
 
 ### CLXXXII.66 Research citations as links (T1427)
 
-fespsp-institucional, search lab with the plugin from Turing 076d540. The search block
-has `showAnswer: true`. On `/busca/?q=O que a FESPSP já fez em saúde pública?`,
-Aprofundar opens the research: five sections with markers such as `[2]` and `[1][9]`,
-and 19 numbered sources below.
+fespsp-institucional, search lab with the plugin from Turing 076d540. On `/busca/?q=O
+que a FESPSP já fez em saúde pública?`, Aprofundar opens a research of five sections
+with markers such as `[2]` and `[1][9]`, and 19 numbered sources below.
 
-The markers are plain text. `callbacks.renderResearchSection`
-(`src/public/search-block.js`) passes `section.text` to `renderMarkdown`, which leaves
-`[n]` as is. The visitor cannot jump from a claim to its document, and has to count down
-a list of 19. The answer strip turns its citations into links and cards (T1375,
-`citationClicked`), but the research does not.
+The markers are plain text: `callbacks.renderResearchSection`
+(`wordpress/src/public/search-block.js`) hands `section.text` to `renderMarkdown`. No
+client parses `[n]`: not the plugin, not `@viglet/turing-sdk`, not the React SDK, though
+the research controller already says each source's `rank` is the `[n]` the sections
+cite.
 
 Expected:
-- Each `[n]` in a section is a link to source n: its URL, or an anchor to item n of the sources list, labelled with the source title for screen readers.
+- `@viglet/turing-sdk` exports a helper that splits a section's text into text parts and citation parts (`[n]` resolved against the research's sources; an unknown n stays text). Every adopter gets it, and the plugin receives it through its SDK copy.
+- The plugin builds each citation as a link to source n (its URL, or the anchor of item n in the sources list), labelled with the source title for screen readers, from DOM nodes and never HTML.
 - A click counts as `citationClicked`, as in the answer.
-- Optionally, show the cited sources under each section as cards, the way the answer does.
-- A plugin test renders a section with `[1][3]` and finds two links whose targets are sources 1 and 3.
+- Optionally, the cited sources under each section as cards, as the answer shows them.
+- An SDK test splits `a [1][3] b [99]` into two citations and text; a plugin test renders `[1][3]` and finds links to sources 1 and 3.
 
-Workaround: none. FI162 in fespsp-institucional ships the research with plain markers
-and names this line.
+Workaround: none. FI216 in fespsp-institucional waits on this line.
 
-### CLXXXII.65 Research timeline from DATE fields (T1428)
+### CLXXXII.65 DATE values in research and RAG context (T1428)
 
-fespsp-institucional, search lab on Turing 076d540, SN site `fespsp` (institucional,
-projetos, iwl). `POST /api/sn/fespsp/research` with `{"question":"O que a FESPSP já fez
-em saúde
-pública?","locale":"pt_BR","filters":{"site_key":["institucional","projetos","iwl"]}}`.
+fespsp-institucional, search lab on Turing 076d540, SN site `fespsp` on Lucene. `POST
+/api/sn/fespsp/research` on five broad questions returned 10 to 19 sources, almost all
+dated news, and no `timeline` event.
 
-Five broad questions all returned cited sections and 10 to 19 sources, almost all dated
-news posts. None emitted a `timeline` event.
-
-Cause: `TurSNDeepDiveService.date(attributes)` takes a source's date only from an
-attribute whose value *starts with* `yyyy-MM-dd` (`ISO_DATE.lookingAt()`). The search
-API returns this site's dates as epoch milliseconds, e.g. `GET
-/api/sn/fespsp/search?q=...` gives `publication_date: "1782609820000"`,
-`modification_date: "1794958065000"` and `evento_inicio: "1795696200000"` (a DATE
-field). So every `Source.date` is null, and `timeline()` never reaches `MIN_TIMELINE`.
+Cause, wider than research: the Lucene engine stores a DATE field as epoch millis
+(`TurLuceneDocumentHandler.addDateField`) and returns the raw `Long`
+(`TurLuceneResultProcessor.extractStoredValue`).
+`TurCatalogCopilotService.shortAttributes` turns it into text, so
+`TurSNDeepDiveService.date()`, which wants a leading `yyyy-MM-dd`, finds none, and every
+grounding context block the model reads says `publication_date: 1782609820000`. On Solr
+a `Date` becomes `Date.toString()`, no better. Readers already cope one by one:
+`TurSNGenAi.instant`, `TurCitationDriftService`, `TurSEInventoryEntry`, the chat memory
+retriever.
 
 Expected:
-- `date()` reads the field's type, not its spelling. A DATE field (or a value that parses as epoch millis or ISO) becomes `yyyy-MM-dd`.
-- An event's own date (`evento_inicio`, or the SN site's `card_date` field) wins over publication. Modification stays the last fallback.
-- A test with epoch-millis attributes produces a timeline.
+- One shared helper turns a DATE value (epoch number, `Date`, ISO text) into ISO, and the catalog projection applies it to attributes and context blocks by the site field's type, never by guessing that a number is a date. No reindex. The private copies move to it.
+- `date()` prefers an event's own date (`evento_inicio`, the site's `card_date` field) over publication; modification stays last.
+- The public `/search` response keeps its values: changing it breaks clients.
+- Tests: epoch-millis attributes produce a timeline; a context block shows an ISO date; a LONG field is left alone.
 
-Same run: the `uncovered` list held one item, "O que a FESPSP não menciona sobre suas
-atividades na área de saúde pública", which tells the visitor nothing. An uncovered item
-should name a sub-question the plan asked that found no document, never a restatement of
-the question. Drop items that only restate it.
+Same run: `uncovered` held "O que a FESPSP não menciona sobre suas atividades na área de
+saúde pública", a restatement. The compose prompt asks only for plan sub-questions that
+found nothing, and an item that restates the question is dropped.
 
-Workaround: none. FI162 in fespsp-institucional ships the research without a timeline
-and names this line.
+Workaround: none. FI216 in fespsp-institucional waits on this line.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
@@ -2554,30 +2545,18 @@ fix the cause the metadata shows.
 ### CXCII.11 Only a filter the question names narrows the chat (T1426)
 
 fespsp-institucional, search lab on Turing 076d540, SN site `fespsp` with the Projetos
-site's documents (site_key `projetos`). Their facets include `publicacao_autores` and
-`tipo_publicacao`.
+documents (`site_key` `projetos`). `POST /api/sn/fespsp/chat/conversation`, question
+"Quais publicações técnicas o Projetos FESPSP oferece?", `filters.site_key`
+`[institucional, projetos, iwl]`. The filters event: `q` without "Projetos";
+`publicacao_autores:Núcleo de Estudos e Pesquisas` and `tipo_publicacao:Nota técnica`,
+both `sourceWords: []`, confidence 0.6; `dropped: []`. The answer declines; on 39d3983,
+before T1420 turned extraction on inside a fence, it answered.
 
-Request: `POST /api/sn/fespsp/chat/conversation` with
-`{"messages":[{"role":"user","content":"Quais publicações técnicas o Projetos FESPSP
-oferece?"}],"locale":"pt_BR","includeFilters":true,"filters":{"site_key":["institucional","projetos","iwl"]}}`.
+Two faults, two seams:
+1. `TurSNNLFilterService.termFilter` scores a value no word names `INFERRED`, and `TurSNGenAi.retrievalFilters` applies it like any other. The fix belongs on the chat/answer retrieval path, not in the extractor: `/nl-filters` keeps returning such values with their confidence, since its clients use synonyms ("jaquetas" → Outerwear). In retrieval, a term value with empty `sourceWords` is left out and listed in `dropped` as `UNGROUNDED_VALUE`, as `UNGROUNDED_DATE` already is. The T1300 partial match keeps its source words and stays.
+2. `TurSNGenAi.outsideCallerFields` discards an extracted filter on a field the caller filtered, but keeps the `q` its words were removed from, and lists nothing in `dropped`. An extracted value inside the caller's values narrows to it (`site_key:projetos`); one outside goes to `dropped` and its words stay in `q`.
 
-The filters event:
-- `q`: "Quais publicações técnicas o FESPSP oferece?" ("Projetos" removed);
-- `publicacao_autores:Núcleo de Estudos e Pesquisas`, with `sourceWords: []` and confidence 0.6;
-- `tipo_publicacao:Nota técnica`, with `sourceWords: []` and confidence 0.6;
-- `dropped: []`.
+Tests: the request above narrows to `site_key:projetos` with no author or type filter;
+an unsourced value is in `dropped`; `/nl-filters` output is unchanged.
 
-The answer: "Não encontrei isso nas páginas da FESPSP." On Turing 39d3983 the same
-question answered from the Projetos site. That was because extraction was off in the
-chat whenever a `site_key` filter was present, and T1420 turned it on.
-
-Two faults:
-1. A filter that no word of the question names (`sourceWords` empty, confidence below the grounded threshold) is applied as `fq`. A value guessed from meaning ("publicações técnicas" → one author, one type) should never narrow the search. At most it could boost.
-2. "Projetos" is taken out of `q` but becomes no filter. The site the visitor named is lost instead of scoping the turn to `site_key:projetos`.
-
-Expected: unsourced values are left out and listed in `dropped` (reason like
-UNGROUNDED). When the remaining filters empty the answer, they are relaxed as T1421 does
-for a period. A word that names a sibling site in the turn's `site_key` scope narrows to
-that site, or stays in `q`.
-
-Workaround: none. The lab AI suite case `projetos` fails, and FI158 waits on this line.
+Workaround: none. The lab AI suite case `projetos` fails.
