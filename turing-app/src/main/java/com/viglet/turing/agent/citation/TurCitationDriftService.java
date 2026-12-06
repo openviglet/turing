@@ -11,10 +11,7 @@ package com.viglet.turing.agent.citation;
 
 import com.viglet.turing.rag.citation.TurChatCitation;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -440,40 +437,12 @@ public class TurCitationDriftService {
     /**
      * Parse a {@code modification_date} metadata value into an {@link Instant},
      * tolerating the shapes the index can hold: ISO-8601 string, epoch millis
-     * (number or numeric string), or a {@link Date}. {@code null} when absent or
+     * (number or numeric string), or a {@link java.util.Date}. {@code null} when absent or
      * unparseable — the caller then falls back to the content-presence test.
      */
     static Instant parseModificationDate(Object value) {
-        if (value == null) {
-            return null;
-        }
-        if (value instanceof Date date) {
-            return date.toInstant();
-        }
-        if (value instanceof Number n) {
-            return Instant.ofEpochMilli(n.longValue());
-        }
-        String s = value.toString().trim();
-        if (s.isEmpty()) {
-            return null;
-        }
-        try {
-            return Instant.parse(s);
-        } catch (DateTimeParseException ignored) {
-            // fall through to the looser attempts below
-        }
-        try {
-            // Solr commonly stores dates as "yyyy-MM-dd'T'HH:mm:ss'Z'" already
-            // ISO-parseable above; here we handle a bare local date-time.
-            return java.time.LocalDateTime.parse(s).toInstant(ZoneOffset.UTC);
-        } catch (DateTimeParseException ignored) {
-            // not a local date-time either
-        }
-        try {
-            return Instant.ofEpochMilli(Long.parseLong(s));
-        } catch (NumberFormatException ignored) {
-            return null;
-        }
+        // T1428 — the one reading of a stored date every caller shares.
+        return com.viglet.turing.searchengine.TurSEDateValue.instant(value).orElse(null);
     }
 
     private static String safe(String value) {

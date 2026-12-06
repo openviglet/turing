@@ -176,8 +176,9 @@ class TurSNDeepDiveServiceTest {
         assertThat((String) research.get("text")).doesNotContain("[9]");
         // Every section cites a document; the uncited one is reported, not shown.
         sections.forEach(s -> assertThat((List<?>) payload(s).get("citations")).isNotEmpty());
+        // T1428 — "cursos de saúde" names the empty step, already listed in the plan's words.
         assertThat(payload(named(events, "uncovered").getFirst()).get("items"))
-                .isEqualTo(List.of("Quais cursos?", "cursos de saúde", "Opinião"));
+                .isEqualTo(List.of("Quais cursos?", "Opinião"));
 
         assertThat(groups(events)).containsOnlyKeys("research", "evento");
         assertThat(events.getLast().event()).isEqualTo("done");
@@ -265,6 +266,50 @@ class TurSNDeepDiveServiceTest {
                 "modificationDate", "2025-01-01T10:00:00Z")))).isEqualTo("2025-01-01");
         assertThat(TurSNDeepDiveService.date(Map.of("code", "2026-11-20"))).isNull();
         assertThat(TurSNDeepDiveService.date(Map.of("publicationDate", "yesterday"))).isNull();
+    }
+
+    /** T1428 — an event's own date wins over publication, and modification comes last. */
+    @Test
+    void aDocumentsOwnDateWinsOverPublicationAndModification() {
+        Map<String, String> attributes = new java.util.LinkedHashMap<>();
+        attributes.put("modification_date", "2026-05-01T00:00:00Z");
+        attributes.put("publication_date", "2026-04-01T00:00:00Z");
+        attributes.put("evento_inicio", "2026-12-10T19:00:00Z");
+        assertThat(TurSNDeepDiveService.date(attributes)).isEqualTo("2026-12-10");
+        attributes.remove("evento_inicio");
+        assertThat(TurSNDeepDiveService.date(attributes)).isEqualTo("2026-04-01");
+    }
+
+    /** T1428 — epoch-millis DATE values, as the Lucene engine stores them, date a source once projected. */
+    @Test
+    void epochMillisDateFieldsProduceATimeline() {
+        String date = TurSNDeepDiveService.date(Map.of("publication_date",
+                com.viglet.turing.searchengine.TurSEDateValue.iso(1782609820000L)));
+
+        assertThat(date).isEqualTo("2026-06-28");
+        List<TurSNDeepDiveService.Source> sources = List.of(
+                new TurSNDeepDiveService.Source(1, doc("a", null), "A", 1, date),
+                new TurSNDeepDiveService.Source(2, doc("b", null), "B", 1, "2025-01-01"));
+        assertThat(TurSNDeepDiveService.timeline(sources,
+                List.of(new TurSNDeepDiveService.Section("S", "x [1][2]", List.of(1, 2))))).hasSize(2);
+    }
+
+    /** T1428 — an UNCOVERED line is kept only when it names a sub-question the plan asked. */
+    @Test
+    void anUncoveredItemThatRestatesTheQuestionIsDropped() {
+        TurSNDeepDiveService.Composition composition = TurSNDeepDiveService.parseComposition("""
+                SECTION: Projetos
+                O núcleo atende a rede pública [1].
+                UNCOVERED: O que a escola não menciona sobre suas atividades na área de saúde pública
+                UNCOVERED: quais os resultados das campanhas de vacinação?
+                """, 1, List.of(
+                        new TurSNDeepDiveService.Step(1, "Quais projetos de saúde pública a escola realizou?",
+                                "projetos saúde pública"),
+                        new TurSNDeepDiveService.Step(2, "Quais foram os resultados das campanhas de vacinação?",
+                                "resultados campanhas vacinação")));
+
+        assertThat(composition.uncovered())
+                .containsExactly("Quais foram os resultados das campanhas de vacinação?");
     }
 
     @Test

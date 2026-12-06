@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import com.viglet.turing.shared.exception.TurUnsupportedEngineException;
+import com.viglet.turing.commons.se.field.TurSEFieldType;
 import com.viglet.turing.commons.sn.field.TurSNFieldName;
 import com.viglet.turing.rag.catalog.planning.TurCopilotQueryBodies;
 import com.viglet.turing.rag.catalog.planning.TurCopilotQueryPlan;
@@ -42,6 +43,7 @@ import com.viglet.turing.sn.persistence.model.genai.TurFollowupQueryMode;
 import com.viglet.turing.sn.persistence.model.genai.TurSNSiteGenAi;
 import com.viglet.turing.sn.api.TurSNSites;
 import com.viglet.turing.sn.api.TurSNSiteFieldExts;
+import com.viglet.turing.searchengine.TurSEDateValue;
 import com.viglet.turing.searchengine.result.TurSEResult;
 import com.viglet.turing.searchengine.dsl.TurDslQuery;
 import com.viglet.turing.searchengine.dsl.TurDslQueryRequest;
@@ -328,8 +330,7 @@ public class TurCatalogCopilotService {
                         siteName, documentId);
                 return Optional.empty();
             }
-            return Optional.of(project(response.get().hits().hits(), 1,
-                    fieldDescriptions(resolveSchema(site.get()))));
+            return Optional.of(project(response.get().hits().hits(), 1, resolveSchema(site.get())));
         } catch (RuntimeException e) {
             log.warn("[CatalogCopilot] could not read the pinned document '{}' of site '{}': {}", documentId,
                     siteName, e.getMessage());
@@ -559,7 +560,7 @@ public class TurCatalogCopilotService {
                 ? hits
                 : applyHybridRanking(site, searchLocale, query, hits);
 
-        Projection projection = project(ordered, MAX_RESULTS, fieldDescriptions(schema));
+        Projection projection = project(ordered, MAX_RESULTS, schema);
         return new Retrieval(projection.citations(), projection.contextBlocks(),
                 totalHits, summarize(request), true, projection.attributes());
     }
@@ -590,7 +591,7 @@ public class TurCatalogCopilotService {
                 return Optional.empty();
             }
             List<TurDslSearchResponse.Hit> ordered = applyHybridRanking(site, searchLocale, query, union);
-            Projection projection = project(ordered, MAX_RESULTS, fieldDescriptions(schema));
+            Projection projection = project(ordered, MAX_RESULTS, schema);
             log.info("[CatalogCopilot] site '{}' FAN-OUT over {} sub-queries -> {} fused hits",
                     siteName, subQueries.size(), union.size());
             return Optional.of(new Retrieval(projection.citations(), projection.contextBlocks(),
@@ -675,9 +676,9 @@ public class TurCatalogCopilotService {
      * {@link #retrieve} path ({@code max = MAX_RESULTS}) and the T793 stuff-all
      * path ({@code max =} all hits).
      */
-    private Projection project(List<TurDslSearchResponse.Hit> ordered, int max,
-            Map<String, String> fieldDescriptions) {
-        return projectWith(ordered, max,
+    private Projection project(List<TurDslSearchResponse.Hit> ordered, int max, List<TurNLFacetField> schema) {
+        Map<String, String> fieldDescriptions = fieldDescriptions(schema);
+        return projectWith(ordered, max, dateFields(schema),
                 (rank, title, url, source) -> contextBlock(rank, title, url, source, fieldDescriptions));
     }
 
@@ -690,13 +691,18 @@ public class TurCatalogCopilotService {
      * identical (the client chips are unaffected); only the LLM grounding text shrinks.
      */
     private Projection projectCompact(List<TurDslSearchResponse.Hit> ordered, int max,
-            Set<String> keyFields) {
-        return projectWith(ordered, max,
+            List<TurNLFacetField> schema) {
+        Set<String> keyFields = compactKeyFields(schema);
+        return projectWith(ordered, max, dateFields(schema),
                 (rank, title, url, source) -> compactContextBlock(rank, title, source, keyFields));
     }
 
-    /** Shared projection loop: 1-based citations + per-row blocks from {@code builder}. */
-    private Projection projectWith(List<TurDslSearchResponse.Hit> ordered, int max,
+    /**
+     * Shared projection loop: 1-based citations + per-row blocks from {@code builder}.
+     * T1428 — a value of a DATE field reaches the blocks and the attributes as
+     * ISO-8601, never as the epoch millis an engine stores it in.
+     */
+    private Projection projectWith(List<TurDslSearchResponse.Hit> ordered, int max, Set<String> dateFields,
             ContextBlockBuilder builder) {
         List<TurCatalogCitation> citations = new ArrayList<>();
         List<String> contextBlocks = new ArrayList<>();
@@ -705,7 +711,7 @@ public class TurCatalogCopilotService {
         for (int i = 0; i < limit; i++) {
             TurDslSearchResponse.Hit hit = ordered.get(i);
             int rank = i + 1;
-            Map<String, Object> source = hit.source() != null ? hit.source() : Map.of();
+            Map<String, Object> source = withIsoDates(hit.source() != null ? hit.source() : Map.of(), dateFields);
             String title = firstNonBlank(str(source.get(TurSNFieldName.TITLE)), hit.id());
             String url = str(source.get(TurSNFieldName.URL));
             citations.add(new TurCatalogCitation(rank, hit.id(), title,
@@ -715,6 +721,49 @@ public class TurCatalogCopilotService {
             attributes.add(shortAttributes(source));
         }
         return new Projection(citations, contextBlocks, attributes);
+    }
+
+    /** T1428 — the names of the schema's DATE fields. */
+    static Set<String> dateFields(List<TurNLFacetField> schema) {
+        Set<String> names = new LinkedHashSet<>();
+        if (schema != null) {
+            for (TurNLFacetField field : schema) {
+                if (field != null && field.name() != null && field.type() == TurSEFieldType.DATE) {
+                    names.add(field.name());
+                }
+            }
+        }
+        return names;
+    }
+
+    /**
+     * T1428 — {@code source} with each DATE field's value, and any {@link java.util.Date},
+     * as ISO-8601 in UTC; a multi-valued one value by value. A value that reads as no
+     * date stays as it is, and so does every other field: a number is a date only when
+     * its field is one.
+     */
+    static Map<String, Object> withIsoDates(Map<String, Object> source, Set<String> dateFields) {
+        Map<String, Object> converted = null;
+        for (Map.Entry<String, Object> entry : source.entrySet()) {
+            Object value = entry.getValue();
+            boolean dateField = dateFields.contains(entry.getKey());
+            Object iso = dateField || value instanceof java.util.Date ? isoDates(value) : value;
+            if (iso != value) {
+                if (converted == null) {
+                    converted = new LinkedHashMap<>(source);
+                }
+                converted.put(entry.getKey(), iso);
+            }
+        }
+        return converted == null ? source : converted;
+    }
+
+    private static Object isoDates(Object value) {
+        if (value instanceof java.util.Collection<?> values) {
+            return values.stream().map(TurCatalogCopilotService::isoDates).toList();
+        }
+        String iso = TurSEDateValue.iso(value);
+        return iso == null ? value : iso;
     }
 
     /** T1159 — the short, non-text fields a context block lists, as plain strings. */
@@ -849,7 +898,7 @@ public class TurCatalogCopilotService {
         int budget = copilotProperty.getStuffAllTokenBudget();
 
         // T793 — try the full (verbose, described) projection first: richest grounding.
-        Projection full = project(hits, hits.size(), fieldDescriptions(schema));
+        Projection full = project(hits, hits.size(), schema);
         int fullTokens = estimateTokens(full.contextBlocks());
         if (fullTokens <= budget) {
             log.info("[CatalogCopilot] site '{}' STUFF_ALL (full): grounding on all {} rows "
@@ -861,7 +910,7 @@ public class TurCatalogCopilotService {
         // T822 / §LX.1 — full is over budget; retry a COMPACT projection (key fields
         // only, no snippet / no descriptions, ~10× smaller per row) so a large catalog
         // still gets grounded whole instead of silently dropping to filtered retrieval.
-        Projection compact = projectCompact(hits, hits.size(), compactKeyFields(schema));
+        Projection compact = projectCompact(hits, hits.size(), schema);
         int compactTokens = estimateTokens(compact.contextBlocks());
         if (compactTokens <= budget) {
             log.info("[CatalogCopilot] site '{}' STUFF_ALL (compact): grounding on all {} rows "

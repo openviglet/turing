@@ -327,7 +327,7 @@ public class TurSNDeepDiveService {
 
         String composeReply = call(chatModel.get(), siteName, agentId,
                 composePrompt(siteName, localeName, question, plan, sources));
-        Composition composition = parseComposition(composeReply, sources.size());
+        Composition composition = parseComposition(composeReply, sources.size(), plan.steps());
         if (composition.sections().isEmpty()) {
             log.warn("[SNResearch] the overview for site '{}' ({}) held no cited SECTION; the model replied: {}",
                     siteName, localeName, TurLabelLine.excerpt(composeReply, 2000));
@@ -444,28 +444,42 @@ public class TurSNDeepDiveService {
     }
 
     /**
-     * The document's date, {@code yyyy-MM-dd}: the first attribute named like a
-     * date ({@code date}, {@code data}, {@code start}, {@code end}) whose value
-     * starts with an ISO date, the modification date last; {@code null} when none.
+     * The document's date, {@code yyyy-MM-dd}: of the attributes named like a date
+     * ({@code date}, {@code data}, {@code start}, {@code inicio}, {@code end}) whose
+     * value starts with an ISO date, the document's own (an event's start) first, then
+     * its publication, the modification date last; {@code null} when none. T1428 — the
+     * catalog projection writes a DATE field as ISO-8601, whatever the engine stored.
      */
     static String date(Map<String, String> attributes) {
         if (attributes == null || attributes.isEmpty()) {
             return null;
         }
-        String fallback = null;
+        String[] byRank = new String[3];
         for (Map.Entry<String, String> entry : attributes.entrySet()) {
             String key = entry.getKey().toLowerCase(Locale.ROOT);
             Matcher iso = ISO_DATE.matcher(entry.getValue() == null ? "" : entry.getValue().strip());
             if (!DATE_KEY.matcher(key).find() || !iso.lookingAt()) {
                 continue;
             }
-            if (key.contains("modification")) {
-                fallback = fallback == null ? iso.group() : fallback;
-            } else {
-                return iso.group();
+            int rank = dateRank(key);
+            if (byRank[rank] == null) {
+                byRank[rank] = iso.group();
             }
         }
-        return fallback;
+        for (String date : byRank) {
+            if (date != null) {
+                return date;
+            }
+        }
+        return null;
+    }
+
+    /** T1428 — 0 for a document's own date, 1 for its publication, 2 for its modification. */
+    private static int dateRank(String key) {
+        if (key.contains("modification")) {
+            return 2;
+        }
+        return key.contains("publication") ? 1 : 0;
     }
 
     /**
@@ -637,8 +651,9 @@ public class TurSNDeepDiveService {
                 then one or more paragraphs for that section, each claim followed by the \
                 number of the source it comes from, like [2] or [1][3].
                 Repeat for each section, one per sub-question the sources answer.
-                For each sub-question the sources do not answer, write one line:
-                UNCOVERED: what the sources do not say
+                For each listed sub-question the sources do not answer, write one line:
+                UNCOVERED: that sub-question, as it is listed
+                Never write the QUESTION itself, or a rewording of it, as UNCOVERED.
                 Never state anything the sources do not say, never cite a number that is \
                 not listed, and never fill a gap from general knowledge.
                 Write in %s, but keep the labels SECTION and UNCOVERED exactly as written, \
@@ -658,6 +673,16 @@ public class TurSNDeepDiveService {
      * heading reported as uncovered, so every section returned cites a document.
      */
     static Composition parseComposition(String raw, int sourceCount) {
+        return parseComposition(raw, sourceCount, null);
+    }
+
+    /**
+     * T1428 — {@link #parseComposition(String, int)} keeping an {@code UNCOVERED} line
+     * only when it names one of the plan's {@code asked} sub-questions, reported as the
+     * plan words it: an item that restates the question, or names nothing the plan
+     * asked, tells the visitor nothing. {@code null} keeps every line.
+     */
+    static Composition parseComposition(String raw, int sourceCount, List<Step> asked) {
         List<Section> sections = new ArrayList<>();
         List<String> uncovered = new ArrayList<>();
         if (raw == null) {
@@ -673,8 +698,9 @@ public class TurSNDeepDiveService {
                 title = heading;
                 body.setLength(0);
             } else if (item != null) {
-                if (!item.isEmpty() && !uncovered.contains(item)) {
-                    uncovered.add(item);
+                String named = asked == null ? item : askedBy(item, asked);
+                if (named != null && !named.isEmpty() && !uncovered.contains(named)) {
+                    uncovered.add(named);
                 }
             } else if (title != null) {
                 body.append(line.strip()).append('\n');
@@ -682,6 +708,50 @@ public class TurSNDeepDiveService {
         }
         addSection(title, body, sourceCount, sections, uncovered);
         return new Composition(List.copyOf(sections), List.copyOf(uncovered));
+    }
+
+    /** Share of the shorter text's words both must hold for an item to name a sub-question. */
+    static final double SAME_QUESTION = 0.7;
+
+    /**
+     * The sub-question of {@code asked} that {@code item} names, as the plan words it:
+     * the step whose question and query share the most of its content words (accents
+     * and case aside), when they share at least {@link #SAME_QUESTION} of the shorter's;
+     * {@code null} when none does.
+     */
+    static String askedBy(String item, List<Step> asked) {
+        Set<String> words = contentWords(item);
+        String best = null;
+        double bestShare = 0;
+        for (Step step : asked) {
+            String question = step.question();
+            Set<String> other = contentWords(question + " " + nullToEmpty(step.query()));
+            int smaller = Math.min(words.size(), other.size());
+            if (smaller == 0) {
+                continue;
+            }
+            Set<String> shared = new HashSet<>(words);
+            shared.retainAll(other);
+            double share = (double) shared.size() / smaller;
+            if (share >= SAME_QUESTION && share > bestShare) {
+                best = question;
+                bestShare = share;
+            }
+        }
+        return best;
+    }
+
+    private static Set<String> contentWords(String text) {
+        String folded = java.text.Normalizer.normalize(nullToEmpty(text), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+        Set<String> words = new HashSet<>();
+        for (String word : folded.split("[^\\p{L}\\p{N}]+")) {
+            if (word.length() > 3) {
+                words.add(word);
+            }
+        }
+        return words;
     }
 
     private static void addSection(String title, StringBuilder body, int sourceCount, List<Section> sections,

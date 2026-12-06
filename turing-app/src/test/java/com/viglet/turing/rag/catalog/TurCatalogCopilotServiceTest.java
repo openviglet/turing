@@ -120,6 +120,30 @@ class TurCatalogCopilotServiceTest {
                         2));
     }
 
+    /** T1428 — a DATE field's epoch millis reach the grounding as ISO; a LONG field is left alone. */
+    @Test
+    void dateFieldsAreProjectedAsIsoAndOtherNumbersAreLeftAlone() {
+        List<com.viglet.turing.sn.dsl.eval.TurNLFacetField> schema = List.of(
+                new com.viglet.turing.sn.dsl.eval.TurNLFacetField("publication_date", TurSEFieldType.DATE, false, null),
+                new com.viglet.turing.sn.dsl.eval.TurNLFacetField("views", TurSEFieldType.LONG, false, null));
+        Map<String, Object> source = new LinkedHashMap<>();
+        source.put("publication_date", 1782609820000L);
+        source.put("views", 1782609820000L);
+        source.put("solr_date", new java.util.Date(0));
+        source.put("events", List.of("1782609820000", "not a date"));
+
+        Map<String, Object> projected = TurCatalogCopilotService.withIsoDates(source,
+                java.util.Set.copyOf(TurCatalogCopilotService.dateFields(schema)));
+
+        assertThat(projected).containsEntry("publication_date", "2026-06-28T01:23:40Z")
+                .containsEntry("views", 1782609820000L)
+                .containsEntry("solr_date", "1970-01-01T00:00:00Z");
+        assertThat(TurCatalogCopilotService.withIsoDates(Map.of("views", 1L), java.util.Set.of()))
+                .containsEntry("views", 1L);
+        Map<String, Object> multi = TurCatalogCopilotService.withIsoDates(source, java.util.Set.of("events"));
+        assertThat(multi.get("events")).isEqualTo(List.of("2026-06-28T01:23:40Z", "not a date"));
+    }
+
     @Test
     void answersGroundedWithCitationsAndAppliedFilters() {
         TurSNSite site = new TurSNSite();

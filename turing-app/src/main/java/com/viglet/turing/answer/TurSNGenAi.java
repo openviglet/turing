@@ -1028,26 +1028,13 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         if (value instanceof Collection<?> collection) {
             value = collection.stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
         }
-        if (value instanceof Number number) {
-            return java.time.Instant.ofEpochMilli(number.longValue());
+        // A date alone ends with its day: an event dated today is not over this morning.
+        if (value instanceof String text && com.viglet.turing.searchengine.TurSEDateValue.dateOnly(text)) {
+            return java.time.LocalDate.parse(text.strip()).plusDays(1)
+                    .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
         }
-        if (value instanceof java.util.Date date) {
-            return date.toInstant();
-        }
-        if (value == null) {
-            return null;
-        }
-        String text = value.toString().strip();
-        try {
-            return java.time.OffsetDateTime.parse(text).toInstant();
-        } catch (java.time.format.DateTimeParseException notInstant) {
-            try {
-                return java.time.LocalDate.parse(text.length() >= 10 ? text.substring(0, 10) : text)
-                        .plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
-            } catch (java.time.format.DateTimeParseException notDate) {
-                return null;
-            }
-        }
+        // T1428 — every other shape through the one reading of a stored date.
+        return com.viglet.turing.searchengine.TurSEDateValue.instant(value).orElse(null);
     }
 
     /**

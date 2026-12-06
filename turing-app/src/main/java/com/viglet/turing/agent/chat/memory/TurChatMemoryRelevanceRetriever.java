@@ -11,9 +11,6 @@ package com.viglet.turing.agent.chat.memory;
 
 import java.io.IOException;
 import java.io.StringReader;
-import java.time.Instant;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -404,17 +401,9 @@ public class TurChatMemoryRelevanceRetriever {
      */
     private static String formatTimestamp(String raw) {
         if (raw == null || raw.isBlank()) return null;
-        try {
-            Instant instant = Instant.parse(raw);
-            return DateTimeFormatter.ISO_INSTANT.format(instant);
-        } catch (DateTimeParseException ignored) {
-            try {
-                long epoch = Long.parseLong(raw);
-                return DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(epoch));
-            } catch (NumberFormatException ignoredToo) {
-                return raw;
-            }
-        }
+        // T1428 — the one reading of a stored date every caller shares.
+        String iso = com.viglet.turing.searchengine.TurSEDateValue.iso(raw);
+        return iso != null ? iso : raw;
     }
 
     private static String asString(Object value) {

@@ -10,8 +10,6 @@
 package com.viglet.turing.searchengine;
 
 import java.time.Instant;
-import java.time.format.DateTimeParseException;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -86,32 +84,8 @@ public record TurSEInventoryEntry(String id, String type, Long version, String v
      * which a caller would read as 1970 and treat as a real difference.
      */
     public static Long toEpochMs(Object value) {
-        Object single = value instanceof java.util.Collection<?> col
-                ? (col.isEmpty() ? null : col.iterator().next())
-                : value;
-        if (single == null) {
-            return null;
-        }
-        if (single instanceof Date date) {
-            return date.getTime();
-        }
-        if (single instanceof Number number) {
-            return number.longValue();
-        }
-        String text = single.toString().trim();
-        if (text.isEmpty()) {
-            return null;
-        }
-        try {
-            return Long.parseLong(text);
-        } catch (NumberFormatException ignored) {
-            // Not epoch millis — fall through to ISO-8601.
-        }
-        try {
-            return Instant.parse(text).toEpochMilli();
-        } catch (DateTimeParseException ignored) {
-            return null;
-        }
+        // T1428 — the one reading of a stored date every caller shares.
+        return TurSEDateValue.instant(value).map(Instant::toEpochMilli).orElse(null);
     }
 
     private static String firstString(Map<String, Object> fields, String field) {

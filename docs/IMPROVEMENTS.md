@@ -2407,34 +2407,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.65 DATE values in research and RAG context (T1428)
-
-fespsp-institucional, search lab on Turing 076d540, SN site `fespsp` on Lucene. `POST
-/api/sn/fespsp/research` on five broad questions returned 10 to 19 sources, almost all
-dated news, and no `timeline` event.
-
-Cause, wider than research: the Lucene engine stores a DATE field as epoch millis
-(`TurLuceneDocumentHandler.addDateField`) and returns the raw `Long`
-(`TurLuceneResultProcessor.extractStoredValue`).
-`TurCatalogCopilotService.shortAttributes` turns it into text, so
-`TurSNDeepDiveService.date()`, which wants a leading `yyyy-MM-dd`, finds none, and every
-grounding context block the model reads says `publication_date: 1782609820000`. On Solr
-a `Date` becomes `Date.toString()`, no better. Readers already cope one by one:
-`TurSNGenAi.instant`, `TurCitationDriftService`, `TurSEInventoryEntry`, the chat memory
-retriever.
-
-Expected:
-- One shared helper turns a DATE value (epoch number, `Date`, ISO text) into ISO, and the catalog projection applies it to attributes and context blocks by the site field's type, never by guessing that a number is a date. No reindex. The private copies move to it.
-- `date()` prefers an event's own date (`evento_inicio`, the site's `card_date` field) over publication; modification stays last.
-- The public `/search` response keeps its values: changing it breaks clients.
-- Tests: epoch-millis attributes produce a timeline; a context block shows an ISO date; a LONG field is left alone.
-
-Same run: `uncovered` held "O que a FESPSP não menciona sobre suas atividades na área de
-saúde pública", a restatement. The compose prompt asks only for plan sub-questions that
-found nothing, and an item that restates the question is dropped.
-
-Workaround: none. FI216 in fespsp-institucional waits on this line.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
