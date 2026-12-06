@@ -121,7 +121,7 @@ public class TurLuceneSynonymAnalyzer extends Analyzer {
                 spanEnd = position + length.getPositionLength() - 1;
             }
             // T1304 — the words typed inside a phrase key's span too: once the key
-            // fires ("fundação escola sociologia política" -> fespsp) they sit on a
+            // fires ("instituto nacional ensino cultura" -> educacao) they sit on a
             // side path of the graph, and their variants multiply the same way.
             boolean tail = position > spanStart && position <= spanEnd;
             return !tail;

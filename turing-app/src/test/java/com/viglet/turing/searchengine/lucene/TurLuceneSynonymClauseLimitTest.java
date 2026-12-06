@@ -47,8 +47,8 @@ import com.viglet.turing.searchengine.spi.TurSESiteSearchConfig;
 import com.viglet.turing.searchengine.TurSESynonymRule;
 
 /**
- * T1297 — an acronym grouped with its six-word name ("fespsp", "fundação escola de
- * sociologia e política") on a pt-BR site with many text fields: the stem and folded
+ * T1297 — an acronym grouped with its six-word name ("educacao", "instituto nacional de
+ * ensino e cultura") on a pt-BR site with many text fields: the stem and folded
  * variants of every word of the expansion used to multiply into hundreds of phrases
  * per field, past {@code IndexSearcher}'s clause limit, and a search for the acronym
  * failed. It now finds what it found without the group, plus the full name's pages.
@@ -71,9 +71,9 @@ class TurLuceneSynonymClauseLimitTest {
     @BeforeEach
     void setUp() {
         TurLuceneSynonymRegistry registry = new TurLuceneSynonymRegistry();
-        registry.put("fespsp_pt", TurLuceneSynonymMapBuilder.build(List.of(
+        registry.put("educacao_pt", TurLuceneSynonymMapBuilder.build(List.of(
                 new TurSESynonymRule(TurSNSynonymType.REGULAR, null,
-                        List.of("fespsp", "fundação escola de sociologia e política")))).map());
+                        List.of("educacao", "instituto nacional de ensino e cultura")))).map());
         queryBuilder = new TurLuceneQueryBuilder(fieldExtRepository, registry, null);
 
         List<TurSNSiteFieldExt> fields = new ArrayList<>();
@@ -83,7 +83,7 @@ class TurLuceneSynonymClauseLimitTest {
         when(fieldExtRepository.enabledFields(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> TurLuceneSpiFixtures.fields(fields));
         TurSNSiteLocale locale = new TurSNSiteLocale();
         locale.setLanguage(PT_BR);
-        locale.setCore("fespsp_pt");
+        locale.setCore("educacao_pt");
         org.mockito.Mockito.lenient().when(fieldExtRepository.siteCore(any(), org.mockito.ArgumentMatchers.eq(locale.getLanguage())))
                 .thenReturn(java.util.Optional.of(new com.viglet.turing.searchengine.spi.TurSESiteCore(null, null, locale.getCore())));
     }
@@ -94,17 +94,17 @@ class TurLuceneSynonymClauseLimitTest {
 
     @Test
     void theAcronymFindsItsOwnPagesAndTheFullNames() throws Exception {
-        assertThat(search("fespsp")).containsExactlyInAnyOrder("acronym", "fullname");
+        assertThat(search("educacao")).containsExactlyInAnyOrder("acronym", "fullname");
     }
 
     @Test
     void theAcronymBesideAnotherWordStillSearches() throws Exception {
-        assertThat(search("fespsp extensão")).containsExactly("acronym");
+        assertThat(search("educacao extensão")).containsExactly("acronym");
     }
 
     @Test
     void theFullNameFindsItsPages() throws Exception {
-        assertThat(search("fundação escola de sociologia e política")).contains("fullname");
+        assertThat(search("instituto nacional de ensino e cultura")).contains("fullname");
     }
 
     /**
@@ -114,12 +114,12 @@ class TurLuceneSynonymClauseLimitTest {
     @Test
     void aLongKeyThatFiresStaysWithinTheClauseLimit() throws Exception {
         TurLuceneSynonymRegistry registry = new TurLuceneSynonymRegistry();
-        registry.put("fespsp_pt", TurLuceneSynonymMapBuilder.build(List.of(
+        registry.put("educacao_pt", TurLuceneSynonymMapBuilder.build(List.of(
                 new TurSESynonymRule(TurSNSynonymType.REGULAR, null,
-                        List.of("fespsp", "fundação escola sociologia política paulista")))).map());
+                        List.of("educacao", "instituto nacional ensino cultura brasileira")))).map());
         queryBuilder = new TurLuceneQueryBuilder(fieldExtRepository, registry, null);
 
-        assertThat(search("fundação escola sociologia política paulista")).contains("acronym");
+        assertThat(search("instituto nacional ensino cultura brasileira")).contains("acronym");
     }
 
     /**
@@ -129,29 +129,29 @@ class TurLuceneSynonymClauseLimitTest {
     @Test
     void theFullNameAndTheAcronymEachFindBothPages() throws Exception {
         TurLuceneSynonymRegistry registry = new TurLuceneSynonymRegistry();
-        registry.put("fespsp_pt", TurLuceneSynonymMapBuilder.build(List.of(
+        registry.put("educacao_pt", TurLuceneSynonymMapBuilder.build(List.of(
                 new TurSESynonymRule(TurSNSynonymType.REGULAR, null,
-                        List.of("fespsp", "fundação escola de sociologia e política"))), PT_BR).map());
+                        List.of("educacao", "instituto nacional de ensino e cultura"))), PT_BR).map());
         queryBuilder = new TurLuceneQueryBuilder(fieldExtRepository, registry, null);
 
-        assertThat(search("fundação escola de sociologia e política")).contains("acronym", "fullname");
-        assertThat(search("fespsp")).contains("acronym", "fullname");
+        assertThat(search("instituto nacional de ensino e cultura")).contains("acronym", "fullname");
+        assertThat(search("educacao")).contains("acronym", "fullname");
     }
 
     /** T1304 — the synonym-free query a clause-limit retry runs leaves the group out. */
     @Test
     void aQueryBuiltWithoutSynonymsDoesNotExpand() throws Exception {
         TurSNSearchParams params = new TurSNSearchParams();
-        params.setQ("fespsp");
+        params.setQ("educacao");
         Query plain = queryBuilder.buildQuery(TurLuceneSpiFixtures.settings(site), new TurSEParameters(params, new TurSNSitePostParamsBean()),
                 PT_BR, false);
-        assertThat(plain.toString()).doesNotContain("sociologia");
+        assertThat(plain.toString()).doesNotContain("cultura");
     }
 
     @Test
     void aSingleWordSynonymIsStillStemmedAndFolded() throws Exception {
         TurLuceneSynonymRegistry registry = new TurLuceneSynonymRegistry();
-        registry.put("fespsp_pt", TurLuceneSynonymMapBuilder.build(List.of(
+        registry.put("educacao_pt", TurLuceneSynonymMapBuilder.build(List.of(
                 new TurSESynonymRule(TurSNSynonymType.REGULAR, null, List.of("pós", "especialização")))).map());
         queryBuilder = new TurLuceneQueryBuilder(fieldExtRepository, registry, null);
 
@@ -164,8 +164,8 @@ class TurLuceneSynonymClauseLimitTest {
         Query query = queryBuilder.buildQuery(TurLuceneSpiFixtures.settings(site), new TurSEParameters(params, new TurSNSitePostParamsBean()), PT_BR);
         try (Directory dir = new ByteBuffersDirectory()) {
             try (IndexWriter writer = new IndexWriter(dir, new IndexWriterConfig(new TurLuceneFoldingAnalyzer(PT_BR)))) {
-                writer.addDocument(doc("acronym", "Feira de Extensão FESPSP"));
-                writer.addDocument(doc("fullname", "Fundação Escola de Sociologia e Política de São Paulo"));
+                writer.addDocument(doc("acronym", "Feira de Extensão Educacao"));
+                writer.addDocument(doc("fullname", "Instituto Nacional de Ensino e Cultura do Brasil"));
                 writer.addDocument(doc("plural", "Cursos de especializações"));
                 writer.addDocument(doc("other", "Biblioteca aberta ao público"));
             }

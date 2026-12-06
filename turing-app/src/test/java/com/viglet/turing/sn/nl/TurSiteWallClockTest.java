@@ -66,11 +66,11 @@ class TurSiteWallClockTest {
 
     @Test
     void aDocumentKeepsItsIdAndMetadata() {
-        Document document = new Document("doc-1", "at 2026-11-24T22:00:00Z", Map.of("sites", "fespsp"));
+        Document document = new Document("doc-1", "at 2026-11-24T22:00:00Z", Map.of("sites", "educacao"));
         Document localized = TurSiteWallClock.localize(document, SAO_PAULO);
         assertEquals("at 2026-11-24 19:00", localized.getText());
         assertEquals("doc-1", localized.getId());
-        assertEquals("fespsp", localized.getMetadata().get("sites"));
+        assertEquals("educacao", localized.getMetadata().get("sites"));
         Document untouched = new Document("no time here");
         assertSame(untouched, TurSiteWallClock.localize(untouched, SAO_PAULO));
         assertEquals(List.of(localized.getText()),

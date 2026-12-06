@@ -59,7 +59,7 @@ public final class TurLuceneSynonymMapBuilder {
      * T1304 — as {@link #build(List)}, for a core in {@code locale}'s language: a
      * multi-word key is added also without that language's stop words, the way the
      * query analyzer hands it to the synonym filter (stop words dropped first), so
-     * "fundação escola de sociologia e política" fires on the words a search keeps.
+     * "instituto nacional de ensino e cultura" fires on the words a search keeps.
      * The outputs stay as written: the index keeps stop words, and a phrase must line
      * up with them. The query builder keeps the words typed as a way in of their own
      * (synonyms only add), so a key that fires never costs the page holding the words.

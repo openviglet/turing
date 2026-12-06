@@ -36,7 +36,7 @@ class TurSearchTermPrivacyTest {
         assertThat(TurSearchTermPrivacy.mask("20231234")).isEqualTo("***");
         assertThat(TurSearchTermPrivacy.mask("123.456.789-09")).isEqualTo("***");
         assertThat(TurSearchTermPrivacy.mask("12.345.678/0001-95")).isEqualTo("***");
-        assertThat(TurSearchTermPrivacy.mask("aluno@fespsp.org.br")).isEqualTo("***");
+        assertThat(TurSearchTermPrivacy.mask("aluno@educacao.org.br")).isEqualTo("***");
         assertThat(TurSearchTermPrivacy.mask("boletim 20231234")).isEqualTo("boletim ***");
         assertThat(TurSearchTermPrivacy.mask("(11) 98765 4321")).isEqualTo("(11) ***");
     }
@@ -81,7 +81,7 @@ class TurSearchTermPrivacyTest {
         assertThat(access.getSanatizedTerm()).isEqualTo("***");
 
         TurSNSiteMetricClick click = new TurSNSiteMetricClick();
-        click.setTerm(TurSearchTermPrivacy.mask("aluno@fespsp.org.br horários", null));
+        click.setTerm(TurSearchTermPrivacy.mask("aluno@educacao.org.br horários", null));
         assertThat(click.getTerm()).isEqualTo("*** horários");
     }
 }

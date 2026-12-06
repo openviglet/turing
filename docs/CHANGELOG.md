@@ -1822,7 +1822,7 @@
 ## Block CY — Filters from a sentence say what visitors say
 
 - **T1299** — Filters from a sentence resolve a month after a preposition, tomorrow, this weekend, next week, next month and the next N days, in English, Portuguese and Spanish; a bare month name stays a name.
-- **T1300** — Filters from a sentence ground a short name to the one facet value holding all its content words (Casarão to Casarão FESPSP) at confidence 0.6; a name two values share stays dropped (design §CLXXXVIII.2 superseded: dropped keeps NOT_IN_SITE for both none and several rather than a new reason, since the JS SDK types reason as a closed union).
+- **T1300** — Filters from a sentence ground a short name to the one facet value holding all its content words (Casarão to Casarão Educacao) at confidence 0.6; a name two values share stays dropped (design §CLXXXVIII.2 superseded: dropped keeps NOT_IN_SITE for both none and several rather than a new reason, since the JS SDK types reason as a closed union).
 - **T1330** — An SN site has a time zone (console, manifest timeZone, export) that filters read from a sentence resolve today and tomorrow in; the Java SDK and the WordPress plugin send it.
 - **T1359** — A noun naming a facet value becomes its filter: palestras is tipo_evento:Palestra. The prompt lists each facet's values and a stem-folded pass grounds what is left in q, one value of one field.
 - **T1360** — Esta semana dates a request: today, tonight and this week resolve, land on the date facet as an overlap, and chat and /answer ground in the period's documents from the site search.
@@ -1833,6 +1833,7 @@
 - **T1370 (judges + retrieval counts)** — The STRICT_RAG and groundedness judges read 10 chunks whole, not 6 cut at 500 characters; /answer's trace carries retrieval, naming the pass that lost a sourceless answer.
 - **T1390** — A chat turn filtered only on non-facet fields (site_key) is fenced, not chosen: the extractor reads the question's filters inside the fence, emits the filters event, and widening keeps the fence.
 - **T1420** — A chat turn's filters are a scope whatever their field: a facet site_key no longer turns extraction off, the turn's value wins on its own field, and the period is searched inside the scope.
+- **T1421** — When the question's own value filters empty its period, the chat reads the period without them, inside the turn's scope, and names each in dropped as EMPTIES_PERIOD; the period never widens (design §CXCII.10 superseded: it reused T1300's closed dropped-reason union; the chat's filters event adds EMPTIES_PERIOD to it, widened in the JS SDK type).
 
 ## Block CZ — Backend modules with verified boundaries
 

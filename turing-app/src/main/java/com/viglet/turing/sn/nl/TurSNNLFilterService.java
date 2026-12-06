@@ -83,6 +83,11 @@ public class TurSNNLFilterService {
     static final String TEXT_FIELD = "_text_";
     static final String UNKNOWN_FIELD = "UNKNOWN_FIELD";
     static final String NOT_IN_SITE = "NOT_IN_SITE";
+    /**
+     * T1421 — a grounded value the chat left out because, with it, the question's
+     * period held no document; the period was read without it.
+     */
+    public static final String EMPTIES_PERIOD = "EMPTIES_PERIOD";
     /** T1117 — a date range nothing in the text dates: a guess, never sent as a filter. */
     static final String UNGROUNDED_DATE = "UNGROUNDED_DATE";
     static final double LITERAL = 1.0;
@@ -686,7 +691,7 @@ public class TurSNNLFilterService {
             boolean partial = false;
             if (canonical == null) {
                 // T1300 — the short name a visitor says ("Casarão") for the value an
-                // editor filed ("Casarão FESPSP"), when exactly one value holds it.
+                // editor filed ("Casarão Educacao"), when exactly one value holds it.
                 canonical = containing(value, held, stopWords);
                 partial = canonical != null;
             }
@@ -834,7 +839,7 @@ public class TurSNNLFilterService {
      * T1300 — the one value of {@code held} whose words include every content word of
      * {@code value}, compared without case or accents and as whole words; stop words
      * ("e", "de") never count. {@code null} when none or several do, so a short name
-     * two values share ("Sociologia") is still not guessed. Kept apart from
+     * two values share ("Ensino") is still not guessed. Kept apart from
      * {@link #canonical}, whose exact match T1277's re-homing depends on.
      */
     static String containing(String value, Set<String> held,

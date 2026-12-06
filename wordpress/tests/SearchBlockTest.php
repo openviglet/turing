@@ -181,8 +181,8 @@ final class SearchBlockTest extends PluginTestCase {
 	/** The block's fixed filters keep only `field:value` queries, once each (D306). */
 	public function test_fixed_filters_keep_only_field_value_queries(): void {
 		$this->assertSame(
-			array( 'type:page', 'editora:sociologia e politica' ),
-			Viglet_Turing_Search_Block::fixed_filters( array( ' type:page ', 'no-colon', ':value', 'type:', 'type:page', 'editora:sociologia e politica' ) )
+			array( 'type:page', 'editora:ensino e cultura' ),
+			Viglet_Turing_Search_Block::fixed_filters( array( ' type:page ', 'no-colon', ':value', 'type:', 'type:page', 'editora:ensino e cultura' ) )
 		);
 		$this->assertSame( array(), Viglet_Turing_Search_Block::fixed_filters( 'type:page' ) );
 	}
@@ -196,12 +196,12 @@ final class SearchBlockTest extends PluginTestCase {
 		Functions\when( 'get_post_type_object' )->alias(
 			static fn ( $type ) => 'page' === $type ? (object) array( 'labels' => (object) array( 'name' => 'Pages' ) ) : null
 		);
-		$_GET = array( 'scope' => array( 'editora:sociologia', 'bad' ) );
+		$_GET = array( 'scope' => array( 'editora:ensino', 'bad' ) );
 
 		$scope = Viglet_Turing_Search_Block::scope( array( 'filters' => array( 'type:page' ) ) );
 
-		$this->assertSame( array( 'type:page', 'editora:sociologia' ), $scope );
-		$this->assertSame( 'Pages, sociologia', Viglet_Turing_Search_Block::scope_label( $scope ) );
+		$this->assertSame( array( 'type:page', 'editora:ensino' ), $scope );
+		$this->assertSame( 'Pages, ensino', Viglet_Turing_Search_Block::scope_label( $scope ) );
 		$_GET = array();
 	}
 

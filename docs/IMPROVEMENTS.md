@@ -2409,10 +2409,10 @@ imported, or translated directly on translate.wordpress.org.
 
 ### CLXXXII.61 Research plans in the site's language (T1422)
 
-fespsp-institucional, search lab on Turing 39d3983, SN site `fespsp` (pt_BR), default
-LLM gpt-4o-mini.
+educacao-institucional, search lab on Turing 39d3983, SN site `educacao` (pt_BR),
+default LLM gpt-4o-mini.
 
-Request: `POST /api/sn/fespsp/research` with `{"question":"O que a FESPSP já fez em
+Request: `POST /api/sn/educacao/research` with `{"question":"O que a Educacao já fez em
 saúde pública?","locale":"pt_BR"}`. The stream is a single `event:error`, "Could not
 plan the research for this question", on every try. The planning call was answered
 (input=140, output=153 tokens), so `TurSNDeepDiveService.parsePlan` found no `STEP:`.
@@ -2437,11 +2437,11 @@ Tests: a pt_BR reply with each label form; a reply with translated labels still 
 but logs.
 
 Impact: Go deeper in the search block, overlay and assistant (T1404, T1404b) fails for
-every question on a pt_BR site. FI162 in fespsp-institucional waits on this line.
+every question on a pt_BR site. FI162 in educacao-institucional waits on this line.
 
 ### CLXXXII.62 A bare address in an answer is a link (T1423)
 
-fespsp-institucional, search lab on Turing 39d3983. The site assistant runs the chat
+educacao-institucional, search lab on Turing 39d3983. The site assistant runs the chat
 flow "Por onde começo?" (fluxos.json). The model writes the branch answers, for example:
 "As vagas abertas ... estão em Trabalhe conosco:
 http://localhost:8085/trabalhe-conosco/. Você procura alguma área específica?"
@@ -2464,13 +2464,13 @@ text.
 Workaround: the flow instructions in fluxos.json spell each link as markdown, `[Trabalhe
 conosco]({{site}}/trabalhe-conosco/)`, and ask the model to keep it as written. This
 holds as long as the model obeys. Free RAG answers have no such guard. FI163 in
-fespsp-institucional names this line beside the workaround.
+educacao-institucional names this line beside the workaround.
 
 ### CLXXXII.63 The assistant says when it is rate-limited (T1424)
 
-fespsp-institucional, search lab on Turing 39d3983. The AI suite drives the WordPress
+educacao-institucional, search lab on Turing 39d3983. The AI suite drives the WordPress
 assistant from one IP, 25 conversations in about 2 minutes. Turing logged
-"[AbuseControl] Rate limit exceeded for /api/sn/fespsp/chat/conversation"
+"[AbuseControl] Rate limit exceeded for /api/sn/educacao/chat/conversation"
 (`turing.abuse.chat.requests-per-minute-per-ip` = 60), and the suite found an empty last
 message. A visitor behind a shared NAT (a school lab, a library) meets the same.
 
@@ -2492,7 +2492,7 @@ Expected:
 - A failed turn removes its empty bubble.
 
 Workaround: the lab raises TURING_ABUSE_CHAT_REQUESTSPERMINUTEPERIP to 600. FI163 in
-fespsp-institucional names this line.
+educacao-institucional names this line.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
@@ -2532,13 +2532,13 @@ module boundaries files here.
 
 ### CXCII.7 A long page's passage reaches the answer (T1370)
 
-**Where it happened.** fespsp-institucional FI148, the search lab, SN site `fespsp`,
+**Where it happened.** educacao-institucional FI148, the search lab, SN site `educacao`,
 pt_BR, `gpt-4o-mini`, HYBRID_RRF, `kbMode: VECTOR`. The page "Biblioteca e CEDOC" (post
 32, about 5,500 characters) contains "Segunda a sexta-feira, 9h às 19h", and
 `/search?q=19h` returns it, so the document is in the index.
 
-**The calls.** `GET /api/sn/fespsp/answer?q=Até que horas abre a biblioteca?` and
-`?q=Qual o horário de funcionamento da biblioteca da FESPSP?` both answer "essa
+**The calls.** `GET /api/sn/educacao/answer?q=Até que horas abre a biblioteca?` and
+`?q=Qual o horário de funcionamento da biblioteca da Educacao?` both answer "essa
 informação não está disponível" with `sourceCount: 0`. A question about a short event
 page gets seven sources.
 
@@ -2555,33 +2555,3 @@ a 5,500-character page and a question about one sentence expects it as a source.
 fix the cause the metadata shows.
 
 **Workaround.** None; FI148 waits on this.
-
-### CXCII.10 A period the value filters empty is searched without them (T1421)
-
-fespsp-institucional, search lab on Turing 39d3983, SN site `fespsp`. One production
-event has the location (`evento_local`, a facet) "FESPSP"; the others say "Casarão
-FESPSP", "Auditório FESPSP".
-
-`POST /api/sn/fespsp/nl-filters` with "Que eventos acontecem esta semana na FESPSP?"
-returns `evento_local:FESPSP` (grounded, confidence 1.0) beside the right period.
-Visitors write "na FESPSP" to mean the institution. With that filter the week's only
-event (at "Casarão FESPSP") is out, `datedRetrieval` finds nothing in the period
-(`TurSNGenAi`, "nothing on site ... falls in"), and the chat declines.
-
-The extraction is right by the site's own values, and the search page shows it as a chip
-the visitor can remove, so `nl-filters` keeps returning it. The chat has no chip: it
-needs to recover by itself.
-
-Expected: when the extracted value filters leave the resolved period empty, the chat
-searches the period again without them, and lists each relaxed filter in `dropped` and
-in the `filters` event. The period itself never widens (T1362). A caller's filter is
-never relaxed.
-
-Rejected: ignoring a value equal to the site's own name. It is brand-specific, and it
-misses the same failure with any other over-narrow value.
-
-Tests: a value filter that empties the period; one that does not (kept); a caller filter
-on the same field (kept).
-
-Depends on T1420: the same seam, and under a `site_key` fence the extraction does not
-run until it ships. FI158 waits on this line.

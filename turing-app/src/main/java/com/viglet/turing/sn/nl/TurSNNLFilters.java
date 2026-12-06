@@ -78,7 +78,9 @@ public record TurSNNLFilters(boolean available, String text, String q, List<Filt
      *
      * @param field  the field it was proposed for
      * @param value  the value as the parser spelled it
-     * @param reason {@code UNKNOWN_FIELD} or {@code NOT_IN_SITE}
+     * @param reason {@code UNKNOWN_FIELD} or {@code NOT_IN_SITE}; in the chat's
+     *               {@code filters} event also {@code EMPTIES_PERIOD} (T1421), a value
+     *               left out because with it the question's period held nothing
      */
     public record Dropped(String field, String value, String reason) {
     }

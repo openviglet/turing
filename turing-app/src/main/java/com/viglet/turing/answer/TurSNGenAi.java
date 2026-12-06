@@ -411,10 +411,13 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         // shared NL extractor, checked against the site's own values.
         // T1133 — the extractor reads the site's values across every partition and
         // can send them back in the filters event, so a partitioned caller skips it.
-        com.viglet.turing.sn.nl.TurSNNLFilters nlFilters = context.getPartition() != null ? null
+        com.viglet.turing.sn.nl.TurSNNLFilters parsedFilters = context.getPartition() != null ? null
                 : siteNlFilters(request, filters, searchQuery);
-        DatedRetrieval dated = nlFilters == null ? null
-                : datedRetrieval(request.siteName(), locale, nlFilters, filters);
+        DatedRetrieval dated = parsedFilters == null ? null
+                : datedRetrieval(request.siteName(), locale, parsedFilters, filters);
+        // T1421 — the filters the answer used, a value that emptied the period named in `dropped`.
+        com.viglet.turing.sn.nl.TurSNNLFilters nlFilters = dated == null ? parsedFilters
+                : dated.applied(parsedFilters);
         java.util.Map<String, List<String>> extracted = dated == null ? null : dated.filters();
         // T1362 — a question confined to a period's documents tells the judge and the
         // answer what today and that period are, or "this week" reads as unanswerable.
@@ -771,7 +774,35 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
      * T1364 — the retrieval filters of a dated question, and how many documents the
      * period holds: more than {@link #DATED_HITS} means the list the answer reads was cut.
      */
-    record DatedRetrieval(java.util.Map<String, List<String>> filters, long total) {
+    record DatedRetrieval(java.util.Map<String, List<String>> filters, long total,
+            List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> relaxed) {
+
+        DatedRetrieval(java.util.Map<String, List<String>> filters, long total) {
+            this(filters, total, List.of());
+        }
+
+        /**
+         * T1421 — {@code nlFilters} as the answer used them: without the value filters
+         * that emptied the period, each named in {@code dropped} as
+         * {@code EMPTIES_PERIOD}. As they are when nothing was relaxed.
+         */
+        com.viglet.turing.sn.nl.TurSNNLFilters applied(com.viglet.turing.sn.nl.TurSNNLFilters nlFilters) {
+            if (relaxed.isEmpty() || nlFilters == null) {
+                return nlFilters;
+            }
+            java.util.Set<String> fields = new java.util.HashSet<>();
+            relaxed.forEach(filter -> fields.add(filter.field()));
+            List<com.viglet.turing.sn.nl.TurSNNLFilters.Dropped> dropped = new ArrayList<>(nlFilters.dropped());
+            relaxed.forEach(filter -> filter.values().forEach(value -> dropped.add(
+                    new com.viglet.turing.sn.nl.TurSNNLFilters.Dropped(filter.field(), value,
+                            com.viglet.turing.sn.nl.TurSNNLFilterService.EMPTIES_PERIOD))));
+            return new com.viglet.turing.sn.nl.TurSNNLFilters(nlFilters.available(), nlFilters.text(),
+                    nlFilters.q(), nlFilters.filters().stream().filter(f -> !relaxed.contains(f)).toList(),
+                    nlFilters.fq().stream()
+                            .filter(query -> fields.stream().noneMatch(field -> query.startsWith(field + ":")))
+                            .toList(),
+                    List.copyOf(dropped));
+        }
 
         /** The ids of the period's documents in date order, upcoming first; empty with no period. */
         List<String> ids() {
@@ -786,7 +817,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     /**
      * T1360 / T1364 — the value filters and, for a request with a range, the period's
      * documents in date order, upcoming first and those already over after. The
-     * leftover words never narrow the period: "o que tem esta semana na FESPSP" asks
+     * leftover words never narrow the period: "o que tem esta semana na Educacao" asks
      * for the week, and a page that never names the site is still in it.
      */
     DatedRetrieval datedRetrieval(String siteName, Locale locale,
@@ -809,42 +840,76 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             return new DatedRetrieval(filters, 0);
         }
         try {
-            List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> fenced = new ArrayList<>(nlFilters.filters());
-            if (fence != null) {
-                fence.forEach((field, values) -> {
-                    if (values != null && !values.isEmpty()) {
-                        fenced.add(new com.viglet.turing.sn.nl.TurSNNLFilters.Filter(field, List.copyOf(values),
-                                null, null, List.of(), 1.0, true));
-                    }
-                });
-            }
-            com.viglet.turing.sn.nl.TurSNNLFilters scoped = new com.viglet.turing.sn.nl.TurSNNLFilters(true,
-                    nlFilters.text(), "", List.copyOf(fenced), nlFilters.fq(), nlFilters.dropped());
-            com.viglet.turing.searchengine.dsl.TurDslQuery query =
-                    com.viglet.turing.sn.nl.TurSNNLFilterService.toQuery(scoped, null, null);
             String startField = periodStartField(nlFilters);
             String endField = periodEndField(nlFilters, startField);
             java.util.Optional<com.viglet.turing.searchengine.dsl.TurDslSearchResponse.Hits> hits =
-                    dslSearchService.search(siteName, locale.toString(),
-                            com.viglet.turing.rag.catalog.planning.TurCopilotQueryBodies.of(query,
-                                    List.of(Map.of(startField, "asc")), DATED_HITS))
-                            .map(com.viglet.turing.searchengine.dsl.TurDslSearchResponse::hits);
-            List<String> ids = upcomingFirst(hits.map(com.viglet.turing.searchengine.dsl.TurDslSearchResponse.Hits::hits)
-                    .orElse(List.of()), endField, java.time.Instant.now());
+                    periodHits(siteName, locale, nlFilters, nlFilters.filters(), fence, startField);
+            List<String> ids = periodIds(hits, endField);
+            List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> relaxed = List.of();
+            if (ids.isEmpty() && !filters.isEmpty()) {
+                // T1421 — the question's value filters emptied the period: "esta semana na
+                // Educacao" read as the room called Educacao. The period alone is searched again,
+                // inside the caller's fence, which is never relaxed; the period never widens.
+                List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> ranges = nlFilters.filters().stream()
+                        .filter(com.viglet.turing.sn.nl.TurSNNLFilters.Filter::isRange)
+                        .toList();
+                hits = periodHits(siteName, locale, nlFilters, ranges, fence, startField);
+                ids = periodIds(hits, endField);
+                if (!ids.isEmpty()) {
+                    relaxed = nlFilters.filters().stream().filter(filter -> !filter.isRange()).toList();
+                    log.info("RAG chat: {} emptied the period on site '{}', which is read without them",
+                            filters, siteName);
+                    filters = new java.util.LinkedHashMap<>();
+                }
+            }
             if (ids.isEmpty()) {
                 log.info("RAG chat: nothing on site '{}' falls in {}", siteName, nlFilters.fq());
                 return new DatedRetrieval(filters, 0);
             }
             filters.put(SOURCE_ID, ids);
+            int found = ids.size();
             long total = hits.map(com.viglet.turing.searchengine.dsl.TurDslSearchResponse.Hits::total)
                     .map(com.viglet.turing.searchengine.dsl.TurDslSearchResponse.Total::value)
-                    .orElse((long) ids.size());
-            return new DatedRetrieval(filters, Math.max(total, ids.size()));
+                    .orElse((long) found);
+            return new DatedRetrieval(filters, Math.max(total, found), relaxed);
         } catch (RuntimeException e) {
             log.warn("RAG chat dated search failed on site '{}' (value filters only): {}", siteName,
                     e.getMessage());
             return new DatedRetrieval(filters, 0);
         }
+    }
+
+    /**
+     * One search of the period's documents with {@code filters}, inside the caller's
+     * {@code fence} (T1420), sorted by {@code startField} and capped at {@link #DATED_HITS}.
+     */
+    private java.util.Optional<com.viglet.turing.searchengine.dsl.TurDslSearchResponse.Hits> periodHits(
+            String siteName, Locale locale, com.viglet.turing.sn.nl.TurSNNLFilters nlFilters,
+            List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> filters, java.util.Map<String, List<String>> fence,
+            String startField) {
+        List<com.viglet.turing.sn.nl.TurSNNLFilters.Filter> fenced = new ArrayList<>(filters);
+        if (fence != null) {
+            fence.forEach((field, values) -> {
+                if (values != null && !values.isEmpty()) {
+                    fenced.add(new com.viglet.turing.sn.nl.TurSNNLFilters.Filter(field, List.copyOf(values),
+                            null, null, List.of(), 1.0, true));
+                }
+            });
+        }
+        com.viglet.turing.sn.nl.TurSNNLFilters scoped = new com.viglet.turing.sn.nl.TurSNNLFilters(true,
+                nlFilters.text(), "", List.copyOf(fenced), nlFilters.fq(), nlFilters.dropped());
+        com.viglet.turing.searchengine.dsl.TurDslQuery query =
+                com.viglet.turing.sn.nl.TurSNNLFilterService.toQuery(scoped, null, null);
+        return dslSearchService.search(siteName, locale.toString(),
+                        com.viglet.turing.rag.catalog.planning.TurCopilotQueryBodies.of(query,
+                                List.of(Map.of(startField, "asc")), DATED_HITS))
+                .map(com.viglet.turing.searchengine.dsl.TurDslSearchResponse::hits);
+    }
+
+    private static List<String> periodIds(
+            java.util.Optional<com.viglet.turing.searchengine.dsl.TurDslSearchResponse.Hits> hits, String endField) {
+        return upcomingFirst(hits.map(com.viglet.turing.searchengine.dsl.TurDslSearchResponse.Hits::hits)
+                .orElse(List.of()), endField, java.time.Instant.now());
     }
 
     /**

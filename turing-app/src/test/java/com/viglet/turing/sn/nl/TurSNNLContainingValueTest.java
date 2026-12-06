@@ -30,22 +30,22 @@ class TurSNNLContainingValueTest {
 
     private static final CharArraySet PT = TurSNQueryRelaxer.stopWords(Locale.of("pt", "BR"));
 
-    private static final Set<String> PLACES = Set.of("Casarão FESPSP", "Auditório Florestan Fernandes",
+    private static final Set<String> PLACES = Set.of("Casarão Educacao", "Auditório Central",
             "Biblioteca Central");
-    private static final Set<String> PUBLISHERS = Set.of("Editora Sociologia e Política",
-            "Revista de Sociologia Aplicada");
+    private static final Set<String> PUBLISHERS = Set.of("Editora Ensino e Cultura",
+            "Revista de Ensino Aplicado");
 
     @Test
     void theShortNameGroundsToTheValueThatHoldsIt() {
-        assertThat(TurSNNLFilterService.containing("Casarão", PLACES, PT)).isEqualTo("Casarão FESPSP");
-        assertThat(TurSNNLFilterService.containing("casarao", PLACES, PT)).isEqualTo("Casarão FESPSP");
-        assertThat(TurSNNLFilterService.containing("Sociologia e Política", PUBLISHERS, PT))
-                .isEqualTo("Editora Sociologia e Política");
+        assertThat(TurSNNLFilterService.containing("Casarão", PLACES, PT)).isEqualTo("Casarão Educacao");
+        assertThat(TurSNNLFilterService.containing("casarao", PLACES, PT)).isEqualTo("Casarão Educacao");
+        assertThat(TurSNNLFilterService.containing("Ensino e Cultura", PUBLISHERS, PT))
+                .isEqualTo("Editora Ensino e Cultura");
     }
 
     @Test
     void aNameSeveralValuesHoldIsNotGuessed() {
-        assertThat(TurSNNLFilterService.containing("Sociologia", PUBLISHERS, PT)).isNull();
+        assertThat(TurSNNLFilterService.containing("Ensino", PUBLISHERS, PT)).isNull();
     }
 
     @Test

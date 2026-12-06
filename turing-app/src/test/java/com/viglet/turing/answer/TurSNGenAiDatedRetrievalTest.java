@@ -79,12 +79,12 @@ class TurSNGenAiDatedRetrievalTest {
     @DisplayName("A range confines retrieval to the documents the site's search finds in the period")
     void aRangeConfinesRetrievalToThePeriod() {
         ArgumentCaptor<TurDslQueryRequest> body = ArgumentCaptor.forClass(TurDslQueryRequest.class);
-        when(dslSearchService.search(eq("fespsp"), eq("pt_BR"), body.capture()))
+        when(dslSearchService.search(eq("educacao"), eq("pt_BR"), body.capture()))
                 .thenReturn(Optional.of(hits("expo", "talk")));
         TurSNNLFilters.Filter palestra = new TurSNNLFilters.Filter("tipo_evento", List.of("Palestra"), null, null,
                 List.of("palestras"), 0.6, true);
 
-        Map<String, List<String>> filters = genAi.retrievalFilters("fespsp", PT, thisWeek("o que tem", palestra));
+        Map<String, List<String>> filters = genAi.retrievalFilters("educacao", PT, thisWeek("o que tem", palestra));
 
         assertThat(filters).containsExactly(Map.entry("tipo_evento", List.of("Palestra")),
                 Map.entry(TurSNGenAi.SOURCE_ID, List.of("expo", "talk")));
@@ -102,10 +102,10 @@ class TurSNGenAiDatedRetrievalTest {
     @DisplayName("T1364: leftover words never narrow the period, which is searched once, by its start date")
     void leftoverWordsNeverNarrowThePeriod() {
         ArgumentCaptor<TurDslQueryRequest> body = ArgumentCaptor.forClass(TurDslQueryRequest.class);
-        when(dslSearchService.search(eq("fespsp"), eq("pt_BR"), body.capture()))
+        when(dslSearchService.search(eq("educacao"), eq("pt_BR"), body.capture()))
                 .thenReturn(Optional.of(hits("expo", "sarau")));
 
-        Map<String, List<String>> filters = genAi.retrievalFilters("fespsp", PT, thisWeek("FESPSP"));
+        Map<String, List<String>> filters = genAi.retrievalFilters("educacao", PT, thisWeek("Educacao"));
 
         assertThat(filters).containsExactly(Map.entry(TurSNGenAi.SOURCE_ID, List.of("expo", "sarau")));
         verify(dslSearchService, times(1)).search(any(), any(), any());
@@ -139,11 +139,11 @@ class TurSNGenAiDatedRetrievalTest {
         when(vectorStore.similaritySearch(fetched.capture()))
                 .thenReturn(List.of(chunk("sarau-1", "sarau"), chunk("sarau-2", "sarau")));
         TurGenAiContext context = TurGenAiContext.builder().enabled(true).vectorStore(vectorStore)
-                .siteName("fespsp").build();
+                .siteName("educacao").build();
         List<Document> vectorPass = List.of(chunk("expo-1", "expo"), chunk("talk-1", "talk"),
                 chunk("fri-1", "fri"), chunk("sun-1", "sun"), chunk("sat-1", "sat"), chunk("fri-2", "fri"));
 
-        List<Document> ordered = genAi.inPeriodOrder(context, "o que tem esta semana na FESPSP?",
+        List<Document> ordered = genAi.inPeriodOrder(context, "o que tem esta semana na Educacao?",
                 Map.of(TurSNGenAi.SOURCE_ID, week), vectorPass);
 
         assertThat(ordered).extracting(Document::getId)
@@ -156,27 +156,27 @@ class TurSNGenAiDatedRetrievalTest {
     @Test
     @DisplayName("T1364: above the bound, the answer is told its list was cut")
     void aCutListIsSaid() {
-        when(dslSearchService.search(eq("fespsp"), eq("pt_BR"), any()))
+        when(dslSearchService.search(eq("educacao"), eq("pt_BR"), any()))
                 .thenReturn(Optional.of(hits(42, "expo", "sarau")));
 
-        TurSNGenAi.DatedRetrieval dated = genAi.datedRetrieval("fespsp", PT, thisWeek(""));
+        TurSNGenAi.DatedRetrieval dated = genAi.datedRetrieval("educacao", PT, thisWeek(""));
 
         assertThat(dated.cut()).isTrue();
         assertThat(TurSNGenAi.cutNote(dated)).contains("first 2 of the 42 items")
                 .contains("not complete");
-        when(dslSearchService.search(eq("fespsp"), eq("pt_BR"), any()))
+        when(dslSearchService.search(eq("educacao"), eq("pt_BR"), any()))
                 .thenReturn(Optional.of(hits("expo", "sarau")));
-        assertThat(TurSNGenAi.cutNote(genAi.datedRetrieval("fespsp", PT, thisWeek("")))).isEmpty();
+        assertThat(TurSNGenAi.cutNote(genAi.datedRetrieval("educacao", PT, thisWeek("")))).isEmpty();
     }
 
     @Test
     @DisplayName("T1420: the period's search carries the caller's fence, so its capped list is the fence's documents")
     void thePeriodSearchCarriesTheFence() {
         ArgumentCaptor<TurDslQueryRequest> body = ArgumentCaptor.forClass(TurDslQueryRequest.class);
-        when(dslSearchService.search(eq("fespsp"), eq("pt_BR"), body.capture()))
+        when(dslSearchService.search(eq("educacao"), eq("pt_BR"), body.capture()))
                 .thenReturn(Optional.of(hits("sarau")));
 
-        TurSNGenAi.DatedRetrieval dated = genAi.datedRetrieval("fespsp", PT, thisWeek(""),
+        TurSNGenAi.DatedRetrieval dated = genAi.datedRetrieval("educacao", PT, thisWeek(""),
                 Map.of("site_key", List.of("institucional", "projetos")));
 
         assertThat(dated.filters()).containsExactly(Map.entry(TurSNGenAi.SOURCE_ID, List.of("sarau")));
@@ -187,8 +187,55 @@ class TurSNGenAiDatedRetrievalTest {
                     assertThat(terms.values()).containsExactly("institucional", "projetos");
                 }));
         // Without a fence the period's search is the whole site's, as before.
-        genAi.datedRetrieval("fespsp", PT, thisWeek(""), null);
+        genAi.datedRetrieval("educacao", PT, thisWeek(""), null);
         assertThat(((TurDslQuery.Bool) body.getValue().query()).filter()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("T1421: a value that empties the period is relaxed, inside the fence, and named in dropped")
+    void aValueThatEmptiesThePeriodIsRelaxed() {
+        ArgumentCaptor<TurDslQueryRequest> body = ArgumentCaptor.forClass(TurDslQueryRequest.class);
+        when(dslSearchService.search(eq("educacao"), eq("pt_BR"), body.capture()))
+                .thenReturn(Optional.of(hits()), Optional.of(hits("sarau")));
+        TurSNNLFilters.Filter room = new TurSNNLFilters.Filter("evento_local", List.of("Educacao"), null, null,
+                List.of("Educacao"), 1.0, true);
+        TurSNNLFilters parsed = new TurSNNLFilters(true, "esta semana na Educacao", "",
+                List.of(THIS_WEEK_START, THIS_WEEK_END, room), List.of("evento_local:Educacao", "data_fim:[x TO *]"),
+                List.of());
+
+        TurSNGenAi.DatedRetrieval dated = genAi.datedRetrieval("educacao", PT, parsed,
+                Map.of("site_key", List.of("institucional")));
+
+        assertThat(dated.filters()).containsExactly(Map.entry(TurSNGenAi.SOURCE_ID, List.of("sarau")));
+        assertThat(dated.relaxed()).containsExactly(room);
+        verify(dslSearchService, times(2)).search(any(), any(), any());
+        // The retry keeps the period and the fence, and leaves the room out.
+        TurDslQuery.Bool retry = (TurDslQuery.Bool) body.getAllValues().get(1).query();
+        assertThat(retry.filter()).hasSize(3)
+                .noneSatisfy(clause -> assertThat(clause).isInstanceOfSatisfying(TurDslQuery.Term.class,
+                        term -> assertThat(term.field()).isEqualTo("evento_local")))
+                .anySatisfy(clause -> assertThat(clause).isInstanceOfSatisfying(TurDslQuery.Term.class,
+                        term -> assertThat(term.field()).isEqualTo("site_key")));
+        TurSNNLFilters applied = dated.applied(parsed);
+        assertThat(applied.filters()).containsExactly(THIS_WEEK_START, THIS_WEEK_END);
+        assertThat(applied.fq()).containsExactly("data_fim:[x TO *]");
+        assertThat(applied.dropped()).containsExactly(new TurSNNLFilters.Dropped("evento_local", "Educacao",
+                com.viglet.turing.sn.nl.TurSNNLFilterService.EMPTIES_PERIOD));
+    }
+
+    @Test
+    @DisplayName("T1421: a value that leaves the period empty either way is kept, and nothing is relaxed")
+    void aValueIsKeptWhenThePeriodIsEmptyAnyway() {
+        when(dslSearchService.search(eq("educacao"), eq("pt_BR"), any())).thenReturn(Optional.of(hits()));
+        TurSNNLFilters.Filter palestra = new TurSNNLFilters.Filter("tipo_evento", List.of("Palestra"), null, null,
+                List.of("palestras"), 1.0, true);
+        TurSNNLFilters parsed = thisWeek("", palestra);
+
+        TurSNGenAi.DatedRetrieval dated = genAi.datedRetrieval("educacao", PT, parsed);
+
+        assertThat(dated.filters()).containsExactly(Map.entry("tipo_evento", List.of("Palestra")));
+        assertThat(dated.relaxed()).isEmpty();
+        assertThat(dated.applied(parsed)).isSameAs(parsed);
     }
 
     private static TurDslSearchResponse.Hit dated(String id, String end) {
@@ -199,10 +246,10 @@ class TurSNGenAiDatedRetrievalTest {
     @DisplayName("Nothing in the period, a failing search, or no range leaves the value filters alone")
     void nothingDatedLeavesTheValueFilters() {
         when(dslSearchService.search(any(), any(), any())).thenReturn(Optional.of(hits()));
-        assertThat(genAi.retrievalFilters("fespsp", PT, thisWeek(""))).isEmpty();
+        assertThat(genAi.retrievalFilters("educacao", PT, thisWeek(""))).isEmpty();
 
         when(dslSearchService.search(any(), any(), any())).thenThrow(new IllegalStateException("engine down"));
-        assertThat(genAi.retrievalFilters("fespsp", PT, thisWeek(""))).isEmpty();
+        assertThat(genAi.retrievalFilters("educacao", PT, thisWeek(""))).isEmpty();
 
         TurDslSearchService untouched = mock(TurDslSearchService.class);
         TurSNGenAi plain = new TurSNGenAi(null, null, null, null, null, null, null, null, null, null,
@@ -210,7 +257,7 @@ class TurSNGenAiDatedRetrievalTest {
         TurSNNLFilters values = new TurSNNLFilters(true, "palestras", "", List.of(new TurSNNLFilters.Filter(
                 "tipo_evento", List.of("Palestra"), null, null, List.of("palestras"), 1.0, true)), List.of(),
                 List.of());
-        assertThat(plain.retrievalFilters("fespsp", PT, values))
+        assertThat(plain.retrievalFilters("educacao", PT, values))
                 .containsExactly(Map.entry("tipo_evento", List.of("Palestra")));
         verifyNoInteractions(untouched);
     }
@@ -218,12 +265,12 @@ class TurSNGenAiDatedRetrievalTest {
     @Test
     @DisplayName("The lexical top-up stays inside the period's documents")
     void theTopUpStaysInsideThePeriod() {
-        when(dslSearchService.search(eq("fespsp"), eq("pt_BR"), any()))
+        when(dslSearchService.search(eq("educacao"), eq("pt_BR"), any()))
                 .thenReturn(Optional.of(hits("old-talk", "expo")));
         ArgumentCaptor<SearchRequest> fetched = ArgumentCaptor.forClass(SearchRequest.class);
         when(vectorStore.similaritySearch(fetched.capture())).thenReturn(List.of(chunk("e-1", "expo")));
         TurGenAiContext context = TurGenAiContext.builder().enabled(true).vectorStore(vectorStore)
-                .siteName("fespsp").build();
+                .siteName("educacao").build();
 
         genAi.withLexicalRecall(context, "o que tem esta semana", PT,
                 Map.of(TurSNGenAi.SOURCE_ID, List.of("expo", "talk")), List.of());
@@ -270,7 +317,7 @@ class TurSNGenAiDatedRetrievalTest {
                         new org.springframework.ai.chat.messages.AssistantMessage("NO")))));
         String note = TurSNGenAi.periodNote(thisWeek(""), java.time.LocalDate.of(2026, 11, 27));
 
-        boolean answerable = genAi.canAnswerFromRetrievedContent(context, "o que tem esta semana na FESPSP?",
+        boolean answerable = genAi.canAnswerFromRetrievedContent(context, "o que tem esta semana na Educacao?",
                 List.of(new Document("Sarau no Casarão, 29 de novembro")), note);
 
         assertThat(answerable).isFalse();

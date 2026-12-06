@@ -27,8 +27,6 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
-- 📋 **T1421** (deps: T1420 ✅) **when an extracted value filter empties the resolved period, the chat declines instead of relaxing the value filter** — 'Esta semana na FESPSP' filters on one room, empties the week and the answer refuses. → §CXCII.10
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

@@ -2012,11 +2012,15 @@ export interface TurNLFilter {
   readonly grounded: boolean;
 }
 
-/** T1085 — a value the parser proposed that is not a filter. */
+/**
+ * T1085 — a value the parser proposed that is not a filter. T1421 — `EMPTIES_PERIOD`
+ * arrives only in the chat's filters event: a grounded value the answer left out
+ * because, with it, the question's period held no document.
+ */
 export interface TurNLDroppedFilter {
   readonly field: string;
   readonly value: string;
-  readonly reason: "UNKNOWN_FIELD" | "NOT_IN_SITE";
+  readonly reason: "UNKNOWN_FIELD" | "NOT_IN_SITE" | "EMPTIES_PERIOD";
 }
 
 /** T1085 — response of {@link postNlFilters}. */

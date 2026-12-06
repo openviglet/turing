@@ -51,7 +51,7 @@ final class InsightsTest extends PluginTestCase {
 				'/metrics/searched-terms' => array(
 					'terms' => array(
 						array(
-							'term'       => 'aluno@fespsp.org.br',
+							'term'       => 'aluno@educacao.org.br',
 							'searches'   => 2,
 							'avgResults' => 0,
 						),
@@ -103,7 +103,7 @@ final class InsightsTest extends PluginTestCase {
 					'terms'        => array(
 						$row( '123.456.789-09', 15 ),
 						$row( '20231234', 15 ),
-						$row( 'aluno@fespsp.org.br', 15 ),
+						$row( 'aluno@educacao.org.br', 15 ),
 						$row( 'biblioteca', 13 ),
 						$row( 'agenda 2026/11/20', 4 ),
 						$row( 'como faço a rematrícula do segundo semestre de 2026', 2 ),

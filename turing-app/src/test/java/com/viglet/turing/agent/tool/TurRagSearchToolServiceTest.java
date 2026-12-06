@@ -64,10 +64,10 @@ class TurRagSearchToolServiceTest {
     /** T1363 — the tool's text reads a site chunk's times in that site's wall clock. */
     @Test
     void siteChunkTimesAreInTheSiteWallClock() {
-        org.mockito.Mockito.when(nlFilterService.timeZone("fespsp"))
+        org.mockito.Mockito.when(nlFilterService.timeZone("educacao"))
                 .thenReturn(java.util.Optional.of(java.time.ZoneId.of("America/Sao_Paulo")));
         Document chunk = new Document("# Dialogos sobre o SUS\nstartDate: 2026-11-24T22:00:00Z",
-                Map.of("sites", List.of("fespsp")));
+                Map.of("sites", List.of("educacao")));
         Document asset = new Document("uploaded 2026-11-24T22:00:00Z", Map.of());
 
         Map<String, java.util.Optional<java.time.ZoneId>> zones = new java.util.HashMap<>();
