@@ -29,6 +29,7 @@
 ## Block CW — Chat retrieval recalls what the site's search finds
 
 - 📋 **T1434** (deps: —) **Indexed documents whose embedding never ran (a lost queue) stay without chunks, and nothing finds or re-embeds them** — Chat silently never retrieves them: 70 of 81 PDFs were searchable but invisible to the assistant. → §CXCIII.1
+- 📋 **T1435** (deps: —) **The site's embeddingQueue reads 0 while batches already delivered to the embedding listener still wait** — A caller that waits for zero before a restart or snapshot saves a vector store missing those documents. → §CXCIII.2
 
 ## Done when — T1184
 

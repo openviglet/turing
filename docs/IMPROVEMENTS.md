@@ -2545,3 +2545,27 @@ What Turing should do:
 Workaround: the project re-sends every PDF (`wp eval '(new
 Viglet_Turing_Pdf())->index_all();'`). The lab's snapshot script is to refuse saving
 while `embeddingQueue` > 0.
+
+### CXCIII.2 embeddingQueue zero before the store is caught up (T1435)
+
+Found in fespsp-institucional, lab at image 3b298f8 (embedded Artemis, non-persistent,
+Lucene store, bge-m3 on Ollama in CPU).
+
+Request: the plugin re-sent 81 PDFs as 9 zip imports (`index_all`, ten per batch). All
+81 showed `Indexed the Object ID` within minutes. `GET /api/sn/{id}/monitoring` then
+answered `{"documents":3322,"embeddingQueue":0,"queue":0,…}`.
+
+What happened: the embedding listener kept going for more than ten minutes after that,
+one PDF every 30–90 s (`[Lucene] Deleted embeddings where
+source_id=institucional:post:617`, `…616`, `…615`). An export of the collection at that
+moment had chunks for 50 of the 81 PDFs. The count T1416 added read zero while about 31
+documents still waited. The batches had most likely been delivered to the single
+consumer (client prefetch, or the batch in flight), so the queue no longer counts them.
+
+Expected: `embeddingQueue` (and Health) counts what is left to embed: messages queued,
+delivered and not acknowledged, and the documents of the batch in flight. "0" should
+mean the vector store is caught up. Better still, report documents rather than batches.
+
+Cost: a script that waits on `embeddingQueue == 0` before snapshotting or restarting, as
+the lab now does, saves a store missing those documents. That is how T1434's 70 PDFs
+went missing. No workaround but waiting on the log.
