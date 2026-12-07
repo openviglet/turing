@@ -2408,6 +2408,26 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.69 A grounded chat answer always carries its citations (T1431)
+
+fespsp-institucional, search lab on Turing b7eb6e8 with gpt-4o-mini, SN site `fespsp`,
+STRICT_RAG on. The WordPress assistant posts to `POST /api/sn/fespsp/chat/conversation`
+with `includeFilters` and `filters.site_key` set to the three sites.
+
+The lab's AI suite has 25 questions, each in a new conversation. Four runs gave 100 turns. Two turns gave a correct answer drawn from the index, with no `[n]` and no cited source, so the plugin showed no source card:
+- "Quais livros a Editora Sociologia e Política publicou?" listed the right titles from the `livro` documents but cited no `/livros/` page (run 2; cited in runs 1, 3 and 4);
+- "Qual é o documento para o Edital do Processo Seletivo 2026.2?" described the edital without linking its PDF (run 1; cited in runs 2–4).
+
+The same image and index pass 25 of 25 in the other runs. So retrieval is fine: the
+composer sometimes leaves citations out, and nothing downstream notices.
+
+Expected:
+- An answer built from retrieved documents always carries citations. When the model's text has no `[n]`, the server asks again once, or attaches the sources the judge accepted as the turn's citations.
+- The `includeRetrieval` trace says when citations were missing and how they were filled.
+- A test where the model returns uncited text over a non-empty retrieval expects citations on the turn.
+
+Workaround: none. The lab AI suite reports these as one-off failures.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
