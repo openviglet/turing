@@ -26,6 +26,13 @@ card shows how many posts are done of how many, how many failed, a batch waiting
 tried again and **Cancel reindex**, and it updates every few seconds. Cancelling keeps what
 was already sent.
 
+A plugin run from a Git checkout can fall out of step with itself: a pull brings new
+front-end scripts while the built SDK stays what the last `npm run build` copied. The
+search blocks, the assistant and the instant search then fail to load in the browser.
+**Health** says so at the top, naming each script and the names it imports that the built
+SDK lacks; `npm run build` in the plugin's folder fixes it. A release zip never shows this,
+as its scripts and its SDK come from one commit.
+
 ## When the AI budget runs out
 
 Viglet Turing can cap what a site spends on AI. Once the cap is

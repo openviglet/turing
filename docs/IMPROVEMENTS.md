@@ -2408,36 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.68 A stale SDK bundle is detected and named (T1430)
-
-fespsp-institucional, search lab. The WordPress container mounts the plugin from a
-Turing checkout (`turing/latest/wordpress/src`), as the plugin's demo and E2E composes
-do. A `git pull` brought in T1427, and the browser logged `The requested module
-'viglet-turing/search' does not provide an export named 'citationParts'`: the tracked
-`public/search.js` was new, the gitignored `src/admin/build/turing-sdk.js` was the 2
-December build. The failed import takes down every module that imports `search.js`
-(answer, Go deeper, assistant, overlay); results survive only as the server render.
-Nothing in wp-admin says so. T1392 rebuilds a stale SDK, but only inside `npm run
-build`.
-
-A minimum SDK version cannot detect this: the SDK's version moves only on npm publish
-(2026.3.18 held through T1427), and the composes mount only `wordpress/src`, so PHP
-never sees `frontend/packages/sdk`. The class is wider than the SDK: any built module
-can fall behind the tracked `public/` sources, and both modules are registered under
-versions a pull does not change (`VIGLET_TURING_VERSION`, the npm version), so a cached
-browser keeps the old file even after a rebuild.
-
-Fix, in the plugin:
-- The Health page imports `viglet-turing/search` dynamically; a rejected import shows the
-  browser's message and names `npm run build`.
-- Script modules are versioned by content: `copy-sdk.mjs` writes a hash of the copied file
-  into `turing-sdk.asset.php`, and `public/*.js` use `filemtime`.
-
-Tests: a Health test where the import rejects shows the notice; `copy-sdk.mjs` writes a
-version that changes with the file's bytes.
-
-Workaround: `node wordpress/bin/copy-sdk.mjs` after a pull.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

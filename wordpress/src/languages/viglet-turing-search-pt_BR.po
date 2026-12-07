@@ -19,7 +19,7 @@ msgid "Integrate WordPress with Viglet Turing search engine for powerful content
 msgstr "Integre o WordPress ao mecanismo de busca Viglet Turing para indexar e buscar o seu conteúdo."
 
 #: src/admin/views/settings-page.php:40
-#: assets/admin/health.js:382
+#: assets/admin/health.js:423
 msgid "Connection"
 msgstr "Conexão"
 
@@ -726,7 +726,7 @@ msgstr "Excluído da busca"
 
 #: src/includes/class-viglet-turing-post-state.php:82
 #: src/includes/class-viglet-turing-post-state.php:90
-#: assets/admin/health.js:625
+#: assets/admin/health.js:666
 #: src/admin/js/editor-panel.js:313
 msgid "Failed"
 msgstr "Falhou"
@@ -774,11 +774,11 @@ msgstr "Anterior"
 msgid "Next"
 msgstr "Próxima"
 
-#: src/viglet-turing.php:1060
+#: src/viglet-turing.php:1061
 msgid "No published post of this type to preview."
 msgstr "Não há post publicado deste tipo para pré-visualizar."
 
-#: src/viglet-turing.php:1085
+#: src/viglet-turing.php:1086
 msgid "The body needs a mapping object keyed by post type."
 msgstr "O corpo precisa de um objeto mapping com uma chave por tipo de post."
 
@@ -803,106 +803,106 @@ msgid "never"
 msgstr "nunca"
 
 #. translators: 1: the SN site, 2: the site key.
-#: assets/admin/health.js:394
+#: assets/admin/health.js:435
 #, js-format
 msgid "SN site %1$s, site key %2$s."
 msgstr "Site SN %1$s, chave do site %2$s."
 
 #. translators: %s: why Turing refused the fields.
-#: assets/admin/health.js:406
+#: assets/admin/health.js:447
 #, js-format
 msgid "The mapped fields are not provisioned: %s"
 msgstr "Os campos mapeados não estão no Turing: %s"
 
-#: assets/admin/health.js:433
+#: assets/admin/health.js:474
 msgid "Documents"
 msgstr "Documentos"
 
-#: assets/admin/health.js:440
+#: assets/admin/health.js:481
 msgid "Post type"
 msgstr "Tipo de post"
 
-#: assets/admin/health.js:446
+#: assets/admin/health.js:487
 msgid "Published in WordPress"
 msgstr "Publicados no WordPress"
 
-#: assets/admin/health.js:452
+#: assets/admin/health.js:493
 msgid "Indexed in Viglet Turing"
 msgstr "Indexados no Viglet Turing"
 
-#: assets/admin/health.js:467
+#: assets/admin/health.js:508
 msgid "unknown"
 msgstr "desconhecido"
 
-#: assets/admin/health.js:477
+#: assets/admin/health.js:518
 msgid "(differs: run a reindex)"
 msgstr "(diferente: rode uma reindexação)"
 
-#: assets/admin/health.js:504
+#: assets/admin/health.js:545
 msgid "Queue"
 msgstr "Fila"
 
 #. translators: 1: jobs waiting, 2: jobs that stopped retrying.
-#: assets/admin/health.js:510
+#: assets/admin/health.js:551
 #, js-format
 msgid "%1$d waiting, %2$d stopped retrying."
 msgstr "%1$d aguardando, %2$d desistiram de tentar."
 
 #. translators: 1: when, 2: documents sent, 3: documents that failed.
-#: assets/admin/health.js:522
+#: assets/admin/health.js:563
 #, js-format
 msgid "Last run %1$s: %2$d sent, %3$d failed."
 msgstr "Última execução %1$s: %2$d enviados, %3$d falharam."
 
-#: assets/admin/health.js:530
+#: assets/admin/health.js:571
 msgid "The queue has not sent anything yet."
 msgstr "A fila ainda não enviou nada."
 
 #. translators: %d: failed jobs put back in line.
-#: assets/admin/health.js:544
+#: assets/admin/health.js:585
 #, js-format
 msgid "%d failed jobs put back in line."
 msgstr "%d tarefas com falha voltaram para a fila."
 
-#: assets/admin/health.js:553
+#: assets/admin/health.js:594
 msgid "Retry failed"
 msgstr "Tentar de novo as que falharam"
 
 #. translators: 1: sent, 2: failed.
-#: assets/admin/health.js:566
+#: assets/admin/health.js:607
 #, js-format
 msgid "Sent %1$d, %2$d failed."
 msgstr "%1$d enviados, %2$d falharam."
 
-#: assets/admin/health.js:576
+#: assets/admin/health.js:617
 msgid "Send queue now"
 msgstr "Enviar a fila agora"
 
-#: assets/admin/health.js:586
+#: assets/admin/health.js:627
 msgid "Last events"
 msgstr "Últimos eventos"
 
-#: assets/admin/health.js:594
+#: assets/admin/health.js:635
 msgid "When"
 msgstr "Quando"
 
-#: assets/admin/health.js:597
+#: assets/admin/health.js:638
 msgid "What"
 msgstr "O quê"
 
-#: assets/admin/health.js:600
+#: assets/admin/health.js:641
 msgid "Post"
 msgstr "Post"
 
-#: assets/admin/health.js:603
+#: assets/admin/health.js:644
 msgid "Result"
 msgstr "Resultado"
 
-#: assets/admin/health.js:621
+#: assets/admin/health.js:662
 msgid "OK"
 msgstr "OK"
 
-#: assets/admin/health.js:639
+#: assets/admin/health.js:680
 msgid "Nothing has been sent yet."
 msgstr "Nada foi enviado ainda."
 
@@ -1378,15 +1378,15 @@ msgid_plural "%d AI features are off."
 msgstr[0] "%d recurso de IA está desligado."
 msgstr[1] "%d recursos de IA estão desligados."
 
-#: src/viglet-turing.php:104
+#: src/viglet-turing.php:105
 msgid "Answers with sources"
 msgstr "Respostas com fontes"
 
-#: src/viglet-turing.php:105
+#: src/viglet-turing.php:106
 msgid "Chat"
 msgstr "Chat"
 
-#: src/viglet-turing.php:106
+#: src/viglet-turing.php:107
 msgid "Natural-language filters"
 msgstr "Filtros em linguagem natural"
 
@@ -2256,7 +2256,7 @@ msgstr "Respostas com fontes e chat sobre o conteúdo deste site, pelo Agente de
 msgid "Turn on generative AI for this site in Viglet Turing"
 msgstr "Ativar a IA generativa deste site no Viglet Turing"
 
-#: src/viglet-turing.php:136
+#: src/viglet-turing.php:137
 msgid "Turn on Generative AI under Settings › Search, then save the fields on the Fields screen."
 msgstr "Ative a IA generativa em Configurações › Busca e depois salve os campos na tela Campos."
 
@@ -2630,15 +2630,15 @@ msgctxt "block keyword"
 msgid "question"
 msgstr "pergunta"
 
-#: src/viglet-turing.php:111
+#: src/viglet-turing.php:112
 msgid "Viglet Turing search block, with \"Answer questions from this site’s content\" on"
 msgstr "Bloco de busca do Viglet Turing, com \"Responder perguntas com o conteúdo deste site\" ligado"
 
-#: src/viglet-turing.php:112
+#: src/viglet-turing.php:113
 msgid "Site assistant block, or its launcher on every page"
 msgstr "Bloco Assistente do site, ou o botão dele em todas as páginas"
 
-#: src/viglet-turing.php:113
+#: src/viglet-turing.php:114
 msgid "Viglet Turing search block, with \"Suggest the filters a sentence names\" on"
 msgstr "Bloco de busca do Viglet Turing, com \"Sugerir os filtros que uma frase cita\" ligado"
 
@@ -3018,7 +3018,7 @@ msgid "Preview"
 msgstr "Pré-visualização"
 
 #. translators: %d: how many documents another source sent under this site key.
-#: assets/admin/health.js:418
+#: assets/admin/health.js:459
 #, js-format
 msgid "%d document under this site key came from another source. Index All, Delete All and the sweep leave it alone."
 msgid_plural "%d documents under this site key came from another source. Index All, Delete All and the sweep leave them alone."
@@ -3069,11 +3069,11 @@ msgstr "Manter %s no plano"
 msgid "Unavailable"
 msgstr "Indisponível"
 
-#: src/viglet-turing.php:107
+#: src/viglet-turing.php:108
 msgid "Copilot"
 msgstr "Copiloto"
 
-#: src/viglet-turing.php:114
+#: src/viglet-turing.php:115
 msgid "Ask this site block"
 msgstr "Bloco Pergunte a este site"
 
@@ -3248,7 +3248,7 @@ msgstr "Uma reindexação já está rodando."
 msgid "Posts of type %s are not indexed."
 msgstr "Posts do tipo %s não são indexados."
 
-#: src/viglet-turing.php:899
+#: src/viglet-turing.php:900
 msgid "Name the content to index: post_type is all, or one post type."
 msgstr "Diga o que indexar: post_type é all, ou um tipo de post."
 
@@ -3311,7 +3311,7 @@ msgstr "Última reindexação: %1$s, %2$s. %3$d enviados, %4$d com falha, de %5$
 msgid "No reindex has run from wp-admin yet. Index All under Settings › Actions starts one."
 msgstr "Nenhuma reindexação rodou pelo wp-admin ainda. Indexar tudo, em Configurações › Ações, inicia uma."
 
-#: assets/admin/health.js:497
+#: assets/admin/health.js:538
 msgid "Reindex cancelled."
 msgstr "Reindexação cancelada."
 
@@ -3717,3 +3717,13 @@ msgstr "o documento dele não tem endereço web"
 #: src/includes/class-viglet-turing-ai-quota.php:196
 msgid "Too many questions in a short time; try again in a moment."
 msgstr "Muitas perguntas em pouco tempo; tente de novo em instantes."
+
+#: assets/admin/health.js:316
+msgid "The plugin’s built scripts are older than its sources, so the search blocks, the assistant and the instant search do not load in the browser. Run npm run build in the plugin’s folder."
+msgstr "Os scripts compilados do plugin são mais antigos que o código-fonte, por isso os blocos de busca, o assistente e a busca instantânea não carregam no navegador. Rode npm run build na pasta do plugin."
+
+#. translators: 1: a script file, 2: the names it imports that the built SDK lacks.
+#: assets/admin/health.js:326
+#, js-format
+msgid "%1$s imports %2$s, which the built SDK does not export."
+msgstr "%1$s importa %2$s, que o SDK compilado não exporta."

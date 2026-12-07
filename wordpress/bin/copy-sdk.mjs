@@ -18,6 +18,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sdkVersion } from './sdk-version.mjs';
 
 const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const frontend = join( root, '..', 'frontend' );
@@ -75,10 +76,14 @@ const { version } = JSON.parse(
 const out = join( root, 'src', 'admin', 'build' );
 mkdirSync( out, { recursive: true } );
 copyFileSync( sdkFile, join( out, 'turing-sdk.js' ) );
-// The version the PHP side registers the module with, so a new SDK busts browser caches.
+// The version the PHP side registers the module with: the package version alone is the same
+// across commits, so the file's hash makes each rebuild reach a browser that cached the last.
 writeFileSync(
 	join( out, 'turing-sdk.asset.php' ),
-	`<?php return array( 'version' => '${ version }' );\n`
+	`<?php return array( 'version' => '${ sdkVersion(
+		version,
+		readFileSync( sdkFile )
+	) }' );\n`
 );
 process.stdout.write(
 	`@viglet/turing-sdk ${ version } -> src/admin/build/turing-sdk.js\n`

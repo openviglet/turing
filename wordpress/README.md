@@ -197,7 +197,10 @@ npm, so the plugin ships the SDK of its own commit. When that folder has no buil
 `pnpm --filter @viglet/turing-sdk build` in `frontend/` (which needs its `pnpm install`).
 
 The release zip and `run-docker.cmd` build them; a checkout without a build shows a notice on
-the Health page instead of a blank one.
+the Health page instead of a blank one. After a pull, a build older than `src/public/` makes
+the browser refuse the front-end modules: Health names each module and the SDK exports it
+lacks (Turing T1430) until `npm run build` runs again. The modules are registered with their
+file times and the SDK with a hash of its bytes, so a rebuild reaches a cached browser.
 
 ### Browser tests (Playwright)
 

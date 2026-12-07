@@ -7,7 +7,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T14:50:49+00:00\n"
+"POT-Creation-Date: 2026-12-07T00:28:31+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: viglet-turing-search\n"
@@ -23,7 +23,7 @@ msgid "Integrate WordPress with Viglet Turing search engine for powerful content
 msgstr ""
 
 #: src/admin/views/settings-page.php:40
-#: assets/admin/health.js:382
+#: assets/admin/health.js:423
 msgid "Connection"
 msgstr ""
 
@@ -1903,7 +1903,7 @@ msgstr ""
 
 #: src/includes/class-viglet-turing-post-state.php:82
 #: src/includes/class-viglet-turing-post-state.php:90
-#: assets/admin/health.js:625
+#: assets/admin/health.js:666
 #: src/admin/js/editor-panel.js:313
 msgid "Failed"
 msgstr ""
@@ -2101,51 +2101,51 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: src/viglet-turing.php:104
+#: src/viglet-turing.php:105
 msgid "Answers with sources"
 msgstr ""
 
-#: src/viglet-turing.php:105
+#: src/viglet-turing.php:106
 msgid "Chat"
 msgstr ""
 
-#: src/viglet-turing.php:106
+#: src/viglet-turing.php:107
 msgid "Natural-language filters"
 msgstr ""
 
-#: src/viglet-turing.php:107
+#: src/viglet-turing.php:108
 msgid "Copilot"
 msgstr ""
 
-#: src/viglet-turing.php:111
+#: src/viglet-turing.php:112
 msgid "Viglet Turing search block, with \"Answer questions from this site’s content\" on"
 msgstr ""
 
-#: src/viglet-turing.php:112
+#: src/viglet-turing.php:113
 msgid "Site assistant block, or its launcher on every page"
 msgstr ""
 
-#: src/viglet-turing.php:113
+#: src/viglet-turing.php:114
 msgid "Viglet Turing search block, with \"Suggest the filters a sentence names\" on"
 msgstr ""
 
-#: src/viglet-turing.php:114
+#: src/viglet-turing.php:115
 msgid "Ask this site block"
 msgstr ""
 
-#: src/viglet-turing.php:136
+#: src/viglet-turing.php:137
 msgid "Turn on Generative AI under Settings › Search, then save the fields on the Fields screen."
 msgstr ""
 
-#: src/viglet-turing.php:899
+#: src/viglet-turing.php:900
 msgid "Name the content to index: post_type is all, or one post type."
 msgstr ""
 
-#: src/viglet-turing.php:1060
+#: src/viglet-turing.php:1061
 msgid "No published post of this type to preview."
 msgstr ""
 
-#: src/viglet-turing.php:1085
+#: src/viglet-turing.php:1086
 msgid "The body needs a mapping object keyed by post type."
 msgstr ""
 
@@ -2285,119 +2285,129 @@ msgstr ""
 msgid "Check AI features"
 msgstr ""
 
+#: assets/admin/health.js:316
+msgid "The plugin’s built scripts are older than its sources, so the search blocks, the assistant and the instant search do not load in the browser. Run npm run build in the plugin’s folder."
+msgstr ""
+
+#. translators: 1: a script file, 2: the names it imports that the built SDK lacks.
+#: assets/admin/health.js:326
+#, js-format
+msgid "%1$s imports %2$s, which the built SDK does not export."
+msgstr ""
+
 #. translators: 1: the SN site, 2: the site key.
-#: assets/admin/health.js:394
+#: assets/admin/health.js:435
 #, js-format
 msgid "SN site %1$s, site key %2$s."
 msgstr ""
 
 #. translators: %s: why Turing refused the fields.
-#: assets/admin/health.js:406
+#: assets/admin/health.js:447
 #, js-format
 msgid "The mapped fields are not provisioned: %s"
 msgstr ""
 
 #. translators: %d: how many documents another source sent under this site key.
-#: assets/admin/health.js:418
+#: assets/admin/health.js:459
 #, js-format
 msgid "%d document under this site key came from another source. Index All, Delete All and the sweep leave it alone."
 msgid_plural "%d documents under this site key came from another source. Index All, Delete All and the sweep leave them alone."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/admin/health.js:433
+#: assets/admin/health.js:474
 msgid "Documents"
 msgstr ""
 
-#: assets/admin/health.js:440
+#: assets/admin/health.js:481
 msgid "Post type"
 msgstr ""
 
-#: assets/admin/health.js:446
+#: assets/admin/health.js:487
 msgid "Published in WordPress"
 msgstr ""
 
-#: assets/admin/health.js:452
+#: assets/admin/health.js:493
 msgid "Indexed in Viglet Turing"
 msgstr ""
 
-#: assets/admin/health.js:467
+#: assets/admin/health.js:508
 msgid "unknown"
 msgstr ""
 
-#: assets/admin/health.js:477
+#: assets/admin/health.js:518
 msgid "(differs: run a reindex)"
 msgstr ""
 
-#: assets/admin/health.js:497
+#: assets/admin/health.js:538
 msgid "Reindex cancelled."
 msgstr ""
 
-#: assets/admin/health.js:504
+#: assets/admin/health.js:545
 msgid "Queue"
 msgstr ""
 
 #. translators: 1: jobs waiting, 2: jobs that stopped retrying.
-#: assets/admin/health.js:510
+#: assets/admin/health.js:551
 #, js-format
 msgid "%1$d waiting, %2$d stopped retrying."
 msgstr ""
 
 #. translators: 1: when, 2: documents sent, 3: documents that failed.
-#: assets/admin/health.js:522
+#: assets/admin/health.js:563
 #, js-format
 msgid "Last run %1$s: %2$d sent, %3$d failed."
 msgstr ""
 
-#: assets/admin/health.js:530
+#: assets/admin/health.js:571
 msgid "The queue has not sent anything yet."
 msgstr ""
 
 #. translators: %d: failed jobs put back in line.
-#: assets/admin/health.js:544
+#: assets/admin/health.js:585
 #, js-format
 msgid "%d failed jobs put back in line."
 msgstr ""
 
-#: assets/admin/health.js:553
+#: assets/admin/health.js:594
 msgid "Retry failed"
 msgstr ""
 
 #. translators: 1: sent, 2: failed.
-#: assets/admin/health.js:566
+#: assets/admin/health.js:607
 #, js-format
 msgid "Sent %1$d, %2$d failed."
 msgstr ""
 
-#: assets/admin/health.js:576
+#: assets/admin/health.js:617
 msgid "Send queue now"
 msgstr ""
 
-#: assets/admin/health.js:586
+#: assets/admin/health.js:627
 msgid "Last events"
 msgstr ""
 
-#: assets/admin/health.js:594
+#: assets/admin/health.js:635
 msgid "When"
 msgstr ""
 
-#: assets/admin/health.js:597
+#: assets/admin/health.js:638
 msgid "What"
 msgstr ""
 
-#: assets/admin/health.js:600
+#: assets/admin/health.js:641
 msgid "Post"
 msgstr ""
 
-#: assets/admin/health.js:603
+#: assets/admin/health.js:644
 msgid "Result"
 msgstr ""
 
-#: assets/admin/health.js:621
+#: assets/admin/health.js:662
 msgid "OK"
 msgstr ""
 
-#: assets/admin/health.js:639
+#: assets/admin/health.js:680
 msgid "Nothing has been sent yet."
 msgstr ""
 

@@ -297,6 +297,46 @@ function AiFeatures( { quota } ) {
 	);
 }
 
+/**
+ * Front-end modules that import what the built SDK does not export (Turing T1430). A plugin
+ * run from a checkout gets new public/*.js on a pull while admin/build/ keeps the last build:
+ * the browser then refuses to load the search, the assistant and the overlay, and only its
+ * console says why.
+ *
+ * @param {Object}                                   props         The props.
+ * @param {Array<{module: string, names: string[]}>} props.missing `front` from `/status`.
+ */
+function FrontModules( { missing } ) {
+	if ( ! missing || ! missing.length ) {
+		return null;
+	}
+	return (
+		<Notice status="error" isDismissible={ false }>
+			<p>
+				{ __(
+					'The plugin’s built scripts are older than its sources, so the search blocks, the assistant and the instant search do not load in the browser. Run npm run build in the plugin’s folder.',
+					'viglet-turing-search'
+				) }
+			</p>
+			<ul>
+				{ missing.map( ( entry ) => (
+					<li key={ entry.module }>
+						{ sprintf(
+							/* translators: 1: a script file, 2: the names it imports that the built SDK lacks. */
+							__(
+								'%1$s imports %2$s, which the built SDK does not export.',
+								'viglet-turing-search'
+							),
+							entry.module,
+							entry.names.join( ', ' )
+						) }
+					</li>
+				) ) }
+			</ul>
+		</Notice>
+	);
+}
+
 function Health() {
 	const [ status, setStatus ] = useState( null );
 	const [ error, setError ] = useState( '' );
@@ -376,6 +416,7 @@ function Health() {
 					{ notice }
 				</Notice>
 			) }
+			<FrontModules missing={ status.front } />
 
 			<Card>
 				<CardHeader>

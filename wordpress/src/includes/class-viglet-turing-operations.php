@@ -343,7 +343,7 @@ class Viglet_Turing_Operations {
 	/**
 	 * The connection, the SN site, published versus indexed documents per type, and the queue.
 	 *
-	 * @return array{connection: array, site_name: string, site_key: string, types: array<string, array{published: int, indexed: int|null}>, queue: array, last_run: mixed, events: array, sources: array, provisioned: mixed, foreign: int|null, reindex: array, ai_quota: array|null} Per type, `published` is what WordPress publishes for the index and `indexed` what Turing holds; null when it cannot say.
+	 * @return array{connection: array, site_name: string, site_key: string, types: array<string, array{published: int, indexed: int|null}>, queue: array, last_run: mixed, events: array, sources: array, provisioned: mixed, foreign: int|null, reindex: array, ai_quota: array|null, front: array} Per type, `published` is what WordPress publishes for the index and `indexed` what Turing holds; null when it cannot say.
 	 */
 	public function status(): array {
 		$types = array();
@@ -369,6 +369,8 @@ class Viglet_Turing_Operations {
 			'reindex'     => ( new Viglet_Turing_Reindex( $this->settings ) )->report(),
 			// The site's AI budget in Turing, while it is known to be spent (D332).
 			'ai_quota'    => Viglet_Turing_AI_Quota::report(),
+			// Front-end modules importing what the built SDK does not export (Turing T1430).
+			'front'       => Viglet_Turing_Front_Modules::missing(),
 		);
 	}
 

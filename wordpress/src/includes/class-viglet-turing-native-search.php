@@ -59,7 +59,7 @@ class Viglet_Turing_Native_Search {
 			'viglet-turing/search',
 			VIGLET_TURING_URL . 'public/search.js',
 			array( '@viglet/turing-sdk', '@wordpress/interactivity' ),
-			VIGLET_TURING_VERSION
+			Viglet_Turing_Front_Modules::version( 'public/search.js' )
 		);
 	}
 
@@ -178,7 +178,7 @@ class Viglet_Turing_Native_Search {
 			'viglet-turing/search-block',
 			VIGLET_TURING_URL . 'public/search-block.js',
 			array( '@wordpress/interactivity', 'viglet-turing/search' ),
-			VIGLET_TURING_VERSION
+			Viglet_Turing_Front_Modules::version( 'public/search-block.js' )
 		);
 		wp_register_script(
 			'viglet-turing-search-block-editor',
@@ -201,7 +201,7 @@ class Viglet_Turing_Native_Search {
 			'viglet-turing/related-block',
 			VIGLET_TURING_URL . 'public/related.js',
 			array( '@wordpress/interactivity', 'viglet-turing/search' ),
-			VIGLET_TURING_VERSION
+			Viglet_Turing_Front_Modules::version( 'public/related.js' )
 		);
 		wp_register_script(
 			'viglet-turing-related-block-editor',
@@ -220,7 +220,7 @@ class Viglet_Turing_Native_Search {
 			'viglet-turing/copilot-block',
 			VIGLET_TURING_URL . 'public/copilot.js',
 			array( '@wordpress/interactivity', 'viglet-turing/search' ),
-			VIGLET_TURING_VERSION
+			Viglet_Turing_Front_Modules::version( 'public/copilot.js' )
 		);
 		wp_register_script(
 			'viglet-turing-copilot-block-editor',
@@ -245,7 +245,7 @@ class Viglet_Turing_Native_Search {
 			'viglet-turing/assistant-block',
 			VIGLET_TURING_URL . 'public/assistant.js',
 			array( '@wordpress/interactivity', 'viglet-turing/search' ),
-			VIGLET_TURING_VERSION
+			Viglet_Turing_Front_Modules::version( 'public/assistant.js' )
 		);
 		wp_register_script(
 			'viglet-turing-assistant-block-editor',
@@ -264,7 +264,7 @@ class Viglet_Turing_Native_Search {
 			'viglet-turing/compare-block',
 			VIGLET_TURING_URL . 'public/compare.js',
 			array(),
-			VIGLET_TURING_VERSION
+			Viglet_Turing_Front_Modules::version( 'public/compare.js' )
 		);
 		wp_register_script(
 			'viglet-turing-compare-block-editor',
@@ -300,7 +300,7 @@ class Viglet_Turing_Native_Search {
 			'viglet-turing/overlay',
 			VIGLET_TURING_URL . 'public/overlay.js',
 			array( '@wordpress/interactivity', 'viglet-turing/search' ),
-			VIGLET_TURING_VERSION
+			Viglet_Turing_Front_Modules::version( 'public/overlay.js' )
 		);
 		wp_enqueue_script_module( 'viglet-turing/overlay' );
 		wp_enqueue_style( 'viglet-turing-overlay', VIGLET_TURING_URL . 'public/overlay.css', array(), VIGLET_TURING_VERSION );

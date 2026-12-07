@@ -35,6 +35,7 @@ require_once VIGLET_TURING_DIR . 'includes/class-viglet-turing-entities.php';
 require_once VIGLET_TURING_DIR . 'includes/class-viglet-turing-indexer.php';
 require_once VIGLET_TURING_DIR . 'includes/class-viglet-turing-pdf.php';
 require_once VIGLET_TURING_DIR . 'includes/class-viglet-turing-search.php';
+require_once VIGLET_TURING_DIR . 'includes/class-viglet-turing-front-modules.php';
 require_once VIGLET_TURING_DIR . 'includes/class-viglet-turing-native-search.php';
 require_once VIGLET_TURING_DIR . 'includes/class-viglet-turing-kses.php';
 require_once VIGLET_TURING_DIR . 'includes/class-viglet-turing-search-block.php';
