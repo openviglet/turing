@@ -122,7 +122,7 @@ public class TurSNRagOrphanPurgeService {
     }
 
     /** {@code null} when the engine resolves a live id; otherwise why the purge cannot trust it. */
-    private static String probe(TurSearchEnginePlugin plugin, TurSNSiteLocale siteLocale) {
+    static String probe(TurSearchEnginePlugin plugin, TurSNSiteLocale siteLocale) {
         List<Map<String, Object>> page = plugin.retrieveDocumentPage(TurSNSiteRefs.toSE(siteLocale), Map.of(), 0, 1);
         String liveId = page.isEmpty() ? null : idOf(page.getFirst());
         if (liveId == null) {
@@ -135,7 +135,7 @@ public class TurSNRagOrphanPurgeService {
     }
 
     /** The distinct source ids of this site's chunks in the collection. */
-    private static Set<String> storedDocumentIds(TurRagContextBuilder.RagInfrastructure infra, String siteName) {
+    static Set<String> storedDocumentIds(TurRagContextBuilder.RagInfrastructure infra, String siteName) {
         Set<String> ids = new LinkedHashSet<>();
         for (int page = 0; page < MAX_CHUNK_PAGES; page++) {
             TurStoreChunkPage chunks = infra.storeProvider().listChunks(infra.storeInstance(),

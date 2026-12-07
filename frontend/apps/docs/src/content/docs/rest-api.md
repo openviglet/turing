@@ -1039,6 +1039,8 @@ The following endpoints manage SN Sites, fields, and spotlights. All require aut
 | `PUT` | `/api/sn/{id}` | Update an SN Site |
 | `DELETE` | `/api/sn/{id}` | Delete an SN Site (removes index cores) |
 | `GET` | `/api/sn/{id}/monitoring` | Site monitoring status (document count, indexing queue size, import batches still waiting for RAG embedding) |
+| `GET` | `/api/sn/{id}/genai/missing` | Per locale, the indexed documents with no RAG chunk ([RAG § Semantic Navigation sites](/docs/rag/#semantic-navigation-sites)) |
+| `POST` | `/api/sn/{id}/genai/reembed-missing` | Sends those documents to the embedding queue from the index's own text |
 | `GET` | `/api/sn/{id}/export` | Export an SN Site configuration |
 | `GET` | `/api/sn/export` | Export all SN Site configurations |
 

@@ -86,6 +86,17 @@ public class TurSNImportService {
     }
 
     /**
+     * T1434 — sends a batch of documents the index already holds to the
+     * embedding queue alone, so their RAG chunks are written again without
+     * indexing them again. It shares the queue, and so the order, with every
+     * import's own embedding.
+     */
+    public void sendToEmbedding(TurSNJobItems turSNJobItems) {
+        this.jmsMessagingTemplate.convertAndSend(TurSNConstants.EMBEDDING_QUEUE, turSNJobItems,
+                turJmsTenantPropagation.headers());
+    }
+
+    /**
      * T1418 — the tenant header, plus a message group named after the batch's
      * sites. The broker hands every batch of one group to the same consumer, in
      * the order sent, so with {@code turing.jms.concurrency} above one a site's

@@ -21,12 +21,14 @@ package com.viglet.turing.answer.web;
 import java.util.List;
 
 import org.springframework.security.access.annotation.Secured;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.viglet.turing.shared.exception.TurNotFoundException;
+import com.viglet.turing.answer.TurSNRagMissingService;
 import com.viglet.turing.answer.TurSNRagOrphanPurgeService;
 import com.viglet.turing.sn.persistence.model.TurSNSite;
 import com.viglet.turing.sn.persistence.repository.TurSNSiteRepository;
@@ -51,22 +53,55 @@ public class TurSNSiteRagPurgeAPI {
     private final TurSNSiteRepository turSNSiteRepository;
     private final TurSNSiteLocaleRepository turSNSiteLocaleRepository;
     private final TurSNRagOrphanPurgeService purgeService;
+    private final TurSNRagMissingService missingService;
 
     public TurSNSiteRagPurgeAPI(TurSNSiteRepository turSNSiteRepository,
-            TurSNSiteLocaleRepository turSNSiteLocaleRepository, TurSNRagOrphanPurgeService purgeService) {
+            TurSNSiteLocaleRepository turSNSiteLocaleRepository, TurSNRagOrphanPurgeService purgeService,
+            TurSNRagMissingService missingService) {
         this.turSNSiteRepository = turSNSiteRepository;
         this.turSNSiteLocaleRepository = turSNSiteLocaleRepository;
         this.purgeService = purgeService;
+        this.missingService = missingService;
     }
 
     @Operation(summary = "Remove the RAG chunks of documents the search engine no longer holds")
     @PostMapping("/{id}/genai/purge-orphans")
     @Secured({"ROLE_ADMIN", "SN_VIEW"})
     public List<TurSNRagOrphanPurgeService.Result> purgeOrphans(@PathVariable String id) {
-        TurSNSite site = turSNSiteRepository.findById(id)
-                .orElseThrow(() -> new TurNotFoundException("SN site not found: " + id));
+        TurSNSite site = site(id);
         return turSNSiteLocaleRepository.findByTurSNSite(site).stream()
                 .map(siteLocale -> purgeService.purge(site, siteLocale))
                 .toList();
+    }
+
+    /** T1434 — per locale, the indexed documents the RAG collection has no chunk for. */
+    @Operation(summary = "Count the indexed documents that have no RAG chunk")
+    @GetMapping("/{id}/genai/missing")
+    @Secured({"ROLE_ADMIN", "SN_VIEW"})
+    public List<TurSNRagMissingService.Result> missing(@PathVariable String id) {
+        TurSNSite site = site(id);
+        return turSNSiteLocaleRepository.findByTurSNSite(site).stream()
+                .map(siteLocale -> missingService.count(site, siteLocale))
+                .toList();
+    }
+
+    /**
+     * T1434 — sends those documents to the embedding queue from the text the
+     * index holds, with no reindex from the source. The answer says how many
+     * were queued; the site's {@code embeddingQueue} shows them drain.
+     */
+    @Operation(summary = "Embed the indexed documents that have no RAG chunk")
+    @PostMapping("/{id}/genai/reembed-missing")
+    @Secured({"ROLE_ADMIN", "SN_VIEW"})
+    public List<TurSNRagMissingService.Result> reembedMissing(@PathVariable String id) {
+        TurSNSite site = site(id);
+        return turSNSiteLocaleRepository.findByTurSNSite(site).stream()
+                .map(siteLocale -> missingService.reembed(site, siteLocale))
+                .toList();
+    }
+
+    private TurSNSite site(String id) {
+        return turSNSiteRepository.findById(id)
+                .orElseThrow(() -> new TurNotFoundException("SN site not found: " + id));
     }
 }

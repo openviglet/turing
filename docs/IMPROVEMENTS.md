@@ -2488,7 +2488,7 @@ Design: the inverse of the T1158 orphan purge (`TurSNRagOrphanPurgeService`, beh
 distinct `source_id`s a site locale holds in its collection. The missing set is the
 engine's ids, paged by `retrieveDocumentPage`, minus those.
 - Count them per site and locale, on Health and the site's monitoring status.
-- One call, in the console and beside the purge in the API, re-embeds only those from the engine's stored text, through the embedding queue, with no reindex from the source.
+- Landed (API half): `TurSNRagMissingService`, `GET /api/sn/{id}/genai/missing` and `POST .../reembed-missing` beside the purge. Left: a console action that calls it.
 - A scheduled or startup reconcile only behind an opt-in flag, off by default.
 
 Tests: a document whose text yields no chunk is reported apart, never counted missing
