@@ -2410,23 +2410,30 @@ imported, or translated directly on translate.wordpress.org.
 
 ### CLXXXII.69 A grounded chat answer always carries its citations (T1431)
 
-fespsp-institucional, search lab on Turing b7eb6e8 with gpt-4o-mini, SN site `fespsp`,
-STRICT_RAG on. The WordPress assistant posts to `POST /api/sn/fespsp/chat/conversation`
-with `includeFilters` and `filters.site_key` set to the three sites.
+fespsp-institucional search lab, Turing b7eb6e8, gpt-4o-mini, SN site `fespsp`,
+STRICT_RAG on. The WordPress assistant posts to `POST /api/sn/fespsp/chat/conversation`.
 
-The lab's AI suite has 25 questions, each in a new conversation. Four runs gave 100 turns. Two turns gave a correct answer drawn from the index, with no `[n]` and no cited source, so the plugin showed no source card:
-- "Quais livros a Editora Sociologia e Política publicou?" listed the right titles from the `livro` documents but cited no `/livros/` page (run 2; cited in runs 1, 3 and 4);
-- "Qual é o documento para o Edital do Processo Seletivo 2026.2?" described the edital without linking its PDF (run 1; cited in runs 2–4).
+Four runs of the lab's 25 AI questions gave 100 turns. Two answered correctly from the
+index with no `[n]`, so the plugin showed no source card: the Editora books question
+(run 2) and the 2026.2 edital (run 1), both cited in the other runs. Retrieval is fine:
+the composer leaves the markers out and nothing notices.
 
-The same image and index pass 25 of 25 in the other runs. So retrieval is fine: the
-composer sometimes leaves citations out, and nothing downstream notices.
+Both streams rely on the T1301 prompt alone. `/chat/conversation` sends `sources` and
+never checks the text (TurSNGenAi, `prependSourcesEvent`); `/answer` falls back to every
+source with `trace.cited=false`, which the plugin hides on purpose (T1261).
 
-Expected:
-- An answer built from retrieved documents always carries citations. When the model's text has no `[n]`, the server asks again once, or attaches the sources the judge accepted as the turn's citations.
-- The `includeRetrieval` trace says when citations were missing and how they were filled.
-- A test where the model returns uncited text over a non-empty retrieval expects citations on the turn.
+Expected, at the seam both streams share: when the finished text has no `[n]` and
+grounding documents exist, one temperature-0 call on the judge's model reads the answer
+and its numbered passages and returns the numbers that support it. Chat sends them as a
+trailing `citations` event in the TurChatCitation shape the SDK already maps to
+`message.citations`; `/answer` uses them instead of the fallback, and its trace says
+`citedBy`: markers, attributed or none. No SDK or plugin change. Asking the model again
+is out, since the tokens already reached the visitor, and so is attaching the judge's
+documents, the wide list T1261 removed. On for STRICT_RAG agents; OPEN agents keep
+today's behaviour.
 
-Workaround: none. The lab AI suite reports these as one-off failures.
+Tests: uncited text over non-empty retrieval gets citations; marked text makes no extra
+call; an empty or failed attribution sends nothing; a declined turn makes no call.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
