@@ -117,7 +117,45 @@ class TurAnswerStreamFramerTest {
         assertThat(citations(marked)).extracting(TurAnswerCitation::sourceId).containsExactly("b");
         assertThat(MAPPER.readValue(byEvent(unmarked, "trace").data(), TurAnswerTraceEvent.class).cited())
                 .isFalse();
+        assertThat(MAPPER.readValue(byEvent(marked, "trace").data(), TurAnswerTraceEvent.class).citedBy())
+                .isEqualTo(TurAnswerTraceEvent.CITED_BY_MARKERS);
         assertThat(citations(unmarked)).extracting(TurAnswerCitation::sourceId).containsExactly("a", "b");
+    }
+
+    /**
+     * T1431 — an answer naming no source, whose sources the chat stream attributed after
+     * it ended, lists those instead of every retrieved source, and the trace says how.
+     */
+    @Test
+    void attributedSourcesReplaceTheFallback() {
+        String sources = sourcesJson(
+                new TurRagSource("a", "A", "ua", null, 0.9, false),
+                new TurRagSource("b", "B", "ub", null, 0.7, false));
+        String attributed = MAPPER.writeValueAsString(List.of(new com.viglet.turing.rag.citation.TurChatCitation(
+                1, "b", "B", "ub", null, null, null, TurAnswerAttribution.LOCATION_TYPE, null, null)));
+        String spans = MAPPER.writeValueAsString(List.of(new com.viglet.turing.rag.citation.TurChatCitation(
+                1, "b", "B", "ub", "quote", 0, 5, "char", 0, 5)));
+
+        List<ServerSentEvent<String>> filled = frame(Flux.just(
+                new ChatResponse("assistant", sources, "sources"),
+                token("The Glaramara fits two."),
+                new ChatResponse("assistant", attributed, "citations")));
+        List<ServerSentEvent<String>> nativeSpans = frame(Flux.just(
+                new ChatResponse("assistant", sources, "sources"),
+                token("The Glaramara fits two."),
+                new ChatResponse("assistant", spans, "citations")));
+
+        assertThat(filled).extracting(ServerSentEvent::event)
+                .containsExactly("sources", "token", "citations", "trace");
+        assertThat(citations(filled)).extracting(TurAnswerCitation::sourceId).containsExactly("b");
+        assertThat(citations(filled)).extracting(TurAnswerCitation::rank).containsExactly(2);
+        TurAnswerTraceEvent trace = MAPPER.readValue(byEvent(filled, "trace").data(), TurAnswerTraceEvent.class);
+        assertThat(trace.cited()).isTrue();
+        assertThat(trace.citedBy()).isEqualTo(TurAnswerTraceEvent.CITED_BY_ATTRIBUTION);
+
+        assertThat(citations(nativeSpans)).extracting(TurAnswerCitation::sourceId).containsExactly("a", "b");
+        assertThat(MAPPER.readValue(byEvent(nativeSpans, "trace").data(), TurAnswerTraceEvent.class).citedBy())
+                .isEqualTo(TurAnswerTraceEvent.CITED_BY_NONE);
     }
 
     @Test

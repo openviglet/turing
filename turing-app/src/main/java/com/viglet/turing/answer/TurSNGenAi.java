@@ -172,6 +172,10 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     static final String STAGE_SN_FOLLOWUPS = "sn.chat.followups";
     /** T1157 — the standalone-question rewrite of a follow-up turn. */
     static final String STAGE_SN_REWRITE = "sn.chat.rewrite";
+    /** T1431 — naming the sources of an answer whose text cites none. */
+    static final String STAGE_SN_ATTRIBUTION = "sn.chat.attribution";
+    /** T1431 — the chat stream's event carrying {@code TurChatCitation}s (T152's contract). */
+    static final String CITATIONS_EVENT = "citations";
 
     /**
      * T1127 — calls the context's model and records the call in the cost ledger,
@@ -527,8 +531,11 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
                         forcedVariant);
         reactor.core.publisher.Flux<TurAgentChatExecutor.ChatResponse> grounded =
                 appendGroundednessCaveat(answer, context, searchQuery, groundingDocuments, locale);
+        // T1431 — an uncited STRICT_RAG answer gets the sources that support it.
+        reactor.core.publisher.Flux<TurAgentChatExecutor.ChatResponse> attributed =
+                appendAttributedCitations(grounded, context, searchQuery, groundingDocuments);
         reactor.core.publisher.Flux<TurAgentChatExecutor.ChatResponse> withSources =
-                prependSourcesEvent(grounded, groundingDocuments);
+                prependSourcesEvent(attributed, groundingDocuments);
         return prependRetrievalEvent(prependFiltersEvent(
                 appendFollowupsEvent(withSources, context, searchQuery, groundingDocuments),
                 request, nlFilters), counts);
@@ -1177,6 +1184,68 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         } catch (RuntimeException e) {
             log.warn("RAG chat groundedness check failed: {}", e.getMessage());
             return true;
+        }
+    }
+
+    /**
+     * T1431 — under STRICT_RAG, an answer that ends with no {@code [n]} over a
+     * non-empty grounding gets a trailing {@code citations} event naming the sources
+     * that support it ({@link TurAnswerAttribution}), in the {@code TurChatCitation}
+     * shape the SDKs already attach to the message. An answer with a marker, a stream
+     * that already carried citations (a native provider's), an OPEN agent or no
+     * documents costs nothing. Fail-open: an error or a NONE reply sends no event.
+     */
+    reactor.core.publisher.Flux<TurAgentChatExecutor.ChatResponse> appendAttributedCitations(
+            reactor.core.publisher.Flux<TurAgentChatExecutor.ChatResponse> answer,
+            TurGenAiContext context, String query, List<Document> documents) {
+        if (documents == null || documents.isEmpty() || !isStrictRag(context)) {
+            return answer;
+        }
+        StringBuilder answerBuffer = new StringBuilder();
+        java.util.concurrent.atomic.AtomicBoolean citedAlready = new java.util.concurrent.atomic.AtomicBoolean();
+        reactor.core.publisher.Flux<TurAgentChatExecutor.ChatResponse> buffered = answer
+                .doOnNext(chunk -> {
+                    String type = chunk.type();
+                    if (CITATIONS_EVENT.equals(type)) {
+                        citedAlready.set(true);
+                    } else if (chunk.content() != null && (type == null || "token".equals(type))) {
+                        answerBuffer.append(chunk.content());
+                    }
+                });
+        reactor.core.publisher.Flux<TurAgentChatExecutor.ChatResponse> citations =
+                reactor.core.publisher.Flux.defer(() -> {
+                    String answerText = answerBuffer.toString();
+                    if (citedAlready.get() || answerText.isBlank() || TurAnswerAttribution.hasMarker(answerText)) {
+                        return reactor.core.publisher.Flux.empty();
+                    }
+                    return reactor.core.publisher.Mono
+                            .fromCallable(() -> attributedCitations(context, query, documents, answerText))
+                            .subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic())
+                            .flux();
+                });
+        return reactor.core.publisher.Flux.concat(buffered, citations);
+    }
+
+    /** T1431 — the {@code citations} event for an uncited answer, or {@code null} for none. */
+    private TurAgentChatExecutor.ChatResponse attributedCitations(TurGenAiContext context, String query,
+            List<Document> documents, String answerText) {
+        try {
+            List<com.viglet.turing.rag.TurRagSource> sources = TurAnswerAttribution.sources(documents);
+            String raw = callAndRecord(context,
+                    judgePrompt(context, TurAnswerAttribution.prompt(query, answerText, documents)),
+                    STAGE_SN_ATTRIBUTION).getResult().getOutput().getText();
+            List<com.viglet.turing.rag.citation.TurChatCitation> citations = TurAnswerAttribution.citations(
+                    TurAnswerAttribution.parseNumbers(raw, sources.size()), sources);
+            if (citations.isEmpty()) {
+                log.debug("RAG chat: the answer to '{}' cites no source and none was attributed", query);
+                return null;
+            }
+            log.debug("RAG chat: the answer to '{}' cited no source; {} attributed", query, citations.size());
+            return new TurAgentChatExecutor.ChatResponse(ASSISTANT,
+                    SOURCES_MAPPER.writeValueAsString(citations), CITATIONS_EVENT);
+        } catch (RuntimeException e) {
+            log.warn("RAG chat citation attribution failed (fail-open): {}", e.getMessage());
+            return null;
         }
     }
 

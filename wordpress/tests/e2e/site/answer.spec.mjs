@@ -249,6 +249,47 @@ test( 'an answer with no [n] marker is not drawn, though Turing lists every sour
 	await expect( panel( page ) ).toBeHidden();
 } );
 
+test( 'an answer with no [n] marker lists the sources Turing attributed to it, and only those', async ( {
+	page,
+	seed,
+} ) => {
+	// Turing T1431: the text named none, so a call after it named the one that supports it.
+	await page.route( answerRoute, ( route ) =>
+		route.fulfill( {
+			status: 200,
+			contentType: 'text/event-stream',
+			body: stream( [
+				[ 'sources', JSON.stringify( retrieved ) ],
+				[ 'token', 'Search is the subject of the Seminar on search.' ],
+				[ 'citations', JSON.stringify( [ failOpen[ 1 ] ] ) ],
+				[
+					'trace',
+					JSON.stringify( {
+						sourceCount: 3,
+						answerLength: 47,
+						cited: true,
+						citedBy: 'attributed',
+					} ),
+				],
+			] ),
+		} )
+	);
+	await page.goto(
+		`/?page_id=${ seed.askPageId }&q=${ encodeURIComponent(
+			'which seminar covers search?'
+		) }`
+	);
+	await expect( panel( page ) ).toBeVisible();
+	const links = panel( page ).getByRole( 'link', {
+		name: /Workshop on facets|Seminar on search|Unrelated post/,
+	} );
+	await expect( links ).toHaveCount( 1 );
+	await expect( links ).toHaveAttribute(
+		'href',
+		'http://localhost:8080/?p=10'
+	);
+} );
+
 test( 'an answer lists only the sources its text cites, not every one Turing retrieved', async ( {
 	page,
 	seed,

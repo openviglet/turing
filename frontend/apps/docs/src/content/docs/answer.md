@@ -43,7 +43,7 @@ The response is `text/event-stream`. Each frame carries a named event; a client 
 | `token` | A fragment of the answer text | Repeatedly, in order. Concatenate them. |
 | `citations` | The `[n]` → source mapping | After the answer completes. |
 | `followups` | Grounded follow-up questions | After the answer, when follow-ups are enabled. |
-| `trace` | Why this answer: knowledge-base mode, whether reranking ran and with which strategy, `cited`, and `retrieval` | After the answer. |
+| `trace` | Why this answer: knowledge-base mode, whether reranking ran and with which strategy, `cited`, `citedBy`, and `retrieval` | After the answer. |
 | `trace_step` | One step of the retrieval/generation trace | During, when step tracing is on. |
 | `artifact` | A rich artifact produced by a tool | During, when the agent emits one. |
 | `error` | `{"message": "..."}` | Instead of an answer. |
@@ -52,7 +52,9 @@ The `[n]` markers inside the `token` text refer to the entries of the `sources` 
 
 The markers come from the model being told to write them, on every provider: each passage of the retrieved content reaches the model after its source's number (`[1]`, `[2]`, in the order of the `sources` event, two passages of one page under one number), and the prompt asks for that number after every sentence that uses it. The instruction follows the agent's system prompt, a custom one included, so changing the prompt does not turn citations off. The SN chat conversation endpoint gets the same numbering, so its answers carry markers too.
 
-An answer written without any `[n]` marker still gets a `citations` event: the top retrieved sources, numbered in order. `trace.cited` tells the two apart. It is `true` when `citations` lists what the answer's markers name, and `false` when the answer named nothing and `citations` is the retrieval it fell back to. A client that promises "only the sources the answer cites" (the WordPress plugin's answer panel does) shows no source list when `cited` is `false`.
+Now and then the model leaves every marker out. For an agent in `STRICT_RAG`, Turing then makes one more call once the answer has ended: it reads the answer beside the numbered passages it was written from and names the passages that support it. Those sources become the `citations` event, each under its number in `sources`. The SN chat conversation endpoint gets the same: its stream ends with a `citations` event (the shape native provider citations use, each with `locationType` `attributed`), which the SDKs attach to the message. The call costs nothing when the answer has a marker, and it is recorded under the `sn.chat.attribution` cost stage.
+
+When the agent is not in `STRICT_RAG`, or the call names no passage, an answer with no marker still gets a `citations` event: the top retrieved sources, numbered in order. `trace.citedBy` says which list a client got: `markers` (what the answer's markers name), `attributed` (what the call after it named) or `none` (the retrieval it fell back to). `trace.cited` is `false` only for `none`. A client that promises "only the sources the answer cites" (the WordPress plugin's answer panel does) shows no source list when `cited` is `false`.
 
 `trace.retrieval` says what each retrieval pass returned, so an answer that came back with no sources shows where they were lost:
 

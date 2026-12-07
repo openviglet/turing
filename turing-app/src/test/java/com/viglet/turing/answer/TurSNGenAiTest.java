@@ -386,6 +386,88 @@ class TurSNGenAiTest {
                 contextWithJudgeVerdict("   "), "q", List.of(new Document("some content"))));
     }
 
+    /** T1431 — a STRICT_RAG context whose model answers every call with {@code reply}. */
+    private static TurGenAiContext strictContext(ChatModel chatModel) {
+        return TurGenAiContext.builder().enabled(true).chatModel(chatModel)
+                .groundingMode(com.viglet.turing.rag.TurAgentGroundingMode.STRICT_RAG).build();
+    }
+
+    private static ChatModel modelReplying(String reply) {
+        ChatModel chatModel = mock(ChatModel.class);
+        when(chatModel.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(
+                new Generation(new org.springframework.ai.chat.messages.AssistantMessage(reply)))));
+        return chatModel;
+    }
+
+    private static final List<Document> GROUNDING = List.of(
+            new Document("The catalogue lists three titles.",
+                    Map.of("url", "https://example.org/books", "source_id", "books", "title", "Books")),
+            new Document("Opening hours are 8 to 18.",
+                    Map.of("url", "https://example.org/library", "source_id", "library", "title", "Library")));
+
+    private List<TurAgentChatExecutor.ChatResponse> attributed(TurGenAiContext context,
+            TurAgentChatExecutor.ChatResponse... answer) {
+        return turSNGenAi.appendAttributedCitations(reactor.core.publisher.Flux.just(answer), context,
+                "Which books?", GROUNDING).collectList().block();
+    }
+
+    private static TurAgentChatExecutor.ChatResponse token(String text) {
+        return new TurAgentChatExecutor.ChatResponse("assistant", text, "token");
+    }
+
+    /** T1431 — an uncited STRICT_RAG answer ends with the sources the call names. */
+    @Test
+    void anUncitedStrictAnswerGetsTheSourcesThatSupportIt() {
+        ChatModel chatModel = modelReplying("1");
+        org.mockito.ArgumentCaptor<Prompt> asked = org.mockito.ArgumentCaptor.forClass(Prompt.class);
+
+        List<TurAgentChatExecutor.ChatResponse> events = attributed(strictContext(chatModel),
+                token("It lists "), token("three titles."));
+
+        assertEquals(3, events.size());
+        TurAgentChatExecutor.ChatResponse citations = events.get(2);
+        assertEquals(TurSNGenAi.CITATIONS_EVENT, citations.type());
+        assertTrue(citations.content().contains("\"url\":\"https://example.org/books\""));
+        assertTrue(citations.content().contains("\"locationType\":\"attributed\""));
+        assertFalse(citations.content().contains("library"));
+        verify(chatModel).call(asked.capture());
+        assertTrue(asked.getValue().getContents().contains("ANSWER: It lists three titles."));
+        assertEquals(0.0, asked.getValue().getOptions().getTemperature());
+    }
+
+    /** T1431 — an answer that cites by [n], or a stream that carried citations, costs no call. */
+    @Test
+    void aCitedAnswerMakesNoAttributionCall() {
+        ChatModel chatModel = mock(ChatModel.class);
+
+        assertEquals(1, attributed(strictContext(chatModel), token("Three titles [1].")).size());
+        assertEquals(2, attributed(strictContext(chatModel), token("Three titles."),
+                new TurAgentChatExecutor.ChatResponse("assistant", "[]", "citations")).size());
+        verifyNoInteractions(chatModel);
+    }
+
+    /** T1431 — an OPEN agent, or no grounding, keeps the stream as it was. */
+    @Test
+    void anOpenAgentOrNoGroundingIsLeftAlone() {
+        ChatModel chatModel = mock(ChatModel.class);
+        TurGenAiContext open = TurGenAiContext.builder().enabled(true).chatModel(chatModel).build();
+
+        assertEquals(1, attributed(open, token("Three titles.")).size());
+        assertEquals(1, turSNGenAi.appendAttributedCitations(reactor.core.publisher.Flux.just(token("No.")),
+                strictContext(chatModel), "q", List.of()).collectList().block().size());
+        verifyNoInteractions(chatModel);
+    }
+
+    /** T1431 — NONE, a number out of range or a failed call sends no citations. */
+    @Test
+    void attributionFailsOpen() {
+        assertEquals(1, attributed(strictContext(modelReplying("NONE")), token("Three titles.")).size());
+        assertEquals(1, attributed(strictContext(modelReplying("9")), token("Three titles.")).size());
+        ChatModel failing = mock(ChatModel.class);
+        when(failing.call(any(Prompt.class))).thenThrow(new IllegalStateException("provider down"));
+        assertEquals(1, attributed(strictContext(failing), token("Three titles.")).size());
+    }
+
     @Test
     void shouldReturnDisabledMessageWhenContextIsDisabled() {
         TurGenAiContext context = mock(TurGenAiContext.class);

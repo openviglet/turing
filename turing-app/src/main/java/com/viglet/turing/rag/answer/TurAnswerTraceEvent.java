@@ -25,11 +25,16 @@ package com.viglet.turing.rag.answer;
  * @param rerankStrategy the rerank strategy applied before synthesis, or
  *                       {@code null} when reranking was off
  * @param rerankEnabled  whether the SN RAG reranker ran for this answer
- * @param cited          T1265 — whether the {@code citations} event lists what the answer's
- *                       {@code [n]} markers name ({@code true}) or, the answer naming none,
- *                       the retrieved sources it fell back to ({@code false})
+ * @param cited          T1265 — whether the {@code citations} event lists the answer's own
+ *                       sources ({@code true}: named by its {@code [n]} markers or, since
+ *                       T1431, attributed after it ended) or, the answer naming none, the
+ *                       retrieved sources it fell back to ({@code false})
  * @param retrieval      T1370 — what each retrieval pass returned, or {@code null} when
  *                       the stream did not report it
+ * @param citedBy        T1431 — how the citations were found: {@value #CITED_BY_MARKERS},
+ *                       {@value #CITED_BY_ATTRIBUTION} (the text named none, and a call
+ *                       after it named the sources that support it) or
+ *                       {@value #CITED_BY_NONE} (the fallback)
  *
  * @author Alexandre Oliveira
  * @since 2026.3.4
@@ -41,7 +46,15 @@ public record TurAnswerTraceEvent(
         String rerankStrategy,
         boolean rerankEnabled,
         boolean cited,
-        TurAnswerRetrieval retrieval) {
+        TurAnswerRetrieval retrieval,
+        String citedBy) {
+
+    /** T1431 — the answer's own {@code [n]} markers name its citations. */
+    public static final String CITED_BY_MARKERS = "markers";
+    /** T1431 — the answer named none; its citations were attributed after it ended. */
+    public static final String CITED_BY_ATTRIBUTION = "attributed";
+    /** T1431 — the answer named none and none was attributed: the citations are the fallback. */
+    public static final String CITED_BY_NONE = "none";
 
     /** A trace for an answer whose citations its markers name. */
     public TurAnswerTraceEvent(int sourceCount, int answerLength, String kbMode,
@@ -53,5 +66,12 @@ public record TurAnswerTraceEvent(
     public TurAnswerTraceEvent(int sourceCount, int answerLength, String kbMode,
             String rerankStrategy, boolean rerankEnabled, boolean cited) {
         this(sourceCount, answerLength, kbMode, rerankStrategy, rerankEnabled, cited, null);
+    }
+
+    /** The trace before T1431's {@code citedBy}, derived from {@code cited}. */
+    public TurAnswerTraceEvent(int sourceCount, int answerLength, String kbMode,
+            String rerankStrategy, boolean rerankEnabled, boolean cited, TurAnswerRetrieval retrieval) {
+        this(sourceCount, answerLength, kbMode, rerankStrategy, rerankEnabled, cited, retrieval,
+                cited ? CITED_BY_MARKERS : CITED_BY_NONE);
     }
 }

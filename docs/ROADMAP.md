@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1431** (deps: —) **A site chat or /answer reply drawn from the index sometimes carries no [n], so it cites no source, about 2 turns in 100** — The visitor gets an unsourced answer that the STRICT_RAG promise says cannot happen, and nothing in the trace shows the citations went missing. → §CLXXXII.69
 
 ## Block CY — Filters from a sentence say what visitors say
 

@@ -2408,33 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.69 A grounded chat answer always carries its citations (T1431)
-
-fespsp-institucional search lab, Turing b7eb6e8, gpt-4o-mini, SN site `fespsp`,
-STRICT_RAG on. The WordPress assistant posts to `POST /api/sn/fespsp/chat/conversation`.
-
-Four runs of the lab's 25 AI questions gave 100 turns. Two answered correctly from the
-index with no `[n]`, so the plugin showed no source card: the Editora books question
-(run 2) and the 2026.2 edital (run 1), both cited in the other runs. Retrieval is fine:
-the composer leaves the markers out and nothing notices.
-
-Both streams rely on the T1301 prompt alone. `/chat/conversation` sends `sources` and
-never checks the text (TurSNGenAi, `prependSourcesEvent`); `/answer` falls back to every
-source with `trace.cited=false`, which the plugin hides on purpose (T1261).
-
-Expected, at the seam both streams share: when the finished text has no `[n]` and
-grounding documents exist, one temperature-0 call on the judge's model reads the answer
-and its numbered passages and returns the numbers that support it. Chat sends them as a
-trailing `citations` event in the TurChatCitation shape the SDK already maps to
-`message.citations`; `/answer` uses them instead of the fallback, and its trace says
-`citedBy`: markers, attributed or none. No SDK or plugin change. Asking the model again
-is out, since the tokens already reached the visitor, and so is attaching the judge's
-documents, the wide list T1261 removed. On for STRICT_RAG agents; OPEN agents keep
-today's behaviour.
-
-Tests: uncited text over non-empty retrieval gets citations; marked text makes no extra
-call; an empty or failed attribution sends nothing; a declined turn makes no call.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

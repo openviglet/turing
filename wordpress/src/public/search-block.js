@@ -852,14 +852,20 @@ const { state, actions } = store( 'viglet-turing/search', {
 					// T1261: only what the answer's text cites by its [n] footnotes. Turing
 					// fails open to every retrieved document when the text has no marker, and
 					// retrieval is wider than the answer; with none cited the panel stays
-					// hidden, as the block's setting says.
+					// hidden, as the block's setting says. Turing T1431: a text that names
+					// none can still get the sources that support it, attributed after it
+					// ended; the trace says so, and those are listed as they come.
 					const used = footnotesIn( s.answer );
+					const attributed = 'attributed' === s.trace?.citedBy;
 					const cited = (
 						s.citations.length ? s.citations : s.sources
 					).filter(
 						( source ) =>
 							source.url &&
-							used.has( Number( source.rank ?? source.footnote ) )
+							( attributed ||
+								used.has(
+									Number( source.rank ?? source.footnote )
+								) )
 					);
 					answeredSources = cited.map( ( source ) => ( {
 						sourceId: source.sourceId,

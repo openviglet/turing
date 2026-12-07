@@ -22,6 +22,7 @@ import org.springframework.http.codec.ServerSentEvent;
 import com.viglet.turing.agent.TurAgentChatExecutor.ChatResponse;
 import com.viglet.turing.rag.citation.TurAnswerCitation;
 import com.viglet.turing.rag.citation.TurAnswerCitationNumberer;
+import com.viglet.turing.rag.citation.TurChatCitation;
 import com.viglet.turing.rag.TurRagSource;
 
 import reactor.core.publisher.Flux;
@@ -76,12 +77,16 @@ public final class TurAnswerStreamFramer {
     private static final String UPSTREAM_TOOL_CALL = "tool_call";
     /** T1370 — what each retrieval pass returned, folded into the {@code trace} event. */
     static final String UPSTREAM_RETRIEVAL = "retrieval";
+    /** T1431 — the sources attributed to an answer that cites none, replacing the fallback. */
+    static final String UPSTREAM_CITATIONS = "citations";
 
     /** Mirrors the catalog backstop so a runaway answer can't flood the client. */
     private static final int MAX_RETURNED_CITATIONS = 24;
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
     private static final TypeReference<List<TurRagSource>> SOURCE_LIST = new TypeReference<>() {
+    };
+    private static final TypeReference<List<TurChatCitation>> CHAT_CITATION_LIST = new TypeReference<>() {
     };
 
     private TurAnswerStreamFramer() {
@@ -119,17 +124,39 @@ public final class TurAnswerStreamFramer {
         List<TurRagSource> numberedSources = new ArrayList<>();
         java.util.concurrent.atomic.AtomicReference<TurAnswerRetrieval> retrieval =
                 new java.util.concurrent.atomic.AtomicReference<>();
+        List<Integer> attributed = new ArrayList<>();
         return upstream
                 .concatMap(response -> {
                     if (UPSTREAM_RETRIEVAL.equals(response.type())) {
                         retrieval.set(parseRetrieval(response.content()));
                         return Flux.<ServerSentEvent<String>>empty();
                     }
+                    if (UPSTREAM_CITATIONS.equals(response.type())) {
+                        attributed.addAll(attributedIndexes(response.content()));
+                        return Flux.<ServerSentEvent<String>>empty();
+                    }
                     return mapEvent(response, answer, numberedSources);
                 })
                 .concatWith(Flux.defer(
-                        () -> trailingEvents(answer.toString(), numberedSources, generator, prov,
+                        () -> trailingEvents(answer.toString(), numberedSources, attributed, generator, prov,
                                 retrieval.get())));
+    }
+
+    /**
+     * T1431 — the zero-based source indexes an upstream {@code citations} event
+     * attributed to an answer whose text names none; empty for any other citation
+     * (a native provider's span citations) or an unreadable payload.
+     */
+    private static List<Integer> attributedIndexes(String json) {
+        try {
+            List<TurChatCitation> citations = json == null ? List.of() : MAPPER.readValue(json, CHAT_CITATION_LIST);
+            return citations.stream()
+                    .filter(c -> TurAnswerAttribution.LOCATION_TYPE.equals(c.locationType()))
+                    .map(TurChatCitation::documentIndex)
+                    .toList();
+        } catch (RuntimeException e) {
+            return List.of();
+        }
     }
 
     /** T1370 — the upstream retrieval counts; {@code null} when unreadable. */
@@ -198,8 +225,9 @@ public final class TurAnswerStreamFramer {
     }
 
     private static Flux<ServerSentEvent<String>> trailingEvents(String answerText,
-            List<TurRagSource> numberedSources, TurFollowUpGenerator followUpGenerator,
-            TurAnswerProvenance provenance, TurAnswerRetrieval retrieval) {
+            List<TurRagSource> numberedSources, List<Integer> attributed,
+            TurFollowUpGenerator followUpGenerator, TurAnswerProvenance provenance,
+            TurAnswerRetrieval retrieval) {
         List<TurAnswerCitation> projected = numberedSources.stream()
                 .map(TurAnswerCitation::fromRagSource)
                 .toList();
@@ -211,18 +239,42 @@ public final class TurAnswerStreamFramer {
                         TurAnswerCitation::rank, TurAnswerCitation::withRank,
                         MAX_RETURNED_CITATIONS, projected.size());
         List<TurAnswerCitation> citations = aligned.citations();
-        ServerSentEvent<String> citationsEvent = event(EVENT_CITATIONS, toJson(citations));
+        boolean cited = aligned.cited();
+        String citedBy = cited ? TurAnswerTraceEvent.CITED_BY_MARKERS : TurAnswerTraceEvent.CITED_BY_NONE;
+        // T1431 — an answer naming no source, whose sources were attributed after it
+        // ended, lists those instead of the fallback, each under its source chip's number.
+        List<TurAnswerCitation> attributedCitations = cited ? List.of() : byIndex(projected, attributed);
+        if (!attributedCitations.isEmpty()) {
+            citations = attributedCitations;
+            cited = true;
+            citedBy = TurAnswerTraceEvent.CITED_BY_ATTRIBUTION;
+        }
+        List<TurAnswerCitation> listed = citations;
+        ServerSentEvent<String> citationsEvent = event(EVENT_CITATIONS, toJson(listed));
         ServerSentEvent<String> traceEvent = event(EVENT_TRACE,
                 toJson(new TurAnswerTraceEvent(numberedSources.size(), answerText.length(),
                         provenance.kbMode(), provenance.rerankStrategy(), provenance.rerankEnabled(),
-                        aligned.cited(), retrieval)));
+                        cited, retrieval, citedBy)));
         // Emit citations immediately (instant), then the follow-ups — which cost an
         // LLM call and are generated lazily here so they never delay the citations —
         // then the trace. Follow-up generation is fail-open to no chips.
         return Flux.concat(
                 Flux.just(citationsEvent),
-                Flux.defer(() -> followUpEvents(answerText, citations, followUpGenerator)),
+                Flux.defer(() -> followUpEvents(answerText, listed, followUpGenerator)),
                 Flux.just(traceEvent));
+    }
+
+    /** T1431 — the citations at {@code indexes} (zero-based), each once, at most the backstop. */
+    private static List<TurAnswerCitation> byIndex(List<TurAnswerCitation> projected, List<Integer> indexes) {
+        List<TurAnswerCitation> out = new ArrayList<>();
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int index : indexes) {
+            if (index >= 0 && index < projected.size() && seen.add(index)
+                    && out.size() < MAX_RETURNED_CITATIONS) {
+                out.add(projected.get(index));
+            }
+        }
+        return List.copyOf(out);
     }
 
     private static Flux<ServerSentEvent<String>> followUpEvents(String answerText,

@@ -876,11 +876,18 @@ export interface TurAnswerTrace {
   /** Whether the SN RAG reranker ran for this answer. */
   rerankEnabled?: boolean;
   /**
-   * T1265 — `true` when `citations` are what the answer's `[n]` markers name;
-   * `false` when the answer named none and `citations` are the retrieved sources it
-   * fell back to. Absent from a Turing older than T1265.
+   * T1265 — `true` when `citations` are the answer's own sources (named by its `[n]`
+   * markers or, since T1431, attributed after it ended); `false` when the answer named
+   * none and `citations` are the retrieved sources it fell back to. Absent from a
+   * Turing older than T1265.
    */
   cited?: boolean;
+  /**
+   * T1431 — how `citations` were found: `"markers"` (the text's `[n]`), `"attributed"`
+   * (the text named none, and a call after it named the sources that support it) or
+   * `"none"` (the fallback). Absent from a Turing older than T1431.
+   */
+  citedBy?: "markers" | "attributed" | "none";
 }
 
 /**
