@@ -211,6 +211,13 @@ search still links stays. Only this site's own uploads are sent, up to 20 MB eac
 `viglet_turing_pdf_max_bytes` filter changes the cap); a link to a file on another host is
 never followed.
 
+A PDF's title in results and citations is the one typed in the media library. WordPress
+titles an upload from its file name (`Student_Handbook_2025`), so while the title is still
+that name, the plugin uses the words of a link to the PDF in a post that holds it ("the
+student handbook"). With no such link, Viglet Turing reads the title from the file: the
+PDF's own document title, else its first line of text. To choose the title yourself,
+change it in the media library.
+
 A post can also carry a PDF's words in its own document. In **Fields**, the source **Text
 of the PDF in meta: `<key>`** reads the PDF a meta names, by this site's upload address or
 by attachment ID, into a `TEXT` field of the post. A search for a sentence in the paper

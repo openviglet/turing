@@ -1,5 +1,6 @@
 package com.viglet.turing.sn.web.job;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -328,5 +329,42 @@ class TurSNImportAPITest {
         verify(jmsMessagingTemplate, times(1)).convertAndSend(anyString(), any(TurSNJobItems.class), anyMap());
 
         tempZip.delete();
+    }
+
+    @Test
+    void aZipItemTitledWithItsFileNameIsNamedByItsFile() throws Exception {
+        // T1433 — the source had only the upload's file name for a title.
+        when(turDefaultAgentResolver.isRagReadyForSiteName("site1")).thenReturn(false);
+        when(turSNSiteRepositoryPort.findByNameIgnoreCase("site1")).thenReturn(Optional.empty());
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(bytes)) {
+            TurSNJobItems jobItems = new TurSNJobItems();
+            TurSNJobItem item = new TurSNJobItem();
+            item.setTurSNJobAction(TurSNJobAction.CREATE);
+            item.setSiteNames(Collections.singletonList("site1"));
+            item.setLocale(java.util.Locale.US);
+            Map<String, Object> attributes = new HashMap<>();
+            attributes.put(TurSNFieldName.ID, "1");
+            attributes.put(TurSNFieldName.TEXT, "file://20.txt");
+            attributes.put(TurSNFieldName.TITLE, "student-handbook");
+            attributes.put(TurSNFieldName.URL, "https://site.example.org/uploads/student-handbook-1.pdf");
+            item.setAttributes(attributes);
+            jobItems.add(item);
+            zos.putNextEntry(new ZipEntry("export.json"));
+            zos.write(objectMapper.writeValueAsBytes(jobItems));
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("20.txt"));
+            zos.write("\nStudent Handbook\nThe rules of the school.".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+
+        mockMvc.perform(multipart("/api/sn/import/zip")
+                .file(new MockMultipartFile("file", "import.zip", "application/zip", bytes.toByteArray())))
+                .andExpect(status().isOk());
+
+        org.mockito.ArgumentCaptor<TurSNJobItems> sent = org.mockito.ArgumentCaptor.forClass(TurSNJobItems.class);
+        verify(jmsMessagingTemplate).convertAndSend(eq(TurSNConstants.INDEXING_QUEUE), sent.capture(), anyMap());
+        assertThat(sent.getValue().getTuringDocuments().getFirst().getAttributes().get(TurSNFieldName.TITLE))
+                .isEqualTo("Student Handbook");
     }
 }

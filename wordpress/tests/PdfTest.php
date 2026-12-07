@@ -101,6 +101,49 @@ final class PdfTest extends PluginTestCase {
 		$this->assertSame( array( 'Academic office', 'Regulations' ), $document['crumb'], 'its post\'s trail, then its own title (T1365)' );
 	}
 
+	/**
+	 * The PDF as WordPress files an upload nobody retitled (T1433): stored as
+	 * `Student_Handbook_2025-2.pdf`, titled from the uploaded name; its post links it.
+	 */
+	private function untitled_upload( string $link_text ): void {
+		Functions\when( 'get_attached_file' )->justReturn( '/uploads/2025/03/Student_Handbook_2025-2.pdf' );
+		Functions\when( 'wp_get_upload_dir' )->justReturn( array( 'baseurl' => 'https://site.example.org/wp-content/uploads' ) );
+		Functions\when( 'attachment_url_to_postid' )->justReturn( 20 );
+		$this->posts[20]->post_title   = 'Student Handbook 2025';
+		$this->posts[10]->post_content = '<p>Read <a class="file" href="/wp-content/uploads/2025/03/Student_Handbook_2025-2.pdf">' . $link_text . '</a>.</p>';
+	}
+
+	public function test_a_pdf_titled_from_its_file_name_takes_the_text_of_the_link_to_it(): void {
+		$this->untitled_upload( 'the <strong>student</strong> handbook' );
+
+		$document = $this->pdf()->document( $this->posts[20] );
+
+		$this->assertSame( 'the student handbook', $document['title'] );
+		$this->assertSame( array( 'Academic office', 'the student handbook' ), $document['crumb'] );
+	}
+
+	public function test_a_link_that_only_shows_an_address_or_the_file_name_names_nothing(): void {
+		foreach ( array( 'https://site.example.org/handbook', 'Student_Handbook_2025.pdf', 'Student-Handbook-2025', '' ) as $text ) {
+			$this->untitled_upload( $text );
+
+			// The derived title goes as it is, for Turing to replace from the file.
+			$this->assertSame( 'Student Handbook 2025', $this->pdf()->document( $this->posts[20] )['title'], $text );
+		}
+	}
+
+	public function test_a_title_typed_in_the_media_library_wins_over_the_link(): void {
+		$this->untitled_upload( 'the student handbook' );
+		$this->posts[20]->post_title = 'Student handbook, 2025 edition';
+
+		$this->assertSame( 'Student handbook, 2025 edition', $this->pdf()->document( $this->posts[20] )['title'] );
+	}
+
+	public function test_a_one_word_title_typed_in_another_case_is_no_file_name(): void {
+		Functions\when( 'get_attached_file' )->justReturn( '/uploads/regulations.pdf' );
+
+		$this->assertSame( 'Regulations', $this->pdf()->document( $this->posts[20] )['title'] );
+	}
+
 	/** The zip carries export.json, whose items name the file it also carries. */
 	public function test_pdfs_go_to_turing_as_a_zip_of_the_export_and_the_files(): void {
 		if ( ! class_exists( ZipArchive::class ) ) {

@@ -213,6 +213,8 @@ POST /api/sn/import/zip
 
 Accepts a `multipart/form-data` ZIP file containing an `export.json` with job items. Document attributes can reference embedded files using the `file://` protocol, Viglet Turing extracts text from these files using Apache Tika before indexing.
 
+A `CREATE` sent with a file gets its title from that file when it has no title of its own: when `title` is missing, blank, or only restates the file name its `url` ends with (`Style_Guide_2025` for `…/Style_Guide_2025.pdf`, as a CMS titles an upload nobody renamed). Viglet Turing uses the file's own document title, else its first line of text; with neither, a restated file name stays and a missing title becomes the file name. Any other `title` you send is kept as it is.
+
 ### Job actions
 
 | Action | Description |

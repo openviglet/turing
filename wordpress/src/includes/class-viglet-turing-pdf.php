@@ -114,28 +114,108 @@ class Viglet_Turing_Pdf {
 		if ( ! preg_match_all( '/\b(?:href|src)\s*=\s*(["\'])(.+?)\1/i', (string) $post->post_content, $matches ) ) {
 			return array();
 		}
-		$base     = untrailingslashit( wp_get_upload_dir()['baseurl'] );
-		$relative = (string) preg_replace( '#^https?:#i', '', $base );
-		$home     = wp_parse_url( home_url() );
-		$origin   = '//' . ( $home['host'] ?? '' ) . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
-		$ids      = array();
+		$ids = array();
 		foreach ( $matches[2] as $url ) {
-			$url = (string) preg_replace( '/[?#].*$/', '', html_entity_decode( $url, ENT_QUOTES ) );
-			if ( str_starts_with( $url, '/' ) && ! str_starts_with( $url, '//' ) ) {
-				$url = $origin . $url;
-			}
-			$url = (string) preg_replace( '#^https?:#i', '', $url );
-			if ( '' === $base || 0 !== stripos( $url, $relative . '/' ) ) {
-				continue;
-			}
-			$id   = attachment_url_to_postid( $base . substr( $url, strlen( $relative ) ) );
-			$file = $id > 0 ? get_post( $id ) : null;
-			if ( $file instanceof WP_Post && 'attachment' === $file->post_type && 'application/pdf' === $file->post_mime_type ) {
+			$id = $this->pdf_at( $url );
+			if ( $id > 0 ) {
 				$ids[] = $id;
 			}
 		}
 
 		return array_values( array_unique( $ids ) );
+	}
+
+	/**
+	 * The PDF attachment an address in a post's content names, under this site's uploads, or 0.
+	 *
+	 * @param string $url The `href` or `src` value, as the content spells it.
+	 */
+	private function pdf_at( string $url ): int {
+		$base     = untrailingslashit( wp_get_upload_dir()['baseurl'] );
+		$relative = (string) preg_replace( '#^https?:#i', '', $base );
+		$home     = wp_parse_url( home_url() );
+		$origin   = '//' . ( $home['host'] ?? '' ) . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
+
+		$url = (string) preg_replace( '/[?#].*$/', '', html_entity_decode( $url, ENT_QUOTES ) );
+		if ( str_starts_with( $url, '/' ) && ! str_starts_with( $url, '//' ) ) {
+			$url = $origin . $url;
+		}
+		$url = (string) preg_replace( '#^https?:#i', '', $url );
+		if ( '' === $base || 0 !== stripos( $url, $relative . '/' ) ) {
+			return 0;
+		}
+		$id = attachment_url_to_postid( $base . substr( $url, strlen( $relative ) ) );
+
+		return $id > 0 && self::is_pdf( get_post( $id ) ) ? $id : 0;
+	}
+
+	/**
+	 * A PDF's own title (T1433): the one someone typed in the media library, else the text of a
+	 * link to it in a post in search that holds it. Null when it has only the title WordPress
+	 * derived from its file name.
+	 *
+	 * @param WP_Post      $attachment The PDF.
+	 * @param WP_Post|null $holder     The post in search that holds it.
+	 */
+	public function title( WP_Post $attachment, ?WP_Post $holder ): ?string {
+		$typed = trim( (string) $attachment->post_title );
+		if ( '' !== $typed && ! $this->derived( $typed, $attachment ) ) {
+			return $typed;
+		}
+		$posts = array( $holder );
+		foreach ( array_map( 'intval', (array) get_post_meta( $attachment->ID, self::LINKED_META, false ) ) as $id ) {
+			$posts[] = get_post( $id );
+		}
+		foreach ( $posts as $post ) {
+			if ( ! $post instanceof WP_Post ) {
+				continue;
+			}
+			$text = $this->anchor_text( $post, $attachment->ID );
+			if ( '' !== $text && ! $this->derived( $text, $attachment ) ) {
+				return $text;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Whether a title only restates the file's name: equal to its base name once both keep
+	 * only their letters and digits, the `-N` WordPress adds to a repeated name aside. Case
+	 * counts, because WordPress keeps the uploaded name's own case.
+	 *
+	 * @param string  $title      The title.
+	 * @param WP_Post $attachment The PDF.
+	 */
+	private function derived( string $title, WP_Post $attachment ): bool {
+		$name = pathinfo( (string) get_attached_file( $attachment->ID ), PATHINFO_FILENAME );
+		$bare = static fn ( string $text ): string => (string) preg_replace( '/[^\p{L}\p{N}]+/u', '', $text );
+
+		return in_array( $bare( $title ), array( $bare( $name ), $bare( (string) preg_replace( '/-\d+$/', '', $name ) ) ), true );
+	}
+
+	/**
+	 * The text of the first link in a post's content to a PDF, without its markup; empty when
+	 * no link to it carries words, or only its address.
+	 *
+	 * @param WP_Post $post          The post.
+	 * @param int     $attachment_id The PDF.
+	 */
+	private function anchor_text( WP_Post $post, int $attachment_id ): string {
+		if ( ! preg_match_all( '/<a\s[^>]*\bhref\s*=\s*(["\'])(.+?)\1[^>]*>(.*?)<\/a>/is', (string) $post->post_content, $links, PREG_SET_ORDER ) ) {
+			return '';
+		}
+		foreach ( $links as $link ) {
+			if ( $this->pdf_at( $link[2] ) !== $attachment_id ) {
+				continue;
+			}
+			$text = trim( (string) preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( $link[3] ), ENT_QUOTES ) ) );
+			if ( '' !== $text && ! preg_match( '#^(?:https?:)?//|^www\.|\.pdf$#i', $text ) ) {
+				return $text;
+			}
+		}
+
+		return '';
 	}
 
 	/**
@@ -305,7 +385,10 @@ class Viglet_Turing_Pdf {
 	public function document( WP_Post $attachment ): array {
 		$indexer = new Viglet_Turing_Indexer( $this->settings );
 		$parent  = $this->holder( $attachment );
-		$title   = '' !== $attachment->post_title ? $attachment->post_title : basename( (string) get_attached_file( $attachment->ID ) );
+		// A title WordPress derived from the file name goes as it is: Turing reads the file and
+		// replaces it with the PDF's own title (T1433), and an older Turing keeps it.
+		$title = $this->title( $attachment, $parent )
+			?? ( '' !== $attachment->post_title ? $attachment->post_title : basename( (string) get_attached_file( $attachment->ID ) ) );
 
 		return array(
 			'id'                => $indexer->build_doc_id( $attachment->ID ),

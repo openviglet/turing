@@ -2410,28 +2410,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.71 PDF title from the file name (T1433)
-
-Found in fespsp-institucional: a formatting manual searched for as "normas da abnt"
-ranked 8th, titled with its file slug. WordPress sets an upload's `post_title` from the
-file name and nobody edits it; `Viglet_Turing_Pdf::document()` sends it (or the
-basename), so the strongest ranking field and the label in results, citations and the
-crumb is a slug.
-
-A derived title is one that equals the file's base name once both are normalised (case,
-spaces, hyphens, underscores, a trailing `-N`). A title typed in the media library never
-matches and always wins, a one-word one ("Regimento") included.
-
-The work is in two places, because only Turing reads the file:
-1. Plugin: replace a derived title with the anchor text of the link that points at the PDF in its holder post (`linked_ids()` already finds the link). With no anchor text, send the item without `title`.
-2. Turing: the zip import (`TurSNImportAPI.extractTextOfFileAttribute`) already holds Tika's `Metadata` and drops it. An item with a `file://` attribute and no `title` gets the PDF's metadata title (`dc:title`), else its first non-empty line, else the file name. An item that carries a title is never touched, so every other importer is unchanged.
-
-Tests: derived and typed titles, a one-word one included; anchor text wins; no anchor
-with a metadata title; neither; the crumb the plugin builds ends at the holder when the
-title is left to Turing.
-
-Workaround: editors retitle each PDF in the media library.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

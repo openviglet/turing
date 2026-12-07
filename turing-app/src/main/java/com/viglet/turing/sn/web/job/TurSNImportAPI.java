@@ -202,8 +202,7 @@ public class TurSNImportAPI {
                 extractFolder.getAbsolutePath().concat(File.separator).concat(TurSNConstants.EXPORT_FILE))) {
             TurSNJobItems turSNJobItems = mapper.readValue(fileInputStream, TurSNJobItems.class);
 
-            turSNJobItems.forEach(turSNJobItem -> turSNJobItem.getAttributes().entrySet()
-                    .forEach(attribute -> extractTextOfFileAttribute(extractFolder, attribute)));
+            turSNJobItems.forEach(turSNJobItem -> extractTextOfFiles(extractFolder, turSNJobItem));
 
             FileUtils.deleteDirectory(extractFolder);
             return turSNImportBroker(turSNJobItems);
@@ -214,15 +213,37 @@ public class TurSNImportAPI {
         return false;
     }
 
-    private void extractTextOfFileAttribute(File extractFolder, Map.Entry<String, Object> attribute) {
-        if (attribute.getValue().toString().startsWith(TurSNConstants.FILE_PROTOCOL)) {
-            String fileName = attribute.getValue().toString().replace(TurSNConstants.FILE_PROTOCOL, "");
-            File file = new File(extractFolder.getAbsolutePath().concat(File.separator).concat(fileName));
-            TurTikaFileAttributes turTikaFileAttributes = TurFileUtils.parseFile(file);
-            Optional.ofNullable(turTikaFileAttributes)
-                    .map(TurTikaFileAttributes::getContent)
-                    .ifPresent(content -> attribute.setValue(TurCommonsUtils.cleanTextContent(content)));
+    /**
+     * Replaces each {@code file://} attribute with the text of the file it names,
+     * then (T1433) gives an item sent without a title the first file's own title.
+     */
+    private static void extractTextOfFiles(File extractFolder, TurSNJobItem turSNJobItem) {
+        if (turSNJobItem == null || turSNJobItem.getAttributes() == null) {
+            return;
         }
+        TurTikaFileAttributes first = null;
+        for (Map.Entry<String, Object> attribute : turSNJobItem.getAttributes().entrySet()) {
+            TurTikaFileAttributes parsed = extractTextOfFileAttribute(extractFolder, attribute);
+            if (first == null) {
+                first = parsed;
+            }
+        }
+        TurSNFileTitle.fillMissing(turSNJobItem, first);
+    }
+
+    private static TurTikaFileAttributes extractTextOfFileAttribute(File extractFolder,
+            Map.Entry<String, Object> attribute) {
+        if (attribute.getValue() == null
+                || !attribute.getValue().toString().startsWith(TurSNConstants.FILE_PROTOCOL)) {
+            return null;
+        }
+        String fileName = attribute.getValue().toString().replace(TurSNConstants.FILE_PROTOCOL, "");
+        File file = new File(extractFolder.getAbsolutePath().concat(File.separator).concat(fileName));
+        TurTikaFileAttributes turTikaFileAttributes = TurFileUtils.parseFile(file);
+        Optional.ofNullable(turTikaFileAttributes)
+                .map(TurTikaFileAttributes::getContent)
+                .ifPresent(content -> attribute.setValue(TurCommonsUtils.cleanTextContent(content)));
+        return turTikaFileAttributes;
     }
 
     /** Delegates to the one import path every module uses (T1308). */
