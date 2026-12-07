@@ -91,7 +91,8 @@ class Viglet_Turing_CLI {
 		$ids        = array_filter( array_map( 'intval', explode( ',', (string) ( $assoc_args['ids'] ?? '' ) ) ) );
 		$post_ids   = $operations->find_post_ids( $assoc_args['type'] ?? null, $ids, $assoc_args['since'] ?? null );
 
-		// A post asked for by id but not published is removed, so `--ids` also unindexes.
+		// A post asked for by id but not published is removed, so `--ids` also unindexes. A PDF
+		// attachment is sent with its file while a post in search holds it (T1432).
 		$post_ids = array_values( array_unique( array_merge( $post_ids, $ids ) ) );
 
 		$this->finish( $operations->index( $post_ids, $this->progress( __( 'Indexing', 'viglet-turing-search' ), count( $post_ids ) ) ) );
@@ -174,12 +175,24 @@ class Viglet_Turing_CLI {
 	 * Report an index run, naming each failed post, and exit non-zero when any failed. Posts
 	 * Turing did not answer for in time were sent and are not failures (D256).
 	 *
-	 * @param array{sent: int, failed: int, errors: array<int, string>, unconfirmed: int} $result The run.
+	 * @param array{sent: int, failed: int, errors: array<int, string>, unconfirmed: int, pdfs?: array{sent: int, removed: int, skipped: int}} $result The run.
 	 */
 	private function finish( array $result ): void {
 		foreach ( $result['errors'] as $post_id => $error ) {
 			/* translators: 1: the post id, 2: why sending it failed. */
 			WP_CLI::warning( sprintf( __( 'Post %1$d: %2$s', 'viglet-turing-search' ), $post_id, $error ) );
+		}
+		$pdfs = $result['pdfs'] ?? array();
+		if ( array_sum( $pdfs ) > 0 ) {
+			WP_CLI::log(
+				sprintf(
+					/* translators: 1: PDFs sent with their file, 2: PDFs removed from search, 3: PDFs left alone. */
+					__( 'PDFs: %1$d sent, %2$d removed (no longer in search),%3$d left alone (PDF indexing is off).', 'viglet-turing-search' ),
+					$pdfs['sent'] ?? 0,
+					$pdfs['removed'] ?? 0,
+					$pdfs['skipped'] ?? 0
+				)
+			);
 		}
 		if ( $result['unconfirmed'] > 0 ) {
 			WP_CLI::warning(

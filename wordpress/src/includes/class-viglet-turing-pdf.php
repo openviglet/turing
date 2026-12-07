@@ -353,21 +353,54 @@ class Viglet_Turing_Pdf {
 	}
 
 	/**
+	 * Whether a post is a PDF attachment, in search or not.
+	 *
+	 * @param WP_Post|null $post The post, or anything get_post() gave.
+	 */
+	public static function is_pdf( $post ): bool {
+		return $post instanceof WP_Post && 'attachment' === $post->post_type && 'application/pdf' === $post->post_mime_type;
+	}
+
+	/**
 	 * Bring one attachment's place in search up to date: indexed when it belongs there,
 	 * removed otherwise (a PDF that was in search and no longer is, or never was).
 	 *
 	 * @param int $attachment_id The attachment.
 	 */
 	public function sync( int $attachment_id ): void {
+		$this->settle_one( $attachment_id );
+	}
+
+	/**
+	 * What sync() does, saying what it did: an id sent by hand (`wp turing index --ids`) is
+	 * reported per id (T1432).
+	 *
+	 * @param int $attachment_id The attachment.
+	 * @return array{state: string, message: string} `state` is `sent`, `removed`, `failed`, or
+	 *         `skipped` when PDFs are not indexed or the id names no PDF.
+	 */
+	public function settle_one( int $attachment_id ): array {
 		$attachment = get_post( $attachment_id );
-		if ( ! $attachment instanceof WP_Post || 'application/pdf' !== $attachment->post_mime_type ) {
-			return;
+		if ( ! self::is_pdf( $attachment ) || ! $this->enabled() ) {
+			return array(
+				'state'   => 'skipped',
+				'message' => '',
+			);
 		}
-		if ( $this->indexable( $attachment ) ) {
-			$this->index( array( $attachment ) );
-		} elseif ( $this->enabled() ) {
-			( new Viglet_Turing_Indexer( $this->settings ) )->deindex_post( $attachment_id );
+		$sent   = $this->indexable( $attachment );
+		$result = $sent
+			? $this->index( array( $attachment ) )
+			: ( new Viglet_Turing_Indexer( $this->settings ) )->deindex_post( $attachment_id );
+
+		$state = $sent ? 'sent' : 'removed';
+		if ( empty( $result['success'] ) ) {
+			$state = 'failed';
 		}
+
+		return array(
+			'state'   => $state,
+			'message' => (string) ( $result['message'] ?? '' ),
+		);
 	}
 
 	/**

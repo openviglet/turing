@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1432** (deps: —) **Sending an indexable PDF attachment by id (CLI index --ids, REST index or reindex) deletes it from search** — Re-sending one PDF by id removes it, and the CLI reports success. → §CLXXXII.70
 - 📋 **T1433** (deps: —) **A PDF uploaded to WordPress is indexed with the file name WordPress derived as its title** — The title field ranks and labels results and citations, so an unedited PDF is hard to find and reads as a file slug. → §CLXXXII.71
 
 ## Block CY — Filters from a sentence say what visitors say

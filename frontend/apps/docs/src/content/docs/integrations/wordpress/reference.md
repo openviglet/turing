@@ -14,7 +14,7 @@ The commands, in the order you would usually reach for them.
 | Command | What it does |
 |---|---|
 | `wp turing status` | Connection, SN site, site key, published versus indexed documents per type, the queue, and where each setting came from |
-| `wp turing index [--type=<type>] [--ids=<ids>] [--since=<date>]` | Indexes now, synchronously, with a progress bar; exits non-zero when a batch fails. `--ids` also removes the listed posts that are not published |
+| `wp turing index [--type=<type>] [--ids=<ids>] [--since=<date>]` | Indexes now, synchronously, with a progress bar; exits non-zero when a batch fails. `--ids` also removes the listed posts that are not published. An id that names a PDF attachment sends the PDF with its file while a post in search holds it, and removes it otherwise; with PDF indexing off it is left alone |
 | `wp turing reindex` | Provisions the fields, indexes every published post, then sweeps. Runs in the terminal, synchronously, unlike Index All in wp-admin |
 | `wp turing sweep [--dry-run]` | Removes from Viglet Turing this site key's documents that WordPress no longer publishes, e.g. posts deleted while the plugin was off |
 | `wp turing queue run [--retry-failed]` | Sends the queue now, ignoring backoff, and names each post that failed |

@@ -2410,29 +2410,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.70 Sending a PDF by id deletes it (T1432)
-
-Found in fespsp-institucional, lab at image 3b298f8: `wp turing index --ids=19739`, an
-attachment PDF in search, answered `Success: 1 enviados, 0 falharam.`, and Turing then
-deindexed `institucional:post:19739` and deleted its embeddings.
-
-Cause: `send_batch` (class-viglet-turing-operations.php) sends a delete for every id
-`should_index()` refuses, and an attachment (status `inherit`) is always refused.
-`orphans()` already keeps a PDF that `Viglet_Turing_Pdf::indexable()` accepts;
-`send_batch` does not. Three callers reach it with an id someone names: the CLI `index
---ids`, its REST twin `viglet_turing_rest_index`, and the per-post `rest_reindex`.
-
-Fix, in `send_batch` so every caller gets it: an id that names a PDF attachment leaves
-the batch and goes through `Viglet_Turing_Pdf::sync()`, sent with its file when
-indexable and removed only when it is not. The result counts it apart, so the CLI line
-says what happened to each id (sent, removed, PDF).
-
-Tests: an indexable PDF named by id is sent, not deleted; a PDF no post in search holds
-is removed; an attachment that is not a PDF keeps today's delete; with `index_pdfs` off
-an attachment id is left alone; a batch mixing posts and a PDF sends both.
-
-Workaround: `wp eval '(new Viglet_Turing_Pdf())->sync(19739);'` puts it back.
-
 ### CLXXXII.71 PDF title from the file name (T1433)
 
 Found in fespsp-institucional: a formatting manual searched for as "normas da abnt"

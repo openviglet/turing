@@ -17,6 +17,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Viglet_Turing_Operations {
 
+	/** What happened to the PDFs named by id in a run, before any was sent (T1432). */
+	private const NO_PDFS = array(
+		'sent'    => 0,
+		'removed' => 0,
+		'skipped' => 0,
+	);
+
 	/**
 	 * The plugin settings these operations were built with.
 	 *
@@ -93,13 +100,14 @@ class Viglet_Turing_Operations {
 	 * @param callable|null $progress  Called with the number of posts done after each batch.
 	 * @param bool          $send_pdfs Send the PDFs the posts newly hold (D319); false when the
 	 *                                 caller sends every PDF afterwards (Index All).
-	 * @return array{sent: int, failed: int, errors: array<int, string>, unconfirmed: int}
+	 * @return array{sent: int, failed: int, errors: array<int, string>, unconfirmed: int, pdfs: array{sent: int, removed: int, skipped: int}} `pdfs` counts the ids that named a PDF attachment (T1432).
 	 */
 	public function index( array $post_ids, ?callable $progress = null, bool $send_pdfs = true ): array {
 		$batch_size  = max( 1, (int) $this->settings['batch_size'] );
 		$sent        = 0;
 		$unconfirmed = 0;
 		$errors      = array();
+		$pdfs        = self::NO_PDFS;
 
 		$this->indexer->provision();
 
@@ -108,6 +116,9 @@ class Viglet_Turing_Operations {
 			$sent        += $result['sent'];
 			$unconfirmed += $result['unconfirmed'];
 			$errors      += $result['errors'];
+			foreach ( $result['pdfs'] as $state => $count ) {
+				$pdfs[ $state ] += $count;
+			}
 
 			if ( null !== $progress ) {
 				$progress( count( $chunk ) );
@@ -125,6 +136,7 @@ class Viglet_Turing_Operations {
 			'failed'      => count( $errors ),
 			'errors'      => $errors,
 			'unconfirmed' => $unconfirmed,
+			'pdfs'        => $pdfs,
 		);
 	}
 
@@ -137,13 +149,47 @@ class Viglet_Turing_Operations {
 	 * post that caused it. A transport error or a 5xx is the server, not a post: the batch fails
 	 * as a whole and `outage` says so, for a caller that retries it later.
 	 *
+	 * An id that names a PDF attachment is no post: it leaves the batch and goes through
+	 * Viglet_Turing_Pdf::settle_one(), sent with its file when it belongs in search and removed
+	 * only when it does not (T1432). `pdfs` counts what happened to those.
+	 *
 	 * @param int[] $post_ids  The posts, at most one batch.
 	 * @param bool  $send_pdfs Send the PDFs the posts newly hold (D319).
 	 * @param bool  $migrate   Also remove each post's copy under the id used before the site key
 	 *                         (D148), as Index All always has.
-	 * @return array{sent: int, errors: array<int, string>, unconfirmed: int, outage: bool, message: string|array} `message` is the client's note when the batch failed.
+	 * @return array{sent: int, errors: array<int, string>, unconfirmed: int, outage: bool, message: string|array, pdfs: array{sent: int, removed: int, skipped: int}} `message` is the client's note when the batch failed.
 	 */
 	public function send_batch( array $post_ids, bool $send_pdfs = true, bool $migrate = false ): array {
+		$pdf_ids  = array_values( array_filter( $post_ids, static fn ( $id ) => Viglet_Turing_Pdf::is_pdf( get_post( (int) $id ) ) ) );
+		$post_ids = array_values( array_diff( $post_ids, $pdf_ids ) );
+
+		$outcome         = $this->send_posts( $post_ids, $send_pdfs, $migrate );
+		$outcome['pdfs'] = self::NO_PDFS;
+		$pdf             = new Viglet_Turing_Pdf( $this->settings );
+		foreach ( $pdf_ids as $pdf_id ) {
+			$result = $pdf->settle_one( (int) $pdf_id );
+			if ( 'failed' === $result['state'] ) {
+				$outcome['errors'][ (int) $pdf_id ] = '' !== $result['message'] ? $result['message'] : __( 'Viglet Turing did not take the PDF.', 'viglet-turing-search' );
+				continue;
+			}
+			++$outcome['pdfs'][ $result['state'] ];
+			if ( 'skipped' !== $result['state'] ) {
+				++$outcome['sent'];
+			}
+		}
+
+		return $outcome;
+	}
+
+	/**
+	 * The half of send_batch() for the ids that are posts, no PDF among them.
+	 *
+	 * @param int[] $post_ids  The posts.
+	 * @param bool  $send_pdfs Send the PDFs the posts newly hold (D319).
+	 * @param bool  $migrate   Also remove each post's copy under its pre-site-key id (D148).
+	 * @return array{sent: int, errors: array<int, string>, unconfirmed: int, outage: bool, message: string|array}
+	 */
+	private function send_posts( array $post_ids, bool $send_pdfs, bool $migrate ): array {
 		$items   = array();
 		$kept    = array();
 		$removed = array();
@@ -190,7 +236,7 @@ class Viglet_Turing_Operations {
 		$refused = $code >= 400 && $code < 500;
 		if ( $refused && count( $post_ids ) > 1 ) {
 			foreach ( $post_ids as $post_id ) {
-				$single                  = $this->send_batch( array( $post_id ), $send_pdfs, $migrate );
+				$single                  = $this->send_posts( array( $post_id ), $send_pdfs, $migrate );
 				$outcome['sent']        += $single['sent'];
 				$outcome['unconfirmed'] += $single['unconfirmed'];
 				$outcome['errors']      += $single['errors'];

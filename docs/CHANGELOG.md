@@ -1812,6 +1812,7 @@
 - **T1429** — Go deeper lists as uncovered only the sub-questions no kept section answers, and a dropped section's heading is merged into the plan question it names instead of repeated beside it.
 - **T1430** — Health names each WordPress front-end module importing what the built SDK lacks after a pull, and the modules are versioned by file time and the SDK by a hash, so a rebuild reaches a cached browser.
 - **T1431** — A STRICT_RAG answer with no [n] gets the sources one temperature-0 call names: a trailing citations event on chat, the /answer citations with trace.citedBy attributed, listed by the plugin (design §CLXXXII.69 superseded: its "no SDK or plugin change" held for chat only: /answer needed trace.citedBy in the SDK type and the plugin's answer panel).
+- **T1432** — A PDF attachment named by id (CLI index --ids, REST index, per-post reindex) is sent with its file while in search, removed otherwise, and the CLI counts what happened to each.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

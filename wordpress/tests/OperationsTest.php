@@ -114,6 +114,107 @@ final class OperationsTest extends PluginTestCase {
 		);
 	}
 
+	/** A PDF attachment of post 1, and a file standing for it (T1432). */
+	private function attach_pdf( string $mime = 'application/pdf' ): string {
+		$file = (string) tempnam( sys_get_temp_dir(), 'pdf' );
+		file_put_contents( $file, '%PDF-1.4 handbook' );
+		$this->posts[20] = new WP_Post(
+			array(
+				'ID'             => 20,
+				'post_type'      => 'attachment',
+				'post_status'    => 'inherit',
+				'post_mime_type' => $mime,
+				'post_parent'    => 1,
+				'post_title'     => 'Handbook',
+			)
+		);
+		Functions\when( 'get_attached_file' )->justReturn( $file );
+		Functions\stubs(
+			array(
+				'wp_get_attachment_url' => 'https://site.example.org/wp-content/uploads/handbook.pdf',
+				'wp_tempnam'            => static fn () => (string) tempnam( sys_get_temp_dir(), 'zip' ),
+				'wp_delete_file'        => static function ( $path ) {
+					unlink( $path );
+				},
+				// D319: what a post sent holds, read and recorded as it goes in.
+				'get_posts'             => array(),
+				'metadata_exists'       => true,
+				'delete_post_meta'      => true,
+			)
+		);
+		return $file;
+	}
+
+	private function pdf_operations( array $overrides = array( 'index_pdfs' => 1 ) ): Viglet_Turing_Operations {
+		return new Viglet_Turing_Operations( $this->settings( array( 'site_key' => 'site-a' ) + $overrides ) );
+	}
+
+	/** The URLs the run sent a zip of files to. */
+	private function zips(): array {
+		return array_values( array_filter( array_column( $this->requests, 0 ), static fn ( $url ) => str_ends_with( $url, '/api/sn/import/zip' ) ) );
+	}
+
+	public function test_an_indexable_pdf_named_by_id_is_sent_with_its_file_not_deleted(): void {
+		if ( ! class_exists( \ZipArchive::class ) ) {
+			$this->markTestSkipped( 'No zip extension here.' );
+		}
+		$file = $this->attach_pdf();
+
+		$result = $this->pdf_operations()->index( array( 20 ) );
+		unlink( $file );
+
+		$this->assertSame( array(), $this->imported(), 'no delete for a PDF in search' );
+		$this->assertCount( 1, $this->zips() );
+		$this->assertSame( 1, $result['sent'] );
+		$this->assertSame( 1, $result['pdfs']['sent'] );
+	}
+
+	public function test_a_pdf_no_post_in_search_holds_is_removed(): void {
+		$file                        = $this->attach_pdf();
+		$this->posts[1]->post_status = 'draft';
+
+		$result = $this->pdf_operations()->index( array( 20 ) );
+		unlink( $file );
+
+		$this->assertSame( array( array( 'DELETE', 'site-a:post:20' ) ), $this->imported() );
+		$this->assertSame( 1, $result['pdfs']['removed'] );
+	}
+
+	public function test_with_pdf_indexing_off_an_attachment_id_is_left_alone(): void {
+		$file = $this->attach_pdf();
+
+		$result = $this->pdf_operations( array() )->index( array( 20 ) );
+		unlink( $file );
+
+		$this->assertSame( array(), $this->imported() );
+		$this->assertSame( array(), $this->zips() );
+		$this->assertSame( 1, $result['pdfs']['skipped'] );
+		$this->assertSame( 0, $result['failed'] );
+	}
+
+	public function test_an_attachment_that_is_no_pdf_is_still_removed_by_id(): void {
+		$file = $this->attach_pdf( 'image/jpeg' );
+
+		$this->pdf_operations()->index( array( 20 ) );
+		unlink( $file );
+
+		$this->assertSame( array( array( 'DELETE', 'site-a:post:20' ) ), $this->imported() );
+	}
+
+	public function test_a_batch_of_a_post_and_a_pdf_sends_both(): void {
+		if ( ! class_exists( \ZipArchive::class ) ) {
+			$this->markTestSkipped( 'No zip extension here.' );
+		}
+		$file = $this->attach_pdf();
+
+		$result = $this->pdf_operations()->index( array( 1, 20 ) );
+		unlink( $file );
+
+		$this->assertSame( array( array( 'CREATE', 'site-a:post:1' ) ), $this->imported() );
+		$this->assertCount( 1, $this->zips() );
+		$this->assertSame( 2, $result['sent'] );
+	}
+
 	public function test_index_sends_in_batches_and_names_the_posts_of_a_failed_batch(): void {
 		$this->status = 500;
 		$done         = array();
