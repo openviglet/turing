@@ -2386,10 +2386,11 @@ or the readme's Stable tag. A step after it rebuilds with build-zip.sh --wporg
 <version>, the package plugin-check verifies (no bundled translations:
 translate.wordpress.org serves them), commits that folder to trunk/, copies it to
 tags/<version>, and sends the directory's banners, icon and screenshots to assets/ from
-a folder kept outside the package. 10up/action-wordpress-plugin-deploy does this from a
-subfolder through BUILD_DIR, and the SVN credentials live in repository secrets. The
-first submission is manual and outside this task. The Dumont prefix rename (T1253) lands
-first, so the directory never sees the old option keys.
+wordpress/.wordpress-org/ (T1399), kept outside the package.
+10up/action-wordpress-plugin-deploy does this from a subfolder through BUILD_DIR, and
+the SVN credentials live in repository secrets. The directory approved the plugin on
+2026-12-02; the first SVN commit stays manual and outside this task. The Dumont prefix
+rename (T1253) lands first, so the directory never sees the old option keys.
 
 ### CLXXXII.42 The pt_BR language pack on translate.wordpress.org (T1400)
 
@@ -2410,55 +2411,62 @@ imported, or translated directly on translate.wordpress.org.
 ### CLXXXII.67 Uncovered names only what no section answers (T1429)
 
 fespsp-institucional, search lab on Turing dbb80d0 (T1428 shipped). `POST
-/api/sn/fespsp/research` with `{"question":"O que a FESPSP já fez em saúde
-pública?","locale":"pt_BR","filters":{"site_key":["institucional","projetos","iwl"]}}`.
+/api/sn/fespsp/research` for "O que a FESPSP já fez em saúde pública?": five plan
+sub-questions, every step with hits, four sections written. The `uncovered` event still
+listed all five, plus "Cursos que a FESPSP oferece voltados para saúde pública", a
+heading restating the fifth. The plugin shows that list under "O que as fontes não
+cobrem", right below the sections that answer it. "Como nasceu a Cátedra Celso Furtado?"
+repeats one item the same way.
 
-The plan had five sub-questions. Every `step` event came back with `hits: 8` and
-sources. Four `section` events were written (projects, events, partnerships, research).
-The `uncovered` event still listed all five sub-questions, plus a sixth item that
-restates the fifth as a heading:
+Two causes in TurSNDeepDiveService:
+- `compose` merges `composition.uncovered()` with no check against the sections kept, so
+  a model that lists an answered sub-question is believed. T1428's `askedBy` rewords an
+  item to the plan's words but never asks whether a section answers it.
+- `addSection` reports a dropped section's heading raw, bypassing `askedBy`: the
+  duplicate.
 
-`["Quais são os projetos da FESPSP em saúde pública?", "Quais eventos a FESPSP
-organizou…", "Quais parcerias…", "Que pesquisas…", "Quais cursos a FESPSP oferece
-voltados para saúde pública?", "Cursos que a FESPSP oferece voltados para saúde
-pública"]`
+Fix, in `parseComposition`:
+- A dropped section's heading goes through `askedBy`; one that names no sub-question
+  stays as written.
+- An item is removed when a kept section's heading maps to the same sub-question.
+- An empty step stays uncovered whatever the model says.
 
-The plugin shows that list under "O que as fontes não cobrem" right below the four
-sections that answer it, so the research contradicts itself.
+Tests: every step with hits, sections for all but one, the model listing all five:
+`uncovered` holds exactly that one. A dropped heading matching a plan question yields
+one item, in the plan's words. A heading that matches nothing leaves the model's items
+alone.
 
-The same duplication appears in "Como nasceu a Cátedra Celso Furtado?". The uncovered
-list there is correct (the founders question has no section), but the item appears
-twice: as the plan question and as the composer's heading ("Principais idealizadores da
-Cátedra Celso Furtado").
-
-Expected:
-- A sub-question is uncovered only when its step found nothing, or when no section covers it. A step with hits whose section was written is never listed.
-- A composer heading that maps to a plan sub-question is merged into that sub-question, never listed beside it.
-- A test where every step has hits and every sub-question but one has a section expects `uncovered` to hold exactly that one item.
-
-Workaround: none. FI216 in fespsp-institucional names this line.
+Workaround: none. fespsp-institucional has no line waiting on this one.
 
 ### CLXXXII.68 A stale SDK bundle is detected and named (T1430)
 
 fespsp-institucional, search lab. The WordPress container mounts the plugin from a
-Turing checkout (`turing/latest/wordpress/src`), as the plugin's demo compose does.
+Turing checkout (`turing/latest/wordpress/src`), as the plugin's demo and E2E composes
+do. A `git pull` brought in T1427, and the browser logged `The requested module
+'viglet-turing/search' does not provide an export named 'citationParts'`: the tracked
+`public/search.js` was new, the gitignored `src/admin/build/turing-sdk.js` was the 2
+December build. The failed import takes down every module that imports `search.js`
+(answer, Go deeper, assistant, overlay); results survive only as the server render.
+Nothing in wp-admin says so. T1392 rebuilds a stale SDK, but only inside `npm run
+build`.
 
-A `git pull` brought in T1427, and the lab's search page broke without any visible sign. The browser logged `The requested module 'viglet-turing/search' does not provide an export named 'citationParts'`. `public/search.js` re-exports `@viglet/turing-sdk` from the gitignored `src/admin/build/turing-sdk.js`, and that file was still the 2 December build. The failed import takes down every module that imports `search.js`:
-- results come from the server render, but no answer is requested and Go deeper never appears;
-- the assistant and overlay are dead too.
+A minimum SDK version cannot detect this: the SDK's version moves only on npm publish
+(2026.3.18 held through T1427), and the composes mount only `wordpress/src`, so PHP
+never sees `frontend/packages/sdk`. The class is wider than the SDK: any built module
+can fall behind the tracked `public/` sources, and both modules are registered under
+versions a pull does not change (`VIGLET_TURING_VERSION`, the npm version), so a cached
+browser keeps the old file even after a rebuild.
 
-Nothing in wp-admin says so. Running `node bin/copy-sdk.mjs` fixed it.
+Fix, in the plugin:
+- The Health page imports `viglet-turing/search` dynamically; a rejected import shows the
+  browser's message and names `npm run build`.
+- Script modules are versioned by content: `copy-sdk.mjs` writes a hash of the copied file
+  into `turing-sdk.asset.php`, and `public/*.js` use `filemtime`.
 
-T1392 rebuilds a stale SDK, but only when someone runs the build. A checkout is a
-supported way to run the plugin (the demo and E2E composes mount one), and a pull is
-enough to break it.
+Tests: a Health test where the import rejects shows the notice; `copy-sdk.mjs` writes a
+version that changes with the file's bytes.
 
-Expected, either of:
-- The plugin knows the minimum SDK version its sources need. A mismatch shows a notice on its Health page naming `npm run build`, and the blocks keep their server render with a console line saying why.
-- Or the SDK build is produced so that a checkout never disagrees with itself.
-
-Workaround: run `node wordpress/bin/copy-sdk.mjs` in the Turing checkout after a pull
-(noted in fespsp-institucional docker/README.md).
+Workaround: `node wordpress/bin/copy-sdk.mjs` after a pull.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
