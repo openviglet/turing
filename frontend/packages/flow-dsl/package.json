@@ -45,10 +45,10 @@
     "node": ">=26"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@viglet/eslint-config": "workspace:*",
-    "eslint": "^10.14.0",
-    "globals": "^17.14.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "typescript": "^5.9.3"
   },
   "sizeBudget": {
