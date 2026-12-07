@@ -1809,6 +1809,7 @@
 - **T1425** — The anonymous session limit counts each conversation, its conversationId read from a replayed JSON body too; a request with no conversation or session is limited per IP only.
 - **T1427** — citationParts in @viglet/turing-sdk resolves [n] markers against their sources, and the WordPress research draws each as a link to its source, named by its title, that counts as a citation click.
 - **T1428** — DATE values reach research and copilot grounding as ISO through one shared TurSEDateValue, so Lucene sites get a timeline led by an event's own date, and uncovered names only plan sub-questions.
+- **T1429** — Go deeper lists as uncovered only the sub-questions no kept section answers, and a dropped section's heading is merged into the plan question it names instead of repeated beside it.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

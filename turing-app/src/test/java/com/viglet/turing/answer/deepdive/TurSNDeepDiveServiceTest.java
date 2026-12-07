@@ -312,6 +312,78 @@ class TurSNDeepDiveServiceTest {
                 .containsExactly("Quais foram os resultados das campanhas de vacinação?");
     }
 
+    private static final List<TurSNDeepDiveService.Step> HEALTH_PLAN = List.of(
+            new TurSNDeepDiveService.Step(1, "Quais são os projetos da escola em saúde pública?",
+                    "projetos escola saúde pública"),
+            new TurSNDeepDiveService.Step(2, "Quais eventos a escola organizou sobre saúde pública?",
+                    "eventos saúde pública"),
+            new TurSNDeepDiveService.Step(3, "Quais parcerias a escola firmou na saúde pública?",
+                    "parcerias saúde pública"),
+            new TurSNDeepDiveService.Step(4, "Que pesquisas a escola publicou sobre saúde pública?",
+                    "pesquisas saúde pública"),
+            new TurSNDeepDiveService.Step(5, "Quais cursos a escola oferece voltados para saúde pública?",
+                    "cursos saúde pública"));
+
+    /**
+     * T1429 — the model lists every sub-question as uncovered, four of them right below
+     * the sections that answer them, and the fifth's dropped section restates it as a
+     * heading: only the fifth is reported, once, in the plan's words.
+     */
+    @Test
+    void aSubQuestionASectionAnswersIsNotUncovered() {
+        StringBuilder reply = new StringBuilder("""
+                SECTION: Projetos em saúde pública
+                O núcleo atende a rede pública [1].
+                SECTION: Eventos sobre saúde pública
+                Um seminário anual reúne gestores [2].
+                SECTION: Parcerias na saúde pública
+                A escola mantém convênio com a secretaria [3].
+                SECTION: Pesquisas sobre saúde pública
+                Um estudo mediu a cobertura vacinal [4].
+                SECTION: Cursos que a escola oferece voltados para saúde pública
+                As fontes não detalham os cursos.
+                """);
+        HEALTH_PLAN.forEach(step -> reply.append("UNCOVERED: ").append(step.question()).append('\n'));
+
+        TurSNDeepDiveService.Composition composition = TurSNDeepDiveService.parseComposition(
+                reply.toString(), 4, HEALTH_PLAN);
+
+        assertThat(composition.sections()).hasSize(4);
+        assertThat(composition.uncovered())
+                .containsExactly("Quais cursos a escola oferece voltados para saúde pública?");
+    }
+
+    /**
+     * T1429 — a heading that names no sub-question, or the whole theme and so all of
+     * them, answers none in particular: the model's items stay.
+     */
+    @Test
+    void aHeadingThatNamesNoSingleSubQuestionLeavesTheItems() {
+        TurSNDeepDiveService.Composition composition = TurSNDeepDiveService.parseComposition("""
+                SECTION: Linha do tempo
+                A escola começou em 1933 [1].
+                SECTION: Saúde pública na escola
+                O tema aparece em vários núcleos [2].
+                UNCOVERED: Quais são os projetos da escola em saúde pública?
+                UNCOVERED: Quais eventos a escola organizou sobre saúde pública?
+                """, 2, HEALTH_PLAN);
+
+        assertThat(composition.uncovered()).containsExactly(
+                "Quais são os projetos da escola em saúde pública?",
+                "Quais eventos a escola organizou sobre saúde pública?");
+    }
+
+    /** T1429 — a dropped heading that names no sub-question is reported as written. */
+    @Test
+    void aDroppedHeadingThatNamesNoSubQuestionStaysAsWritten() {
+        TurSNDeepDiveService.Composition composition = TurSNDeepDiveService.parseComposition("""
+                SECTION: Fundadores
+                Sem fonte.
+                """, 1, HEALTH_PLAN);
+
+        assertThat(composition.uncovered()).containsExactly("Fundadores");
+    }
+
     @Test
     void anIndexWithNothingOnTheQuestionIsAnErrorNotAnInventedOverview() {
         ready();

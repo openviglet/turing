@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1429** (deps: —) **Go deeper lists every plan sub-question as not covered, even those its sections answer, and repeats one as a heading** — The research contradicts itself: four answered sections sit right above a list saying the sources cover none of them. → §CLXXXII.67
 - 📋 **T1430** (deps: —) **After a git pull, a checkout's plugin loads a stale SDK bundle and every Turing block dies silently on a missing export** — A demo or E2E checkout breaks on a pull with no notice, and only the browser console shows npm run build is missing; release zips are unaffected. → §CLXXXII.68
 
 ## Block CY — Filters from a sentence say what visitors say

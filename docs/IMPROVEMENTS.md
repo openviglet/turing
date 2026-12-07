@@ -2408,36 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.67 Uncovered names only what no section answers (T1429)
-
-fespsp-institucional, search lab on Turing dbb80d0 (T1428 shipped). `POST
-/api/sn/fespsp/research` for "O que a FESPSP já fez em saúde pública?": five plan
-sub-questions, every step with hits, four sections written. The `uncovered` event still
-listed all five, plus "Cursos que a FESPSP oferece voltados para saúde pública", a
-heading restating the fifth. The plugin shows that list under "O que as fontes não
-cobrem", right below the sections that answer it. "Como nasceu a Cátedra Celso Furtado?"
-repeats one item the same way.
-
-Two causes in TurSNDeepDiveService:
-- `compose` merges `composition.uncovered()` with no check against the sections kept, so
-  a model that lists an answered sub-question is believed. T1428's `askedBy` rewords an
-  item to the plan's words but never asks whether a section answers it.
-- `addSection` reports a dropped section's heading raw, bypassing `askedBy`: the
-  duplicate.
-
-Fix, in `parseComposition`:
-- A dropped section's heading goes through `askedBy`; one that names no sub-question
-  stays as written.
-- An item is removed when a kept section's heading maps to the same sub-question.
-- An empty step stays uncovered whatever the model says.
-
-Tests: every step with hits, sections for all but one, the model listing all five:
-`uncovered` holds exactly that one. A dropped heading matching a plan question yields
-one item, in the plan's words. A heading that matches nothing leaves the model's items
-alone.
-
-Workaround: none. fespsp-institucional has no line waiting on this one.
-
 ### CLXXXII.68 A stale SDK bundle is detected and named (T1430)
 
 fespsp-institucional, search lab. The WordPress container mounts the plugin from a

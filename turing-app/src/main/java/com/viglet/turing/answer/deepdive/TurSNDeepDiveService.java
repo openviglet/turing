@@ -694,20 +694,49 @@ public class TurSNDeepDiveService {
             String heading = TurLabelLine.after(line, "SECTION");
             String item = TurLabelLine.after(line, "UNCOVERED");
             if (heading != null) {
-                addSection(title, body, sourceCount, sections, uncovered);
+                closeSection(title, body, sourceCount, sections, uncovered, asked);
                 title = heading;
                 body.setLength(0);
             } else if (item != null) {
-                String named = asked == null ? item : askedBy(item, asked);
-                if (named != null && !named.isEmpty() && !uncovered.contains(named)) {
-                    uncovered.add(named);
-                }
+                addUncovered(asked == null ? item : askedBy(item, asked), uncovered);
             } else if (title != null) {
                 body.append(line.strip()).append('\n');
             }
         }
-        addSection(title, body, sourceCount, sections, uncovered);
+        closeSection(title, body, sourceCount, sections, uncovered, asked);
+        if (asked != null) {
+            // T1429 — a sub-question a kept section answers is not uncovered, whatever
+            // the model listed: its heading names that sub-question and no other.
+            Set<String> answered = new HashSet<>();
+            sections.forEach(section -> {
+                String named = soleAskedBy(section.title(), asked);
+                if (named != null) {
+                    answered.add(named);
+                }
+            });
+            uncovered.removeIf(answered::contains);
+        }
         return new Composition(List.copyOf(sections), List.copyOf(uncovered));
+    }
+
+    /**
+     * Closes the section under {@code title}: kept when it cites a source, otherwise its
+     * heading is reported as uncovered, as the plan words it when it names exactly one of
+     * the {@code asked} sub-questions (T1429), else as written.
+     */
+    private static void closeSection(String title, StringBuilder body, int sourceCount, List<Section> sections,
+            List<String> uncovered, List<Step> asked) {
+        if (title == null || addSection(title, body, sourceCount, sections)) {
+            return;
+        }
+        String named = asked == null ? null : soleAskedBy(title, asked);
+        addUncovered(named == null ? title : named, uncovered);
+    }
+
+    private static void addUncovered(String item, List<String> uncovered) {
+        if (item != null && !item.isEmpty() && !uncovered.contains(item)) {
+            uncovered.add(item);
+        }
     }
 
     /** Share of the shorter text's words both must hold for an item to name a sub-question. */
@@ -720,25 +749,42 @@ public class TurSNDeepDiveService {
      * {@code null} when none does.
      */
     static String askedBy(String item, List<Step> asked) {
+        return askedBy(item, asked, false);
+    }
+
+    /**
+     * T1429 — {@link #askedBy(String, List)} for a section heading: {@code null} also
+     * when two sub-questions tie for the best share, since a heading as broad as the
+     * research's theme names every sub-question and answers none in particular.
+     */
+    static String soleAskedBy(String heading, List<Step> asked) {
+        return askedBy(heading, asked, true);
+    }
+
+    private static String askedBy(String item, List<Step> asked, boolean sole) {
         Set<String> words = contentWords(item);
         String best = null;
         double bestShare = 0;
+        boolean tied = false;
         for (Step step : asked) {
             String question = step.question();
             Set<String> other = contentWords(question + " " + nullToEmpty(step.query()));
             int smaller = Math.min(words.size(), other.size());
-            if (smaller == 0) {
-                continue;
-            }
             Set<String> shared = new HashSet<>(words);
             shared.retainAll(other);
-            double share = (double) shared.size() / smaller;
-            if (share >= SAME_QUESTION && share > bestShare) {
+            double share = smaller == 0 ? 0 : (double) shared.size() / smaller;
+            if (share < SAME_QUESTION) {
+                continue;
+            }
+            if (share > bestShare) {
                 best = question;
                 bestShare = share;
+                tied = false;
+            } else if (share == bestShare && !question.equals(best)) {
+                tied = true;
             }
         }
-        return best;
+        return sole && tied ? null : best;
     }
 
     private static Set<String> contentWords(String text) {
@@ -754,11 +800,8 @@ public class TurSNDeepDiveService {
         return words;
     }
 
-    private static void addSection(String title, StringBuilder body, int sourceCount, List<Section> sections,
-            List<String> uncovered) {
-        if (title == null) {
-            return;
-        }
+    /** Adds the section under {@code title} when it cites a source; {@code false} when it was dropped. */
+    private static boolean addSection(String title, StringBuilder body, int sourceCount, List<Section> sections) {
         Set<Integer> cited = new LinkedHashSet<>();
         Matcher matcher = CITATION.matcher(body);
         StringBuilder kept = new StringBuilder();
@@ -773,12 +816,10 @@ public class TurSNDeepDiveService {
         matcher.appendTail(kept);
         String text = kept.toString().replaceAll("[ \\t]+([.,;:])", "$1").replaceAll("\\n{3,}", "\n\n").strip();
         if (cited.isEmpty() || text.isEmpty()) {
-            if (!title.isEmpty() && !uncovered.contains(title)) {
-                uncovered.add(title);
-            }
-            return;
+            return false;
         }
         sections.add(new Section(title.isEmpty() ? "—" : title, text, List.copyOf(cited)));
+        return true;
     }
 
     private static String nullToEmpty(String value) {
