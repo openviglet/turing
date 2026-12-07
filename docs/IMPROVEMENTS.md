@@ -37,6 +37,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
+## Block CW — Chat retrieval recalls what the site's search finds
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2408,6 +2410,52 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.70 index --ids deletes an indexable PDF (T1432)
+
+Found in fespsp-institucional, turing/latest plugin, lab at image 3b298f8.
+
+Request: `wp turing index --ids=19739`, where 19739 is an attachment PDF that is in
+search (index_pdfs on, linked from the Biblioteca page).
+
+What came back: `Success: 1 enviados, 0 falharam.` Turing's log then shows `Sent to
+queue to deIndex the Object ID 'institucional:post:19739'`, and its embeddings were
+deleted. The PDF left search and the assistant.
+
+Cause: `Viglet_Turing_CLI::index` merges every `--ids` into the list ("a post asked for
+by id but not published is removed"). `send_batch` sends a delete for anything
+`should_index()` refuses, and an attachment has status `inherit`, so a PDF that
+`Viglet_Turing_Pdf::indexable()` accepts is deleted. `orphans()` already treats an
+indexable PDF as kept. `index` does not.
+
+Expected: an id that names an attachment goes through `Viglet_Turing_Pdf::sync()`: sent
+with its file when indexable, removed only when it is not. The success line should say
+what happened to each id (sent, removed, PDF).
+
+Workaround: `wp eval '(new Viglet_Turing_Pdf())->sync(19739);'` to put it back. No
+project code.
+
+### CLXXXII.71 PDF title from the file name (T1433)
+
+Found in fespsp-institucional, a client request: find the ABNT formatting manual by
+searching "preciso do documento para criar normas da abnt".
+
+The PDF is indexed with `title: Manualformatacao_TCC_2025`. That is WordPress's
+attachment `post_title`, which upload sets from the file name and nobody edits.
+`Viglet_Turing_Pdf::document()` sends `post_title` (or the basename), so the strongest
+field in ranking and the title in results, chat citations and the crumb is a file slug.
+The PDF ranks 8th for "ABNT". The body opens "MANUAL DE FORMATAÇÃO DE TRABALHOS
+ACADÊMICOS" and the Biblioteca page links it with readable text.
+
+Expected: when the title looks like a file name (no spaces, underscores or hyphens, matches the basename), the plugin uses a better one, in order:
+1. the anchor text of the link that points at it in its holder post (already found by `linked_ids()`);
+2. the PDF's /Title metadata;
+3. the first heading line Turing's Tika extraction reads.
+
+A title someone typed in the media library always wins.
+
+Workaround: none yet. The project can only ask the editors to retitle each PDF in the
+media library.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
@@ -2469,3 +2517,31 @@ a 5,500-character page and a question about one sentence expects it as a source.
 fix the cause the metadata shows.
 
 **Workaround.** None; FI148 waits on this.
+
+## CXCIII Chat retrieval recalls what the site's search finds
+
+### CXCIII.1 Indexed documents missing from the vector store (T1434)
+
+Found in fespsp-institucional, lab at image 3b298f8 (site `fespsp`, Lucene store, bge-m3
+on Ollama in CPU, `SPRING_ARTEMIS_EMBEDDED_PERSISTENT: false`). A client could not reach
+the ABNT manual PDF through the assistant.
+
+What I found: the search index held 3,322 documents, and 70 of them, all PDFs, had no
+chunk in `fespsp_pt_BR`. That was 70 of 81 PDFs: the Regimento, the Manual do Estudante,
+the ABNT manual. Search found them and chat never retrieved them, with no warning
+anywhere. Re-sending the PDFs (plugin `index_all`) embeds them, one source at a time,
+for minutes per long PDF.
+
+Likely cause: the plugin sends PDFs last, so their embeddings were still queued when the
+container was recreated or the volume snapshotted. A non-persistent broker drops those
+messages. T1416 shows the backlog while it exists, but nothing remembers what a lost
+backlog held.
+
+What Turing should do:
+- Find the documents the index holds that the vector store lacks (by `source_id`, per site and locale). Show their count on Health and the site's monitoring status.
+- Offer one call, in the console and the API, that re-embeds only those documents from the index's own text, with no reindex from the source.
+- Optionally, run that reconcile at startup when the broker is not persistent.
+
+Workaround: the project re-sends every PDF (`wp eval '(new
+Viglet_Turing_Pdf())->index_all();'`). The lab's snapshot script is to refuse saving
+while `embeddingQueue` > 0.

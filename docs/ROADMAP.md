@@ -21,8 +21,14 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1432** (deps: —) **wp turing index --ids with an attachment PDF that is in search deletes it from the index and the vector store** — Re-sending one PDF by id removes it, and the CLI reports success. → §CLXXXII.70
+- 📋 **T1433** (deps: —) **A PDF uploaded to WordPress is indexed with its file name as title (Manualformatacao_TCC_2025)** — The title field ranks and labels results and citations, so an unedited PDF is hard to find and reads as a file slug. → §CLXXXII.71
 
 ## Block CY — Filters from a sentence say what visitors say
+
+## Block CW — Chat retrieval recalls what the site's search finds
+
+- 📋 **T1434** (deps: —) **Indexed documents whose embedding never ran (a lost queue) stay without chunks, and nothing finds or re-embeds them** — Chat silently never retrieves them: 70 of 81 PDFs were searchable but invisible to the assistant. → §CXCIII.1
 
 ## Done when — T1184
 
