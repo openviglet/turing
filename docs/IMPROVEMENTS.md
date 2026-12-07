@@ -2410,51 +2410,50 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.70 index --ids deletes an indexable PDF (T1432)
+### CLXXXII.70 Sending a PDF by id deletes it (T1432)
 
-Found in fespsp-institucional, turing/latest plugin, lab at image 3b298f8.
+Found in fespsp-institucional, lab at image 3b298f8: `wp turing index --ids=19739`, an
+attachment PDF in search, answered `Success: 1 enviados, 0 falharam.`, and Turing then
+deindexed `institucional:post:19739` and deleted its embeddings.
 
-Request: `wp turing index --ids=19739`, where 19739 is an attachment PDF that is in
-search (index_pdfs on, linked from the Biblioteca page).
+Cause: `send_batch` (class-viglet-turing-operations.php) sends a delete for every id
+`should_index()` refuses, and an attachment (status `inherit`) is always refused.
+`orphans()` already keeps a PDF that `Viglet_Turing_Pdf::indexable()` accepts;
+`send_batch` does not. Three callers reach it with an id someone names: the CLI `index
+--ids`, its REST twin `viglet_turing_rest_index`, and the per-post `rest_reindex`.
 
-What came back: `Success: 1 enviados, 0 falharam.` Turing's log then shows `Sent to
-queue to deIndex the Object ID 'institucional:post:19739'`, and its embeddings were
-deleted. The PDF left search and the assistant.
+Fix, in `send_batch` so every caller gets it: an id that names a PDF attachment leaves
+the batch and goes through `Viglet_Turing_Pdf::sync()`, sent with its file when
+indexable and removed only when it is not. The result counts it apart, so the CLI line
+says what happened to each id (sent, removed, PDF).
 
-Cause: `Viglet_Turing_CLI::index` merges every `--ids` into the list ("a post asked for
-by id but not published is removed"). `send_batch` sends a delete for anything
-`should_index()` refuses, and an attachment has status `inherit`, so a PDF that
-`Viglet_Turing_Pdf::indexable()` accepts is deleted. `orphans()` already treats an
-indexable PDF as kept. `index` does not.
+Tests: an indexable PDF named by id is sent, not deleted; a PDF no post in search holds
+is removed; an attachment that is not a PDF keeps today's delete; with `index_pdfs` off
+an attachment id is left alone; a batch mixing posts and a PDF sends both.
 
-Expected: an id that names an attachment goes through `Viglet_Turing_Pdf::sync()`: sent
-with its file when indexable, removed only when it is not. The success line should say
-what happened to each id (sent, removed, PDF).
-
-Workaround: `wp eval '(new Viglet_Turing_Pdf())->sync(19739);'` to put it back. No
-project code.
+Workaround: `wp eval '(new Viglet_Turing_Pdf())->sync(19739);'` puts it back.
 
 ### CLXXXII.71 PDF title from the file name (T1433)
 
-Found in fespsp-institucional, a client request: find the ABNT formatting manual by
-searching "preciso do documento para criar normas da abnt".
+Found in fespsp-institucional: a formatting manual searched for as "normas da abnt"
+ranked 8th, titled with its file slug. WordPress sets an upload's `post_title` from the
+file name and nobody edits it; `Viglet_Turing_Pdf::document()` sends it (or the
+basename), so the strongest ranking field and the label in results, citations and the
+crumb is a slug.
 
-The PDF is indexed with `title: Manualformatacao_TCC_2025`. That is WordPress's
-attachment `post_title`, which upload sets from the file name and nobody edits.
-`Viglet_Turing_Pdf::document()` sends `post_title` (or the basename), so the strongest
-field in ranking and the title in results, chat citations and the crumb is a file slug.
-The PDF ranks 8th for "ABNT". The body opens "MANUAL DE FORMATAÇÃO DE TRABALHOS
-ACADÊMICOS" and the Biblioteca page links it with readable text.
+A derived title is one that equals the file's base name once both are normalised (case,
+spaces, hyphens, underscores, a trailing `-N`). A title typed in the media library never
+matches and always wins, a one-word one ("Regimento") included.
 
-Expected: when the title looks like a file name (no spaces, underscores or hyphens, matches the basename), the plugin uses a better one, in order:
-1. the anchor text of the link that points at it in its holder post (already found by `linked_ids()`);
-2. the PDF's /Title metadata;
-3. the first heading line Turing's Tika extraction reads.
+The work is in two places, because only Turing reads the file:
+1. Plugin: replace a derived title with the anchor text of the link that points at the PDF in its holder post (`linked_ids()` already finds the link). With no anchor text, send the item without `title`.
+2. Turing: the zip import (`TurSNImportAPI.extractTextOfFileAttribute`) already holds Tika's `Metadata` and drops it. An item with a `file://` attribute and no `title` gets the PDF's metadata title (`dc:title`), else its first non-empty line, else the file name. An item that carries a title is never touched, so every other importer is unchanged.
 
-A title someone typed in the media library always wins.
+Tests: derived and typed titles, a one-word one included; anchor text wins; no anchor
+with a metadata title; neither; the crumb the plugin builds ends at the holder when the
+title is left to Turing.
 
-Workaround: none yet. The project can only ask the editors to retitle each PDF in the
-media library.
+Workaround: editors retitle each PDF in the media library.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
@@ -2522,50 +2521,48 @@ fix the cause the metadata shows.
 
 ### CXCIII.1 Indexed documents missing from the vector store (T1434)
 
-Found in fespsp-institucional, lab at image 3b298f8 (site `fespsp`, Lucene store, bge-m3
-on Ollama in CPU, `SPRING_ARTEMIS_EMBEDDED_PERSISTENT: false`). A client could not reach
-the ABNT manual PDF through the assistant.
+Found in fespsp-institucional, lab at image 3b298f8: 70 of 81 PDFs (in an index of 3,322
+documents) had no chunk in the site's collection. Search found them, chat never did, and
+nothing warned. The lab ran Artemis non-persistent and lost a queued backlog, but that
+is not the only way in: `TurSNEmbeddingQueue.embed()` is fail-open, logging a failed
+batch and moving on (embedding model down, a timeout), and a container recreated without
+its queue volume drops the queue. Nothing remembers either.
 
-What I found: the search index held 3,322 documents, and 70 of them, all PDFs, had no
-chunk in `fespsp_pt_BR`. That was 70 of 81 PDFs: the Regimento, the Manual do Estudante,
-the ABNT manual. Search found them and chat never retrieved them, with no warning
-anywhere. Re-sending the PDFs (plugin `index_all`) embeds them, one source at a time,
-for minutes per long PDF.
+Design: the inverse of the T1158 orphan purge (`TurSNRagOrphanPurgeService`, behind
+`TurSNSiteRagPurgeAPI`), which already proves the engine reads ids and collects the
+distinct `source_id`s a site locale holds in its collection. The missing set is the
+engine's ids, paged by `retrieveDocumentPage`, minus those.
+- Count them per site and locale, on Health and the site's monitoring status.
+- One call, in the console and beside the purge in the API, re-embeds only those from the engine's stored text, through the embedding queue, with no reindex from the source.
+- A scheduled or startup reconcile only behind an opt-in flag, off by default.
 
-Likely cause: the plugin sends PDFs last, so their embeddings were still queued when the
-container was recreated or the volume snapshotted. A non-persistent broker drops those
-messages. T1416 shows the backlog while it exists, but nothing remembers what a lost
-backlog held.
+Tests: a document whose text yields no chunk is reported apart, never counted missing
+forever; a document still in the embedding queue is not missing; an engine that cannot
+read by id refuses, as the purge does; a chunk naming other sites only is ignored.
 
-What Turing should do:
-- Find the documents the index holds that the vector store lacks (by `source_id`, per site and locale). Show their count on Health and the site's monitoring status.
-- Offer one call, in the console and the API, that re-embeds only those documents from the index's own text, with no reindex from the source.
-- Optionally, run that reconcile at startup when the broker is not persistent.
+Workaround: re-send every PDF (`Viglet_Turing_Pdf::index_all()`).
 
-Workaround: the project re-sends every PDF (`wp eval '(new
-Viglet_Turing_Pdf())->index_all();'`). The lab's snapshot script is to refuse saving
-while `embeddingQueue` > 0.
+### CXCIII.2 Queue counts read zero before the work is done (T1435)
 
-### CXCIII.2 embeddingQueue zero before the store is caught up (T1435)
+Found in fespsp-institucional, lab at image 3b298f8: after 81 PDFs were re-sent, `GET
+/api/sn/{id}/monitoring` answered `embeddingQueue: 0` while the listener went on
+embedding for over ten minutes; a collection export then held 50 of the 81.
 
-Found in fespsp-institucional, lab at image 3b298f8 (embedded Artemis, non-persistent,
-Lucene store, bge-m3 on Ollama in CPU).
+Cause: `TurSNQueue.sizeOf` counts with a JMS browse, which sees only messages still on
+the queue. A batch the single consumer has prefetched, and the batch it is processing,
+are not there any more. `getQueueSize()`, the indexing queue reported as `queue`, has
+the same flaw. Both are also broker-wide: `TurSNSiteAPI` puts them in each site's
+monitoring status as if they were the site's.
 
-Request: the plugin re-sent 81 PDFs as 9 zip imports (`index_all`, ten per batch). All
-81 showed `Indexed the Object ID` within minutes. `GET /api/sn/{id}/monitoring` then
-answered `{"documents":3322,"embeddingQueue":0,"queue":0,…}`.
+Expected: each count is what is left to do (queued, delivered and not acknowledged, and
+the batch in flight), so 0 means caught up. With the embedded broker the queue's own
+message count (`ActiveMQServer.locateQueue(...).getMessageCount()`) includes delivering
+messages; a remote broker keeps the browse as its fallback. Better still, documents per
+site rather than batches for the whole broker; until then the status says the count is
+broker-wide.
 
-What happened: the embedding listener kept going for more than ten minutes after that,
-one PDF every 30–90 s (`[Lucene] Deleted embeddings where
-source_id=institucional:post:617`, `…616`, `…615`). An export of the collection at that
-moment had chunks for 50 of the 81 PDFs. The count T1416 added read zero while about 31
-documents still waited. The batches had most likely been delivered to the single
-consumer (client prefetch, or the batch in flight), so the queue no longer counts them.
+Tests: a batch prefetched by the listener counts; the batch in progress counts until it
+finishes; two sites; a remote broker falls back to the browse.
 
-Expected: `embeddingQueue` (and Health) counts what is left to embed: messages queued,
-delivered and not acknowledged, and the documents of the batch in flight. "0" should
-mean the vector store is caught up. Better still, report documents rather than batches.
-
-Cost: a script that waits on `embeddingQueue == 0` before snapshotting or restarting, as
-the lab now does, saves a store missing those documents. That is how T1434's 70 PDFs
-went missing. No workaround but waiting on the log.
+Cost: a script that waits on 0 before a snapshot or restart saves a store missing those
+documents, one way T1434's PDFs went missing.

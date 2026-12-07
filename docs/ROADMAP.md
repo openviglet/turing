@@ -21,15 +21,15 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1432** (deps: —) **wp turing index --ids with an attachment PDF that is in search deletes it from the index and the vector store** — Re-sending one PDF by id removes it, and the CLI reports success. → §CLXXXII.70
-- 📋 **T1433** (deps: —) **A PDF uploaded to WordPress is indexed with its file name as title (Manualformatacao_TCC_2025)** — The title field ranks and labels results and citations, so an unedited PDF is hard to find and reads as a file slug. → §CLXXXII.71
+- 📋 **T1432** (deps: —) **Sending an indexable PDF attachment by id (CLI index --ids, REST index or reindex) deletes it from search** — Re-sending one PDF by id removes it, and the CLI reports success. → §CLXXXII.70
+- 📋 **T1433** (deps: —) **A PDF uploaded to WordPress is indexed with the file name WordPress derived as its title** — The title field ranks and labels results and citations, so an unedited PDF is hard to find and reads as a file slug. → §CLXXXII.71
 
 ## Block CY — Filters from a sentence say what visitors say
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
-- 📋 **T1434** (deps: —) **Indexed documents whose embedding never ran (a lost queue) stay without chunks, and nothing finds or re-embeds them** — Chat silently never retrieves them: 70 of 81 PDFs were searchable but invisible to the assistant. → §CXCIII.1
-- 📋 **T1435** (deps: —) **The site's embeddingQueue reads 0 while batches already delivered to the embedding listener still wait** — A caller that waits for zero before a restart or snapshot saves a vector store missing those documents. → §CXCIII.2
+- 📋 **T1434** (deps: —) **Indexed documents whose embedding failed or was lost stay without chunks, and nothing finds or re-embeds them** — Chat silently never retrieves them: 70 of 81 PDFs were searchable but invisible to the assistant. → §CXCIII.1
+- 📋 **T1435** (deps: —) **The indexing and embedding queue counts read 0 while batches delivered to their listener still wait** — A caller that waits for zero before a restart or snapshot saves a vector store missing those documents. → §CXCIII.2
 
 ## Done when — T1184
 
