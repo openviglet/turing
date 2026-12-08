@@ -2458,6 +2458,85 @@ Expected:
 Workaround: none. The project promotes nothing for these searches and relies on
 synonyms.
 
+### CLXXXII.74 Phrase filters that never empty the search (T1439)
+
+On an education site (Lucene SN site, WordPress search block, 2026-12-08), the filters
+Turing reads from a phrase (shown as "Entendido: …") misfire in two ways:
+
+1. A word that is part of a proper name becomes a facet value. "O que é o Centro Cultural?" (the site's real page has an equivalent name) came back with "Tipo de evento: Cultural" applied, including in AI mode (T1375d chips), although the question names a place, not an event type.
+2. A filter read from the phrase can empty the list. "exposições no centro cultural" applied Tipo de evento: Exposição and returned 0 results; "vagas abertas" applied Tipo: Vaga and returned 0. The unfiltered query has results in both cases, and the page offers only "Desfazer".
+
+Expected: when the filters read from a phrase leave zero results, search again without
+them and say so ("showing results without the filter Exposição", with a control to
+reapply). And a token that is part of a longer title or name in the index is not read as
+a facet value on its own.
+
+Workaround: none. The consumer's FI220 waits on this line.
+
+### CLXXXII.75 Dense citation numbering (T1440)
+
+On an education site's search page in AI mode (WordPress plugin, 2026-12-08), an answer
+with a single source cited it as "[3]", and the Sources list showed one card numbered 3.
+Another answer cited "[2]" with one source listed. The numbers follow the retrieval rank
+of the chunks sent to the model, not the sources shown, so a reader sees a citation 3
+with no 1 or 2 and wonders what is missing.
+
+Expected: citations and source cards are numbered 1..n in the order the answer first
+cites them, in AI mode, the search answer and research (T1427 links each [n]; this keeps
+the numbers dense). Uncited retrieved chunks never leave gaps in the numbering.
+
+Workaround: none. The consumer's FI222 waits on this line.
+
+### CLXXXII.76 One finished look for every AI surface (T1441)
+
+Comparing the plugin's three AI surfaces on an education site (2026-12-08):
+
+- AI mode draws a finished card: label, bordered body, numbered source cards, follow-up field.
+- The search answer on the All tab and the Go deeper research draw plain text: a small grey label, sources as an underlined link list (15 in one research), "Isto ajudou? Sim Não" loose under them.
+- The research timeline prints ISO dates ("2017-03-30") where the rest of the page writes "30 de mar. de 2017". T1428 feeds ISO to grounding, but the display should localise it.
+- The instant-search overlay (Ctrl+K) prints the full URL under every result, with no type, site or thumbnail. That costs a line per result and does not help a visitor choose.
+
+Expected: the search answer and research reuse AI mode's card and source cards; timeline
+dates are formatted in the site locale the way result dates already are; the overlay
+shows the type and site (as the results page cards do) instead of the raw URL.
+
+Workaround: none; the consumer's FI221 waits on this line.
+
+### CLXXXII.77 A visible busy state for AI mode and research (T1442)
+
+Seen on an education site's search page (WordPress plugin, search block with `aiMode`,
+Lucene SN site with HYBRID_RRF and an OpenAI LLM), recording a walkthrough on 2026-12-08
+with the plugin at the 2026.3 snapshot.
+
+- AI mode: after the tab is clicked, the panel shows the question and the small status line "Lendo o conteúdo deste site…" for 3 to 4 s, with nothing moving until the first tokens arrive. `aria-busy` is on the thread, but no visual state follows it.
+- Go deeper (T1404): the research panel showed only its label, the question and "Fechar a pesquisa" for about 15 s, then every section at once. T1404 says the view streams the steps, but `.viglet-turing-search__research-steps` drew nothing during the wait in this setup. Either the steps are not emitted on this path or the list does not render them.
+
+The site owner reported that both look frozen, and visitors reload or leave.
+
+Expected: a visible busy state tied to `aria-busy` on both panels (an animated bar or
+shimmer in the theme's accent, honouring prefers-reduced-motion), and the research steps
+appearing as they happen ("searching sources", "reading 12 pages", "writing the
+sections"). The consumer has no workaround: theme CSS could animate the busy state, but
+the steps can only come from the plugin. The consumer's FI217 waits on this line.
+
+### CLXXXII.78 A labelled type facet and declarable facet order (T1443)
+
+On an education site's /busca/ page (WordPress plugin search block, pt_BR locale,
+2026-12-08), the sidebar shows the built-in `type` field as a facet titled "TYPE", with
+its raw keys as values: post, pdf, evento, livro, page. Every field the site maps itself
+carries a `facet_label` in the plugin mapping (Quando, Tipo de evento, Local), but the
+consumer found no way to give the built-in `type` a label, to translate its values
+("Notícia", "PDF", "Evento", "Página"), or to set the order of the facets. On an events
+query the sidebar opened with Author and Site before Event type and When, and Site had a
+single value (the one site, 13) that cannot narrow anything.
+
+Expected:
+- the built-in `type` facet takes a label and per-value display names, from the mapping or the SN site, defaulting to translated names in the plugin's locale;
+- the facet order is declarable;
+- a facet with a single value can be hidden.
+
+Workaround: none yet. The consumer's FI218 waits on this line.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
