@@ -55,6 +55,7 @@ class TurSNRagMissingServiceTest {
     private TurGenAiStoreProvider storeProvider;
     private TurSNImportService importService;
     private TurSNRagMissingService service;
+    private TurSNRagMissingLedger ledger;
     private TurSNSite site;
     private TurSNSiteLocale siteLocale;
     private final List<Map<String, Object>> engine = new ArrayList<>();
@@ -77,12 +78,14 @@ class TurSNRagMissingServiceTest {
         when(pluginFactory.getPluginForSeInstance(any())).thenReturn(plugin);
 
         site = new TurSNSite();
+        site.setId("site-1");
         site.setName("Handbook");
         site.setTurSNSiteGenAi(new TurSNSiteGenAi());
         siteLocale = new TurSNSiteLocale();
         siteLocale.setCore("handbook_en");
         siteLocale.setLanguage(Locale.US);
-        service = new TurSNRagMissingService(contextFactory, pluginFactory, importService);
+        ledger = new TurSNRagMissingLedger();
+        service = new TurSNRagMissingService(contextFactory, pluginFactory, importService, ledger);
 
         when(plugin.retrieveDocumentPage(eq(TurSNSiteRefs.toSE(siteLocale)), anyMap(), eq(0), eq(1)))
                 .thenAnswer(invocation -> engine.isEmpty() ? List.of() : List.of(engine.getFirst()));
@@ -116,6 +119,22 @@ class TurSNRagMissingServiceTest {
         }
         when(storeProvider.listChunks(any(), any(), eq("handbook_en"), eq(0), anyInt(), anyMap()))
                 .thenReturn(new TurStoreChunkPage(chunks, chunks.size()));
+    }
+
+    @Test
+    void theSiteMonitoringReadsWhatTheLastCountFound() {
+        engineHolds("rules", "The rules.");
+        engineHolds("calendar", "The calendar.");
+        engineHolds("scan", null);
+        storeHolds("rules");
+        assertTrue(ledger.lastCount("site-1").isEmpty());
+
+        service.count(site, siteLocale);
+
+        var count = ledger.lastCount("site-1").orElseThrow();
+        assertEquals(1, count.missing());
+        assertEquals(1, count.empty());
+        assertNotNull(count.countedAt());
     }
 
     @Test

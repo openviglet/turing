@@ -43,4 +43,14 @@ public class TurSNSiteMonitoringStatusBean {
 	private long droppedValues;
 	/** T1343 - documents of this site the engine refused in the last 24 hours. */
 	private long refusedDocuments;
+	/**
+	 * T1434 - indexed documents with text and no RAG chunk, as the last count found
+	 * them (the console's check, the API or the opt-in schedule); null when none has
+	 * run since startup. Read, never counted here: a count reads the whole store.
+	 */
+	private Integer ragMissing;
+	/** T1434 - documents with no chunk and nothing to embed, from the same count. */
+	private Integer ragEmpty;
+	/** T1434 - when that count ran. */
+	private java.time.Instant ragMissingCountedAt;
 }

@@ -91,6 +91,7 @@ public class TurSNSiteAPI {
     private final com.viglet.turing.tenant.TurTenantQuotaService turTenantQuotaService;
     private final com.viglet.turing.sn.api.TurSNSiteAgents siteAgents;
     private final com.viglet.turing.sn.web.queue.TurSNIndexingIssues indexingIssues;
+    private final com.viglet.turing.sn.api.TurSNRagMissingCounts ragMissingCounts;
 
     @Operation(summary = "Semantic Navigation Site List")
     @GetMapping
@@ -365,6 +366,12 @@ public class TurSNSiteAPI {
             var issues = indexingIssues.countsFor(turSNSite.getName());
             turSNSiteMonitoringStatusBean.setDroppedValues(issues.droppedValues());
             turSNSiteMonitoringStatusBean.setRefusedDocuments(issues.refusedDocuments());
+            // T1434 - the last count only: counting reads the whole store.
+            ragMissingCounts.lastCount(turSNSite.getId()).ifPresent(count -> {
+                turSNSiteMonitoringStatusBean.setRagMissing(count.missing());
+                turSNSiteMonitoringStatusBean.setRagEmpty(count.empty());
+                turSNSiteMonitoringStatusBean.setRagMissingCountedAt(count.countedAt());
+            });
             return turSNSiteMonitoringStatusBean;
         }).orElse(new TurSNSiteMonitoringStatusBean());
     }

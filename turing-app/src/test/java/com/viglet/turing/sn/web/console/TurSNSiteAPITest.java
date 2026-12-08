@@ -91,7 +91,8 @@ class TurSNSiteAPITest {
                                 mock(org.springframework.context.ApplicationEventPublisher.class),
                                 mock(com.viglet.turing.tenant.TurTenantQuotaService.class),
                                 mock(com.viglet.turing.sn.api.TurSNSiteAgents.class),
-                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues());
+                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
+                                siteId -> java.util.Optional.empty());
         }
 
         @Test
@@ -126,7 +127,8 @@ class TurSNSiteAPITest {
                                 mock(TurSearchEnginePluginFactory.class), Mappers.getMapper(TurSNSiteMapper.class),
                                 mock(org.springframework.context.ApplicationEventPublisher.class),
                                 mock(com.viglet.turing.tenant.TurTenantQuotaService.class), siteAgents,
-                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues());
+                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
+                                siteId -> java.util.Optional.empty());
                 TurSNSite ready = siteWithAgent("ready", "agent-rag");
                 TurSNSite notReady = siteWithAgent("not-ready", "agent-off");
                 TurSNSite noGenAi = new TurSNSite();
@@ -255,7 +257,8 @@ class TurSNSiteAPITest {
                                 mock(org.springframework.context.ApplicationEventPublisher.class),
                                 mock(com.viglet.turing.tenant.TurTenantQuotaService.class),
                                 mock(com.viglet.turing.sn.api.TurSNSiteAgents.class),
-                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues());
+                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
+                                siteId -> java.util.Optional.empty());
 
                 TurSNSite existing = new TurSNSite();
                 TurSNSiteGenAi existingGenAi = new TurSNSiteGenAi();
@@ -314,7 +317,8 @@ class TurSNSiteAPITest {
                                 Mappers.getMapper(TurSNSiteMapper.class),
                                 mock(org.springframework.context.ApplicationEventPublisher.class),
                                 mock(com.viglet.turing.tenant.TurTenantQuotaService.class), siteAgents,
-                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues());
+                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
+                                siteId -> java.util.Optional.empty());
                 TurSNSite existing = new TurSNSite();
                 TurSNSiteGenAi stored = new TurSNSiteGenAi();
                 existing.setTurSNSiteGenAi(stored);
@@ -490,5 +494,37 @@ class TurSNSiteAPITest {
 
                 assertThat(result.getQueue()).isEqualTo(2);
                 assertThat(result.getDocuments()).isEqualTo(5);
+                // T1434 - no count has run, so the missing fields stay absent.
+                assertThat(result.getRagMissing()).isNull();
+                assertThat(result.getRagMissingCountedAt()).isNull();
+        }
+
+        @Test
+        void theMonitoringStatusRepeatsTheLastMissingCount() {
+                // T1434 - read from the SPI, never counted on a poll.
+                TurSNSiteRepository siteRepository = mock(TurSNSiteRepository.class);
+                java.time.Instant countedAt = java.time.Instant.parse("2026-12-07T04:37:00Z");
+                TurSNSiteAPI api = new TurSNSiteAPI(siteRepository, mock(TurSNSiteLocaleRepository.class),
+                                mock(TurSNSiteGenAiRepository.class),
+                                mock(com.viglet.turing.searchengine.persistence.repository.TurSEInstanceRepository.class),
+                                mock(TurSNTemplate.class), mock(TurSNQueue.class),
+                                mock(TurSearchEnginePluginFactory.class), Mappers.getMapper(TurSNSiteMapper.class),
+                                mock(org.springframework.context.ApplicationEventPublisher.class),
+                                mock(com.viglet.turing.tenant.TurTenantQuotaService.class),
+                                mock(com.viglet.turing.sn.api.TurSNSiteAgents.class),
+                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
+                                siteId -> "site-1".equals(siteId)
+                                                ? Optional.of(new com.viglet.turing.sn.api.TurSNRagMissingCounts.Count(
+                                                                70, 3, countedAt))
+                                                : Optional.empty());
+                TurSNSite site = new TurSNSite();
+                site.setId("site-1");
+                when(siteRepository.findById("site-1")).thenReturn(Optional.of(site));
+
+                TurSNSiteMonitoringStatusBean result = api.turSNSiteMonitoringStatus("site-1");
+
+                assertThat(result.getRagMissing()).isEqualTo(70);
+                assertThat(result.getRagEmpty()).isEqualTo(3);
+                assertThat(result.getRagMissingCountedAt()).isEqualTo(countedAt);
         }
 }

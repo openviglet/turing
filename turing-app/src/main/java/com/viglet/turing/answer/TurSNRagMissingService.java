@@ -77,12 +77,15 @@ public class TurSNRagMissingService {
     private final TurGenAiContextFactory contextFactory;
     private final TurSearchEnginePluginFactory pluginFactory;
     private final TurSNImportService importService;
+    private final TurSNRagMissingLedger ledger;
 
     public TurSNRagMissingService(TurGenAiContextFactory contextFactory,
-            TurSearchEnginePluginFactory pluginFactory, TurSNImportService importService) {
+            TurSearchEnginePluginFactory pluginFactory, TurSNImportService importService,
+            TurSNRagMissingLedger ledger) {
         this.contextFactory = contextFactory;
         this.pluginFactory = pluginFactory;
         this.importService = importService;
+        this.ledger = ledger;
     }
 
     /**
@@ -104,13 +107,19 @@ public class TurSNRagMissingService {
     /** Counts the locale's missing documents and changes nothing. */
     @Transactional(readOnly = true)
     public Result count(TurSNSite site, TurSNSiteLocale siteLocale) {
-        return run(site, siteLocale, false);
+        return recorded(site, run(site, siteLocale, false));
     }
 
     /** Counts them and sends the ones with text to the embedding queue. */
     @Transactional(readOnly = true)
     public Result reembed(TurSNSite site, TurSNSiteLocale siteLocale) {
-        return run(site, siteLocale, true);
+        return recorded(site, run(site, siteLocale, true));
+    }
+
+    /** The site's monitoring status reads the last count from the ledger. */
+    private Result recorded(TurSNSite site, Result result) {
+        ledger.record(site.getId(), result);
+        return result;
     }
 
     private Result run(TurSNSite site, TurSNSiteLocale siteLocale, boolean send) {

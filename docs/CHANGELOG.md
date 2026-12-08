@@ -1824,7 +1824,7 @@
 
 - **T1294** — SN chat and /answer top a thin vector pass (under 3 documents) up with the site's first 5 lexical hits, their chunks fetched under the same filters and partition and fused by rank.
 - **T1302** — The single-turn SN chat passes its locale to retrieval, so a thin vector pass takes the site's lexical hits as the conversation and /answer do; the non-streaming conversation gained a locale overload.
-- **T1434 (API half and console action)** — GET /api/sn/{id}/genai/missing counts per locale the indexed documents with no RAG chunk, POST .../reembed-missing queues them, and the site's Generative AI page runs both.
+- **T1434** — The site's monitoring status and dashboard repeat the last count of documents missing from the vector store, and an opt-in nightly pass re-embeds them on every site (design §CXCIII.1 recorded in `frontend/apps/docs/src/content/docs/rag.md`).
 
 ## Block CX — Synonyms that mix single words and phrases
 

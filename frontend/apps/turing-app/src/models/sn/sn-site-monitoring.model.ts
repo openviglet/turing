@@ -9,4 +9,13 @@ export type TurSNSiteStatus = {
   droppedValues?: number;
   /** T1343 — documents of this site the engine refused in the last 24 hours. */
   refusedDocuments?: number;
+  /**
+   * T1434 — indexed documents with text and no RAG chunk, as the last count
+   * found them; absent until a count has run since the server started.
+   */
+  ragMissing?: number;
+  /** T1434 — documents with no chunk and nothing to embed, from the same count. */
+  ragEmpty?: number;
+  /** T1434 — when that count ran (ISO-8601). */
+  ragMissingCountedAt?: string;
 };

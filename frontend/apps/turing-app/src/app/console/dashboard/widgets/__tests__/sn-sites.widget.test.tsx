@@ -16,6 +16,8 @@ const sites = vi.hoisted(() => ({
       droppedValues?: number;
       refusedDocuments?: number;
       embeddingQueue?: number;
+      ragMissing?: number;
+      ragMissingCountedAt?: string;
     } | null;
   }>,
 }));
@@ -79,5 +81,25 @@ describe("SNSitesWidget indexing issues", () => {
 
     const badge = screen.getByText("dashboard.widgets.snSites.embedding");
     expect(badge).toHaveAttribute("title", "dashboard.widgets.snSites.embeddingTitle");
+  });
+
+  // T1434 — the last count of documents the vector store lacks; nothing before a count.
+  it("shows the documents the last count found missing from the vector store", () => {
+    sites.value = [
+      {
+        site: { id: "s1", name: "jogos" },
+        status: {
+          queue: 0, documents: 3669, searchEngineAvailable: true,
+          ragMissing: 70, ragMissingCountedAt: "2026-12-07T04:37:00Z",
+        },
+      },
+      { site: { id: "s2", name: "uncounted" }, status: { queue: 0, documents: 5, searchEngineAvailable: true } },
+    ];
+
+    renderWidget();
+
+    const badges = screen.getAllByText("dashboard.widgets.snSites.ragMissing");
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).toHaveAttribute("title", "dashboard.widgets.snSites.ragMissingTitle");
   });
 });

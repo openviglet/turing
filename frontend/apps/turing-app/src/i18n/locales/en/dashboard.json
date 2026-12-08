@@ -32,6 +32,8 @@
         "queued": "queued",
         "embedding": "{{count}} batches embedding",
         "embeddingTitle": "Import batches whose documents are searchable but not yet embedded for the chat. The count covers every site.",
+        "ragMissing": "{{count}} not in chat",
+        "ragMissingTitle": "Indexed documents with no chunk in the vector store, counted {{when}}. Re-embed them from the site's Generative AI page.",
         "indexingIssues": "{{count}} indexing issues in 24h",
         "indexingIssuesTitle": "{{dropped}} field values dropped and {{refused}} documents refused in the last 24 hours. The indexing log names each one.",
         "noSites": "No sites configured yet.",

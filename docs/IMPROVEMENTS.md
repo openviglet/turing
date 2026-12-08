@@ -2474,29 +2474,6 @@ fix the cause the metadata shows.
 
 ## CXCIII Chat retrieval recalls what the site's search finds
 
-### CXCIII.1 Indexed documents missing from the vector store (T1434)
-
-Found in fespsp-institucional, lab at image 3b298f8: 70 of 81 PDFs (in an index of 3,322
-documents) had no chunk in the site's collection. Search found them, chat never did, and
-nothing warned. The lab ran Artemis non-persistent and lost a queued backlog, but that
-is not the only way in: `TurSNEmbeddingQueue.embed()` is fail-open, logging a failed
-batch and moving on (embedding model down, a timeout), and a container recreated without
-its queue volume drops the queue. Nothing remembers either.
-
-Design: the inverse of the T1158 orphan purge (`TurSNRagOrphanPurgeService`, behind
-`TurSNSiteRagPurgeAPI`), which already proves the engine reads ids and collects the
-distinct `source_id`s a site locale holds in its collection. The missing set is the
-engine's ids, paged by `retrieveDocumentPage`, minus those.
-- Count them per site and locale, on Health and the site's monitoring status.
-- Landed (API half): `TurSNRagMissingService`, `GET /api/sn/{id}/genai/missing` and `POST .../reembed-missing` beside the purge. Landed (console): `SNSiteGenAiMissing` on the site's Generative AI page, on demand only, since the count reads the whole store.
-- A scheduled or startup reconcile only behind an opt-in flag, off by default.
-
-Tests: a document whose text yields no chunk is reported apart, never counted missing
-forever; a document still in the embedding queue is not missing; an engine that cannot
-read by id refuses, as the purge does; a chunk naming other sites only is ignored.
-
-Workaround: re-send every PDF (`Viglet_Turing_Pdf::index_all()`).
-
 ### CXCIII.2 Queue counts read zero before the work is done (T1435)
 
 Found in fespsp-institucional, lab at image 3b298f8: after 81 PDFs were re-sent, `GET

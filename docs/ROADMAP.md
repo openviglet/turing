@@ -26,7 +26,6 @@
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
-- 🛠 **T1434** (deps: —) **Indexed documents whose embedding failed or was lost stay without chunks, and nothing finds or re-embeds them** — The count is not yet on Health or the site's monitoring status, and no opt-in schedule re-embeds the missing documents. → §CXCIII.1
 - 📋 **T1435** (deps: —) **The indexing and embedding queue counts read 0 while batches delivered to their listener still wait** — A caller that waits for zero before a restart or snapshot saves a vector store missing those documents. → §CXCIII.2
 
 ## Done when — T1184
@@ -43,18 +42,6 @@
 - **An IT finds a long page as the source of a question about one sentence** An IT
   indexes a 5,500-character page and asks about one sentence deep in it; the answer
   lists that page as a source.
-
-## Done when — T1434
-
-- **Health and the site's monitoring status show the missing count** GET
-  /api/sn/{id}/monitoring carries the per-locale missing count beside embeddingQueue,
-  and the Health page names a site whose count is above zero.
-- **The console re-embeds the missing documents in one action** The site's Generative AI
-  page shows the count and a button that calls reembed-missing and reports how many were
-  queued.
-- **An opt-in schedule re-embeds them, off by default** A turing.* property, false by
-  default, runs reembed-missing for every RAG site on a schedule under ShedLock; a test
-  shows it does nothing when off.
 
 ## Non-goals (do NOT add as tasks)
 

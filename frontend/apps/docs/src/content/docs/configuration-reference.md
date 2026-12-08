@@ -822,6 +822,8 @@ Spring cron expressions, with seconds first.
 | `turing.genai.citation-drift.cron` | `0 23 4 * * *` | Citation drift scan |
 | `turing.genai.human-approval.sweep-cron` | `0 */1 * * * *` | Times out [human approvals](/docs/human-in-the-loop/) |
 | `turing.genai.online-eval.cron` | `0 30 3 * * *` | Online [evaluation](/docs/agent-eval/) |
+| `turing.genai.rag-missing.reembed.enabled` | `false` | Re-embeds every site's [documents missing from the vector store](/docs/rag/#semantic-navigation-sites) |
+| `turing.genai.rag-missing.reembed.cron` | `0 37 4 * * *` | When that re-embed runs |
 | `turing.persona-match.schedule.enabled` | `true` | Runs scheduled [Persona Match](/docs/personas/#persona-match) projects |
 | `turing.persona-match.schedule.daily-cron` | `0 30 3 * * *` | Daily Persona Match projects |
 | `turing.persona-match.schedule.weekly-cron` | `0 0 4 * * SUN` | Weekly Persona Match projects |

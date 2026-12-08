@@ -86,6 +86,18 @@ export function SNSitesWidget({ onHide, colSpan }: SNSitesWidgetProps) {
                         {t("dashboard.widgets.snSites.embedding", { count: status.embeddingQueue ?? 0 })}
                       </span>
                     )}
+                    {(status.ragMissing ?? 0) > 0 && (
+                      <span
+                        className="text-[10px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded px-1.5 py-0.5"
+                        title={t("dashboard.widgets.snSites.ragMissingTitle", {
+                          when: status.ragMissingCountedAt
+                            ? new Date(status.ragMissingCountedAt).toLocaleString()
+                            : "",
+                        })}
+                      >
+                        {t("dashboard.widgets.snSites.ragMissing", { count: status.ragMissing ?? 0 })}
+                      </span>
+                    )}
                   </>
                 )}
               </div>
