@@ -2410,80 +2410,92 @@ imported, or translated directly on translate.wordpress.org.
 
 ### CLXXXII.72 First-line PDF titles: wrapped headings and letterheads (T1437)
 
-Found in a client WordPress site on image 64d4267, right after T1433 shipped. The plugin
-re-sent the site's 81 library PDFs (`Viglet_Turing_Pdf::index_all`). Most are
-attachments that no post content links, so no anchor text exists, and their media titles
-restate the file name. `TurSNFileTitle` retitled them from the PDF's first line.
+Found on a client WordPress site, image 64d4267, right after T1433 shipped. The plugin
+re-sent the site's 81 library PDFs (`Viglet_Turing_Pdf::index_all`). Most have no anchor
+text and a media title that restates the file name, so `TurSNFileTitle.firstLine`
+(TurSNFileTitle.java:102) retitled them from the first non-blank line.
 
 What came back:
-- A manual whose cover reads "MANUAL DE / FORMATAÇÃO DE TRABALHOS ACADÊMICOS" on two lines is now titled `MANUAL DE`. That reads worse than the file name it replaced.
-- Several unrelated PDFs (course plans, regulations) all got the same title, the institution's full name, which is the letterhead line on each cover.
-- One regulation became the library's name.
+- A cover reading "MANUAL DE / FORMATAÇÃO DE TRABALHOS ACADÊMICOS" on two lines is titled `MANUAL DE`, worse than the file name.
+- Unrelated PDFs (course plans, regulations) all got the same title: the institution's name, the letterhead on each cover.
 
-So results and chat citations show identical or truncated titles, and a reader cannot
-tell the documents apart.
+What `firstLine` should do:
+- Join consecutive short all-caps lines (a wrapped title) up to `MAX_LENGTH`.
+- Skip a letterhead: a first line shared by two or more files of the same import batch. `fillMissing(item, file)` sees one item (TurSNImportAPI.java:231), so the batch's first lines are collected before titling. A batch of one cannot detect it; that limit is stated and tested.
+- When no line survives and the title was missing, use the file name made readable (`Manual formatacao TCC 2025`). A restated title with no surviving line stays, as today.
 
-What Turing should do in `firstLine`:
-- Join consecutive short heading lines of the same case (an all-caps title wrapped over lines) up to the length cap.
-- Skip a line that is only a running header: the same first line shared by other files of the same site and import, or a line equal to the site's name.
-- When no line survives, humanize the file name (`Manual formatacao TCC 2025`) rather than keep a fragment.
-- Test with a two-line all-caps cover and a shared letterhead.
+Not a site-name rule: an SN site's name is an id, never the letterhead.
 
-Workaround: none in the project. Editors can type a title in the media library, which
-always wins.
+Tests: a two-line all-caps cover; a letterhead shared by files in one batch; a batch of
+one with a letterhead; a mixed-case wrapped title not joined past the cap.
+
+Workaround: editors can type a title in the media library, which always wins.
 
 ### CLXXXII.73 PDFs in search refused as spotlight results (T1438)
 
-Found in a client WordPress site on image 64d4267, plugin from turing/latest. The site
+Found on a client WordPress site, image 64d4267, plugin from turing/latest. The site
 wanted its most requested library document, a PDF attachment in search through
 index_pdfs, promoted for the searches that ask for it.
 
-Request: `(new Viglet_Turing_Tuning())->add_spotlight('abnt', [<attachment id>])` (the
-same call the Tuning screen and any tuning script make).
+Request: `(new Viglet_Turing_Tuning())->add_spotlight('abnt', [<attachment id>])`.
+Answer: `None of these posts can be promoted: post <id>, not published in search.` The
+PDF is in search: it has a document `<key>:post:<id>`, a URL and chunks.
 
-What came back: `None of these posts can be promoted: post <id>, not published in
-search.` The PDF is in search: it has a document `<key>:post:<id>`, a URL and chunks.
+Cause: `unpinnable()` asks `Viglet_Turing_Indexer::promotable()`
+(class-viglet-turing-indexer.php:92), which knows only published posts of the indexable
+types. An attachment has status `inherit`. The same gap T1432 closed for `index --ids`.
 
-Cause: `unpinnable()` asks `Viglet_Turing_Indexer::promotable()`, which knows only
-published posts of the indexable types. An attachment has status `inherit`, so a PDF
-that `Viglet_Turing_Pdf::indexable()` accepts is refused. This is the same gap T1432
-closed for `index --ids`. The Tuning screen's post picker probably leaves attachments
-out for the same reason.
+The fix belongs in the shared check, not the spotlight alone. `promotable()` and
+`indexed_url()` are also what the related block asks
+(class-viglet-turing-related.php:214), so both learn a PDF that
+`Viglet_Turing_Pdf::indexable()` accepts. And `add_spotlight` today writes `type =>
+post_type` (`attachment`), `get_the_title` and `get_the_excerpt`: for a PDF those come
+from its indexed document (`Viglet_Turing_Pdf::document()`), so the spotlight carries
+the type, title and file URL search holds.
 
 Expected:
-- A PDF that `Viglet_Turing_Pdf::indexable()` accepts can be promoted, linking to its file URL, titled as indexed.
-- Its excerpt is the media caption or description, or the first lines of its text.
-- The picker on the Tuning screen offers PDFs in search.
+- A PDF in search can be promoted and related, linking to its file URL, titled and typed as indexed.
+- Its excerpt is the media caption or description, else the start of its indexed text.
+- The Tuning screen's post picker offers PDFs in search.
+- A PDF `indexable()` refuses (no holder, too large) is refused with that reason.
 
-Workaround: none. The project promotes nothing for these searches and relies on
-synonyms.
+Tests: a spotlight with a PDF; a refused PDF; the related block listing a PDF.
 
 ### CLXXXII.74 Phrase filters that never empty the search (T1439)
 
 On an education site (Lucene SN site, WordPress search block, 2026-12-08), the filters
-Turing reads from a phrase (shown as "Entendido: …") misfire in two ways:
+Turing reads from a phrase (shown as "Entendido: …") misfire in two ways, at two seams.
 
-1. A word that is part of a proper name becomes a facet value. "O que é o Centro Cultural?" (the site's real page has an equivalent name) came back with "Tipo de evento: Cultural" applied, including in AI mode (T1375d chips), although the question names a place, not an event type.
-2. A filter read from the phrase can empty the list. "exposições no centro cultural" applied Tipo de evento: Exposição and returned 0 results; "vagas abertas" applied Tipo: Vaga and returned 0. The unfiltered query has results in both cases, and the page offers only "Desfazer".
+1. A word of a proper name becomes a facet value. "O que é o Centro Cultural?" (the site's page has an equivalent name) came back with "Tipo de evento: Cultural", in AI mode too (T1375d chips). The T1359 noun matcher (`TurSNNLValueNouns.find`, TurSNNLFilterService.java:250) reads a word the parse left in q as any value a facet holds. Rule: the longest match wins. A word inside a longer value another facet holds, or inside a run of capitalised words, is not read as a value alone.
+2. A filter read from the phrase can empty the list. "exposições no centro cultural" applied Tipo de evento: Exposição and found 0; "vagas abertas" applied Tipo: Vaga and found 0. The block's `applyReading` (search-block.js:1349) has no fallback, and `relaxSentence` relaxes the words but keeps the filters. The chat path already drops value filters that empty a period (T1421, TurSNGenAi.java:926); the search block does the same: on zero results after a reading, search again with the typed words and the filters from before it, say so ("showing results without the filter Exposição") and offer to reapply.
 
-Expected: when the filters read from a phrase leave zero results, search again without
-them and say so ("showing results without the filter Exposição", with a control to
-reapply). And a token that is part of a longer title or name in the index is not read as
-a facet value on its own.
+Tests: a capitalised name holding a value word; the same name lower-cased; a reading
+that empties the list, falling back and counted once; a period filter kept, as in T1421.
 
-Workaround: none. The consumer's FI220 waits on this line.
+Workaround: none. FI220 waits on this line.
 
 ### CLXXXII.75 Dense citation numbering (T1440)
 
 On an education site's search page in AI mode (WordPress plugin, 2026-12-08), an answer
 with a single source cited it as "[3]", and the Sources list showed one card numbered 3.
-Another answer cited "[2]" with one source listed. The numbers follow the retrieval rank
-of the chunks sent to the model, not the sources shown, so a reader sees a citation 3
-with no 1 or 2 and wonders what is missing.
+Another cited "[2]" with one source listed.
 
-Expected: citations and source cards are numbered 1..n in the order the answer first
-cites them, in AI mode, the search answer and research (T1427 links each [n]; this keeps
-the numbers dense). Uncited retrieved chunks never leave gaps in the numbering.
+Cause: the sources are numbered by dedupe order before the answer streams
+(`numberInOrder`, TurChatStreamingDispatcher.java:780), the model cites those numbers,
+and the plugin lists only the cited sources. The server cannot renumber prose it already
+streamed, and a later renumbered sources event would change the wire contract. The
+`/answer` framer's `renumberByMarkers` has the same gap: it rewrites text that was
+already sent.
+
+Fix at the display seam, wire unchanged: the SDK's `citationParts` and a cited-sources
+helper number citations 1..n in the order the answer first cites them, keyed by `rank`,
+in the vanilla SDK with the React SDK mirroring it. AI mode, the search answer and
+research (`researchView` sorts by rank, search.js:1283) all use it; T1427's `[n]` links
+keep working. Uncited sources never leave gaps.
+
+Tests: `[1][3]` adjacent; a marker that names no source stays plain text; a source cited
+twice keeps its first number; a marker cut mid-stream is not renumbered until closed;
+the citation click signal records the source, not the display number.
 
 Workaround: none. The consumer's FI222 waits on this line.
 
@@ -2493,8 +2505,8 @@ Comparing the plugin's three AI surfaces on an education site (2026-12-08):
 
 - AI mode draws a finished card: label, bordered body, numbered source cards, follow-up field.
 - The search answer on the All tab and the Go deeper research draw plain text: a small grey label, sources as an underlined link list (15 in one research), "Isto ajudou? Sim Não" loose under them.
-- The research timeline prints ISO dates ("2017-03-30") where the rest of the page writes "30 de mar. de 2017". T1428 feeds ISO to grounding, but the display should localise it.
-- The instant-search overlay (Ctrl+K) prints the full URL under every result, with no type, site or thumbnail. That costs a line per result and does not help a visitor choose.
+- The research timeline prints ISO dates ("2017-03-30"), passed through as `entry.date` by `researchView` (search.js:1303), where the rest of the page writes "30 de mar. de 2017". T1428 feeds ISO to grounding, but the display should localise it.
+- The instant-search overlay (Ctrl+K), in its default layout, prints the full URL under every result (overlay.js:504), with no type. That costs a line per result and does not help a visitor choose. The immersive layout already groups by type with thumbnails (D311); the default layout has the `typeLabels` it needs and only has to use them.
 
 Expected: the search answer and research reuse AI mode's card and source cards; timeline
 dates are formatted in the site locale the way result dates already are; the overlay
@@ -2508,34 +2520,50 @@ Seen on an education site's search page (WordPress plugin, search block with `ai
 Lucene SN site with HYBRID_RRF and an OpenAI LLM), recording a walkthrough on 2026-12-08
 with the plugin at the 2026.3 snapshot.
 
-- AI mode: after the tab is clicked, the panel shows the question and the small status line "Lendo o conteúdo deste site…" for 3 to 4 s, with nothing moving until the first tokens arrive. `aria-busy` is on the thread, but no visual state follows it.
-- Go deeper (T1404): the research panel showed only its label, the question and "Fechar a pesquisa" for about 15 s, then every section at once. T1404 says the view streams the steps, but `.viglet-turing-search__research-steps` drew nothing during the wait in this setup. Either the steps are not emitted on this path or the list does not render them.
+- AI mode: after the tab is clicked, the panel shows the question and the status line "Lendo o conteúdo deste site…" for 3 to 4 s, with nothing moving until the first tokens. `aria-busy` is on the thread, but no visual state follows it.
+- Go deeper (T1404): the research panel showed only its label, the question and "Fechar a pesquisa" for about 15 s, then every section at once.
 
-The site owner reported that both look frozen, and visitors reload or leave.
+The research path streams at every hop: `Flux.create` on boundedElastic
+(TurSNDeepDiveService.java:206), a `plan` event and then a `step` per sub-question
+(:302, :320), the SSE no-buffering headers (TurSseNoBufferingInterceptor), the SDK
+dispatching both (api.ts:2974), and the block rendering the steps (answer.php:47). But
+no step exists before the planning LLM call returns, so that wait has nothing to list.
+Everything landing at once after 15 s points at the deployment (a proxy ignoring
+`X-Accel-Buffering`, or a cached replay): time the events there before changing the
+server.
 
-Expected: a visible busy state tied to `aria-busy` on both panels (an animated bar or
-shimmer in the theme's accent, honouring prefers-reduced-motion), and the research steps
-appearing as they happen ("searching sources", "reading 12 pages", "writing the
-sections"). The consumer has no workaround: theme CSS could animate the busy state, but
-the steps can only come from the plugin. The consumer's FI217 waits on this line.
+Expected: a visible busy state from the click, tied to `aria-busy` on both panels (an
+animated bar or shimmer in the theme's accent, honouring prefers-reduced-motion), and a
+"Planning the research" row until the plan's steps replace it. The consumer has no
+workaround. FI217 waits on this line.
 
 ### CLXXXII.78 A labelled type facet and declarable facet order (T1443)
 
 On an education site's /busca/ page (WordPress plugin search block, pt_BR locale,
 2026-12-08), the sidebar shows the built-in `type` field as a facet titled "TYPE", with
-its raw keys as values: post, pdf, evento, livro, page. Every field the site maps itself
-carries a `facet_label` in the plugin mapping (Quando, Tipo de evento, Local), but the
-consumer found no way to give the built-in `type` a label, to translate its values
-("Notícia", "PDF", "Evento", "Página"), or to set the order of the facets. On an events
-query the sidebar opened with Author and Site before Event type and When, and Site had a
-single value (the one site, 13) that cannot narrow anything.
+its raw keys as values: post, pdf, evento, livro, page. On an events query it opened
+with Author and Site before Event type and When, and Site had a single value that cannot
+narrow anything.
+
+The cause is in the plugin, which already holds the words. The applied-filter chips and
+the result cards name `type` through the translated `fieldLabels` ("Tipo" in pt_BR,
+render.php:151) and its values through `typeLabels` (search-block.js:1700, :2189). The
+sidebar's `facets()` draws Turing's own `facet.label` and item labels instead
+(search-block.js:2296, :2313).
+
+Order needs no server change either: the SN site already orders facets by
+`facetPosition`, but the plugin's provisioning writes `facetName` and no position
+(class-viglet-turing-mapping.php:528).
 
 Expected:
-- the built-in `type` facet takes a label and per-value display names, from the mapping or the SN site, defaulting to translated names in the plugin's locale;
-- the facet order is declarable;
-- a facet with a single value can be hidden.
+- the sidebar labels a facet and its values the way the chips do: the mapping's `facet_label`, else `fieldLabels`, and `typeLabels` for `type` values;
+- the mapping takes a facet order, provisioned as `facetPosition`;
+- the block can hide a facet with a single value.
 
-Workaround: none yet. The consumer's FI218 waits on this line.
+Tests: a pt_BR page showing "Tipo" and type names; an ordered mapping provisioning
+positions; a single-value facet hidden and still shown once selected.
+
+Workaround: none yet. FI218 waits on this line.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
