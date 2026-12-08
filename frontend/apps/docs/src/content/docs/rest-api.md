@@ -770,14 +770,21 @@ await research.ask("What has the school done on public health?", { filters: { si
 
 A declined research ends with `status: "declined"` and the decline's words in `state.declined`, not as an error, so a view can show it as the site chat shows a decline. `postResearch` passes the same words to an `onDeclined` handler and in `result.declined`.
 
-A section's `text` cites its sources as `[n]`, where n is a source's `rank`. `citationParts(text, state.sourceGroups)` splits the text into `{ type: "text", text }` and `{ type: "citation", rank, source }` parts, so a view can draw each marker as a link to its source. A marker whose number no source carries stays text:
+A section's `text` cites its sources as `[n]`, where n is a source's `rank`. `citationParts(text, state.sourceGroups)` splits the text into `{ type: "text", text }` and `{ type: "citation", rank, number, source }` parts, so a view can draw each marker as a link to its source. A marker whose number no source carries stays text, and so does a marker the stream has not closed yet (`[3` waits for its `]`).
+
+The `rank` is the number the server gave the source, which follows retrieval, so a text with one source can cite `[3]`. The `number` is the one to show: 1 for the first source the text cites, 2 for the next, and a source cited twice keeps its first number. `citationNumbers(texts, sources)` gives one numbering for several texts, such as a research's sections, and `citationParts` takes it as a third argument. `citedSources(text, sources)` lists the cited sources in that order, each with its `number` and `rank`; with `{ uncited: true }` the sources the text never cites follow, numbered on, so a list of every source has no gaps. Keep `rank` for anything sent back to Viglet Turing. The React SDK exports the same three functions, and its `TuringAnswer` numbers its anchors and source cards this way.
 
 ```js
-import { citationParts } from "@viglet/turing-sdk";
+import { citationNumbers, citationParts, citedSources } from "@viglet/turing-sdk";
 
-for (const part of citationParts(section.text, state.sourceGroups)) {
-  if (part.type === "citation") appendLink(`[${part.rank}]`, part.source.url, part.source.title);
+const texts = state.sections.map((section) => section.text);
+const numbers = citationNumbers(texts, state.sourceGroups);
+for (const part of citationParts(section.text, state.sourceGroups, numbers)) {
+  if (part.type === "citation") appendLink(`[${part.number}]`, part.source.url, part.source.title);
   else appendText(part.text);
+}
+for (const { number, source } of citedSources(texts, state.sourceGroups)) {
+  appendSource(number, source.title, source.url);
 }
 ```
 

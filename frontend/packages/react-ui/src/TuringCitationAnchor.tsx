@@ -37,6 +37,11 @@ export interface TuringCitationAnchorData {
 export interface TuringCitationAnchorProps {
   /** 1-based footnote number. */
   index: number;
+  /**
+   * T1440 — the number shown, when it differs from {@link index} (the wire number
+   * the anchor scroll-links by and reports to {@link onActivate}).
+   */
+  number?: number;
   /** Source title for the accessible label. */
   label?: string;
   /** Cited passage shown on hover. */
@@ -56,6 +61,7 @@ const HIGHLIGHT_MS = 1600;
 
 export function TuringCitationAnchor({
   index,
+  number,
   label,
   citedText,
   idPrefix = DEFAULT_ID_PREFIX,
@@ -75,7 +81,8 @@ export function TuringCitationAnchor({
     onActivate?.(index);
   };
   const title = citedText || label || undefined;
-  const ariaLabel = label ? `Citation ${index}: ${label}` : `Citation ${index}`;
+  const shown = number ?? index;
+  const ariaLabel = label ? `Citation ${shown}: ${label}` : `Citation ${shown}`;
   return (
     <sup
       className={className ?? classNames?.anchor ?? "turing-citation-anchor"}
@@ -88,7 +95,7 @@ export function TuringCitationAnchor({
         aria-label={ariaLabel}
         onClick={activate}
       >
-        [{index}]
+        [{shown}]
       </button>
     </sup>
   );
@@ -130,9 +137,11 @@ export function citationMarkdownComponents(
       }
       const index = Number(raw);
       const data = byIndex.get(index);
+      const shown = node?.properties?.dataTuringCitationNumber;
       return (
         <TuringCitationAnchor
           index={index}
+          number={shown == null ? undefined : Number(shown)}
           label={data?.label}
           citedText={data?.citedText}
           idPrefix={options.idPrefix}

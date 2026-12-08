@@ -2408,31 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.75 Dense citation numbering (T1440)
-
-On an education site's search page in AI mode (WordPress plugin, 2026-12-08), an answer
-with a single source cited it as "[3]", and the Sources list showed one card numbered 3.
-Another cited "[2]" with one source listed.
-
-Cause: the sources are numbered by dedupe order before the answer streams
-(`numberInOrder`, TurChatStreamingDispatcher.java:780), the model cites those numbers,
-and the plugin lists only the cited sources. The server cannot renumber prose it already
-streamed, and a later renumbered sources event would change the wire contract. The
-`/answer` framer's `renumberByMarkers` has the same gap: it rewrites text that was
-already sent.
-
-Fix at the display seam, wire unchanged: the SDK's `citationParts` and a cited-sources
-helper number citations 1..n in the order the answer first cites them, keyed by `rank`,
-in the vanilla SDK with the React SDK mirroring it. AI mode, the search answer and
-research (`researchView` sorts by rank, search.js:1283) all use it; T1427's `[n]` links
-keep working. Uncited sources never leave gaps.
-
-Tests: `[1][3]` adjacent; a marker that names no source stays plain text; a source cited
-twice keeps its first number; a marker cut mid-stream is not renumbered until closed;
-the citation click signal records the source, not the display number.
-
-Workaround: none. The consumer's FI222 waits on this line.
-
 ### CLXXXII.76 One finished look for every AI surface (T1441)
 
 Comparing the plugin's three AI surfaces on an education site (2026-12-08):

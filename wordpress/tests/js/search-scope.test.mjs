@@ -181,3 +181,54 @@ test( 'a research address searches the question and opens its research', async (
 		''
 	);
 } );
+
+// Turing T1440: a research's sources are numbered by first citation, the uncited after.
+test( 'a research numbers its sources in the order its sections first cite them', async () => {
+	const { researchView, citationParts, citationNumbers } =
+		await import( '../../src/public/search.js' );
+	const research = {
+		sections: [
+			{ title: 'A', text: 'Only the third [3].' },
+			{
+				title: 'B',
+				text: 'Then the first [1], and the third again [3].',
+			},
+		],
+		sourceGroups: {
+			page: [
+				{ rank: 1, id: 'a', title: 'One', url: 'https://one.example' },
+				{ rank: 2, id: 'b', title: 'Two', url: 'https://two.example' },
+				{
+					rank: 3,
+					id: 'c',
+					title: 'Three',
+					url: 'https://three.example',
+				},
+			],
+		},
+	};
+	const view = researchView( research );
+	assert.deepEqual(
+		view.sources.map( ( s ) => [ s.number, s.rank, s.title ] ),
+		[
+			[ 1, 3, 'Three' ],
+			[ 2, 1, 'One' ],
+			[ 3, 2, 'Two' ],
+		]
+	);
+	const numbers = citationNumbers(
+		view.sections.map( ( s ) => s.text ),
+		view.sources
+	);
+	const shown = citationParts(
+		view.sections[ 1 ].text,
+		view.sources,
+		numbers
+	)
+		.filter( ( part ) => 'citation' === part.type )
+		.map( ( part ) => [ part.number, part.rank ] );
+	assert.deepEqual( shown, [
+		[ 2, 1 ],
+		[ 1, 3 ],
+	] );
+} );

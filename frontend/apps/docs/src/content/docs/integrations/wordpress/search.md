@@ -92,6 +92,12 @@ tab, and an AI mode link shows the results. Each answer is an LLM call. When the
 page has AI mode on, the **Site assistant** offers **Continue in AI mode**: it opens that page
 in AI mode with the conversation so far, where each answer has room for its sources.
 
+**Citation numbers.** In the block's answer, in AI mode and in a research, each `[n]` in the
+text is a link to its source, and the citations are numbered 1, 2, 3 in the order the text
+first cites them, the same numbers as the source list beside it. An answer that uses a single
+source cites it as [1], whatever its place in Viglet Turing's retrieval. This needs the JS SDK
+of Viglet Turing 2026.3.8 or later, which the plugin ships with.
+
 **Go deeper.** When the block shows an answer, the answer ends with **Go deeper**. It runs a
 [deep-dive research](/docs/rest-api/#deep-dive-research) on the same question, inside the
 sites the block searches, and opens it under the answer. The steps show first, each crossed

@@ -47,7 +47,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<div class="viglet-turing-search__ai-answer" data-wp-watch="callbacks.renderAiAnswer"></div>
 						<ol class="viglet-turing-search__ai-sources" aria-label="<?php esc_attr_e( 'Sources', 'viglet-turing-search' ); ?>" hidden data-wp-bind--hidden="!context.turn.sources.length">
 							<template data-wp-each--source="context.turn.sources" data-wp-each-key="context.source.key">
-								<li class="viglet-turing-search__ai-source" data-wp-bind--value="context.source.rank">
+								<li class="viglet-turing-search__ai-source" data-wp-bind--value="context.source.number">
 									<a data-wp-bind--href="context.source.url">
 										<span class="viglet-turing-search__ai-source-title" data-wp-text="context.source.title"></span>
 										<span class="viglet-turing-search__ai-source-host" data-wp-text="context.source.host"></span>

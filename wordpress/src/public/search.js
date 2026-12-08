@@ -14,6 +14,7 @@
  */
 import {
 	TURING_ANALYTICS_EVENTS,
+	citedSources,
 	createAutoComplete,
 	createSearchController,
 	createTuringAnalytics,
@@ -773,18 +774,20 @@ export function siteImage( image, url, documentId ) {
  *
  * With `cite`, the SDK's `citationParts` over the text's sources (Turing T1427), each `[n]`
  * that names a source with a web address is an anchor to it, labelled `[n]` and named by the
- * source's title for screen readers, carrying `data-citation="n"` for a click handler.
+ * source's title for screen readers, carrying `data-citation="n"` for a click handler. Turing
+ * T1440: the anchor reads the part's `number`, 1..n in the order the text first cites, while
+ * `data-citation` keeps the source's rank.
  *
- * @param {HTMLElement}                                                                                                  element Where the answer goes; its children are replaced.
- * @param {string}                                                                                                       text    The answer.
- * @param {(text: string) => Array<{type: string, text?: string, rank?: number, source?: {title: string, url: string}}>} [cite]
- *                                                                                                                               Text to its parts: text, or a citation of one source.
+ * @param {HTMLElement}                                                                                                                   element Where the answer goes; its children are replaced.
+ * @param {string}                                                                                                                        text    The answer.
+ * @param {(text: string) => Array<{type: string, text?: string, rank?: number, number?: number, source?: {title: string, url: string}}>} [cite]
+ *                                                                                                                                                Text to its parts: text, or a citation of one source.
  */
 export function renderMarkdown( element, text, cite ) {
 	const doc = element.ownerDocument;
 	// One `[n]` as an anchor to its source, only to a web address; the marker stays otherwise.
 	const citation = ( parent, piece ) => {
-		const marker = `[${ piece.rank }]`;
+		const marker = `[${ piece.number ?? piece.rank }]`;
 		let url = null;
 		try {
 			url = new URL( piece.source?.url );
@@ -1291,22 +1294,26 @@ export function readingFilters( applied, before ) {
  * What the search block's research view draws from the SDK's research state (Turing T1220,
  * T1404): the plan's steps, each marked done and empty once its retrieval ran, the cited
  * sections, the dated sources, what the sources don't cover, and every cited source once, by
- * the `[n]` the sections cite, linked as a result card links it.
+ * the `[n]` the sections cite, linked as a result card links it. Turing T1440: the sources are
+ * numbered 1..n in the order the sections first cite them, the uncited after them.
  *
  * @param {Object} research The research controller's state.
  * @return {{summary: string, steps: Object[], sections: Object[], timeline: Object[], uncovered: string[], sources: Object[]}} The view.
  */
 export function researchView( research ) {
-	const sources = Object.values( research.sourceGroups || {} )
-		.flat()
-		.filter( ( source ) => source.url )
-		.sort( ( a, b ) => a.rank - b.rank )
-		.map( ( source ) => ( {
-			key: `${ source.rank }`,
-			rank: source.rank,
-			title: source.title || source.url,
-			url: siteUrl( source.url, source.id ),
-		} ) );
+	const sources = citedSources(
+		( research.sections || [] ).map( ( section ) => section.text ),
+		Object.values( research.sourceGroups || {} )
+			.flat()
+			.filter( ( source ) => source.url ),
+		{ uncited: true }
+	).map( ( { number, rank, source } ) => ( {
+		key: `${ rank }`,
+		rank,
+		number,
+		title: source.title || source.url,
+		url: siteUrl( source.url, source.id ),
+	} ) );
 	return {
 		summary: research.summary || '',
 		steps: ( research.steps || [] ).map( ( step ) => ( {

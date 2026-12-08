@@ -8,6 +8,7 @@ import {
   type TuringAnswerProvenanceLabels,
 } from "@viglet/turing-react-ui";
 import type { AnswerFilters } from "../core/api.js";
+import { citationNumbers } from "../core/citations.js";
 import type { TurAnswerArtifact, TurAnswerCitation } from "../core/types.js";
 import { useTuringAnswer, type UseTuringAnswerOptions } from "../hooks/use-turing-answer.js";
 
@@ -20,7 +21,9 @@ import { useTuringAnswer, type UseTuringAnswerOptions } from "../hooks/use-turin
  * sharing this one implementation.
  *
  * <p>Each source card carries `id="turing-source-${rank}"`, the target the T836
- * `[n]` anchors scroll-link to.
+ * `[n]` anchors scroll-link to. T1440: anchors and cards show the citations
+ * numbered 1..n in the order the answer first cites them, the sources it never
+ * cites numbered on after them; `rank` stays the wire number.
  *
  * @author Alexandre Oliveira
  * @since 2026.3.4
@@ -207,11 +210,27 @@ export function TuringAnswer({
     }
   };
 
+  // T1440 — the number shown for each rank: cited first, in citation order, then the rest.
+  const ranked = [...citations, ...sources].filter(
+    (s): s is typeof s & { rank: number } => s.rank != null,
+  );
+  const shown = citationNumbers(answer, ranked);
+  for (const rank of [...new Set(sources.map((s) => s.rank))]
+    .filter((r): r is number => r != null && !shown.has(r))
+    .sort((a, b) => a - b)) {
+    shown.set(rank, shown.size + 1);
+  }
+  const listedSources = [...sources].sort(
+    (a, b) =>
+      (a.rank == null ? Infinity : (shown.get(a.rank) ?? Infinity)) -
+      (b.rank == null ? Infinity : (shown.get(b.rank) ?? Infinity)),
+  );
+
   const answerBody = renderAnswer ? (
     renderAnswer({ answer, citations })
   ) : (
     <TuringMarkdown
-      rehypePlugins={[rehypeCitationAnchors]}
+      rehypePlugins={[[rehypeCitationAnchors, { numberOf: (rank: number) => shown.get(rank) }]]}
       components={citationMarkdownComponents({
         citations: citations.map((c) => ({
           index: c.rank,
@@ -352,7 +371,7 @@ export function TuringAnswer({
 
       {sources.length > 0 && (
         <ol className={classNames?.sources} aria-label={labels?.sources ?? "Sources"}>
-          {sources.map((source) => (
+          {listedSources.map((source) => (
             <li
               key={source.rank ?? source.sourceId}
               id={source.rank != null ? `turing-source-${source.rank}` : undefined}
@@ -360,7 +379,7 @@ export function TuringAnswer({
               data-turing-source-rank={source.rank ?? undefined}
             >
               {source.rank != null && (
-                <span className={classNames?.sourceRank}>[{source.rank}]</span>
+                <span className={classNames?.sourceRank}>[{shown.get(source.rank) ?? source.rank}]</span>
               )}{" "}
               {source.url ? (
                 <a

@@ -197,8 +197,9 @@ export { splitRichContent, hasHtmlBlock } from "./rich-content.js";
 export type { TurRichSegment } from "./rich-content.js";
 
 // ── T1427: `[n]` citation markers resolved against their sources ──
-export { citationParts } from "./citations.js";
-export type { TurCitationPart } from "./citations.js";
+// ── T1440: shown numbered 1..n in the order the text first cites them ──
+export { citationParts, citationNumbers, citedSources } from "./citations.js";
+export type { TurCitationPart, TurCitationSources, TurCitedSource } from "./citations.js";
 
 // ── Slots SSE multiplexer (advanced) ──
 export { subscribeSlotsSse } from "./slots-sse.js";

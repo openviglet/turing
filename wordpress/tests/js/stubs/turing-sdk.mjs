@@ -7,3 +7,11 @@ export const createTuringAnalytics = none;
 export const createTuringClient = none;
 export const googleAnalyticsSink = none;
 export const postClick = none;
+// Turing T1440: the citation numbering is a pure helper, so the tests run the SDK's own
+// source (Node strips its types) instead of a copy that could drift.
+
+export {
+	citationNumbers,
+	citationParts,
+	citedSources,
+} from '../../../../frontend/packages/sdk/src/citations.ts';

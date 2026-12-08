@@ -22,7 +22,9 @@ import {
 	cardLines,
 	cardOverride,
 	cardWhen,
+	citationNumbers,
 	citationParts,
+	citedSources,
 	documentType,
 	formatCardDate,
 	isAiPaused,
@@ -60,6 +62,8 @@ let answerer = null;
 // to continue from (T1258).
 let answeredQuestion = '';
 let answeredSources = [];
+// The answer's sources its `[n]` markers can name (Turing T1440), each with its rank.
+let answerCitable = [];
 // The deep-dive research behind Go deeper (Turing T1404), made on the first click: each one
 // costs several LLM calls, so it runs only when the visitor asks.
 let researcher = null;
@@ -716,6 +720,12 @@ const { state, actions } = store( 'viglet-turing/search', {
 		citationClicked() {
 			answerer?.signal( 'CITATION_CLICKED' );
 		},
+		// Turing T1440: an answer's `[n]` link counts as a citation click, as its source list's do.
+		answerCitationClicked( event ) {
+			if ( event.target?.closest?.( 'a[data-citation]' ) ) {
+				answerer?.signal( 'CITATION_CLICKED' );
+			}
+		},
 		// T1258: the question and the answer become the assistant's first exchange.
 		continueInAssistant() {
 			window.dispatchEvent(
@@ -806,25 +816,38 @@ const { state, actions } = store( 'viglet-turing/search', {
 	},
 	callbacks: {
 		// The answer's Markdown as lists and emphasis (D247), from text nodes, never HTML.
+		// Turing T1440: each `[n]` a link to its source, numbered as the source list is.
 		renderAnswer() {
-			renderMarkdown( getElement().ref, state.answer );
+			const sources = state.answerSources.length ? answerCitable : [];
+			renderMarkdown( getElement().ref, state.answer, ( text ) =>
+				citationParts( text, sources )
+			);
 		},
 		// A research section's Markdown and a research's decline, link included (T1404).
-		// Turing T1427: each `[n]` a link to source n, once the sources have arrived.
+		// Turing T1427: each `[n]` a link to source n, once the sources have arrived; T1440:
+		// numbered across every section, as the source list is.
 		renderResearchSection() {
 			const sources = state.research.sources;
+			const numbers = citationNumbers(
+				state.research.sections.map( ( section ) => section.text ),
+				sources
+			);
 			renderMarkdown(
 				getElement().ref,
 				getContext().section.text,
-				( text ) => citationParts( text, sources )
+				( text ) => citationParts( text, sources, numbers )
 			);
 		},
 		renderResearchDecline() {
 			renderMarkdown( getElement().ref, state.researchRefusal );
 		},
 		// An AI mode answer's Markdown (T1375), the same way.
+		// Turing T1440: its `[n]` markers numbered as its source list is.
 		renderAiAnswer() {
-			renderMarkdown( getElement().ref, getContext().turn.answer );
+			const { turn } = getContext();
+			renderMarkdown( getElement().ref, turn.answer, ( text ) =>
+				citationParts( text, turn.citable )
+			);
 		},
 		// The snippet keeps Turing's highlight: built from text nodes and <mark>, never HTML.
 		snippet() {
@@ -871,29 +894,35 @@ const { state, actions } = store( 'viglet-turing/search', {
 					// hidden, as the block's setting says. Turing T1431: a text that names
 					// none can still get the sources that support it, attributed after it
 					// ended; the trace says so, and those are listed as they come.
-					const used = footnotesIn( s.answer );
+					// Turing T1440: numbered 1..n in the order the text first cites them.
 					const attributed = 'attributed' === s.trace?.citedBy;
-					const cited = (
+					answerCitable = (
 						s.citations.length ? s.citations : s.sources
-					).filter(
-						( source ) =>
-							source.url &&
-							( attributed ||
-								used.has(
-									Number( source.rank ?? source.footnote )
-								) )
-					);
-					answeredSources = cited.map( ( source ) => ( {
+					)
+						.map( ( source, i ) => ( {
+							...source,
+							rank: Number(
+								source.rank ?? source.footnote ?? i + 1
+							),
+						} ) )
+						.filter( ( source ) => source.url );
+					const cited = citedSources( s.answer, answerCitable, {
+						uncited: attributed,
+					} );
+					answeredSources = cited.map( ( { source } ) => ( {
 						sourceId: source.sourceId,
 						title: source.title || source.url,
 						url: source.url,
 					} ) );
-					state.answerSources = cited.map( ( source, i ) => ( {
-						key: `${ source.url }#${ i }`,
-						rank: source.rank ?? source.footnote ?? i + 1,
-						title: source.title || source.url,
-						url: siteUrl( source.url, source.sourceId ),
-					} ) );
+					state.answerSources = cited.map(
+						( { number, rank, source } ) => ( {
+							key: `${ source.url }#${ rank }`,
+							rank,
+							number,
+							title: source.title || source.url,
+							url: siteUrl( source.url, source.sourceId ),
+						} )
+					);
 				} );
 			}
 			// Whether a Site assistant on the page can continue the answer (T1258): what it
@@ -972,24 +1001,6 @@ function counted( labels, n ) {
 function close() {
 	state.open = false;
 	state.active = -1;
-}
-
-/**
- * The footnote numbers an answer's text cites (T1261): `[2]`, and each number of `[1, 3]`.
- *
- * @param {string} text The answer, as far as it has streamed.
- * @return {Set<number>} The numbers.
- */
-function footnotesIn( text ) {
-	const used = new Set();
-	for ( const match of String( text || '' ).matchAll(
-		/\[(\d+(?:\s*,\s*\d+)*)\]/g
-	) ) {
-		for ( const number of match[ 1 ].split( ',' ) ) {
-			used.add( Number( number.trim() ) );
-		}
-	}
-	return used;
 }
 
 /**
@@ -2848,6 +2859,7 @@ function aiSync( s ) {
 				question: message.content,
 				answer: '',
 				sources: [],
+				citable: [],
 				chips: aiChips[ message.id ]?.chips || [],
 				resultsHref: aiChips[ message.id ]?.href || '',
 			} );
@@ -2859,13 +2871,15 @@ function aiSync( s ) {
 				question: '',
 				answer: '',
 				sources: [],
+				citable: [],
 				chips: [],
 				resultsHref: '',
 			} );
 		}
 		const turn = turns[ turns.length - 1 ];
 		turn.answer = message.content || '';
-		turn.sources = aiSources( message );
+		turn.citable = aiCitable( message );
+		turn.sources = aiSources( message, turn.citable );
 	} );
 	state.aiTurns = turns;
 	const last = s.messages[ s.messages.length - 1 ];
@@ -2876,22 +2890,42 @@ function aiSync( s ) {
 }
 
 /**
- * The sources an AI mode answer cites, each once (T1375): its citations, else the sources its
- * [n] footnotes name. An answer that cites nothing lists nothing (T1261).
+ * The sources an AI mode answer's `[n]` markers can name (Turing T1440): none when the answer
+ * carries the provider's own citations, which name no number.
  *
  * @param {Object} message A ChatMessage.
- * @return {Array} Each source's key, rank, title, address and host.
+ * @return {Array} Each source with its rank and an address.
  */
-function aiSources( message ) {
-	const used = footnotesIn( message.content );
+function aiCitable( message ) {
+	if ( ( message.citations || [] ).length ) {
+		return [];
+	}
+	return ( message.sources || [] )
+		.map( ( source, i ) => ( {
+			...source,
+			rank: Number( source.rank ?? i + 1 ),
+		} ) )
+		.filter( ( source ) => source.url );
+}
+
+/**
+ * The sources an AI mode answer cites, each once (T1375): its citations, else the sources its
+ * [n] footnotes name, numbered 1..n in the order the answer first cites them (Turing T1440).
+ * An answer that cites nothing lists nothing (T1261).
+ *
+ * @param {Object} message A ChatMessage.
+ * @param {Array}  citable The sources its footnotes can name, from aiCitable().
+ * @return {Array} Each source's key, number, title, address and host.
+ */
+function aiSources( message, citable ) {
 	const cited = ( message.citations || [] ).map( ( c ) => ( {
 		url: c.url,
 		title: c.documentTitle,
 		sourceId: c.sourceId,
 	} ) );
-	const footnoted = ( message.sources || [] )
-		.map( ( source, i ) => ( { ...source, rank: source.rank ?? i + 1 } ) )
-		.filter( ( source ) => used.has( Number( source.rank ) ) );
+	const footnoted = citedSources( message.content, citable ).map(
+		( { number, source } ) => ( { ...source, number } )
+	);
 	const seen = new Set();
 	return ( cited.length ? cited : footnoted )
 		.filter( ( s ) => s.url && ! seen.has( s.url ) && seen.add( s.url ) )
@@ -2903,7 +2937,7 @@ function aiSources( message ) {
 			} catch {}
 			return {
 				key: `${ url }#${ i }`,
-				rank: s.rank ?? i + 1,
+				number: s.number ?? i + 1,
 				title: s.title || url,
 				url,
 				host,

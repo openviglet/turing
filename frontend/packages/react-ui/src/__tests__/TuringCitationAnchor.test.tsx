@@ -141,4 +141,26 @@ describe("citationMarkdownComponents", () => {
     expect(screen.getByRole("button", { name: /citation 1/i })).toHaveTextContent("[1]");
     expect(screen.getByRole("button", { name: /citation 2/i })).toHaveTextContent("[2]");
   });
+
+  it("shows the number numberOf gives and still scroll-links and reports the wire number (T1440)", () => {
+    document.body.innerHTML = '<div id="turing-source-3">card</div>';
+    Element.prototype.scrollIntoView = vi.fn();
+    const onActivate = vi.fn();
+    const { container } = render(
+      <TuringMarkdown
+        rehypePlugins={[[rehypeCitationAnchors, { numberOf: (n: number) => (n === 3 ? 1 : undefined) }]]}
+        components={citationMarkdownComponents({ onActivate })}
+      >
+        {"Only one [3]."}
+      </TuringMarkdown>,
+      { container: document.body.appendChild(document.createElement("div")) },
+    );
+
+    const button = screen.getByRole("button", { name: /citation 1/i });
+    expect(button).toHaveTextContent("[1]");
+    expect(container.querySelector("sup")).toHaveAttribute("data-turing-citation", "3");
+    fireEvent.click(button);
+    expect(document.getElementById("turing-source-3")).toHaveAttribute("data-turing-citation-target");
+    expect(onActivate).toHaveBeenCalledWith(3);
+  });
 });

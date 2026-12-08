@@ -1817,6 +1817,7 @@
 - **T1437** — A zip import titles its batch together: a wrapped all-caps cover heading is joined, a letterhead shared by two files' leading lines is skipped, else the file name reads as words.
 - **T1438** — A PDF in search can be promoted and related: promotable() and indexed_url() take it at its file, the spotlight is typed and titled as its document, and the Tuning picker finds PDFs.
 - **T1439** — NL filters drop a value read from a word of a longer proper name (PART_OF_NAME); the WordPress block re-searches without value filters that empty the page, keeping ranges.
+- **T1440** — Citations show as 1..n in the order a text first cites them, in both SDKs, React TuringAnswer and the WordPress answer, AI mode and research; the wire keeps the server's rank.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

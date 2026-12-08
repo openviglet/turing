@@ -37,6 +37,15 @@ export interface RehypeCitationAnchorsOptions {
    * `[n]` becomes an anchor.
    */
   isValidCitation?: (index: number) => boolean;
+  /**
+   * T1440 — the number shown for a footnote, when it differs from the one on the
+   * wire (the SDK's `citationNumbers`: 1..n in the order the answer first cites).
+   * The anchor keeps the wire number in `data-turing-citation`, so it still
+   * scroll-links to that source; it shows `[shown]` and carries
+   * `data-turing-citation-number`. When omitted or `undefined`, it shows the wire
+   * number.
+   */
+  numberOf?: (index: number) => number | undefined;
 }
 
 /**
@@ -46,7 +55,7 @@ export interface RehypeCitationAnchorsOptions {
  * with options.
  */
 export function rehypeCitationAnchors(options: RehypeCitationAnchorsOptions = {}) {
-  const { isValidCitation } = options;
+  const { isValidCitation, numberOf } = options;
 
   return function transform(tree: HastNode): void {
     walk(tree, false);
@@ -85,7 +94,7 @@ export function rehypeCitationAnchors(options: RehypeCitationAnchorsOptions = {}
       if (match.index > last) {
         out.push({ type: "text", value: value.slice(last, match.index) });
       }
-      out.push(anchorElement(index));
+      out.push(anchorElement(index, numberOf?.(index)));
       last = match.index + match[0].length;
     }
     if (out.length === 0) {
@@ -98,14 +107,16 @@ export function rehypeCitationAnchors(options: RehypeCitationAnchorsOptions = {}
   }
 }
 
-function anchorElement(index: number): HastNode {
+function anchorElement(index: number, shown: number | undefined): HastNode {
+  const properties: Record<string, unknown> = {
+    className: ["turing-citation-anchor"],
+    dataTuringCitation: String(index),
+  };
+  if (shown !== undefined) properties.dataTuringCitationNumber = String(shown);
   return {
     type: "element",
     tagName: "sup",
-    properties: {
-      className: ["turing-citation-anchor"],
-      dataTuringCitation: String(index),
-    },
-    children: [{ type: "text", value: `[${index}]` }],
+    properties,
+    children: [{ type: "text", value: `[${shown ?? index}]` }],
   };
 }

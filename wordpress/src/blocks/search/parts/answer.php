@@ -19,10 +19,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<p class="viglet-turing-search__answer-paused" role="status" hidden data-wp-bind--hidden="!state.showAnswerPaused" data-wp-text="state.answerRefusedLabel"></p>
 	<section class="viglet-turing-search__answer" aria-labelledby="<?php echo esc_attr( $viglet_turing_id ); ?>-answer" hidden data-wp-bind--hidden="!state.showAnswer" data-wp-bind--aria-busy="state.answerStreaming">
 		<h2 class="viglet-turing-search__answer-label" id="<?php echo esc_attr( $viglet_turing_id ); ?>-answer"><?php esc_html_e( 'Answer generated from this site', 'viglet-turing-search' ); ?></h2>
-		<div class="viglet-turing-search__answer-text" data-wp-watch="callbacks.renderAnswer"></div>
+		<div class="viglet-turing-search__answer-text" data-wp-watch="callbacks.renderAnswer" data-wp-on--click="actions.answerCitationClicked"></div>
 		<ol class="viglet-turing-search__sources" aria-label="<?php esc_attr_e( 'Sources', 'viglet-turing-search' ); ?>">
 			<template data-wp-each--source="state.answerSources" data-wp-each-key="context.source.key">
-				<li data-wp-bind--value="context.source.rank">
+				<li data-wp-bind--value="context.source.number">
 					<a data-wp-bind--href="context.source.url" data-wp-text="context.source.title" data-wp-on--click="actions.citationClicked"></a>
 				</li>
 			</template>
@@ -73,7 +73,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 		<ol class="viglet-turing-search__sources" aria-label="<?php esc_attr_e( 'Sources', 'viglet-turing-search' ); ?>">
 			<template data-wp-each--source="state.research.sources" data-wp-each-key="context.source.key">
-				<li data-wp-bind--value="context.source.rank">
+				<li data-wp-bind--value="context.source.number">
 					<a data-wp-bind--href="context.source.url" data-wp-text="context.source.title"></a>
 				</li>
 			</template>

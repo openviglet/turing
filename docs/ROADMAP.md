@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1440** (deps: —) **Citations are numbered by retrieval rank, so an answer with one source cites [3] and shows a source numbered 3** — A citation 3 with no 1 or 2 makes the reader think sources are missing, which undercuts trust in the answer. → §CLXXXII.75
 - 📋 **T1441** (deps: —) **The All-tab answer and research draw as plain text with ISO timeline dates, and the overlay prints raw URLs** — The same AI looks finished in AI mode and unfinished elsewhere, and raw URLs and ISO dates crowd out what helps a visitor choose. → §CLXXXII.76
 - 📋 **T1442** (deps: —) **AI mode and Go deeper show nothing moving while the answer is pending, and research lists no step until its plan returns** — A 4 to 15 second wait with a still panel reads as frozen, so visitors reload or leave before the answer lands. → §CLXXXII.77
 - 📋 **T1443** (deps: —) **The built-in type facet shows the label Type and raw keys (post, pdf, page), and facet order cannot be set** — An English label and slugs on a localised page look broken, and the useful facets sit under ones with a single value. → §CLXXXII.78
