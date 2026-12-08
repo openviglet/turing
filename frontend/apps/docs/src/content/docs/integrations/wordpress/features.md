@@ -42,6 +42,17 @@ The fields you mark as facets on the **Fields** screen are sent to Viglet Turing
 the block shows them beside the results with a count for the current search. On WooCommerce,
 category, price and attributes are facets too.
 
+Each filter is named as its applied-filter chip names it: the label you gave it on the
+**Fields** screen, and the content type filter is **Type** in the site's language, each value
+by its post type's name ("Post", "PDF") rather than its key. In the block's settings, under
+**Show filters (facets)**:
+
+- **Filters first, in this order** takes field names (`type`, `author`, a mapped facet such as
+  `event_type`). Those filters come first, in that order, and the others follow in Viglet
+  Turing's order.
+- **Hide a filter with a single value** leaves out a filter whose results all share one value,
+  since it cannot narrow them. A filter the visitor has already chosen still shows.
+
 ## Ask the catalog
 
 ![Ask the catalog, with its note from the tour](/docs/img/screenshots/wordpress-tour-copilot.png)

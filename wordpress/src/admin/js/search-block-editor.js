@@ -161,6 +161,51 @@
 						onChange: ( showFacets ) =>
 							setAttributes( { showFacets } ),
 					} ),
+					// Turing T1443: the filters a page needs first, and none that cannot narrow.
+					attributes.showFacets &&
+						el( FormTokenField, {
+							label: __(
+								'Filters first, in this order',
+								'viglet-turing-search'
+							),
+							value: attributes.facetOrder || [],
+							onChange: ( tokens ) =>
+								setAttributes( {
+									facetOrder: tokens
+										.map( ( t ) =>
+											String( t.value ?? t ).replace(
+												/[^A-Za-z0-9_]/g,
+												''
+											)
+										)
+										.filter( Boolean ),
+								} ),
+							__next40pxDefaultSize: true,
+							__nextHasNoMarginBottom: true,
+						} ),
+					attributes.showFacets &&
+						el(
+							'p',
+							{ className: 'components-base-control__help' },
+							__(
+								'Each a field name (type, author, a mapped facet). The others follow in Viglet Turing’s order.',
+								'viglet-turing-search'
+							)
+						),
+					attributes.showFacets &&
+						el( ToggleControl, {
+							label: __(
+								'Hide a filter with a single value',
+								'viglet-turing-search'
+							),
+							help: __(
+								'A filter whose results all share one value cannot narrow them. It still shows once a visitor has chosen it.',
+								'viglet-turing-search'
+							),
+							checked: attributes.hideSingleFacets,
+							onChange: ( hideSingleFacets ) =>
+								setAttributes( { hideSingleFacets } ),
+						} ),
 					el( ToggleControl, {
 						label: __(
 							'Let visitors sort (relevance, newest, oldest)',

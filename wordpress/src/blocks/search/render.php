@@ -164,6 +164,9 @@ $viglet_turing_state = array(
 	// The block's scope (D306): applied to every search it makes, never a chip to remove, and
 	// where "Search the whole site" leads with the same query.
 	'fixedFilters'      => Viglet_Turing_Search_Block::scope( $attributes ),
+	// Turing T1443: the facets the block puts first, and whether one with a single value shows.
+	'facetOrder'        => Viglet_Turing_Search_Block::facet_order( $attributes ),
+	'singleFacets'      => empty( $attributes['hideSingleFacets'] ),
 	'wholeSiteUrl'      => Viglet_Turing_Search_Block::whole_site_url( $attributes ),
 	'wholeSiteParam'    => ( new Viglet_Turing_Native_Search() )->search_page()['queryParam'],
 	'typeLabels'        => $viglet_turing_types,

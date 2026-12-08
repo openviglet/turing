@@ -245,3 +245,30 @@ test( 'a research numbers its sources in the order its sections first cite them'
 		[ 1, 3 ],
 	] );
 } );
+
+// Turing T1443: the block's facet order first, the rest in Turing's, and no facet that
+// cannot narrow when the block asks.
+test( 'facets follow the block order and a single value facet hides until chosen', async () => {
+	const { arrangeFacets } = await import( '../../src/public/search.js' );
+	const facet = ( name, values, selectedCount = 0 ) => ( {
+		name,
+		items: Array.from( { length: values }, () => ( {} ) ),
+		selectedCount,
+	} );
+	const facets = [
+		facet( 'author', 3 ),
+		facet( 'site_key', 1 ),
+		facet( 'event_type', 4 ),
+		facet( 'when', 1, 1 ),
+	];
+	assert.deepEqual(
+		arrangeFacets( facets, [ 'event_type', 'when' ], true ).map(
+			( f ) => f.name
+		),
+		[ 'event_type', 'when', 'author', 'site_key' ]
+	);
+	assert.deepEqual(
+		arrangeFacets( facets, [], false ).map( ( f ) => f.name ),
+		[ 'author', 'event_type', 'when' ]
+	);
+} );

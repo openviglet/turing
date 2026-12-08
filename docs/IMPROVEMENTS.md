@@ -2408,34 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.78 A labelled type facet and declarable facet order (T1443)
-
-On an education site's /busca/ page (WordPress plugin search block, pt_BR locale,
-2026-12-08), the sidebar shows the built-in `type` field as a facet titled "TYPE", with
-its raw keys as values: post, pdf, evento, livro, page. On an events query it opened
-with Author and Site before Event type and When, and Site had a single value that cannot
-narrow anything.
-
-The cause is in the plugin, which already holds the words. The applied-filter chips and
-the result cards name `type` through the translated `fieldLabels` ("Tipo" in pt_BR,
-render.php:151) and its values through `typeLabels` (search-block.js:1700, :2189). The
-sidebar's `facets()` draws Turing's own `facet.label` and item labels instead
-(search-block.js:2296, :2313).
-
-Order needs no server change either: the SN site already orders facets by
-`facetPosition`, but the plugin's provisioning writes `facetName` and no position
-(class-viglet-turing-mapping.php:528).
-
-Expected:
-- the sidebar labels a facet and its values the way the chips do: the mapping's `facet_label`, else `fieldLabels`, and `typeLabels` for `type` values;
-- the mapping takes a facet order, provisioned as `facetPosition`;
-- the block can hide a facet with a single value.
-
-Tests: a pt_BR page showing "Tipo" and type names; an ordered mapping provisioning
-positions; a single-value facet hidden and still shown once selected.
-
-Workaround: none yet. FI218 waits on this line.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

@@ -1820,6 +1820,7 @@
 - **T1440** — Citations show as 1..n in the order a text first cites them, in both SDKs, React TuringAnswer and the WordPress answer, AI mode and research; the wire keeps the server's rank.
 - **T1441** — The WordPress answer and research draw source cards like AI mode, timeline dates in the page language, and the default instant search shows each result's type instead of its URL.
 - **T1442** — AI mode and the answer shimmer until their first words, and a research runs a top bar, says Planning the research until its steps arrive and pulses pending steps, all on aria-busy.
+- **T1443** — The search block names filters as its chips do (Type in the site language, post type names as values), puts a declared list of fields first, and can hide single-value filters (design §CLXXXII.78 superseded: viglet-core's manifest field spec has no facetPosition, so the order is a block setting the plugin applies).
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

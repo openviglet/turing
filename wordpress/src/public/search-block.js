@@ -43,6 +43,7 @@ import {
 	siteLabel,
 	siteImage,
 	siteSelection,
+	arrangeFacets,
 	fromParam,
 	hostOf,
 	preferenceFrom,
@@ -2309,7 +2310,7 @@ function facets( everything, applied ) {
 			.map( ( facet ) => [ facet.name, facet ] )
 	);
 	const names = [ ...new Set( [ ...facetMemory.keys(), ...byName.keys() ] ) ];
-	return names
+	const shown = names
 		.map(
 			( name ) =>
 				( filtered.has( name ) && facetMemory.get( name ) ) ||
@@ -2322,9 +2323,15 @@ function facets( everything, applied ) {
 			const ranged = ( config.facets || [] ).some(
 				( f ) => f.field === facet.name && f.range
 			);
-			const ordered = ranged
-				? facet.items
-				: byLabelWithinCount( facet.items );
+			// Turing T1443: a type value by its post type's name, as the chips name it.
+			const labelled =
+				'type' === facet.name
+					? facet.items.map( ( i ) => ( {
+							...i,
+							label: state.typeLabels[ i.label ] || i.label,
+						} ) )
+					: facet.items;
+			const ordered = ranged ? labelled : byLabelWithinCount( labelled );
 			const all = ordered.map( ( i ) => {
 				const selected =
 					i.selected || applied.includes( i.filterQuery );
@@ -2346,7 +2353,7 @@ function facets( everything, applied ) {
 				: all.filter( ( item ) => item.count > 0 );
 			return {
 				name: facet.name,
-				label: facet.label || facet.name,
+				label: facetTitle( facet ),
 				items: items.map( ( item, index ) => ( {
 					...item,
 					extra: index >= facetValuesShown && ! item.selected,
@@ -2358,6 +2365,28 @@ function facets( everything, applied ) {
 			};
 		} )
 		.filter( ( facet ) => facet.items.length );
+	// Turing T1443: the block's order, and no facet that cannot narrow when it asks.
+	return arrangeFacets( shown, state.facetOrder, state.singleFacets );
+}
+
+/**
+ * A facet's name as the chips say it (Turing T1443): the mapping's label, else the block's own
+ * name for the field ("Type" in the site's language), else Turing's. An unlabelled mapped facet
+ * is listed under its field name, which names nothing, so Turing's name wins over it.
+ *
+ * @param {Object} facet The facet as the SDK resolved it.
+ * @return {string} The name.
+ */
+function facetTitle( facet ) {
+	const mapped = ( config.facets || [] ).find(
+		( f ) => f.field === facet.name
+	)?.label;
+	return (
+		( mapped && mapped !== facet.name ? mapped : '' ) ||
+		state.fieldLabels?.[ facet.name ] ||
+		facet.label ||
+		facet.name
+	);
 }
 
 /**

@@ -835,7 +835,7 @@ class Viglet_Turing_Native_Search {
 		);
 		// A filtered page's facets are rebuilt by the script from an unfiltered answer, and its
 		// applied filters are labelled from them: both are left to it there.
-		$facets = $filters ? array() : self::facets( (array) ( $response['widget']['facet'] ?? array() ), $config, $indexer );
+		$facets = $filters ? array() : self::facets( (array) ( $response['widget']['facet'] ?? array() ), $config, $indexer, $state );
 
 		return array(
 			'status'        => 'success',
@@ -876,11 +876,18 @@ class Viglet_Turing_Native_Search {
 	 * The site's own scope is left out too, unless it lists sibling sites (D303): then it is the
 	 * site facet, each value by its site's label.
 	 *
+	 * Turing T1443: a facet is named as the chips name it (the mapping's label, else the block's
+	 * own field names, "Type" in the site's language) and a type value by its post type's name;
+	 * the block's order and its single-value rule apply as search-block.js applies them.
+	 *
 	 * @param array                 $answered The response's `widget.facet`.
 	 * @param array                 $config   The script's config, for which facets are ranges.
 	 * @param Viglet_Turing_Indexer $indexer  The indexer that names the scope.
+	 * @param array                 $state    The block's state: its labels, facet order and single-value rule.
 	 */
-	private static function facets( array $answered, array $config, Viglet_Turing_Indexer $indexer ): array {
+	private static function facets( array $answered, array $config, Viglet_Turing_Indexer $indexer, array $state = array() ): array {
+		$labels = array_column( (array) ( $config['facets'] ?? array() ), 'label', 'field' );
+		$types  = (array) ( $state['typeLabels'] ?? array() );
 		$ranges = array_column( array_filter( (array) ( $config['facets'] ?? array() ), static fn ( $f ) => ! empty( $f['range'] ) ), 'field' );
 		$sites  = array() !== $indexer->sibling_sites();
 		$facets = array();
@@ -893,6 +900,9 @@ class Viglet_Turing_Native_Search {
 				$facet = self::site_facet( $facet, $indexer );
 			}
 			$items = array_values( array_filter( (array) $facet['facets'], static fn ( $i ) => (int) ( $i['count'] ?? 0 ) > 0 ) );
+			if ( 'type' === $name ) {
+				$items = array_map( static fn ( array $i ) => array_merge( $i, array( 'label' => (string) ( $types[ (string) ( $i['label'] ?? '' ) ] ?? $i['label'] ?? '' ) ) ), $items );
+			}
 			if ( ! in_array( $name, $ranges, true ) ) {
 				// Turing's order is by count; within a count, by label.
 				usort(
@@ -908,7 +918,7 @@ class Viglet_Turing_Native_Search {
 			}
 			$facets[] = array(
 				'name'          => $name,
-				'label'         => (string) ( $facet['label']['text'] ?? $name ),
+				'label'         => (string) ( self::named( $labels, $name ) ?? $state['fieldLabels'][ $name ] ?? $facet['label']['text'] ?? $name ),
 				'items'         => array_map(
 					static fn ( array $i ) => array(
 						'label'    => (string) ( $i['label'] ?? '' ),
@@ -930,7 +940,20 @@ class Viglet_Turing_Native_Search {
 			);
 		}//end foreach
 
-		return $facets;
+		return Viglet_Turing_Search_Block::arrange_facets( $facets, (array) ( $state['facetOrder'] ?? array() ), (bool) ( $state['singleFacets'] ?? true ) );
+	}
+
+	/**
+	 * The label the mapping gives a facet (Turing T1443), or null when it gives none: an
+	 * unlabelled mapped facet is listed under its field name, which names nothing.
+	 *
+	 * @param array<string, string> $labels The mapping's facet labels, by field.
+	 * @param string                $name   The facet's field.
+	 */
+	private static function named( array $labels, string $name ): ?string {
+		$label = (string) ( $labels[ $name ] ?? '' );
+
+		return '' !== $label && $label !== $name ? $label : null;
 	}
 
 	/**

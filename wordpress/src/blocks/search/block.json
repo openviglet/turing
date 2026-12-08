@@ -54,6 +54,15 @@
 			"items": { "type": "string" },
 			"default": []
 		},
+		"facetOrder": {
+			"type": "array",
+			"items": { "type": "string" },
+			"default": []
+		},
+		"hideSingleFacets": {
+			"type": "boolean",
+			"default": false
+		},
 		"facetsPosition": {
 			"type": "string",
 			"enum": [ "left", "right", "top" ],

@@ -1291,6 +1291,33 @@ export function readingFilters( applied, before ) {
 }
 
 /**
+ * The facets to show, in the block's order and, when it asks, without one that has a single
+ * value and nothing chosen in it (Turing T1443): it cannot narrow anything. The order is
+ * stable: a facet the order does not name keeps its place among the rest. The server's
+ * Viglet_Turing_Search_Block::arrange_facets() does the same for the first page.
+ *
+ * @param {Array<{name: string, items: Array, selectedCount: number}>} facets The facets.
+ * @param {string[]}                                                   order  The fields first, in order.
+ * @param {boolean}                                                    single Whether a facet with a single value shows.
+ * @return {Array} The facets to show.
+ */
+export function arrangeFacets( facets, order, single ) {
+	const rank = new Map( ( order || [] ).map( ( name, i ) => [ name, i ] ) );
+	const place = ( name ) => rank.get( name ) ?? Infinity;
+	return facets
+		.filter(
+			( facet ) =>
+				single || facet.items.length > 1 || facet.selectedCount > 0
+		)
+		.map( ( facet, i ) => ( { facet, i } ) )
+		.sort(
+			( a, b ) =>
+				place( a.facet.name ) - place( b.facet.name ) || a.i - b.i
+		)
+		.map( ( { facet } ) => facet );
+}
+
+/**
  * The host a source card names under its title (T1375, Turing T1441): the address's host name,
  * or empty for one that is not an address.
  *

@@ -95,6 +95,56 @@ class Viglet_Turing_Search_Block {
 	}
 
 	/**
+	 * The facets the block puts first, in this order (Turing T1443): field names, each once.
+	 * The others follow in Turing's order.
+	 *
+	 * @param array $attributes The search block's attributes.
+	 * @return array<int, string>
+	 */
+	public static function facet_order( array $attributes ): array {
+		$names = array_map(
+			static fn ( $name ) => (string) preg_replace( '/[^A-Za-z0-9_]/', '', (string) $name ),
+			(array) ( $attributes['facetOrder'] ?? array() )
+		);
+
+		return array_values( array_unique( array_filter( $names, static fn ( $name ) => '' !== $name ) ) );
+	}
+
+	/**
+	 * The facets to show, put in the block's order and, when it asks, without one that has a
+	 * single value and nothing chosen in it (Turing T1443). The order is stable: a facet the
+	 * order does not name keeps its place among the rest. search-block.js's facets() does the
+	 * same.
+	 *
+	 * @param array<int, array>  $facets The facets, each with `name`, `items` and `selectedCount`.
+	 * @param array<int, string> $order  facet_order().
+	 * @param bool               $single Whether a facet with a single value shows.
+	 * @return array<int, array>
+	 */
+	public static function arrange_facets( array $facets, array $order, bool $single ): array {
+		if ( ! $single ) {
+			$facets = array_values(
+				array_filter(
+					$facets,
+					static fn ( array $facet ) => count( (array) ( $facet['items'] ?? array() ) ) > 1 || (int) ( $facet['selectedCount'] ?? 0 ) > 0
+				)
+			);
+		}
+		$rank = array_flip( $order );
+		$at   = array_flip( array_keys( $facets ) );
+		uksort(
+			$facets,
+			static function ( $a, $b ) use ( $facets, $rank, $at ) {
+				$ra = $rank[ $facets[ $a ]['name'] ?? '' ] ?? PHP_INT_MAX;
+				$rb = $rank[ $facets[ $b ]['name'] ?? '' ] ?? PHP_INT_MAX;
+				return 0 !== ( $ra <=> $rb ) ? $ra <=> $rb : $at[ $a ] <=> $at[ $b ];
+			}
+		);
+
+		return array_values( $facets );
+	}
+
+	/**
 	 * The scope as a reader names it: a post type by its own name, a facet value as it is.
 	 *
 	 * @param array<int, string> $scope scope().

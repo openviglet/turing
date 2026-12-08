@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1443** (deps: —) **The built-in type facet shows the label Type and raw keys (post, pdf, page), and facet order cannot be set** — An English label and slugs on a localised page look broken, and the useful facets sit under ones with a single value. → §CLXXXII.78
 
 ## Block CY — Filters from a sentence say what visitors say
 
