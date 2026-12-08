@@ -7,7 +7,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-08T15:03:41+00:00\n"
+"POT-Creation-Date: 2026-12-08T15:29:32+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: viglet-turing-search\n"
@@ -557,26 +557,26 @@ msgid "See every result for this question"
 msgstr ""
 
 #: src/blocks/assistant/render.php:100
-#: src/blocks/search/parts/answer.php:31
-#: src/blocks/search/parts/answer.php:82
+#: src/blocks/search/parts/answer.php:36
+#: src/blocks/search/parts/answer.php:91
 msgid "Was this helpful?"
 msgstr ""
 
 #: src/blocks/assistant/render.php:101
-#: src/blocks/search/parts/answer.php:32
-#: src/blocks/search/parts/answer.php:83
+#: src/blocks/search/parts/answer.php:37
+#: src/blocks/search/parts/answer.php:92
 msgid "Yes"
 msgstr ""
 
 #: src/blocks/assistant/render.php:102
-#: src/blocks/search/parts/answer.php:33
-#: src/blocks/search/parts/answer.php:84
+#: src/blocks/search/parts/answer.php:38
+#: src/blocks/search/parts/answer.php:93
 msgid "No"
 msgstr ""
 
 #: src/blocks/assistant/render.php:104
-#: src/blocks/search/parts/answer.php:35
-#: src/blocks/search/parts/answer.php:86
+#: src/blocks/search/parts/answer.php:40
+#: src/blocks/search/parts/answer.php:95
 msgid "Thank you."
 msgstr ""
 
@@ -593,7 +593,7 @@ msgid "Continue in AI mode"
 msgstr ""
 
 #: src/blocks/assistant/render.php:132
-#: src/blocks/search/parts/answer.php:40
+#: src/blocks/search/parts/answer.php:45
 #: src/includes/class-viglet-turing-native-search.php:338
 msgid "Go deeper"
 msgstr ""
@@ -856,8 +856,8 @@ msgid "See these results"
 msgstr ""
 
 #: src/blocks/search/parts/aimode.php:48
-#: src/blocks/search/parts/answer.php:23
-#: src/blocks/search/parts/answer.php:74
+#: src/blocks/search/parts/answer.php:24
+#: src/blocks/search/parts/answer.php:80
 msgid "Sources"
 msgstr ""
 
@@ -873,31 +873,35 @@ msgstr ""
 msgid "Answer generated from this site"
 msgstr ""
 
-#: src/blocks/search/parts/answer.php:37
+#: src/blocks/search/parts/answer.php:42
 msgid "Ask a follow-up in the assistant"
 msgstr ""
 
-#: src/blocks/search/parts/answer.php:44
+#: src/blocks/search/parts/answer.php:49
 msgid "Research generated from this site"
 msgstr ""
 
-#: src/blocks/search/parts/answer.php:47
+#: src/blocks/search/parts/answer.php:52
+msgid "Planning the research…"
+msgstr ""
+
+#: src/blocks/search/parts/answer.php:53
 msgid "Research steps"
 msgstr ""
 
-#: src/blocks/search/parts/answer.php:59
+#: src/blocks/search/parts/answer.php:65
 msgid "Timeline"
 msgstr ""
 
-#: src/blocks/search/parts/answer.php:67
+#: src/blocks/search/parts/answer.php:73
 msgid "What the sources don’t cover"
 msgstr ""
 
-#: src/blocks/search/parts/answer.php:88
+#: src/blocks/search/parts/answer.php:97
 msgid "The research could not be finished right now. Try again in a moment."
 msgstr ""
 
-#: src/blocks/search/parts/answer.php:90
+#: src/blocks/search/parts/answer.php:99
 msgid "Close the research"
 msgstr ""
 

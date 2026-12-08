@@ -102,7 +102,10 @@ of Viglet Turing 2026.3.8 or later, which the plugin ships with.
 answers: each source a card with its title and its site's host, beside the answer on a wide
 screen and below it on a phone, a research's sources in as many columns as fit, and **Was
 this helpful?** on a line of its own with its answers as small buttons. A research's timeline
-writes its dates the way the page's language writes the results' dates.
+writes its dates the way the page's language writes the results' dates. While an answer is
+on its way, its place shimmers in the theme's primary colour until the first words arrive. A
+research runs a bar along its top, says **Planning the research…** until its steps arrive,
+and its steps not yet read pulse. A browser set to reduce motion shows these without moving.
 
 **Go deeper.** When the block shows an answer, the answer ends with **Go deeper**. It runs a
 [deep-dive research](/docs/rest-api/#deep-dive-research) on the same question, inside the

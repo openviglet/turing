@@ -806,6 +806,82 @@
 	text-decoration: line-through;
 }
 
+/* Turing T1442: a panel at work shows it, from the click, in the theme's accent: AI mode's and
+   the answer's text shimmers until its first words, the research runs a bar along its top,
+   says it is planning until its steps arrive, and its steps not yet read pulse. All of it
+   follows aria-busy, the state a screen reader hears; still when motion is reduced. */
+.viglet-turing-search__ai-thread[aria-busy="true"] > li:last-child .viglet-turing-search__ai-answer:empty,
+.viglet-turing-search__answer[aria-busy="true"] .viglet-turing-search__answer-text:empty {
+	animation: viglet-turing-shimmer 1.4s linear infinite;
+	background:
+		linear-gradient(
+			90deg,
+			color-mix(in srgb, currentColor 8%, transparent) 25%,
+			color-mix(in srgb, var(--wp--preset--color--primary, currentColor) 22%, transparent) 50%,
+			color-mix(in srgb, currentColor 8%, transparent) 75%
+		)
+		0 0 / 200% 100%;
+	border-radius: 6px;
+	min-height: 4.5em;
+}
+
+.viglet-turing-search__research {
+	position: relative;
+}
+
+.viglet-turing-search__research[aria-busy="true"]::before {
+	animation: viglet-turing-shimmer 1.4s linear infinite;
+	background:
+		linear-gradient(
+			90deg,
+			transparent 25%,
+			var(--wp--preset--color--primary, currentColor) 50%,
+			transparent 75%
+		)
+		0 0 / 200% 100%;
+	border-radius: 8px 8px 0 0;
+	content: "";
+	height: 3px;
+	inset: 0 0 auto;
+	position: absolute;
+}
+
+.viglet-turing-search__research-planning {
+	animation: viglet-turing-breathe 1.6s ease-in-out infinite;
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	margin: 0 0 0.5rem;
+}
+
+.viglet-turing-search__research-planning[hidden] {
+	display: none;
+}
+
+.viglet-turing-search__research[aria-busy="true"] .viglet-turing-search__research-steps li:not(.is-done) {
+	animation: viglet-turing-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes viglet-turing-breathe {
+	50% {
+		opacity: 0.45;
+	}
+}
+
+@keyframes viglet-turing-shimmer {
+	to {
+		background-position: -200% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.viglet-turing-search__ai-thread[aria-busy="true"] > li:last-child .viglet-turing-search__ai-answer:empty,
+	.viglet-turing-search__answer[aria-busy="true"] .viglet-turing-search__answer-text:empty,
+	.viglet-turing-search__research[aria-busy="true"]::before,
+	.viglet-turing-search__research-planning,
+	.viglet-turing-search__research[aria-busy="true"] .viglet-turing-search__research-steps li:not(.is-done) {
+		animation: none;
+	}
+}
+
 .viglet-turing-search__research-timeline time {
 	font-variant-numeric: tabular-nums;
 	margin-right: 0.5rem;

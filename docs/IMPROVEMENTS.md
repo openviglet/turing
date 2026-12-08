@@ -2408,29 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.77 A visible busy state for AI mode and research (T1442)
-
-Seen on an education site's search page (WordPress plugin, search block with `aiMode`,
-Lucene SN site with HYBRID_RRF and an OpenAI LLM), recording a walkthrough on 2026-12-08
-with the plugin at the 2026.3 snapshot.
-
-- AI mode: after the tab is clicked, the panel shows the question and the status line "Lendo o conteúdo deste site…" for 3 to 4 s, with nothing moving until the first tokens. `aria-busy` is on the thread, but no visual state follows it.
-- Go deeper (T1404): the research panel showed only its label, the question and "Fechar a pesquisa" for about 15 s, then every section at once.
-
-The research path streams at every hop: `Flux.create` on boundedElastic
-(TurSNDeepDiveService.java:206), a `plan` event and then a `step` per sub-question
-(:302, :320), the SSE no-buffering headers (TurSseNoBufferingInterceptor), the SDK
-dispatching both (api.ts:2974), and the block rendering the steps (answer.php:47). But
-no step exists before the planning LLM call returns, so that wait has nothing to list.
-Everything landing at once after 15 s points at the deployment (a proxy ignoring
-`X-Accel-Buffering`, or a cached replay): time the events there before changing the
-server.
-
-Expected: a visible busy state from the click, tied to `aria-busy` on both panels (an
-animated bar or shimmer in the theme's accent, honouring prefers-reduced-motion), and a
-"Planning the research" row until the plan's steps replace it. The consumer has no
-workaround. FI217 waits on this line.
-
 ### CLXXXII.78 A labelled type facet and declarable facet order (T1443)
 
 On an education site's /busca/ page (WordPress plugin search block, pt_BR locale,

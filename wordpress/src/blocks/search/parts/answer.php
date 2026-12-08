@@ -49,6 +49,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<h2 class="viglet-turing-search__answer-label" id="<?php echo esc_attr( $viglet_turing_id ); ?>-research"><?php esc_html_e( 'Research generated from this site', 'viglet-turing-search' ); ?></h2>
 		<p class="viglet-turing-search__research-question" data-wp-text="state.researchAsked"></p>
 		<p class="viglet-turing-search__research-summary" data-wp-text="state.research.summary"></p>
+		<p class="viglet-turing-search__research-planning" role="status" hidden data-wp-bind--hidden="!state.researchPlanning"><?php esc_html_e( 'Planning the research…', 'viglet-turing-search' ); ?></p>
 		<ol class="viglet-turing-search__research-steps" aria-label="<?php esc_attr_e( 'Research steps', 'viglet-turing-search' ); ?>">
 			<template data-wp-each--step="state.research.steps" data-wp-each-key="context.step.key">
 				<li data-wp-class--is-done="context.step.done" data-wp-class--is-empty="context.step.empty" data-wp-text="context.step.question"></li>

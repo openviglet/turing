@@ -1819,6 +1819,7 @@
 - **T1439** — NL filters drop a value read from a word of a longer proper name (PART_OF_NAME); the WordPress block re-searches without value filters that empty the page, keeping ranges.
 - **T1440** — Citations show as 1..n in the order a text first cites them, in both SDKs, React TuringAnswer and the WordPress answer, AI mode and research; the wire keeps the server's rank.
 - **T1441** — The WordPress answer and research draw source cards like AI mode, timeline dates in the page language, and the default instant search shows each result's type instead of its URL.
+- **T1442** — AI mode and the answer shimmer until their first words, and a research runs a top bar, says Planning the research until its steps arrive and pulses pending steps, all on aria-busy.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

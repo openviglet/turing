@@ -394,6 +394,10 @@ const { state, actions } = store( 'viglet-turing/search', {
 		get researchStreaming() {
 			return 'loading' === state.researchStatus;
 		},
+		// Turing T1442: a research says it is planning until its plan's steps arrive.
+		get researchPlanning() {
+			return state.researchStreaming && ! state.research.steps.length;
+		},
 		get researchFailed() {
 			return 'error' === state.researchStatus;
 		},
