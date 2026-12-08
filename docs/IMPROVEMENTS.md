@@ -2432,6 +2432,32 @@ What Turing should do in `firstLine`:
 Workaround: none in the project. Editors can type a title in the media library, which
 always wins.
 
+### CLXXXII.73 PDFs in search refused as spotlight results (T1438)
+
+Found in a client WordPress site on image 64d4267, plugin from turing/latest. The site
+wanted its most requested library document, a PDF attachment in search through
+index_pdfs, promoted for the searches that ask for it.
+
+Request: `(new Viglet_Turing_Tuning())->add_spotlight('abnt', [<attachment id>])` (the
+same call the Tuning screen and any tuning script make).
+
+What came back: `None of these posts can be promoted: post <id>, not published in
+search.` The PDF is in search: it has a document `<key>:post:<id>`, a URL and chunks.
+
+Cause: `unpinnable()` asks `Viglet_Turing_Indexer::promotable()`, which knows only
+published posts of the indexable types. An attachment has status `inherit`, so a PDF
+that `Viglet_Turing_Pdf::indexable()` accepts is refused. This is the same gap T1432
+closed for `index --ids`. The Tuning screen's post picker probably leaves attachments
+out for the same reason.
+
+Expected:
+- A PDF that `Viglet_Turing_Pdf::indexable()` accepts can be promoted, linking to its file URL, titled as indexed.
+- Its excerpt is the media caption or description, or the first lines of its text.
+- The picker on the Tuning screen offers PDFs in search.
+
+Workaround: none. The project promotes nothing for these searches and relies on
+synonyms.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
