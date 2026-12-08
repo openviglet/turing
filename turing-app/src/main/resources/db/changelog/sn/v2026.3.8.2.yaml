@@ -1,0 +1,22 @@
+# T1445 — the site's chat can honour its spotlights: the documents a question's spotlights
+# pin lead the retrieved ones. Off by default, so every site answers as before.
+databaseChangeLog:
+  - changeSet:
+      id: v2026.3.8.2-sn-site-genai-chat-spotlights
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: sn_site_genai
+                columnName: chatSpotlights
+      changes:
+        - addColumn:
+            tableName: sn_site_genai
+            columns:
+              - column:
+                  name: chatSpotlights
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false

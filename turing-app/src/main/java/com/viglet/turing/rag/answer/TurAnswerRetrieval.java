@@ -31,6 +31,9 @@ package com.viglet.turing.rag.answer;
  *                         when the turn was answered
  * @param judgedDocuments  T1411 — the documents whose chunks the STRICT_RAG judge read,
  *                         in the order it read them; {@code null} when it did not run
+ * @param spotlit          T1445 — the documents the site's spotlights pinned for the
+ *                         question that lead the grounding documents, in that order;
+ *                         {@code null} when the site's chat does not honour spotlights
  *
  * @author Alexandre Oliveira
  * @since 2026.3.8
@@ -42,7 +45,16 @@ public record TurAnswerRetrieval(
         int documents,
         Boolean answerable,
         String declinedBy,
-        java.util.List<String> judgedDocuments) {
+        java.util.List<String> judgedDocuments,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        java.util.List<String> spotlit) {
+
+    /** The counts before T1445's {@code spotlit}: a site whose chat reads no spotlights. */
+    public TurAnswerRetrieval(int vectorDocuments, int lexicalHits, int lexicalDocuments, int documents,
+            Boolean answerable, String declinedBy, java.util.List<String> judgedDocuments) {
+        this(vectorDocuments, lexicalHits, lexicalDocuments, documents, answerable, declinedBy, judgedDocuments,
+                null);
+    }
 
     /** The counts before T1411's {@code judgedDocuments}. */
     public TurAnswerRetrieval(int vectorDocuments, int lexicalHits, int lexicalDocuments, int documents,

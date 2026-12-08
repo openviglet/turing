@@ -332,6 +332,19 @@ public class TurSNSiteGenAi implements Serializable {
     private TurFollowupQueryMode followupQueryMode = TurFollowupQueryMode.LATEST_ONLY;
 
     /**
+     * T1445 / §CXCIII.4 — the site's chat honours its spotlights: when a question
+     * matches a spotlight's terms (the rule search uses), the documents it pins
+     * lead the retrieved ones, and the answer is told they are the site's own pick
+     * for the question. The STRICT_RAG judge still decides whether they answer it.
+     *
+     * <p>Default {@code false}: a site's answers stay exactly as before.
+     *
+     * @since 2026.3.8
+     */
+    @Column(name = "chatSpotlights", nullable = false)
+    private boolean chatSpotlights = false;
+
+    /**
      * T501 / §X.19 — opt-in for index-time native video/audio understanding. When
      * {@code true} and the site's GenAI agent resolves to a <em>Gemini</em> LLM
      * instance, a document that references a video or audio asset (a media URL in

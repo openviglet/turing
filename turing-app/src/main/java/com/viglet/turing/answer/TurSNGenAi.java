@@ -162,6 +162,11 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     private final com.viglet.turing.llm.cost.tokenusage.TurLLMTokenUsageService tokenUsageService;
     private final com.viglet.turing.agent.capture.TurPromptCaptureService promptCaptureService;
     private final com.viglet.turing.sn.dsl.TurDslSearchService dslSearchService;
+    /** T1445 — which documents a question's spotlights pin; {@code null} reads none. */
+    private final com.viglet.turing.sn.spotlight.TurSNSpotlightProcess spotlightProcess;
+
+    /** T1445 — at most this many spotlit documents lead a turn's grounding documents. */
+    static final int SPOTLIT_DOCUMENTS = 3;
 
     /** T1294 / T1411 — how many of the site's lexical hits each chat turn is fused with. */
     static final int LEXICAL_RECALL_HITS = 5;
@@ -287,6 +292,33 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
      *                             as {@code nlFilterService}, and {@code null} keeps
      *                             retrieval vector-only
      */
+    public TurSNGenAi(TurSNSearchProcess turSNSearchProcess,
+            TurGenAiContextFactory turGenAiContextFactory,
+            TurSNSiteLocales turSNSiteLocaleRepository,
+            TurRagContextBuilder turRagContextBuilder,
+            TurRagFacetExtractor facetExtractor,
+            TurAgentChatExecutor agentChatExecutor,
+            com.viglet.turing.system.TurGlobalSettingsService globalSettingsService,
+            com.viglet.turing.rag.TurRagReranker ragReranker,
+            com.viglet.turing.agent.flow.TurChatFlowEngineService chatFlowEngineService,
+            com.viglet.turing.agent.safety.TurModerationService moderationService,
+            TurSNFullContextService fullContextService,
+            com.viglet.turing.sn.nl.TurSNNLFilterService nlFilterService,
+            com.viglet.turing.llm.cost.tokenusage.TurLLMTokenUsageService tokenUsageService,
+            com.viglet.turing.agent.capture.TurPromptCaptureService promptCaptureService,
+            com.viglet.turing.sn.dsl.TurDslSearchService dslSearchService) {
+        this(turSNSearchProcess, turGenAiContextFactory, turSNSiteLocaleRepository, turRagContextBuilder,
+                facetExtractor, agentChatExecutor, globalSettingsService, ragReranker, chatFlowEngineService,
+                moderationService, fullContextService, nlFilterService, tokenUsageService, promptCaptureService,
+                dslSearchService, null);
+    }
+
+    /**
+     * @param spotlightProcess T1445 — which documents a question's spotlights pin, read
+     *                         when the site's chat honours them; {@code @Lazy} for the
+     *                         same reason as {@code nlFilterService}, and {@code null}
+     *                         reads none
+     */
     @org.springframework.beans.factory.annotation.Autowired
     public TurSNGenAi(TurSNSearchProcess turSNSearchProcess,
             TurGenAiContextFactory turGenAiContextFactory,
@@ -302,7 +334,9 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             @org.springframework.context.annotation.Lazy com.viglet.turing.sn.nl.TurSNNLFilterService nlFilterService,
             com.viglet.turing.llm.cost.tokenusage.TurLLMTokenUsageService tokenUsageService,
             com.viglet.turing.agent.capture.TurPromptCaptureService promptCaptureService,
-            @org.springframework.context.annotation.Lazy com.viglet.turing.sn.dsl.TurDslSearchService dslSearchService) {
+            @org.springframework.context.annotation.Lazy com.viglet.turing.sn.dsl.TurDslSearchService dslSearchService,
+            @org.springframework.context.annotation.Lazy com.viglet.turing.sn.spotlight.TurSNSpotlightProcess spotlightProcess) {
+        this.spotlightProcess = spotlightProcess;
         this.dslSearchService = dslSearchService;
         this.tokenUsageService = tokenUsageService;
         this.promptCaptureService = promptCaptureService;
@@ -430,12 +464,17 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         // T1364 — the period's documents in date order, each with at least one chunk.
         // T1370 — what each pass returns, for the answer endpoint's trace.
         RetrievalCounts counts = request.includeRetrieval() ? new RetrievalCounts() : null;
-        Pinned found = pinDocument(context, searchQuery, request.documentId(),
-                inPeriodOrder(context, searchQuery, extracted,
-                        retrieveDocuments(context, searchQuery, filters, extracted, locale, counts)));
+        // T1445 — the documents the site's spotlights pin for the question follow the
+        // visitor's own pin, inside the same filters and period.
+        Pinned found = withSpotlights(context, searchQuery, locale, retrievalFence(filters, extracted),
+                pinDocument(context, searchQuery, request.documentId(),
+                        inPeriodOrder(context, searchQuery, extracted,
+                                retrieveDocuments(context, searchQuery, filters, extracted, locale, counts))),
+                counts);
         // T1363 — the judge, the answer, the caveat and the follow-ups read the
         // chunks' times in the site's wall clock, not the UTC they are indexed in.
-        Pinned pinned = new Pinned(inSiteTime(context, found.documents()), found.pinnedCount());
+        Pinned pinned = new Pinned(inSiteTime(context, found.documents()), found.pinnedCount(),
+                found.spotlitCount());
         List<Document> relevantDocuments = pinned.documents();
         if (counts != null) {
             counts.documents = distinctSources(relevantDocuments).size();
@@ -565,10 +604,12 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         String declinedBy;
         /** T1411 — the documents the STRICT_RAG judge read; {@code null} when it did not run. */
         List<String> judgedDocuments;
+        /** T1445 — the spotlit documents that lead; {@code null} when the site's chat reads no spotlights. */
+        List<String> spotlit;
 
         com.viglet.turing.rag.answer.TurAnswerRetrieval toRetrieval() {
             return new com.viglet.turing.rag.answer.TurAnswerRetrieval(vectorDocuments, lexicalHits,
-                    lexicalDocuments, documents, answerable, declinedBy, judgedDocuments);
+                    lexicalDocuments, documents, answerable, declinedBy, judgedDocuments, spotlit);
         }
     }
 
@@ -1452,7 +1493,12 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
      * pin, the pinned chunks under a heading saying the question is about them and
      * the rest under one naming them alternatives.
      */
-    record Pinned(List<Document> documents, int pinnedCount) {
+    record Pinned(List<Document> documents, int pinnedCount, int spotlitCount) {
+
+        /** T1445 — no spotlit documents. */
+        Pinned(List<Document> documents, int pinnedCount) {
+            this(documents, pinnedCount, 0);
+        }
 
         /**
          * T1301 — each chunk's text after its source's number in brackets, the number
@@ -1479,14 +1525,26 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         String information() {
             List<String> labelled = labelled(documents);
             String all = String.join("\n\n", labelled);
-            if (pinnedCount == 0) {
+            if (pinnedCount == 0 && spotlitCount == 0) {
                 return all;
             }
             String about = String.join("\n\n", labelled.subList(0, pinnedCount));
-            String others = String.join("\n\n", labelled.subList(pinnedCount, labelled.size()));
-            return "THE VISITOR IS ASKING ABOUT THIS DOCUMENT; answer about it first:\n\n" + about
-                    + (others.isEmpty() ? ""
-                            : "\n\nOTHER DOCUMENTS; mention them only as alternatives, and say so:\n\n" + others);
+            String spotlit = String.join("\n\n", labelled.subList(pinnedCount, pinnedCount + spotlitCount));
+            String others = String.join("\n\n", labelled.subList(pinnedCount + spotlitCount, labelled.size()));
+            List<String> parts = new ArrayList<>();
+            if (pinnedCount > 0) {
+                parts.add("THE VISITOR IS ASKING ABOUT THIS DOCUMENT; answer about it first:\n\n" + about);
+            }
+            // T1445 — what the site's editors pinned for this question.
+            if (spotlitCount > 0) {
+                parts.add("THE SITE'S OWN PICK FOR THIS QUESTION; when these documents answer it, answer from "
+                        + "them first and cite them:\n\n" + spotlit);
+            }
+            if (!others.isEmpty()) {
+                parts.add((pinnedCount > 0 ? "OTHER DOCUMENTS; mention them only as alternatives, and say so:\n\n"
+                        : "OTHER DOCUMENTS:\n\n") + others);
+            }
+            return String.join("\n\n", parts);
         }
     }
 
@@ -1524,6 +1582,96 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
                 .filter(d -> d.getMetadata() == null || !id.equals(String.valueOf(d.getMetadata().get(SOURCE_ID))))
                 .forEach(documents::add);
         return new Pinned(List.copyOf(documents), chunks.size());
+    }
+
+    /**
+     * T1445 — the filters a turn's retrieval ran inside: the caller's, with what the
+     * shared extractor read narrowing inside them (a dated question's period
+     * included); {@code null} when there are none.
+     */
+    static java.util.Map<String, List<String>> retrievalFence(java.util.Map<String, List<String>> filters,
+            java.util.Map<String, List<String>> extracted) {
+        boolean fenced = filters != null && !filters.isEmpty();
+        if (extracted == null || extracted.isEmpty()) {
+            return fenced ? filters : null;
+        }
+        return fenced ? insideFence(filters, extracted) : extracted;
+    }
+
+    /**
+     * T1445 — when the site's chat honours its spotlights, the documents a question's
+     * spotlights pin (the rule search matches them with) lead the grounding documents,
+     * right after the visitor's own pin: at most {@link #SPOTLIT_DOCUMENTS}, each with
+     * at most {@link #PINNED_CHUNKS} chunks read from the vector store under the turn's
+     * {@code fence} and partition, so a spotlit document outside the question's filters
+     * or period never joins. Their chunks already retrieved are dropped, and the tail
+     * is cut so the turn grounds on no more chunks than it retrieved. {@code counts}
+     * records them. A site that did not opt in, a question no spotlight matches, or a
+     * read that fails leaves {@code found} as it is.
+     */
+    Pinned withSpotlights(TurGenAiContext context, String query, Locale locale,
+            java.util.Map<String, List<String>> fence, Pinned found, RetrievalCounts counts) {
+        if (!context.isChatSpotlights() || spotlightProcess == null || !StringUtils.hasText(context.getSiteName())) {
+            return found;
+        }
+        if (counts != null) {
+            counts.spotlit = List.of();
+        }
+        List<Document> lead = found.documents().subList(0, found.pinnedCount());
+        java.util.Set<String> leadIds = distinctSources(lead);
+        List<String> allowed = fence == null ? null : fence.get(SOURCE_ID);
+        List<String> ids;
+        List<Document> chunks;
+        try {
+            ids = spotlightProcess.spotlitDocumentIds(context.getSiteName(), locale, query, context.getPartition())
+                    .stream()
+                    .filter(id -> !leadIds.contains(id))
+                    .filter(id -> allowed == null || allowed.contains(id))
+                    .limit(SPOTLIT_DOCUMENTS)
+                    .toList();
+            if (ids.isEmpty()) {
+                return found;
+            }
+            java.util.Map<String, List<String>> byId = new java.util.LinkedHashMap<>();
+            if (fence != null) {
+                byId.putAll(fence);
+            }
+            byId.put(SOURCE_ID, ids);
+            chunks = context.getVectorStore().similaritySearch(SearchRequest.builder()
+                    .query(query)
+                    .topK(ids.size() * PINNED_CHUNKS)
+                    .similarityThreshold(0.0)
+                    .filterExpression(TurRagFilters.buildFilterExpression(confined(context, byId)))
+                    .build());
+        } catch (RuntimeException e) {
+            log.warn("RAG chat could not read the spotlit documents for '{}': {}", query, e.getMessage());
+            return found;
+        }
+        List<Document> spotlit = new ArrayList<>();
+        List<String> present = new ArrayList<>();
+        for (String id : ids) {
+            List<Document> own = chunks == null ? List.of()
+                    : chunks.stream().filter(d -> id.equals(sourceOf(d))).limit(PINNED_CHUNKS).toList();
+            if (!own.isEmpty()) {
+                spotlit.addAll(own);
+                present.add(id);
+            }
+        }
+        if (spotlit.isEmpty()) {
+            log.debug("RAG chat: no chunks for the spotlit documents {} — answering without them", ids);
+            return found;
+        }
+        if (counts != null) {
+            counts.spotlit = List.copyOf(present);
+        }
+        List<Document> rest = found.documents().subList(found.pinnedCount(), found.documents().size()).stream()
+                .filter(d -> !present.contains(sourceOf(d)))
+                .toList();
+        int room = Math.max(found.documents().size() - lead.size() - spotlit.size(), 0);
+        List<Document> documents = new ArrayList<>(lead);
+        documents.addAll(spotlit);
+        documents.addAll(rest.subList(0, Math.min(room, rest.size())));
+        return new Pinned(List.copyOf(documents), found.pinnedCount(), spotlit.size());
     }
 
     private List<Document> retrieveDocuments(TurGenAiContext context,
@@ -2252,12 +2400,17 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         // similaritySearch. Passing null filters keeps its historical behavior
         // for plain lookups while inheriting the reliability fixes.
         // T1302 — and the lexical top-up, given the request's locale.
-        List<Document> relevantDocuments = inSiteTime(context, retrieveDocuments(context, q, null, null, locale));
+        // T1445 — and the documents the site's spotlights pin for the question lead.
+        Pinned spotlit = withSpotlights(context, q, locale, null,
+                new Pinned(retrieveDocuments(context, q, null, null, locale), 0), null);
+        List<Document> relevantDocuments = inSiteTime(context, spotlit.documents());
         logRetrievedDocuments(relevantDocuments, context.getVectorStore().getClass().getSimpleName());
 
-        String information = relevantDocuments.stream()
-                .map(Document::getText)
-                .collect(Collectors.joining("\n\n"));
+        String information = spotlit.spotlitCount() > 0
+                ? new Pinned(relevantDocuments, 0, spotlit.spotlitCount()).information()
+                : relevantDocuments.stream()
+                        .map(Document::getText)
+                        .collect(Collectors.joining("\n\n"));
         log.debug("RAG chat (single-turn) raw system prompt template=<<<\n{}\n>>>", context.getSystemPrompt());
         String systemContent = buildSystemPrompt(
                 context.getSystemPrompt(), information, isStrictRag(context));

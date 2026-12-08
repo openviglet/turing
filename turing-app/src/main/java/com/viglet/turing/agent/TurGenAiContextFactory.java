@@ -139,6 +139,8 @@ public class TurGenAiContextFactory implements TurGenAiContextProvider {
                 .fullContextEnabled(turSNSiteGenAi != null && turSNSiteGenAi.isFullContextAnsweringEnabled())
                 .fullContextTokenBudget(turSNSiteGenAi == null ? 0 : turSNSiteGenAi.getFullContextTokenBudget())
                 .followupQueryMode(turSNSiteGenAi == null ? null : turSNSiteGenAi.getFollowupQueryMode())
+                // T1445 — off unless the site opted in.
+                .chatSpotlights(turSNSiteGenAi != null && turSNSiteGenAi.isChatSpotlights())
                 .llmInstance(llmInstance)
                 .agentId(agent.getId())
                 .siteName(siteName)

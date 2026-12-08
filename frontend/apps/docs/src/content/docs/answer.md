@@ -68,6 +68,7 @@ When the agent is not in `STRICT_RAG`, or the call names no passage, an answer w
 | `documents` | Distinct pages the answer was grounded on. |
 | `answerable` | Under strict grounding, whether the check that the retrieved text answers the question said yes; `null` when it did not run. `false` means the answer was refused although pages were found. |
 | `judgedDocuments` | Under strict grounding, the pages that check read, in order; `null` when it did not run. A page the site's search finds but this list lacks was never shown to the check. |
+| `spotlit` | When the site's chat honours [spotlights](/docs/semantic-navigation/#spotlights), the pinned pages that led the grounding pages, in order; `[]` when no spotlight matched. Absent when the setting is off. |
 
 ### When you get an `error` instead
 

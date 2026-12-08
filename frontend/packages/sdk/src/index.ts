@@ -372,6 +372,7 @@ export type {
   TurChatSource,
   TurAnswerCitation,
   TurAnswerArtifact,
+  TurAnswerRetrieval,
   TurAnswerTrace,
   TurAnswerFreshnessSource,
   TurAnswerFreshnessVerdict,

@@ -888,6 +888,35 @@ export interface TurAnswerTrace {
    * `"none"` (the fallback). Absent from a Turing older than T1431.
    */
   citedBy?: "markers" | "attributed" | "none";
+  /**
+   * T1370 — what each retrieval pass of the answer returned, when the request asked
+   * for it (`includeRetrieval`). Absent otherwise.
+   */
+  retrieval?: TurAnswerRetrieval | null;
+}
+
+/** T1370 — what each retrieval pass of one answer returned. */
+export interface TurAnswerRetrieval {
+  /** Distinct documents the vector pass returned. */
+  vectorDocuments: number;
+  /** Ids the site's lexical search returned, `-1` when it did not run. */
+  lexicalHits: number;
+  /** Distinct lexical documents whose chunks were found, `-1` when it did not run. */
+  lexicalDocuments: number;
+  /** Distinct documents the answer was grounded on. */
+  documents: number;
+  /** The STRICT_RAG judge's verdict, `null` when it did not run. */
+  answerable?: boolean | null;
+  /** The gate that declined the turn (`no-documents`, `strict-rag-judge`), `null` when answered. */
+  declinedBy?: string | null;
+  /** T1411 — the documents the STRICT_RAG judge read, `null` when it did not run. */
+  judgedDocuments?: string[] | null;
+  /**
+   * T1445 — the documents the site's spotlights pinned for the question, leading the
+   * grounding documents in that order. Absent when the site's chat does not honour
+   * spotlights; `[]` when it does and none matched.
+   */
+  spotlit?: string[];
 }
 
 /**

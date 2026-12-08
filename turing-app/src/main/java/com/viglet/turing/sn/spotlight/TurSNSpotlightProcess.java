@@ -414,7 +414,6 @@ public class TurSNSpotlightProcess {
 
 	public Map<Integer, List<TurSNSiteSpotlightDocument>> getSpotlightsFromQuery(TurSNSiteSearchContext context,
 			TurSNSite turSNSite) {
-		List<TurSNSiteSpotlight> turSNSiteSpotlights = new ArrayList<>();
 		// T21 / §III.4 V2 — per-query MemoryIndex + QueryParser. Builds an
 		// in-memory single-document index over the user's query ONCE per
 		// request, then parses each spotlight term as a Lucene query and
@@ -426,13 +425,39 @@ public class TurSNSpotlightProcess {
 		//   "plano de carreira"~2   — phrase with edit-distance 2 on order
 		//   carreira~1              — fuzzy with 1-char edit distance
 		//   (carro OR veiculo)      — explicit boolean
-		String userQuery = context.getTurSEParameters().getQuery();
-		Analyzer analyzer = analyzerFor(context.getLocale());
-		MemoryIndex userQueryIndex = buildUserQueryIndex(analyzer, userQuery);
 		// T1209 — a partition's spotlights show only in its own searches; a
 		// site-wide one shows in every search.
-		TurSEPartition partition = context.getTurSEParameters().getPartition();
-		turSpotlightCache.findTermsBySNSiteAndLanguage(turSNSite.getName(), context.getLocale())
+		return byPosition(documentsOf(matchingSpotlights(turSNSite.getName(), context.getLocale(),
+				context.getTurSEParameters().getQuery(), context.getTurSEParameters().getPartition())));
+	}
+
+	/**
+	 * T1445 — the indexed ids of the documents a site's spotlights pin for
+	 * {@code query}, in the order search shows them (by position, each once), by
+	 * the rule search matches spotlights with. A spotlight sent by an indexing job,
+	 * which pins no indexed id, adds nothing. Used by the site's chat, which builds
+	 * no search context.
+	 */
+	public List<String> spotlitDocumentIds(String siteName, Locale locale, String query, TurSEPartition partition) {
+		if (StringUtils.isBlank(siteName) || StringUtils.isBlank(query)) {
+			return List.of();
+		}
+		return byPosition(documentsOf(matchingSpotlights(siteName, locale, query, partition)))
+				.entrySet().stream()
+				.sorted(Map.Entry.comparingByKey())
+				.flatMap(entry -> entry.getValue().stream())
+				.map(TurSNSiteSpotlightDocument::getReferenceId)
+				.filter(StringUtils::isNotBlank)
+				.distinct()
+				.toList();
+	}
+
+	private List<TurSNSiteSpotlight> matchingSpotlights(String siteName, Locale locale, String query,
+			TurSEPartition partition) {
+		List<TurSNSiteSpotlight> turSNSiteSpotlights = new ArrayList<>();
+		Analyzer analyzer = analyzerFor(locale);
+		MemoryIndex userQueryIndex = buildUserQueryIndex(analyzer, query);
+		turSpotlightCache.findTermsBySNSiteAndLanguage(siteName, locale)
 				.forEach(turSNSiteSpotlightTerm -> {
 					if (turSNSiteSpotlightTerm.getSpotlight().appliesTo(partition)
 							&& matchesByLuceneQuery(userQueryIndex, turSNSiteSpotlightTerm.getTerm(), analyzer)
@@ -440,12 +465,15 @@ public class TurSNSpotlightProcess {
 						turSNSiteSpotlights.add(turSNSiteSpotlightTerm.getSpotlight());
 					}
 				});
+		return turSNSiteSpotlights;
+	}
 
+	private List<TurSNSiteSpotlightDocument> documentsOf(List<TurSNSiteSpotlight> turSNSiteSpotlights) {
 		List<TurSNSiteSpotlightDocument> documents = new ArrayList<>();
 		turSNSiteSpotlights.forEach(spotlight -> Optional
 				.ofNullable(turSNSiteSpotlightDocumentRepository.findByTurSNSiteSpotlight(spotlight))
 				.ifPresent(documents::addAll));
-		return byPosition(documents);
+		return documents;
 	}
 
 	/**

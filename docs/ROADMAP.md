@@ -26,8 +26,6 @@
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
-- 📋 **T1445** (deps: T1444 ✅) **Chat ignores the site's spotlights: a document the editors pinned for a query is never preferred in the answer** — What editors declare as the answer to a query shapes search but is lost in the assistant on the same site. → §CXCIII.4
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

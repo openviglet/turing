@@ -267,6 +267,7 @@ public class TurSNSiteAPI {
                 turSNSiteGenAi.setFollowupQueryMode(
                         Optional.ofNullable(genAi.getFollowupQueryMode())
                                 .orElse(com.viglet.turing.sn.persistence.model.genai.TurFollowupQueryMode.LATEST_ONLY));
+                turSNSiteGenAi.setChatSpotlights(genAi.isChatSpotlights());
                 turSNSiteGenAi.setEmbeddingModelId(genAi.getEmbeddingModelId());
                 turSNSiteGenAi.setCopilotPlanningStrategy(genAi.getCopilotPlanningStrategy());
                 turSNSiteGenAi.setCopilotPlanningMaxPasses(genAi.getCopilotPlanningMaxPasses());

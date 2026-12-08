@@ -136,6 +136,12 @@ export interface TurSNSiteGenAi {
    */
   followupQueryMode?: TurFollowupQueryMode;
   /**
+   * T1445 — the chat answers from the documents the site's spotlights pin for the
+   * question first. `false` (default) keeps the chat's retrieval as before.
+   * @since 2026.3.8
+   */
+  chatSpotlights?: boolean;
+  /**
    * T818 / §LIX.1 (Block BK) — the copilot's query-planning strategy. `null`
    * inherits the deployment default (`DETERMINISTIC` = today's behaviour), so an
    * existing site is unchanged. @since 2026.3.4

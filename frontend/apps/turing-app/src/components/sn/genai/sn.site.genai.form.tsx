@@ -170,6 +170,8 @@ export const SNSiteGenAiForm: React.FC<Props> = ({ snSite, baseRoute = ROUTES.BE
             knowledgeBaseMode: snSite.turSNSiteGenAi?.knowledgeBaseMode ?? "VECTOR",
             // T1157 — LATEST_ONLY searches the latest message alone, as before.
             followupQueryMode: snSite.turSNSiteGenAi?.followupQueryMode ?? "LATEST_ONLY",
+            // T1445 — off keeps the chat's retrieval as before.
+            chatSpotlights: snSite.turSNSiteGenAi?.chatSpotlights ?? false,
             // T818/T819 (Block BK) — copilot query-planning strategy + analysis depth.
             // null means "inherit the deployment default" (DETERMINISTIC = today's
             // behaviour), so a pre-BK binding renders the "Default" pill selected and
@@ -759,6 +761,37 @@ export const SNSiteGenAiForm: React.FC<Props> = ({ snSite, baseRoute = ROUTES.BE
                                                         {t("forms.snGenai.followupQueryRewrite")}
                                                     </GradientButton>
                                                 </div>
+                                            </FormItemTwoColumns.Right>
+                                        </FormItemTwoColumns>
+                                    )}
+                                />
+                                {/* T1445 — the chat answers from what the site's spotlights
+                                    pin for the question first. Off by default. */}
+                                <FormField
+                                    control={form.control}
+                                    name="chatSpotlights"
+                                    render={({ field }) => (
+                                        <FormItemTwoColumns>
+                                            <FormItemTwoColumns.Left>
+                                                <FormItemTwoColumns.Label>
+                                                    {t("forms.snGenai.chatSpotlights")}
+                                                </FormItemTwoColumns.Label>
+                                                <FormItemTwoColumns.Description>
+                                                    {t("forms.snGenai.chatSpotlightsDesc")}
+                                                </FormItemTwoColumns.Description>
+                                            </FormItemTwoColumns.Left>
+                                            <FormItemTwoColumns.Right>
+                                                <FormControl>
+                                                    <GradientButton
+                                                        type="button"
+                                                        variant={field.value === true ? "default" : "outline"}
+                                                        onClick={() => field.onChange(field.value !== true)}
+                                                    >
+                                                        {field.value === true
+                                                            ? t("forms.common.enabled")
+                                                            : t("forms.common.disabled")}
+                                                    </GradientButton>
+                                                </FormControl>
                                             </FormItemTwoColumns.Right>
                                         </FormItemTwoColumns>
                                     )}

@@ -625,6 +625,8 @@
       "followupQueryLatestHint": "A busca usa só a última mensagem, então uma continuação como \"Para onde eu envio?\" pode não encontrar nada.",
       "followupQueryJoinedHint": "A busca usa as últimas mensagens do usuário juntas. Sem chamada extra ao LLM, mas um assunto anterior pode trazer conteúdo antigo.",
       "followupQueryRewriteHint": "Uma chamada curta ao LLM reescreve a continuação como pergunta independente antes da busca. A resposta continua lendo as palavras do visitante. Custa uma chamada extra por continuação.",
+      "chatSpotlights": "Destaques no chat",
+      "chatSpotlightsDesc": "Quando uma pergunta corresponde aos termos de um destaque, o chat responde primeiro com os documentos que ele fixa e os cita. A verificação de resposta ainda decide se eles respondem.",
       "kbModeVectorlessCalloutTitle": "A indexação de embeddings está DESLIGADA para este site",
       "kbModeVectorlessCalloutDesc": "No modo Sem Vetores (Estruturado) este site nunca gera embeddings. Nenhum documento é embeddado no vector store e nenhum reindex RAG é executado — mesmo que o AI Agent deste site (ou o Default AI Agent global usado como fallback) esteja com RAG habilitado. As respostas vêm do copiloto estruturado (POST /api/sn/{site}/copilot) sobre o esquema de campos declarado. Mude para Vetorial ou Híbrido para reativar a indexação de embeddings.",
       "copilotPlanningTitle": "Planejamento de Consulta do Copiloto",

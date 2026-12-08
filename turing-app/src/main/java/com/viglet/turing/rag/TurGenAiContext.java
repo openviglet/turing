@@ -57,6 +57,12 @@ public class TurGenAiContext {
      */
     private final com.viglet.turing.sn.persistence.model.genai.TurFollowupQueryMode followupQueryMode;
     /**
+     * T1445 — the site's chat honours its spotlights: the documents a question's
+     * spotlights pin lead retrieval. {@code false} (no site binding, the
+     * {@link #disabled()} context, or a site that did not opt in) leaves retrieval as it was.
+     */
+    private final boolean chatSpotlights;
+    /**
      * T1127 — the instance {@link #chatModel} was built from, and the agent it
      * belongs to, so the SN calls made with this context land in the cost ledger.
      * {@code null} on the {@link #disabled()} context.

@@ -2473,30 +2473,3 @@ fix the cause the metadata shows.
 **Workaround.** None; FI148 waits on this.
 
 ## CXCIII Chat retrieval recalls what the site's search finds
-
-### CXCIII.4 Chat answers honour spotlights (T1445)
-
-Found on a client site, STRICT_RAG chat, Lucene store, hybrid retrieval. A spotlight for
-`abnt` pins one PDF, a formatting manual (made through the WordPress plugin, T1438).
-`GET /api/sn/{site}/search` with "Preciso do documento para criar normas da ABNT" puts
-it in `spotlights`. `POST /api/sn/{site}/chat/conversation` with the same sentence
-retrieves it, but the answer cites another page and never links the manual. No class
-under `answer/` reads spotlights, so what editors declared as the answer to a query is
-lost in the assistant on the same site.
-
-Fix:
-- Opt-in per site, off by default, beside `spotlightWithResults`: it changes the answers
-  of every site with spotlights, and behaviour changes here ship behind a flag.
-- Both chat paths of `TurSNGenAi` (single-turn and conversational) honour it.
-- `sn.spotlight` exposes a named-interface method matching spotlights from site, locale,
-  query and partition (the rule search uses), so `answer` builds no search context.
-- Spotlit documents join retrieval ahead of the RRF order, within the usual top-K, merged
-  with the retrieved chunks by `referenceId`; they obey the chat's filters, a dated
-  question's period and the partition (T1209). Their text comes from their vector chunks,
-  else the indexed content.
-- The answer prompt marks them as the site's own pick for this question; the judge still
-  decides whether they answer.
-- The retrieval event gains an optional `spotlit: [...]` field, and the SDK types with it;
-  existing readers are unaffected.
-
-Depends on T1444, which merges the spotlit set by `referenceId` in the same method.

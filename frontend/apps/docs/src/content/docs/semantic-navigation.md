@@ -793,6 +793,10 @@ An editor for the prompt template sent to the LLM on each chat request. The temp
 
 Saving is blocked if either variable is missing from the template.
 
+**Spotlights in the chat**
+
+Off by default. When it is on, a question that matches a [spotlight](#spotlights)'s terms, by the rule search uses, is answered from the documents that spotlight pins first: up to three of them, ahead of what retrieval found and inside the question's filters and period. The model is told they are the site's own pick for the question, so a visitor asking for "the document" gets them cited. Under strict grounding the answerability check still decides whether they answer the question. A spotlight sent by an indexing job pins no indexed document and changes nothing. When a request asks for its retrieval counts, `spotlit` lists the documents that led.
+
 **How it works:** When documents are indexed, Viglet Turing extracts title, summary, and body text and stores their embeddings in the configured vector store. When a user sends a chat request (`GET /api/sn/{siteName}/chat?q=...`), the system performs a similarity search, builds the prompt with the retrieved context, sends it to the LLM, and returns the generated response via Server-Sent Events (SSE). See [Chat](/docs/chat/) for the front-end experience.
 
 On the chat, conversation and answer endpoints, every question also runs the site's own keyword search: its first five hits are merged into the similarity search's ranking, each with up to three of its chunks, under the same filters. A page that ranks first in the site's search lands near the top of the context even when the vectors ranked it low or missed it, so a question whose words the site's search matches is answered from that page.

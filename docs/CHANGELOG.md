@@ -1835,6 +1835,7 @@
 - **T1434** — The site's monitoring status and dashboard repeat the last count of documents missing from the vector store, and an opt-in nightly pass re-embeds them on every site (design §CXCIII.1 recorded in `frontend/apps/docs/src/content/docs/rag.md`).
 - **T1435** — The indexing and embedding queue counts read the embedded broker's own count, the batch the listener holds included, so 0 means caught up; a remote broker keeps the browse (design §CXCIII.2 recorded in `turing-app/src/main/java/com/viglet/turing/sn/TurSNQueue.java`).
 - **T1436** — The monitoring status and dashboard count each site's own documents on the indexing and embedding queues, shared across a cluster through Hazelcast and reset when the broker reads a queue empty (design §CXCIII.3 recorded in `turing-app/src/main/java/com/viglet/turing/sn/TurSNPendingDocuments.java`).
+- **T1445** — A site's Spotlights in the chat setting (off by default) grounds a question that matches a spotlight on the documents it pins first, inside the question's filters, period and partition, on both chat paths; trace.retrieval.spotlit names them.
 
 ## Block CX — Synonyms that mix single words and phrases
 

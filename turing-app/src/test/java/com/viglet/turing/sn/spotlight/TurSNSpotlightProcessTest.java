@@ -462,6 +462,30 @@ class TurSNSpotlightProcessTest {
                 assertThat(page).containsExactly(pinnedCopy, other);
         }
 
+        /** T1445 — the chat reads the pinned ids in the order search shows them, each once. */
+        @Test
+        void spotlitDocumentIdsFollowThePositionsAndSkipDocumentsWithoutAnId() {
+                TurSNSiteSpotlight first = new TurSNSiteSpotlight();
+                TurSNSiteSpotlight second = new TurSNSiteSpotlight();
+                TurSNSiteSpotlight otherPartition = new TurSNSiteSpotlight();
+                otherPartition.bindTo(new TurSEPartition("site_key", "b"));
+                when(turSpotlightCache.findTermsBySNSiteAndLanguage("demo-site", Locale.US))
+                                .thenReturn(List.of(new TurSNSpotlightTermCacheBean("manual", first),
+                                                new TurSNSpotlightTermCacheBean("formatting manual", second),
+                                                new TurSNSpotlightTermCacheBean("manual", otherPartition),
+                                                new TurSNSpotlightTermCacheBean("unrelated", new TurSNSiteSpotlight())));
+                when(turSNSiteSpotlightDocumentRepository.findByTurSNSiteSpotlight(first))
+                                .thenReturn(Set.of(pinned(2, "guide", "/guide", "Guide"),
+                                                pinned(3, null, "/external", "External")));
+                when(turSNSiteSpotlightDocumentRepository.findByTurSNSiteSpotlight(second))
+                                .thenReturn(Set.of(pinned(1, "manual", "/manual", "Manual"),
+                                                pinned(4, "guide", "/guide", "Guide")));
+
+                assertThat(process().spotlitDocumentIds("demo-site", Locale.US, "I need the formatting manual", null))
+                                .containsExactly("manual", "guide");
+                assertThat(process().spotlitDocumentIds("demo-site", Locale.US, " ", null)).isEmpty();
+        }
+
         // ─────────────────────────── T21 / §III.4 V2 ───────────────────────────
         // MemoryIndex + QueryParser match contract via PortugueseAnalyzer /
         // EnglishAnalyzer. V2 subsumes V1 (the plain-term cases below mirror
