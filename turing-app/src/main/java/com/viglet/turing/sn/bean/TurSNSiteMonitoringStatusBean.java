@@ -41,6 +41,10 @@ public class TurSNSiteMonitoringStatusBean {
 	private int queue;
 	/** T1416 - import batches whose RAG embedding has not finished (every site, as {@code queue} is). */
 	private int embeddingQueue;
+	/** T1436 - this site's documents still on the indexing queue, the batch in progress included. */
+	private long queuedDocuments;
+	/** T1436 - this site's documents whose RAG embedding has not finished. */
+	private long embeddingDocuments;
 	private int documents;
 	/** When false, the search engine was unreachable (circuit breaker open or error) and {@code documents} is best-effort/partial. */
 	private boolean searchEngineAvailable = true;

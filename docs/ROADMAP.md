@@ -24,10 +24,6 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block CW — Chat retrieval recalls what the site's search finds
-
-- 📋 **T1436** (deps: —) **A site's monitoring status reports every site's queued batches, not its own pending documents** — An admin waiting on one site cannot tell its work from another site's import, and a batch count says nothing about how many documents remain. → §CXCIII.3
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

@@ -92,6 +92,7 @@ public class TurSNSiteAPI {
     private final com.viglet.turing.sn.api.TurSNSiteAgents siteAgents;
     private final com.viglet.turing.sn.web.queue.TurSNIndexingIssues indexingIssues;
     private final com.viglet.turing.sn.api.TurSNRagMissingCounts ragMissingCounts;
+    private final com.viglet.turing.sn.TurSNPendingDocuments pendingDocuments;
 
     @Operation(summary = "Semantic Navigation Site List")
     @GetMapping
@@ -344,8 +345,15 @@ public class TurSNSiteAPI {
     public TurSNSiteMonitoringStatusBean turSNSiteMonitoringStatus(@PathVariable String id) {
         return this.turSNSiteRepository.findById(id).map(turSNSite -> {
             TurSNSiteMonitoringStatusBean turSNSiteMonitoringStatusBean = new TurSNSiteMonitoringStatusBean();
-            turSNSiteMonitoringStatusBean.setQueue(turSNQueue.getQueueSize());
-            turSNSiteMonitoringStatusBean.setEmbeddingQueue(turSNQueue.getEmbeddingQueueSize());
+            int queue = turSNQueue.getQueueSize();
+            int embeddingQueue = turSNQueue.getEmbeddingQueueSize();
+            turSNSiteMonitoringStatusBean.setQueue(queue);
+            turSNSiteMonitoringStatusBean.setEmbeddingQueue(embeddingQueue);
+            // T1436 - this site's own documents; an empty queue resets what a lost batch left.
+            turSNSiteMonitoringStatusBean.setQueuedDocuments(pendingDocuments.pending(
+                    com.viglet.turing.sn.TurSNConstants.INDEXING_QUEUE, turSNSite.getName(), queue == 0));
+            turSNSiteMonitoringStatusBean.setEmbeddingDocuments(pendingDocuments.pending(
+                    com.viglet.turing.sn.TurSNConstants.EMBEDDING_QUEUE, turSNSite.getName(), embeddingQueue == 0));
             long documentTotal = 0L;
             boolean searchEngineAvailable = true;
             var plugin = pluginFactory.getPluginForSeInstance(com.viglet.turing.sn.api.TurSNSites.seInstanceIdOf(turSNSite));

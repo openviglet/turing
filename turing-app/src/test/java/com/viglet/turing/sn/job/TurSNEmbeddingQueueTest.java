@@ -48,7 +48,7 @@ class TurSNEmbeddingQueueTest {
         site.setName("site1");
         when(siteRepository.findByNameIgnoreCase("site1")).thenReturn(Optional.of(site));
         queue = new TurSNEmbeddingQueue(siteEmbeddings, siteRepository,
-                mock(TurJmsTenantPropagation.class), null);
+                mock(TurJmsTenantPropagation.class), null, mock(com.viglet.turing.sn.TurSNPendingDocuments.class));
     }
 
     private static TurSNJobItem item(TurSNJobAction action, String key, String value) {
@@ -68,6 +68,25 @@ class TurSNEmbeddingQueueTest {
             batch.add(item);
         }
         return batch;
+    }
+
+    @Test
+    void aBatchThatFailsStillComesOffTheSitesPendingCount() {
+        // T1436 - the count follows what is left to do, not what succeeded.
+        TurJmsTenantPropagation tenants = mock(TurJmsTenantPropagation.class);
+        org.mockito.Mockito.doAnswer(call -> {
+            call.<Runnable>getArgument(1).run();
+            return null;
+        }).when(tenants).runForHeader(org.mockito.ArgumentMatchers.isNull(), any(Runnable.class));
+        TurSNEmbeddingQueue self = mock(TurSNEmbeddingQueue.class);
+        com.viglet.turing.sn.TurSNPendingDocuments pending = mock(com.viglet.turing.sn.TurSNPendingDocuments.class);
+        TurSNEmbeddingQueue failing = new TurSNEmbeddingQueue(siteEmbeddings, siteRepository, tenants, self, pending);
+        TurSNJobItems batch = batch(item(TurSNJobAction.CREATE, TurSNFieldName.ID, "a"));
+        org.mockito.Mockito.doThrow(new IllegalStateException("store down")).when(self).process(batch);
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> failing.receive(batch, null));
+
+        verify(pending).finished(com.viglet.turing.sn.TurSNConstants.EMBEDDING_QUEUE, batch);
     }
 
     @Test

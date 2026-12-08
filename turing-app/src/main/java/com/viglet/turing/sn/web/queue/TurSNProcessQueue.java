@@ -90,6 +90,8 @@ public class TurSNProcessQueue {
     private final com.viglet.turing.sn.checksum.TurSNChecksumIndexer turSNChecksumIndexer;
     private final TurSNSearchCacheEvictor turSNSearchCacheEvictor;
     private final TurSNProcessQueue self;
+    /** T1436 — each site's documents on the indexing queue. */
+    private final com.viglet.turing.sn.TurSNPendingDocuments pendingDocuments;
     /** T1158 — removes a deleted document's chunks from the site's RAG collection. */
     private final com.viglet.turing.sn.api.TurSNSiteEmbeddings siteEmbeddings;
 
@@ -111,7 +113,9 @@ public class TurSNProcessQueue {
             @org.springframework.context.annotation.Lazy TurSNProcessQueue self,
             @org.springframework.context.annotation.Lazy com.viglet.turing.sn.api.TurSNSiteEmbeddings siteEmbeddings,
             com.viglet.turing.sn.api.TurSNSiteSEInstances snSiteSEInstances,
-            TurSNIndexingIssues indexingIssues) {
+            TurSNIndexingIssues indexingIssues,
+            com.viglet.turing.sn.TurSNPendingDocuments pendingDocuments) {
+        this.pendingDocuments = pendingDocuments;
         this.snSiteSEInstances = snSiteSEInstances;
         this.indexingIssues = indexingIssues;
         this.siteEmbeddings = siteEmbeddings;
@@ -143,7 +147,14 @@ public class TurSNProcessQueue {
             @org.springframework.messaging.handler.annotation.Header(
                     name = com.viglet.turing.tenant.TurJmsTenantPropagation.HEADER,
                     required = false) String tenantId) {
-        turJmsTenantPropagation.runForHeader(tenantId, () -> self.processIndexingQueue(turSNJobItems));
+        turJmsTenantPropagation.runForHeader(tenantId, () -> {
+            try {
+                self.processIndexingQueue(turSNJobItems);
+            } finally {
+                // T1436 — done, a failure included: the site's monitoring stops counting them.
+                pendingDocuments.finished(TurSNConstants.INDEXING_QUEUE, turSNJobItems);
+            }
+        });
     }
 
     @Transactional

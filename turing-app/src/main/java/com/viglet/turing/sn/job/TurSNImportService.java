@@ -62,15 +62,19 @@ public class TurSNImportService {
     private final TurSNSiteRepositoryPort turSNSiteRepositoryPort;
     private final TurJmsTenantPropagation turJmsTenantPropagation;
     private final TurSNSiteAgents siteAgents;
+    /** T1436 — each site's documents on the two queues. */
+    private final com.viglet.turing.sn.TurSNPendingDocuments pendingDocuments;
 
     public TurSNImportService(JmsMessagingTemplate jmsMessagingTemplate,
             TurSNSiteRepositoryPort turSNSiteRepositoryPort,
             TurJmsTenantPropagation turJmsTenantPropagation,
-            TurSNSiteAgents siteAgents) {
+            TurSNSiteAgents siteAgents,
+            com.viglet.turing.sn.TurSNPendingDocuments pendingDocuments) {
         this.jmsMessagingTemplate = jmsMessagingTemplate;
         this.turSNSiteRepositoryPort = turSNSiteRepositoryPort;
         this.turJmsTenantPropagation = turJmsTenantPropagation;
         this.siteAgents = siteAgents;
+        this.pendingDocuments = pendingDocuments;
     }
 
     public void send(TurSNJobItems turSNJobItems) {
@@ -83,6 +87,7 @@ public class TurSNImportService {
         // T272 / §XIV.4.6 — stamp the current tenant so the consumer thread can restore it.
         this.jmsMessagingTemplate.convertAndSend(TurSNConstants.INDEXING_QUEUE, turSNJobItems,
                 indexingHeaders(turSNJobItems));
+        pendingDocuments.added(TurSNConstants.INDEXING_QUEUE, turSNJobItems);
     }
 
     /**
@@ -94,6 +99,7 @@ public class TurSNImportService {
     public void sendToEmbedding(TurSNJobItems turSNJobItems) {
         this.jmsMessagingTemplate.convertAndSend(TurSNConstants.EMBEDDING_QUEUE, turSNJobItems,
                 turJmsTenantPropagation.headers());
+        pendingDocuments.added(TurSNConstants.EMBEDDING_QUEUE, turSNJobItems);
     }
 
     /**
@@ -163,6 +169,7 @@ public class TurSNImportService {
         try {
             this.jmsMessagingTemplate.convertAndSend(TurSNConstants.EMBEDDING_QUEUE, turSNJobItems,
                     turJmsTenantPropagation.headers());
+            pendingDocuments.added(TurSNConstants.EMBEDDING_QUEUE, turSNJobItems);
         } catch (RuntimeException e) {
             log.error("Sending the batch to the embedding queue failed; its documents are still indexed for search: {}",
                     e.getMessage(), e);

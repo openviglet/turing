@@ -128,7 +128,7 @@ class TurSNImportMessageGroupTest {
         TurJmsTenantPropagation tenants = mock(TurJmsTenantPropagation.class);
         when(tenants.headers()).thenReturn(Map.of());
         TurSNImportService service = new TurSNImportService(new JmsMessagingTemplate(new JmsTemplate(connectionFactory)),
-                sites, tenants, mock(TurSNSiteAgents.class));
+                sites, tenants, mock(TurSNSiteAgents.class), mock(com.viglet.turing.sn.TurSNPendingDocuments.class));
 
         // Interleave the sites, each one a CREATE then a DELETE of the same document, in turn.
         List<String> expected = new ArrayList<>();

@@ -16,6 +16,8 @@ const sites = vi.hoisted(() => ({
       droppedValues?: number;
       refusedDocuments?: number;
       embeddingQueue?: number;
+      queuedDocuments?: number;
+      embeddingDocuments?: number;
       ragMissing?: number;
       ragMissingCountedAt?: string;
     } | null;
@@ -81,6 +83,26 @@ describe("SNSitesWidget indexing issues", () => {
 
     const badge = screen.getByText("dashboard.widgets.snSites.embedding");
     expect(badge).toHaveAttribute("title", "dashboard.widgets.snSites.embeddingTitle");
+  });
+
+  // T1436 — a server that counts per site shows the site's own documents, not every site's batches.
+  it("shows the site's own documents when the server counts them", () => {
+    sites.value = [
+      {
+        site: { id: "s1", name: "jogos" },
+        status: {
+          queue: 9, documents: 3669, searchEngineAvailable: true, embeddingQueue: 4,
+          queuedDocuments: 0, embeddingDocuments: 12,
+        },
+      },
+    ];
+
+    renderWidget();
+
+    expect(screen.queryByText(/dashboard\.widgets\.snSites\.queued/)).toBeNull();
+    expect(screen.queryByText("dashboard.widgets.snSites.embedding")).toBeNull();
+    const badge = screen.getByText("dashboard.widgets.snSites.embeddingDocs");
+    expect(badge).toHaveAttribute("title", "dashboard.widgets.snSites.embeddingDocsTitle");
   });
 
   // T1434 — the last count of documents the vector store lacks; nothing before a count.

@@ -2,6 +2,10 @@ export type TurSNSiteStatus = {
   queue: number;
   /** T1416 — import batches whose RAG embedding has not run yet. */
   embeddingQueue?: number;
+  /** T1436 — this site's documents still on the indexing queue (`queue` is every site's batches). */
+  queuedDocuments?: number;
+  /** T1436 — this site's documents whose RAG embedding has not finished. */
+  embeddingDocuments?: number;
   documents: number;
   /** False when the search engine was unreachable (e.g. Solr down or circuit breaker open). `documents` is then best-effort. */
   searchEngineAvailable: boolean;

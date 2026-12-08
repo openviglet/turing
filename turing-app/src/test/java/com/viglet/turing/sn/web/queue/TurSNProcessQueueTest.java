@@ -91,6 +91,8 @@ class TurSNProcessQueueTest {
     private com.viglet.turing.sn.api.TurSNSiteEmbeddings turSNGenAi;
     @org.mockito.Spy
     private TurSNIndexingIssues indexingIssues = new TurSNIndexingIssues();
+    @Mock
+    private com.viglet.turing.sn.TurSNPendingDocuments pendingDocuments;
     @InjectMocks
     private TurSNProcessQueue processQueue;
 

@@ -78,6 +78,57 @@ class TurSNSiteAPITest {
     private final com.viglet.turing.searchengine.InMemorySNSiteSEInstances seInstances =
             new com.viglet.turing.searchengine.InMemorySNSiteSEInstances();
 
+        /** T1436 — a counter in this JVM's memory, with no tenant. */
+        @SuppressWarnings("unchecked")
+        private static com.viglet.turing.sn.TurSNPendingDocuments pending() {
+                return new com.viglet.turing.sn.TurSNPendingDocuments(
+                                mock(org.springframework.beans.factory.ObjectProvider.class),
+                                mock(com.viglet.turing.tenant.TurTenantContext.class));
+        }
+
+        @Test
+        void theMonitoringStatusCountsTheSitesOwnDocuments() {
+                // T1436 - another site's import is not this site's work.
+                TurSNSiteRepository siteRepository = mock(TurSNSiteRepository.class);
+                TurSNQueue queue = mock(TurSNQueue.class);
+                com.viglet.turing.sn.TurSNPendingDocuments pending = pending();
+                TurSNSiteAPI api = new TurSNSiteAPI(siteRepository, mock(TurSNSiteLocaleRepository.class),
+                                mock(TurSNSiteGenAiRepository.class),
+                                mock(com.viglet.turing.searchengine.persistence.repository.TurSEInstanceRepository.class),
+                                mock(TurSNTemplate.class), queue,
+                                mock(TurSearchEnginePluginFactory.class), Mappers.getMapper(TurSNSiteMapper.class),
+                                mock(org.springframework.context.ApplicationEventPublisher.class),
+                                mock(com.viglet.turing.tenant.TurTenantQuotaService.class),
+                                mock(com.viglet.turing.sn.api.TurSNSiteAgents.class),
+                                new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
+                                siteId -> java.util.Optional.empty(), pending);
+                TurSNSite site = new TurSNSite();
+                site.setId("site-1");
+                site.setName("Handbook");
+                when(siteRepository.findById("site-1")).thenReturn(Optional.of(site));
+                when(queue.getQueueSize()).thenReturn(2);
+                when(queue.getEmbeddingQueueSize()).thenReturn(0);
+                pending.added(com.viglet.turing.sn.TurSNConstants.INDEXING_QUEUE, batch("Handbook", "Handbook", "Catalog"));
+                pending.added(com.viglet.turing.sn.TurSNConstants.EMBEDDING_QUEUE, batch("Handbook"));
+
+                TurSNSiteMonitoringStatusBean result = api.turSNSiteMonitoringStatus("site-1");
+
+                assertThat(result.getQueue()).isEqualTo(2);
+                assertThat(result.getQueuedDocuments()).isEqualTo(2);
+                // The broker reads the embedding queue as empty: what the counter held is reset.
+                assertThat(result.getEmbeddingDocuments()).isZero();
+        }
+
+        private static com.viglet.turing.client.sn.job.TurSNJobItems batch(String... siteNames) {
+                com.viglet.turing.client.sn.job.TurSNJobItems items = new com.viglet.turing.client.sn.job.TurSNJobItems();
+                for (String siteName : siteNames) {
+                        com.viglet.turing.client.sn.job.TurSNJobItem item = new com.viglet.turing.client.sn.job.TurSNJobItem();
+                        item.setSiteNames(List.of(siteName));
+                        items.add(item);
+                }
+                return items;
+        }
+
         private TurSNSiteAPI newApi(TurSNSiteRepository siteRepository,
                         TurSNSiteLocaleRepository localeRepository,
                         TurSNSiteGenAiRepository genAiRepository,
@@ -92,7 +143,7 @@ class TurSNSiteAPITest {
                                 mock(com.viglet.turing.tenant.TurTenantQuotaService.class),
                                 mock(com.viglet.turing.sn.api.TurSNSiteAgents.class),
                                 new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
-                                siteId -> java.util.Optional.empty());
+                                siteId -> java.util.Optional.empty(), pending());
         }
 
         @Test
@@ -128,7 +179,7 @@ class TurSNSiteAPITest {
                                 mock(org.springframework.context.ApplicationEventPublisher.class),
                                 mock(com.viglet.turing.tenant.TurTenantQuotaService.class), siteAgents,
                                 new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
-                                siteId -> java.util.Optional.empty());
+                                siteId -> java.util.Optional.empty(), pending());
                 TurSNSite ready = siteWithAgent("ready", "agent-rag");
                 TurSNSite notReady = siteWithAgent("not-ready", "agent-off");
                 TurSNSite noGenAi = new TurSNSite();
@@ -258,7 +309,7 @@ class TurSNSiteAPITest {
                                 mock(com.viglet.turing.tenant.TurTenantQuotaService.class),
                                 mock(com.viglet.turing.sn.api.TurSNSiteAgents.class),
                                 new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
-                                siteId -> java.util.Optional.empty());
+                                siteId -> java.util.Optional.empty(), pending());
 
                 TurSNSite existing = new TurSNSite();
                 TurSNSiteGenAi existingGenAi = new TurSNSiteGenAi();
@@ -318,7 +369,7 @@ class TurSNSiteAPITest {
                                 mock(org.springframework.context.ApplicationEventPublisher.class),
                                 mock(com.viglet.turing.tenant.TurTenantQuotaService.class), siteAgents,
                                 new com.viglet.turing.sn.web.queue.TurSNIndexingIssues(),
-                                siteId -> java.util.Optional.empty());
+                                siteId -> java.util.Optional.empty(), pending());
                 TurSNSite existing = new TurSNSite();
                 TurSNSiteGenAi stored = new TurSNSiteGenAi();
                 existing.setTurSNSiteGenAi(stored);
@@ -516,7 +567,8 @@ class TurSNSiteAPITest {
                                 siteId -> "site-1".equals(siteId)
                                                 ? Optional.of(new com.viglet.turing.sn.api.TurSNRagMissingCounts.Count(
                                                                 70, 3, countedAt))
-                                                : Optional.empty());
+                                                : Optional.empty(),
+                                pending());
                 TurSNSite site = new TurSNSite();
                 site.setId("site-1");
                 when(siteRepository.findById("site-1")).thenReturn(Optional.of(site));

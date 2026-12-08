@@ -37,8 +37,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block CW — Chat retrieval recalls what the site's search finds
-
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2473,22 +2471,3 @@ fix the cause the metadata shows.
 **Workaround.** None; FI148 waits on this.
 
 ## CXCIII Chat retrieval recalls what the site's search finds
-
-### CXCIII.3 Per-site pending documents on the monitoring status (T1436)
-
-T1435 made `queue` and `embeddingQueue` count what is left to do, the batch the listener
-holds included, so 0 now means caught up. Both are still the broker's counts: every site
-shares one indexing queue and one embedding queue, so `GET /api/sn/{id}/monitoring`
-gives each site the whole server's batches, and a batch holds any number of documents.
-
-Design: count documents per site as they enter and leave each queue. The import path
-(`TurSNImportService`) knows each batch's site names and document count when it sends;
-the listeners (`TurSNEmbeddingQueue`, the indexing listener) know them when they finish,
-including a failure. A per-site counter (incremented on send, decremented on finish)
-gives documents pending per site. It must survive a node that dies mid-batch: reset to
-the broker count when the broker count reads 0. With a cluster, hold it in Hazelcast,
-not one node's memory. Keep the broker-wide fields for callers that read them today; add
-`queuedDocuments` and `embeddingDocuments` beside them.
-
-Tests: two sites importing at once each see their own count; a failed embedding still
-decrements; the counter resets when the queue drains.

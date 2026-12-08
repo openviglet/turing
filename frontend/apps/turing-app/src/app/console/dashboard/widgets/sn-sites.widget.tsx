@@ -5,6 +5,31 @@ import { NavLink } from "react-router-dom";
 import { ROUTES } from "@/app/routes.const";
 import type { WidgetId } from "../use-dashboard";
 import { WidgetWrapper } from "./widget-wrapper";
+import type { TurSNSiteStatus } from "@/models/sn/sn-site-monitoring.model";
+
+/**
+ * T1436 — the site's own documents on the indexing queue; a server older than
+ * T1436 sends only every site's batches.
+ */
+function queuedOf(status: TurSNSiteStatus): number {
+  return status.queuedDocuments ?? status.queue;
+}
+
+/** The site's documents still being embedded, or every site's batches on an older server. */
+function EmbeddingBadge({ status }: Readonly<{ status: TurSNSiteStatus }>) {
+  const { t } = useTranslation();
+  const ownDocuments = status.embeddingDocuments !== undefined;
+  const count = ownDocuments ? (status.embeddingDocuments ?? 0) : (status.embeddingQueue ?? 0);
+  if (count <= 0) return null;
+  return (
+    <span
+      className="text-[10px] bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 rounded px-1.5 py-0.5"
+      title={t(ownDocuments ? "dashboard.widgets.snSites.embeddingDocsTitle" : "dashboard.widgets.snSites.embeddingTitle")}
+    >
+      {t(ownDocuments ? "dashboard.widgets.snSites.embeddingDocs" : "dashboard.widgets.snSites.embedding", { count })}
+    </span>
+  );
+}
 
 interface SNSitesWidgetProps {
   onHide: (id: WidgetId) => void;
@@ -73,19 +98,12 @@ export function SNSitesWidget({ onHide, colSpan }: SNSitesWidgetProps) {
                         })}
                       </span>
                     )}
-                    {status.queue > 0 && (
+                    {queuedOf(status) > 0 && (
                       <span className="text-[10px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded px-1.5 py-0.5">
-                        {status.queue} {t("dashboard.widgets.snSites.queued")}
+                        {queuedOf(status)} {t("dashboard.widgets.snSites.queued")}
                       </span>
                     )}
-                    {(status.embeddingQueue ?? 0) > 0 && (
-                      <span
-                        className="text-[10px] bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 rounded px-1.5 py-0.5"
-                        title={t("dashboard.widgets.snSites.embeddingTitle")}
-                      >
-                        {t("dashboard.widgets.snSites.embedding", { count: status.embeddingQueue ?? 0 })}
-                      </span>
-                    )}
+                    <EmbeddingBadge status={status} />
                     {(status.ragMissing ?? 0) > 0 && (
                       <span
                         className="text-[10px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded px-1.5 py-0.5"

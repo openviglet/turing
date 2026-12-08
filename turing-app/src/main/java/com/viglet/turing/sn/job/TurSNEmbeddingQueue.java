@@ -69,15 +69,18 @@ public class TurSNEmbeddingQueue {
     private final TurSNSiteRepository turSNSiteRepository;
     private final TurJmsTenantPropagation turJmsTenantPropagation;
     private final TurSNEmbeddingQueue self;
+    private final com.viglet.turing.sn.TurSNPendingDocuments pendingDocuments;
 
     public TurSNEmbeddingQueue(@Lazy TurSNSiteEmbeddings siteEmbeddings,
             TurSNSiteRepository turSNSiteRepository,
             TurJmsTenantPropagation turJmsTenantPropagation,
-            @Lazy TurSNEmbeddingQueue self) {
+            @Lazy TurSNEmbeddingQueue self,
+            com.viglet.turing.sn.TurSNPendingDocuments pendingDocuments) {
         this.siteEmbeddings = siteEmbeddings;
         this.turSNSiteRepository = turSNSiteRepository;
         this.turJmsTenantPropagation = turJmsTenantPropagation;
         this.self = self;
+        this.pendingDocuments = pendingDocuments;
     }
 
     /**
@@ -89,7 +92,14 @@ public class TurSNEmbeddingQueue {
             concurrency = "1-1")
     public void receive(TurSNJobItems turSNJobItems,
             @Header(name = TurJmsTenantPropagation.HEADER, required = false) String tenantId) {
-        turJmsTenantPropagation.runForHeader(tenantId, () -> self.process(turSNJobItems));
+        turJmsTenantPropagation.runForHeader(tenantId, () -> {
+            try {
+                self.process(turSNJobItems);
+            } finally {
+                // T1436 — done, a failure included: the site's monitoring stops counting them.
+                pendingDocuments.finished(TurSNConstants.EMBEDDING_QUEUE, turSNJobItems);
+            }
+        });
     }
 
     @Transactional

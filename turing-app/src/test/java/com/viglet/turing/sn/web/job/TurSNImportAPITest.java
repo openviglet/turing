@@ -84,7 +84,8 @@ class TurSNImportAPITest {
         org.mockito.Mockito.lenient()
                 .when(turJmsTenantPropagation.headers()).thenReturn(java.util.Map.of());
         api = new TurSNImportAPI(new TurSNImportService(jmsMessagingTemplate, turSNSiteRepositoryPort,
-                turJmsTenantPropagation, turDefaultAgentResolver), null, null);
+                turJmsTenantPropagation, turDefaultAgentResolver,
+                org.mockito.Mockito.mock(com.viglet.turing.sn.TurSNPendingDocuments.class)), null, null);
         mockMvc = MockMvcBuilders.standaloneSetup(api)
                 .setControllerAdvice(new TurGlobalExceptionHandler())
                 .build();
@@ -216,7 +217,8 @@ class TurSNImportAPITest {
         when(agentRepository.findById("def-1")).thenReturn(Optional.of(defaultAgent));
         when(turSNSiteRepositoryPort.findByNameIgnoreCase("site1")).thenReturn(Optional.of(siteDomain("site1")));
         TurSNImportAPI realGate = new TurSNImportAPI(new TurSNImportService(jmsMessagingTemplate, turSNSiteRepositoryPort,
-                turJmsTenantPropagation, new TurDefaultAgentResolver(settings, agentRepository, new com.viglet.turing.sn.api.TurSNSites(siteRepository), new com.viglet.turing.agent.InMemoryAgentLlmInstances().service())),
+                turJmsTenantPropagation, new TurDefaultAgentResolver(settings, agentRepository, new com.viglet.turing.sn.api.TurSNSites(siteRepository), new com.viglet.turing.agent.InMemoryAgentLlmInstances().service()),
+                org.mockito.Mockito.mock(com.viglet.turing.sn.TurSNPendingDocuments.class)),
                 null, null);
 
         MockMvcBuilders.standaloneSetup(realGate).build().perform(post("/api/sn/import")
