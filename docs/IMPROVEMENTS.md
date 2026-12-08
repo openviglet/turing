@@ -2408,6 +2408,31 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.79 PDF spotlight title and duplicate spotlight documents (T1444)
+
+Found in a client WordPress site on image 229423b, plugin from turing/latest, right
+after T1437 and T1438 shipped.
+
+Setup: four spotlights (`abnt`, `normas abnt`, `manual de formatação`, `formatação de
+tcc`), each promoting the same PDF attachment, made with
+`Viglet_Turing_Tuning::add_spotlight()`. The PDF's media title restates its file name.
+T1437 retitles the indexed document from its cover ("MANUAL DE FORMATAÇÃO DE
+TRABALHOS").
+
+Request: `GET /api/sn/{site}/search?q=normas abnt`, and the same with a long sentence
+ending "…normas da abnt".
+
+What came back:
+- The spotlight's title is the file name (`Manualformatacao_TCC_2025`). `add_spotlight` stores `Viglet_Turing_Pdf::document()['title']`, the plugin-side title. Only the zip import knows the retitled one, so the promoted result reads worse than the same document in the result list.
+- With two matching spotlights (`abnt` and `normas abnt`), the response carries the same document twice.
+
+Expected:
+- A spotlight document whose stored title restates the URL's file name is shown with the indexed document's title, by `referenceId`, at search time (or refreshed when the document is reindexed).
+- When several spotlights match one query, their documents are merged by `referenceId` and keep the best position, so a document is never shown twice.
+
+Workaround: none. The project keeps one spotlight per query shape and lives with the
+file-name title.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

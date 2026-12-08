@@ -21,6 +21,7 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1444** (deps: —) **A promoted PDF shows its file name, not its indexed title, and two matching spotlights show the same document twice** — The promoted result reads worse than the same document in the list, and a query that matches two terms repeats it. → §CLXXXII.79
 
 ## Block CY — Filters from a sentence say what visitors say
 
