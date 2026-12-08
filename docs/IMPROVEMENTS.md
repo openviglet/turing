@@ -37,6 +37,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
+## Block CW — Chat retrieval recalls what the site's search finds
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2496,3 +2498,29 @@ fix the cause the metadata shows.
 **Workaround.** None; FI148 waits on this.
 
 ## CXCIII Chat retrieval recalls what the site's search finds
+
+### CXCIII.4 Chat answers honour spotlights (T1445)
+
+Found in a client site on image 229423b, STRICT_RAG chat on the SN site, Lucene store,
+hybrid retrieval.
+
+Setup: a spotlight for the term `abnt` promotes one PDF, a document-formatting manual
+(made through the WordPress plugin, T1438). `GET /api/sn/{site}/search?q=Preciso do
+documento para criar normas da ABNT` puts that PDF in `spotlights`, as intended.
+
+Request: `POST /api/sn/{site}/chat/conversation` with the same sentence,
+`includeRetrieval: true`.
+
+What came back: the PDF is among the retrieved documents, but the answer cites the
+library page about a standards database and never links the manual. Chat does not read
+spotlights at all: no class under `answer/` references them. So what the site's editors
+declared as the answer to a query shapes search and is lost in the assistant, on the
+same SN site.
+
+Expected:
+- When the question matches a spotlight's terms (the rule search uses), the spotlit documents join the retrieved set at the top, ahead of the RRF ranking.
+- The answer prompt marks them as the site's own pick for this question, so a request for "the document" cites them.
+- The retrieval event names them (`spotlit: [...]`), so a client can test it.
+- The judge still decides whether they answer.
+
+Workaround: none. The project's AI test for this question stays red.
