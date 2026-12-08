@@ -26,7 +26,7 @@
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
-- ⏳ **T1434** (deps: —) **Indexed documents whose embedding failed or was lost stay without chunks, and nothing finds or re-embeds them** — The count is not yet on Health or the site's monitoring status, the console has no action for it, and no opt-in schedule runs it. → §CXCIII.1
+- 🛠 **T1434** (deps: —) **Indexed documents whose embedding failed or was lost stay without chunks, and nothing finds or re-embeds them** — The count is not yet on Health or the site's monitoring status, and no opt-in schedule re-embeds the missing documents. → §CXCIII.1
 - 📋 **T1435** (deps: —) **The indexing and embedding queue counts read 0 while batches delivered to their listener still wait** — A caller that waits for zero before a restart or snapshot saves a vector store missing those documents. → §CXCIII.2
 
 ## Done when — T1184

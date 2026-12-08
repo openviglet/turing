@@ -108,6 +108,31 @@ export class TurSNSiteService {
       });
   }
 
+  /**
+   * T1434 — per locale, how many indexed documents have no chunk in the RAG
+   * store. Scans the whole store, so it runs only when the admin asks.
+   */
+  async getMissingEmbeddings(siteId: string): Promise<RagMissingResult[] | null> {
+    return axios
+      .get<RagMissingResult[]>(`/sn/${siteId}/genai/missing`)
+      .then((res) => res.data)
+      .catch((error) => {
+        console.error("Failed to count documents missing from the RAG store", error);
+        return null;
+      });
+  }
+
+  /** T1434 — queues the documents missing from the RAG store for embedding. */
+  async reembedMissing(siteId: string): Promise<RagMissingResult[] | null> {
+    return axios
+      .post<RagMissingResult[]>(`/sn/${siteId}/genai/reembed-missing`)
+      .then((res) => res.data)
+      .catch((error) => {
+        console.error("Failed to re-embed documents missing from the RAG store", error);
+        return null;
+      });
+  }
+
   async getActiveReindex(siteId: string): Promise<ActiveReindexStatus | null> {
     try {
       const response = await axios.get<ActiveReindexStatus>(
@@ -260,4 +285,18 @@ export interface ContentExchangeProgress {
 
 export interface ActiveReindexStatus extends ContentExchangeProgress {
   taskId: string;
+}
+
+/**
+ * T1434 — one locale's answer from `genai/missing` and `genai/reembed-missing`.
+ * `refused` names why the locale was not counted (no GenAI binding, RAG off,
+ * store unreachable, engine without an inventory), else it is null.
+ */
+export interface RagMissingResult {
+  locale: string;
+  indexed: number;
+  missing: number;
+  empty: number;
+  queued: number;
+  refused: string | null;
 }

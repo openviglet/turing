@@ -60,6 +60,7 @@ import { useTranslation } from "react-i18next"
 import { toast } from "@viglet/viglet-design-system"
 import { BentoFormHero } from "@/components/bento"
 import { SNFormSection } from "@/components/sn/sn-form-section"
+import { SNSiteGenAiMissing } from "./sn.site.genai.missing"
 import { Button } from "../../ui/button"
 import { GradientButton } from "../../ui/gradient-button"
 import { Textarea } from "../../ui/textarea"
@@ -638,6 +639,12 @@ export const SNSiteGenAiForm: React.FC<Props> = ({ snSite, baseRoute = ROUTES.BE
                                                 : t("forms.snGenai.reindexHint")}
                                         </span>
                                     </div>
+                                )}
+                                {reindexVisible && (
+                                    <SNSiteGenAiMissing
+                                        siteId={snSite.id}
+                                        disabled={isReindexing || !canReindex}
+                                    />
                                 )}
                         </SNFormSection>
 
