@@ -24,6 +24,8 @@ package com.viglet.turing.sn.web.job;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -202,7 +204,11 @@ public class TurSNImportAPI {
                 extractFolder.getAbsolutePath().concat(File.separator).concat(TurSNConstants.EXPORT_FILE))) {
             TurSNJobItems turSNJobItems = mapper.readValue(fileInputStream, TurSNJobItems.class);
 
-            turSNJobItems.forEach(turSNJobItem -> extractTextOfFiles(extractFolder, turSNJobItem));
+            // T1437 — the batch is titled together, so a letterhead every cover shares is seen.
+            List<TurSNFileTitle.Sent> sent = new ArrayList<>();
+            turSNJobItems.forEach(turSNJobItem -> sent.add(
+                    new TurSNFileTitle.Sent(turSNJobItem, extractTextOfFiles(extractFolder, turSNJobItem))));
+            TurSNFileTitle.fillMissing(sent);
 
             FileUtils.deleteDirectory(extractFolder);
             return turSNImportBroker(turSNJobItems);
@@ -215,11 +221,12 @@ public class TurSNImportAPI {
 
     /**
      * Replaces each {@code file://} attribute with the text of the file it names,
-     * then (T1433) gives an item sent without a title the first file's own title.
+     * and answers the first file it read: the one (T1433) whose title names an
+     * item sent without one.
      */
-    private static void extractTextOfFiles(File extractFolder, TurSNJobItem turSNJobItem) {
+    private static TurTikaFileAttributes extractTextOfFiles(File extractFolder, TurSNJobItem turSNJobItem) {
         if (turSNJobItem == null || turSNJobItem.getAttributes() == null) {
-            return;
+            return null;
         }
         TurTikaFileAttributes first = null;
         for (Map.Entry<String, Object> attribute : turSNJobItem.getAttributes().entrySet()) {
@@ -228,7 +235,7 @@ public class TurSNImportAPI {
                 first = parsed;
             }
         }
-        TurSNFileTitle.fillMissing(turSNJobItem, first);
+        return first;
     }
 
     private static TurTikaFileAttributes extractTextOfFileAttribute(File extractFolder,

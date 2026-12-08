@@ -2408,29 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.72 First-line PDF titles: wrapped headings and letterheads (T1437)
-
-Found on a client WordPress site, image 64d4267, right after T1433 shipped. The plugin
-re-sent the site's 81 library PDFs (`Viglet_Turing_Pdf::index_all`). Most have no anchor
-text and a media title that restates the file name, so `TurSNFileTitle.firstLine`
-(TurSNFileTitle.java:102) retitled them from the first non-blank line.
-
-What came back:
-- A cover reading "MANUAL DE / FORMATAÇÃO DE TRABALHOS ACADÊMICOS" on two lines is titled `MANUAL DE`, worse than the file name.
-- Unrelated PDFs (course plans, regulations) all got the same title: the institution's name, the letterhead on each cover.
-
-What `firstLine` should do:
-- Join consecutive short all-caps lines (a wrapped title) up to `MAX_LENGTH`.
-- Skip a letterhead: a first line shared by two or more files of the same import batch. `fillMissing(item, file)` sees one item (TurSNImportAPI.java:231), so the batch's first lines are collected before titling. A batch of one cannot detect it; that limit is stated and tested.
-- When no line survives and the title was missing, use the file name made readable (`Manual formatacao TCC 2025`). A restated title with no surviving line stays, as today.
-
-Not a site-name rule: an SN site's name is an id, never the letterhead.
-
-Tests: a two-line all-caps cover; a letterhead shared by files in one batch; a batch of
-one with a letterhead; a mixed-case wrapped title not joined past the cap.
-
-Workaround: editors can type a title in the media library, which always wins.
-
 ### CLXXXII.73 PDFs in search refused as spotlight results (T1438)
 
 Found on a client WordPress site, image 64d4267, plugin from turing/latest. The site

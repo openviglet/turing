@@ -215,8 +215,9 @@ A PDF's title in results and citations is the one typed in the media library. Wo
 titles an upload from its file name (`Student_Handbook_2025`), so while the title is still
 that name, the plugin uses the words of a link to the PDF in a post that holds it ("the
 student handbook"). With no such link, Viglet Turing reads the title from the file: the
-PDF's own document title, else its first line of text. To choose the title yourself,
-change it in the media library.
+PDF's own document title, else its first heading: a cover title wrapped over several
+all-caps lines is joined, and a letterhead line that other PDFs sent with it share is
+skipped. To choose the title yourself, change it in the media library.
 
 A post can also carry a PDF's words in its own document. In **Fields**, the source **Text
 of the PDF in meta: `<key>`** reads the PDF a meta names, by this site's upload address or
