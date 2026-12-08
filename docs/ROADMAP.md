@@ -26,7 +26,7 @@
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
-- 📋 **T1435** (deps: —) **The indexing and embedding queue counts read 0 while batches delivered to their listener still wait** — A caller that waits for zero before a restart or snapshot saves a vector store missing those documents. → §CXCIII.2
+- 📋 **T1436** (deps: —) **A site's monitoring status reports every site's queued batches, not its own pending documents** — An admin waiting on one site cannot tell its work from another site's import, and a batch count says nothing about how many documents remain. → §CXCIII.3
 
 ## Done when — T1184
 

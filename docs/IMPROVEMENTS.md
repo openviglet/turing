@@ -2474,27 +2474,21 @@ fix the cause the metadata shows.
 
 ## CXCIII Chat retrieval recalls what the site's search finds
 
-### CXCIII.2 Queue counts read zero before the work is done (T1435)
+### CXCIII.3 Per-site pending documents on the monitoring status (T1436)
 
-Found in fespsp-institucional, lab at image 3b298f8: after 81 PDFs were re-sent, `GET
-/api/sn/{id}/monitoring` answered `embeddingQueue: 0` while the listener went on
-embedding for over ten minutes; a collection export then held 50 of the 81.
+T1435 made `queue` and `embeddingQueue` count what is left to do, the batch the listener
+holds included, so 0 now means caught up. Both are still the broker's counts: every site
+shares one indexing queue and one embedding queue, so `GET /api/sn/{id}/monitoring`
+gives each site the whole server's batches, and a batch holds any number of documents.
 
-Cause: `TurSNQueue.sizeOf` counts with a JMS browse, which sees only messages still on
-the queue. A batch the single consumer has prefetched, and the batch it is processing,
-are not there any more. `getQueueSize()`, the indexing queue reported as `queue`, has
-the same flaw. Both are also broker-wide: `TurSNSiteAPI` puts them in each site's
-monitoring status as if they were the site's.
+Design: count documents per site as they enter and leave each queue. The import path
+(`TurSNImportService`) knows each batch's site names and document count when it sends;
+the listeners (`TurSNEmbeddingQueue`, the indexing listener) know them when they finish,
+including a failure. A per-site counter (incremented on send, decremented on finish)
+gives documents pending per site. It must survive a node that dies mid-batch: reset to
+the broker count when the broker count reads 0. With a cluster, hold it in Hazelcast,
+not one node's memory. Keep the broker-wide fields for callers that read them today; add
+`queuedDocuments` and `embeddingDocuments` beside them.
 
-Expected: each count is what is left to do (queued, delivered and not acknowledged, and
-the batch in flight), so 0 means caught up. With the embedded broker the queue's own
-message count (`ActiveMQServer.locateQueue(...).getMessageCount()`) includes delivering
-messages; a remote broker keeps the browse as its fallback. Better still, documents per
-site rather than batches for the whole broker; until then the status says the count is
-broker-wide.
-
-Tests: a batch prefetched by the listener counts; the batch in progress counts until it
-finishes; two sites; a remote broker falls back to the browse.
-
-Cost: a script that waits on 0 before a snapshot or restart saves a store missing those
-documents, one way T1434's PDFs went missing.
+Tests: two sites importing at once each see their own count; a failed embedding still
+decrements; the counter resets when the queue drains.

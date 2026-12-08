@@ -1825,6 +1825,7 @@
 - **T1294** — SN chat and /answer top a thin vector pass (under 3 documents) up with the site's first 5 lexical hits, their chunks fetched under the same filters and partition and fused by rank.
 - **T1302** — The single-turn SN chat passes its locale to retrieval, so a thin vector pass takes the site's lexical hits as the conversation and /answer do; the non-streaming conversation gained a locale overload.
 - **T1434** — The site's monitoring status and dashboard repeat the last count of documents missing from the vector store, and an opt-in nightly pass re-embeds them on every site (design §CXCIII.1 recorded in `frontend/apps/docs/src/content/docs/rag.md`).
+- **T1435** — The indexing and embedding queue counts read the embedded broker's own count, the batch the listener holds included, so 0 means caught up; a remote broker keeps the browse (design §CXCIII.2 recorded in `turing-app/src/main/java/com/viglet/turing/sn/TurSNQueue.java`).
 
 ## Block CX — Synonyms that mix single words and phrases
 

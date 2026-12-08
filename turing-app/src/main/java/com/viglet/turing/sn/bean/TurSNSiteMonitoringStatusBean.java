@@ -33,8 +33,13 @@ import lombok.Setter;
 @Getter
 @Setter
 public class TurSNSiteMonitoringStatusBean {
+	/**
+	 * Indexing batches not finished yet, for every site: the queue is the broker's,
+	 * not this site's. Since T1435 it counts the batch the listener holds, so 0 means
+	 * the indexing has caught up.
+	 */
 	private int queue;
-	/** T1416 - import batches whose RAG embedding has not run yet (every site, as {@code queue} is). */
+	/** T1416 - import batches whose RAG embedding has not finished (every site, as {@code queue} is). */
 	private int embeddingQueue;
 	private int documents;
 	/** When false, the search engine was unreachable (circuit breaker open or error) and {@code documents} is best-effort/partial. */

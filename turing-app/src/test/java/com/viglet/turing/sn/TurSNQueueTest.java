@@ -22,17 +22,25 @@
 package com.viglet.turing.sn;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
 import java.util.List;
+
+import javax.management.MBeanServer;
+import javax.management.ObjectName;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jms.core.BrowserCallback;
 import org.springframework.jms.core.JmsTemplate;
 
@@ -67,7 +75,7 @@ class TurSNQueueTest {
                     return callback.doInJms(session, browser);
                 });
 
-        TurSNQueue queue = new TurSNQueue(jmsTemplate);
+        TurSNQueue queue = new TurSNQueue(jmsTemplate, noBroker());
 
         assertThat(queue.getQueueSize()).isEqualTo(3);
     }
@@ -85,9 +93,51 @@ class TurSNQueueTest {
                     return callback.doInJms(session, browser);
                 });
 
-        TurSNQueue queue = new TurSNQueue(jmsTemplate);
+        TurSNQueue queue = new TurSNQueue(jmsTemplate, noBroker());
 
         assertThat(queue.getEmbeddingQueueSize()).isEqualTo(2);
         assertThat(queue.getEmbeddingQueueSize()).isZero();
+    }
+
+    @Test
+    void theBrokerCountIncludesTheBatchesTheListenerHolds() throws Exception {
+        // T1435 - the browse would read 0 here: both batches were taken by the listener.
+        MBeanServer server = mock(MBeanServer.class);
+        when(server.isRegistered(any(ObjectName.class))).thenReturn(true);
+        when(server.getAttribute(any(ObjectName.class), eq(TurSNQueue.MESSAGE_COUNT))).thenReturn(2L);
+
+        TurSNQueue queue = new TurSNQueue(jmsTemplate, broker(server));
+
+        assertThat(queue.getEmbeddingQueueSize()).isEqualTo(2);
+        verify(jmsTemplate, never()).browse(any(String.class), ArgumentMatchers.<BrowserCallback<Integer>>any());
+    }
+
+    @Test
+    void aBrokerWithNoBeanForTheQueueFallsBackToTheBrowse() throws Exception {
+        // T1435 - a remote broker registers nothing in this JVM.
+        MBeanServer server = mock(MBeanServer.class);
+        when(server.isRegistered(any(ObjectName.class))).thenReturn(false);
+        when(browser.getEnumeration()).thenReturn(Collections.enumeration(List.of("batch-1")));
+        when(jmsTemplate.browse(eq(TurSNConstants.EMBEDDING_QUEUE),
+                ArgumentMatchers.<BrowserCallback<Integer>>any()))
+                .thenAnswer(invocation -> {
+                    BrowserCallback<Integer> callback = invocation.getArgument(1);
+                    return callback.doInJms(session, browser);
+                });
+
+        TurSNQueue queue = new TurSNQueue(jmsTemplate, broker(server));
+
+        assertThat(queue.getEmbeddingQueueSize()).isEqualTo(1);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<MBeanServer> broker(MBeanServer server) {
+        ObjectProvider<MBeanServer> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable(any())).thenReturn(server);
+        return provider;
+    }
+
+    private static ObjectProvider<MBeanServer> noBroker() {
+        return broker(null);
     }
 }
