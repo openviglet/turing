@@ -2412,28 +2412,32 @@ imported, or translated directly on translate.wordpress.org.
 
 ### CLXXXII.79 PDF spotlight title and duplicate spotlight documents (T1444)
 
-Found in a client WordPress site on image 229423b, plugin from turing/latest, right
-after T1437 and T1438 shipped.
+Found on a client WordPress site: four spotlights made with
+`Viglet_Turing_Tuning::add_spotlight()` pin one PDF whose media title restates its file
+name (`Style_Guide_2025`); T1437 retitled the indexed document from its cover. `GET
+/api/sn/{site}/search?q=...` shows the file name in `spotlights`, and a query matching
+two of the terms lists the PDF twice.
 
-Setup: four spotlights (`abnt`, `normas abnt`, `manual de formatação`, `formatação de
-tcc`), each promoting the same PDF attachment, made with
-`Viglet_Turing_Tuning::add_spotlight()`. The PDF's media title restates its file name.
-T1437 retitles the indexed document from its cover ("MANUAL DE FORMATAÇÃO DE
-TRABALHOS").
+Cause, from the code:
+- Title: only the `spotlights` section, `TurSNSearchProcess.responseSpotlights`, shows
+  the stored title. The in-list path (`spotlightWithResults`) already reads the indexed
+  document through `findById`.
+- Duplicates: `TurSNSpotlightProcess.getSpotlightsFromQuery` collects each matching
+  spotlight's documents without merging, and both paths read it.
 
-Request: `GET /api/sn/{site}/search?q=normas abnt`, and the same with a long sentence
-ending "…normas da abnt".
+Fix:
+- In `responseSpotlights`, a stored title that is blank or restates the link's file name
+  (`TurSNFileTitle.restatesFileName`, made reachable from `sn.spotlight`) is replaced by
+  the indexed title, found by `referenceId`. A title an editor typed is never touched, so
+  no flag is needed.
+- `getSpotlightsFromQuery` merges documents by `referenceId`, else by link (unmanaged
+  spotlights carry no `referenceId`), keeping the best position.
+- In-list path: a pinned document that also comes back as an organic hit on the page is
+  shown once, at its pinned position.
 
-What came back:
-- The spotlight's title is the file name (`Manualformatacao_TCC_2025`). `add_spotlight` stores `Viglet_Turing_Pdf::document()['title']`, the plugin-side title. Only the zip import knows the retitled one, so the promoted result reads worse than the same document in the result list.
-- With two matching spotlights (`abnt` and `normas abnt`), the response carries the same document twice.
-
-Expected:
-- A spotlight document whose stored title restates the URL's file name is shown with the indexed document's title, by `referenceId`, at search time (or refreshed when the document is reindexed).
-- When several spotlights match one query, their documents are merged by `referenceId` and keep the best position, so a document is never shown twice.
-
-Workaround: none. The project keeps one spotlight per query shape and lives with the
-file-name title.
+Tests: two spotlights on one document; a document without `referenceId` merged by link;
+an editor's title kept; `findById` empty (another partition, deleted) keeps the stored
+title; the organic copy removed.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
@@ -2501,26 +2505,27 @@ fix the cause the metadata shows.
 
 ### CXCIII.4 Chat answers honour spotlights (T1445)
 
-Found in a client site on image 229423b, STRICT_RAG chat on the SN site, Lucene store,
-hybrid retrieval.
+Found on a client site, STRICT_RAG chat, Lucene store, hybrid retrieval. A spotlight for
+`abnt` pins one PDF, a formatting manual (made through the WordPress plugin, T1438).
+`GET /api/sn/{site}/search` with "Preciso do documento para criar normas da ABNT" puts
+it in `spotlights`. `POST /api/sn/{site}/chat/conversation` with the same sentence
+retrieves it, but the answer cites another page and never links the manual. No class
+under `answer/` reads spotlights, so what editors declared as the answer to a query is
+lost in the assistant on the same site.
 
-Setup: a spotlight for the term `abnt` promotes one PDF, a document-formatting manual
-(made through the WordPress plugin, T1438). `GET /api/sn/{site}/search?q=Preciso do
-documento para criar normas da ABNT` puts that PDF in `spotlights`, as intended.
+Fix:
+- Opt-in per site, off by default, beside `spotlightWithResults`: it changes the answers
+  of every site with spotlights, and behaviour changes here ship behind a flag.
+- Both chat paths of `TurSNGenAi` (single-turn and conversational) honour it.
+- `sn.spotlight` exposes a named-interface method matching spotlights from site, locale,
+  query and partition (the rule search uses), so `answer` builds no search context.
+- Spotlit documents join retrieval ahead of the RRF order, within the usual top-K, merged
+  with the retrieved chunks by `referenceId`; they obey the chat's filters, a dated
+  question's period and the partition (T1209). Their text comes from their vector chunks,
+  else the indexed content.
+- The answer prompt marks them as the site's own pick for this question; the judge still
+  decides whether they answer.
+- The retrieval event gains an optional `spotlit: [...]` field, and the SDK types with it;
+  existing readers are unaffected.
 
-Request: `POST /api/sn/{site}/chat/conversation` with the same sentence,
-`includeRetrieval: true`.
-
-What came back: the PDF is among the retrieved documents, but the answer cites the
-library page about a standards database and never links the manual. Chat does not read
-spotlights at all: no class under `answer/` references them. So what the site's editors
-declared as the answer to a query shapes search and is lost in the assistant, on the
-same SN site.
-
-Expected:
-- When the question matches a spotlight's terms (the rule search uses), the spotlit documents join the retrieved set at the top, ahead of the RRF ranking.
-- The answer prompt marks them as the site's own pick for this question, so a request for "the document" cites them.
-- The retrieval event names them (`spotlit: [...]`), so a client can test it.
-- The judge still decides whether they answer.
-
-Workaround: none. The project's AI test for this question stays red.
+Depends on T1444, which merges the spotlit set by `referenceId` in the same method.
