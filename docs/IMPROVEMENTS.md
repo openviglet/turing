@@ -2408,6 +2408,30 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.72 First-line PDF titles: wrapped headings and letterheads (T1437)
+
+Found in a client WordPress site on image 64d4267, right after T1433 shipped. The plugin
+re-sent the site's 81 library PDFs (`Viglet_Turing_Pdf::index_all`). Most are
+attachments that no post content links, so no anchor text exists, and their media titles
+restate the file name. `TurSNFileTitle` retitled them from the PDF's first line.
+
+What came back:
+- A manual whose cover reads "MANUAL DE / FORMATAÇÃO DE TRABALHOS ACADÊMICOS" on two lines is now titled `MANUAL DE`. That reads worse than the file name it replaced.
+- Several unrelated PDFs (course plans, regulations) all got the same title, the institution's full name, which is the letterhead line on each cover.
+- One regulation became the library's name.
+
+So results and chat citations show identical or truncated titles, and a reader cannot
+tell the documents apart.
+
+What Turing should do in `firstLine`:
+- Join consecutive short heading lines of the same case (an all-caps title wrapped over lines) up to the length cap.
+- Skip a line that is only a running header: the same first line shared by other files of the same site and import, or a line equal to the site's name.
+- When no line survives, humanize the file name (`Manual formatacao TCC 2025`) rather than keep a fragment.
+- Test with a two-line all-caps cover and a shared letterhead.
+
+Workaround: none in the project. Editors can type a title in the media library, which
+always wins.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
