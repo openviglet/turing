@@ -1268,6 +1268,26 @@ export function researchUrl( page, queryParam, question ) {
 }
 
 /**
+ * Turing T1439: the filters a sentence's reading added to a search, split into the values it
+ * read (a type, a place), which a search that found nothing leaves out, and the ranges (a
+ * period, a price), which it keeps, as Turing's chat keeps a period (T1421).
+ *
+ * @param {string[]} applied The search's filter queries.
+ * @param {string[]} before  The filter queries from before the reading.
+ * @return {{values: string[], ranges: string[]}} The reading's own filters.
+ */
+export function readingFilters( applied, before ) {
+	const reading = ( applied || [] ).filter(
+		( fq ) => ! ( before || [] ).includes( fq )
+	);
+	const range = ( fq ) => /:\s*[[{]\S* TO \S*[\]}]$/.test( fq );
+	return {
+		values: reading.filter( ( fq ) => ! range( fq ) ),
+		ranges: reading.filter( range ),
+	};
+}
+
+/**
  * What the search block's research view draws from the SDK's research state (Turing T1220,
  * T1404): the plan's steps, each marked done and empty once its retrieval ran, the cited
  * sections, the dated sources, what the sources don't cover, and every cited source once, by

@@ -137,6 +137,10 @@ $viglet_turing_state = array(
 	'understood'        => '',
 	/* translators: %s: the filters read from the visitor's sentence, comma-separated. */
 	'understoodText'    => __( 'Understood: %s', 'viglet-turing-search' ),
+	// Turing T1439: a reading whose filters found nothing is searched without them, and says so.
+	'withoutReading'    => '',
+	/* translators: %s: the filters read from the visitor's sentence, comma-separated. */
+	'withoutText'       => __( 'Nothing found with %s: showing results without it.', 'viglet-turing-search' ),
 	// A product result's "Add to cart" (D173): its name for a screen reader, and what it did.
 	/* translators: %s: the product's name. */
 	'cartLabel'         => __( 'Add to cart: %s', 'viglet-turing-search' ),

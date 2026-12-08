@@ -2408,19 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.74 Phrase filters that never empty the search (T1439)
-
-On an education site (Lucene SN site, WordPress search block, 2026-12-08), the filters
-Turing reads from a phrase (shown as "Entendido: …") misfire in two ways, at two seams.
-
-1. A word of a proper name becomes a facet value. "O que é o Centro Cultural?" (the site's page has an equivalent name) came back with "Tipo de evento: Cultural", in AI mode too (T1375d chips). The T1359 noun matcher (`TurSNNLValueNouns.find`, TurSNNLFilterService.java:250) reads a word the parse left in q as any value a facet holds. Rule: the longest match wins. A word inside a longer value another facet holds, or inside a run of capitalised words, is not read as a value alone.
-2. A filter read from the phrase can empty the list. "exposições no centro cultural" applied Tipo de evento: Exposição and found 0; "vagas abertas" applied Tipo: Vaga and found 0. The block's `applyReading` (search-block.js:1349) has no fallback, and `relaxSentence` relaxes the words but keeps the filters. The chat path already drops value filters that empty a period (T1421, TurSNGenAi.java:926); the search block does the same: on zero results after a reading, search again with the typed words and the filters from before it, say so ("showing results without the filter Exposição") and offer to reapply.
-
-Tests: a capitalised name holding a value word; the same name lower-cased; a reading
-that empties the list, falling back and counted once; a period filter kept, as in T1421.
-
-Workaround: none. FI220 waits on this line.
-
 ### CLXXXII.75 Dense citation numbering (T1440)
 
 On an education site's search page in AI mode (WordPress plugin, 2026-12-08), an answer

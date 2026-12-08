@@ -731,6 +731,58 @@ class TurSNNLFilterServiceTest {
         verify(dslSearchService).search(eq("vagas"), eq("pt_BR"), any());
     }
 
+    private void culturalSite() {
+        when(turSNSiteRepository.findByNameIgnoreCase("vagas")).thenReturn(Optional.of(site));
+        when(parser.isAvailable()).thenReturn(true);
+        when(turSNSiteFieldExtRepository.findByTurSNSiteAndEnabled(site, 1)).thenReturn(List.of(
+                field("tipo_evento", TurSEFieldType.STRING, true),
+                field("title", TurSEFieldType.TEXT, false)));
+        siteHolds(Map.of("f0", List.of("Cultural", "Palestra")));
+    }
+
+    @Test
+    @DisplayName("T1439: a value word inside a longer proper name is not read as a noun filter")
+    void aWordOfAProperNameIsNoNounFilter() {
+        culturalSite();
+        parserAnswers("""
+                {"query":{"bool":{"must":[{"match":{"_text_":"O que é o Centro Cultural?"}}]}}}""");
+
+        TurSNNLFilters result = service.parse("vagas", "pt_BR", "O que é o Centro Cultural?");
+
+        assertThat(result.filters()).isEmpty();
+        assertThat(result.q()).contains("Centro Cultural");
+    }
+
+    @Test
+    @DisplayName("T1439: a value the parse read from a word of a proper name is dropped as part of the name")
+    void aParsedValueFromAProperNameIsDropped() {
+        culturalSite();
+        parserAnswers("""
+                {"query":{"bool":{
+                  "filter":[{"term":{"tipo_evento":"Cultural"}}],
+                  "must":[{"match":{"_text_":"O que é o Centro"}}]}}}""");
+
+        TurSNNLFilters result = service.parse("vagas", "pt_BR", "O que é o Centro Cultural?");
+
+        assertThat(result.fq()).isEmpty();
+        assertThat(result.dropped()).singleElement().satisfies(dropped -> {
+            assertThat(dropped.value()).isEqualTo("Cultural");
+            assertThat(dropped.reason()).isEqualTo(TurSNNLFilterService.PART_OF_NAME);
+        });
+    }
+
+    @Test
+    @DisplayName("T1439: the same words in lower case carry no name, so the value is read")
+    void lowerCaseWordsCarryNoName() {
+        culturalSite();
+        parserAnswers("""
+                {"query":{"bool":{"must":[{"match":{"_text_":"eventos culturais no centro"}}]}}}""");
+
+        TurSNNLFilters result = service.parse("vagas", "pt_BR", "eventos culturais no centro");
+
+        assertThat(result.fq()).containsExactly("tipo_evento:Cultural");
+    }
+
     @Test
     @DisplayName("T1359: a value used as the topic of another noun stays in q")
     void aTopicStaysInQ() {

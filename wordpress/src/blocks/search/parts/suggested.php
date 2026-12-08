@@ -3,7 +3,8 @@
  * A piece of the Turing search block (D185). The filters a sentence names (D170): Turing's
  * reading of the query, offered as chips that apply with one click and never on their own.
  * With applyFilters on (D199) they are applied instead, and a line says what was read, with
- * one click to undo it.
+ * one click to undo it. When the filters read find nothing, the search runs without them and a
+ * second line says so, with one click to apply them anyway (Turing T1439).
  *
  * Drawn by Viglet_Turing_Search_Block::pieces(), for the block or one of its inner blocks.
  *
@@ -37,6 +38,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<p class="viglet-turing-search__understood" role="status" hidden data-wp-bind--hidden="!state.understood">
 			<span data-wp-text="state.understood"></span>
 			<button type="button" class="viglet-turing-search__undo" data-wp-on--click="actions.undoUnderstood"><?php esc_html_e( 'Undo', 'viglet-turing-search' ); ?></button>
+		</p>
+		<p class="viglet-turing-search__understood viglet-turing-search__understood--without" role="status" hidden data-wp-bind--hidden="!state.withoutReading">
+			<span data-wp-text="state.withoutReading"></span>
+			<button type="button" class="viglet-turing-search__undo" data-wp-on--click="actions.reapplyReading"><?php esc_html_e( 'Apply them anyway', 'viglet-turing-search' ); ?></button>
 		</p>
 	<?php endif; ?>
 <?php endif; ?>

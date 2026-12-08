@@ -98,6 +98,11 @@ public class TurSNNLFilterService {
      * filtered that is not among the caller's values.
      */
     public static final String OUTSIDE_SCOPE = "OUTSIDE_SCOPE";
+    /**
+     * T1439 — a value read from a word that is part of a longer proper name in the
+     * request ("Cultural" in "o Centro Cultural"), left out.
+     */
+    public static final String PART_OF_NAME = "PART_OF_NAME";
     /** T1117 — a date range nothing in the text dates: a guess, never sent as a filter. */
     static final String UNGROUNDED_DATE = "UNGROUNDED_DATE";
     static final double LITERAL = 1.0;
@@ -247,8 +252,14 @@ public class TurSNNLFilterService {
         // T1361 — each filter's words leave q, whether q is the parse's free text or the request.
         String q = leftover(StringUtils.hasText(flat.freeText()) ? flat.freeText().trim() : text, filters);
         // T1359 — a word the parse left in q that names a value a facet holds is that filter.
+        String spelledQ = q;
         List<TurSNNLValueNouns.Match> nouns = TurSNNLValueNouns.find(q, searchLocale, siteValues,
-                filters.stream().map(TurSNNLFilters.Filter::field).collect(Collectors.toSet()));
+                filters.stream().map(TurSNNLFilters.Filter::field).collect(Collectors.toSet())).stream()
+                // T1439 — a value word inside a longer name of the request is part of that name.
+                .filter(match -> !TurSNNLProperNames.insideName(text,
+                        sourceWords(text, spelledQ.substring(match.start(), match.end()))
+                                .orElse(spelledQ.substring(match.start(), match.end()))))
+                .toList();
         if (!nouns.isEmpty()) {
             filters.addAll(nounFilters(text, q, nouns));
             q = without(q, nouns);
@@ -709,11 +720,16 @@ public class TurSNNLFilterService {
                 dropped.add(new TurSNNLFilters.Dropped(field, value, NOT_IN_SITE));
                 continue;
             }
+            String filed = canonical;
+            Optional<String> words = sourceWords(text, filed).or(() -> sourceWords(text, value));
+            // T1439 — a word of a longer name ("o Centro Cultural") names the place, not the value.
+            if (words.filter(spelled -> TurSNNLProperNames.insideName(text, spelled)).isPresent()) {
+                dropped.add(new TurSNNLFilters.Dropped(field, value, PART_OF_NAME));
+                continue;
+            }
             if (!values.contains(canonical)) {
                 values.add(canonical);
             }
-            String filed = canonical;
-            Optional<String> words = sourceWords(text, filed).or(() -> sourceWords(text, value));
             words.ifPresent(sourceWords::add);
             confidence = Math.min(confidence, partial ? INFERRED : valueConfidence(grounded, words.isPresent()));
         }

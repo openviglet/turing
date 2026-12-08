@@ -43,6 +43,7 @@ import {
 	siteSelection,
 	fromParam,
 	preferenceFrom,
+	readingFilters,
 	researchView,
 	siteUrl,
 	trackResultClick,
@@ -86,6 +87,8 @@ let fruitless = '';
 let uncounted = '';
 // What an applied reading replaced (D199), so Undo puts the search back as the visitor typed it.
 let beforeReading = null;
+// Turing T1439: the reading left out because its filters found nothing, to put back on request.
+let fallback = null;
 // T1408: the sentence the address bar carried (`asked`) and the words it went with, so a
 // reload of AI mode asks what the visitor typed, not the words left after the reading.
 let addressAsked = null;
@@ -667,6 +670,7 @@ const { state, actions } = store( 'viglet-turing/search', {
 			}
 			const { q, fq } = beforeReading;
 			beforeReading = null;
+			forgetFallback();
 			state.understood = '';
 			state.query = '*' === q ? '' : q;
 			lastQuery = q;
@@ -674,6 +678,18 @@ const { state, actions } = store( 'viglet-turing/search', {
 			send( { q, fq, page: 1 } );
 			writeUrl( true );
 			focusInput();
+		},
+		// Turing T1439: the reading the block left out because it found nothing, put back.
+		reapplyReading() {
+			if ( ! fallback ) {
+				return;
+			}
+			// The fallback stays set, so this search finding nothing is not left out again.
+			const { q, fq, understood } = fallback;
+			state.withoutReading = '';
+			state.understood = understood;
+			send( { q, fq, page: 1, populateMetrics: false } );
+			writeUrl( true );
 		},
 		clearFilters() {
 			// The SDK's clearAllFilters would drop the site filter too; keep it.
@@ -1163,6 +1179,7 @@ async function readFilters( text ) {
 	state.suggested = [];
 	state.understood = '';
 	beforeReading = null;
+	forgetFallback();
 	if ( ! state.suggestEnabled || '*' === text || ! readsAsSentence( text ) ) {
 		return;
 	}
@@ -2481,6 +2498,13 @@ function sync( s ) {
 		writeUrl( false );
 		return;
 	}
+	if (
+		'success' === s.status &&
+		0 === state.total &&
+		dropEmptyReading( s.request )
+	) {
+		return;
+	}
 	// Read from a settled answer only: a search still loading holds the previous response, whose
 	// correction is of another query, such as a whole sentence whose filters were just read (D270).
 	const spell = 'success' === s.status ? response?.spellCheck : null;
@@ -2494,6 +2518,61 @@ function sync( s ) {
 		void suggestCorrection( lastQuery );
 	}
 	relaxSentence();
+}
+
+/**
+ * Forget a reading left out for finding nothing (Turing T1439), and its notice.
+ */
+function forgetFallback() {
+	fallback = null;
+	state.withoutReading = '';
+}
+
+/**
+ * Turing T1439: the filters read from a sentence must never empty the page when the sentence
+ * alone finds something. When the search a reading applied finds nothing, it runs again with
+ * the words and filters from before the reading, keeping the ranges it read (a period, a price),
+ * as Turing's chat does (T1421), and says which filters were left out, with a way to apply them
+ * anyway. Once per reading, uncounted: the sentence was already counted.
+ *
+ * @param {Object} request The search that found nothing.
+ * @return {boolean} Whether it was searched again.
+ */
+function dropEmptyReading( request ) {
+	if ( ! beforeReading || ! state.understood || fallback || ! request ) {
+		return false;
+	}
+	const { values, ranges: kept } = readingFilters(
+		request.fq,
+		beforeReading.fq
+	);
+	if ( ! values.length ) {
+		return false;
+	}
+	fallback = {
+		q: request.q,
+		fq: request.fq,
+		understood: state.understood,
+	};
+	state.withoutReading = state.withoutText.replace(
+		'%s',
+		values.map( filterLabel ).join( ', ' )
+	);
+	state.understood = kept.length
+		? state.understoodText.replace(
+				'%s',
+				kept.map( filterLabel ).join( ', ' )
+			)
+		: '';
+	state.query = '*' === beforeReading.q ? '' : beforeReading.q;
+	lastQuery = beforeReading.q;
+	send( {
+		q: beforeReading.q,
+		fq: [ ...beforeReading.fq, ...kept ],
+		page: 1,
+		populateMetrics: false,
+	} );
+	return true;
 }
 
 /**

@@ -304,13 +304,13 @@ msgstr "Visão geral do conteúdo"
 msgid "Loading stats..."
 msgstr "Carregando estatísticas..."
 
-#: src/blocks/search/render.php:173
+#: src/blocks/search/render.php:177
 #: src/includes/class-viglet-turing-native-search.php:359
 #: src/templates/search-results.php:113
 msgid "No results found. Try different keywords."
 msgstr "Nenhum resultado. Tente outras palavras."
 
-#: src/blocks/search/render.php:178
+#: src/blocks/search/render.php:182
 #: src/includes/class-viglet-turing-native-search.php:360
 msgid "Search is unavailable right now."
 msgstr "A busca está indisponível no momento."
@@ -652,7 +652,7 @@ msgstr "Indexação concluída. %d documentos indexados."
 msgid "Indexed %1$d of %2$d documents..."
 msgstr "%1$d de %2$d documentos indexados..."
 
-#: src/blocks/search/render.php:154
+#: src/blocks/search/render.php:158
 #: src/includes/class-viglet-turing-mapping.php:469
 #: src/includes/class-viglet-turing-native-search.php:945
 msgid "Site"
@@ -931,7 +931,7 @@ msgstr "Origem"
 msgid "Viglet Turing field"
 msgstr "Campo no Viglet Turing"
 
-#: src/blocks/search/render.php:151
+#: src/blocks/search/render.php:155
 #: assets/admin/mapping.js:330
 #: assets/admin/mapping.js:587
 #: assets/admin/mapping.js:924
@@ -1824,8 +1824,8 @@ msgstr[0] "%d sugestão. Use as setas para cima e para baixo para escolhê-la."
 msgstr[1] "%d sugestões. Use as setas para cima e para baixo para escolher uma."
 
 #. translators: %d: how many results Turing found.
-#: src/blocks/search/render.php:169
-#: src/blocks/search/render.php:171
+#: src/blocks/search/render.php:173
+#: src/blocks/search/render.php:175
 #: src/includes/class-viglet-turing-native-search.php:355
 #: src/includes/class-viglet-turing-native-search.php:357
 #: src/includes/class-viglet-turing-native-search.php:848
@@ -1973,15 +1973,15 @@ msgstr "Remover faixa"
 msgid "Add range"
 msgstr "Adicionar faixa"
 
-#: src/blocks/search/parts/suggested.php:23
+#: src/blocks/search/parts/suggested.php:24
 msgid "Filter by what you asked for:"
 msgstr "Filtrar pelo que você pediu:"
 
-#: src/blocks/search/parts/suggested.php:30
+#: src/blocks/search/parts/suggested.php:31
 msgid "Apply this filter"
 msgstr "Aplicar este filtro"
 
-#: src/blocks/search/render.php:152
+#: src/blocks/search/render.php:156
 msgid "Published"
 msgstr "Publicado"
 
@@ -2074,18 +2074,18 @@ msgstr "Adicionar ao carrinho"
 
 #. translators: %s: the product's name.
 #: src/blocks/copilot/render.php:104
-#: src/blocks/search/render.php:142
+#: src/blocks/search/render.php:146
 #, php-format
 msgid "Add to cart: %s"
 msgstr "Adicionar ao carrinho: %s"
 
 #: src/blocks/copilot/render.php:110
-#: src/blocks/search/render.php:147
+#: src/blocks/search/render.php:151
 msgid "Added to your cart."
 msgstr "Adicionado ao seu carrinho."
 
 #: src/blocks/copilot/render.php:111
-#: src/blocks/search/render.php:148
+#: src/blocks/search/render.php:152
 msgid "It could not be added to the cart."
 msgstr "Não foi possível adicionar ao carrinho."
 
@@ -2374,7 +2374,7 @@ msgstr "Comparar"
 #. translators: %d: how many products, two to four.
 #: src/blocks/copilot/render.php:109
 #: src/blocks/related/render.php:56
-#: src/blocks/search/render.php:144
+#: src/blocks/search/render.php:148
 #, php-format
 msgid "Compare %d products"
 msgstr "Comparar %d produtos"
@@ -2382,7 +2382,7 @@ msgstr "Comparar %d produtos"
 #. translators: %s: a product's name.
 #: src/blocks/copilot/render.php:107
 #: src/blocks/related/render.php:162
-#: src/blocks/search/render.php:146
+#: src/blocks/search/render.php:150
 #, php-format
 msgid "Compare %s"
 msgstr "Comparar %s"
@@ -2724,7 +2724,7 @@ msgstr "Oferecer Montar meu kit"
 msgid "A visitor describes a plan and gets the products it needs, grouped by need, to put in the cart together."
 msgstr "O visitante descreve um plano e recebe os produtos de que ele precisa, agrupados por necessidade, para colocar no carrinho de uma vez."
 
-#: src/blocks/search/parts/suggested.php:39
+#: src/blocks/search/parts/suggested.php:40
 msgid "Undo"
 msgstr "Desfazer"
 
@@ -2782,7 +2782,7 @@ msgstr "O site SN %s responde a buscas sem chave."
 msgid "Ask about %s"
 msgstr "Pergunte sobre %s"
 
-#: src/blocks/search/render.php:175
+#: src/blocks/search/render.php:179
 msgid "Reading your search…"
 msgstr "Lendo sua busca…"
 
@@ -3747,3 +3747,13 @@ msgstr "um PDF que não está na busca (a indexação de PDFs está desligada, n
 #, js-format
 msgid "%s (PDF)"
 msgstr "%s (PDF)"
+
+#: src/blocks/search/parts/suggested.php:44
+msgid "Apply them anyway"
+msgstr "Aplicar mesmo assim"
+
+#. translators: %s: the filters read from the visitor's sentence, comma-separated.
+#: src/blocks/search/render.php:143
+#, php-format
+msgid "Nothing found with %s: showing results without it."
+msgstr "Nada encontrado com %s: mostrando resultados sem esse filtro."

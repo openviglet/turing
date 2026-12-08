@@ -7,7 +7,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-08T14:50:27+00:00\n"
+"POT-Creation-Date: 2026-12-08T15:03:41+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: viglet-turing-search\n"
@@ -726,7 +726,7 @@ msgstr ""
 
 #. translators: %s: the product's name.
 #: src/blocks/copilot/render.php:104
-#: src/blocks/search/render.php:142
+#: src/blocks/search/render.php:146
 #, php-format
 msgid "Add to cart: %s"
 msgstr ""
@@ -734,7 +734,7 @@ msgstr ""
 #. translators: %s: a product's name.
 #: src/blocks/copilot/render.php:107
 #: src/blocks/related/render.php:162
-#: src/blocks/search/render.php:146
+#: src/blocks/search/render.php:150
 #, php-format
 msgid "Compare %s"
 msgstr ""
@@ -742,18 +742,18 @@ msgstr ""
 #. translators: %d: how many products, two to four.
 #: src/blocks/copilot/render.php:109
 #: src/blocks/related/render.php:56
-#: src/blocks/search/render.php:144
+#: src/blocks/search/render.php:148
 #, php-format
 msgid "Compare %d products"
 msgstr ""
 
 #: src/blocks/copilot/render.php:110
-#: src/blocks/search/render.php:147
+#: src/blocks/search/render.php:151
 msgid "Added to your cart."
 msgstr ""
 
 #: src/blocks/copilot/render.php:111
-#: src/blocks/search/render.php:148
+#: src/blocks/search/render.php:152
 msgid "It could not be added to the cart."
 msgstr ""
 
@@ -987,16 +987,20 @@ msgstr ""
 msgid "Result pages"
 msgstr ""
 
-#: src/blocks/search/parts/suggested.php:23
+#: src/blocks/search/parts/suggested.php:24
 msgid "Filter by what you asked for:"
 msgstr ""
 
-#: src/blocks/search/parts/suggested.php:30
+#: src/blocks/search/parts/suggested.php:31
 msgid "Apply this filter"
 msgstr ""
 
-#: src/blocks/search/parts/suggested.php:39
+#: src/blocks/search/parts/suggested.php:40
 msgid "Undo"
+msgstr ""
+
+#: src/blocks/search/parts/suggested.php:44
+msgid "Apply them anyway"
 msgstr ""
 
 #: src/blocks/search/parts/toolbar.php:25
@@ -1047,26 +1051,32 @@ msgstr ""
 msgid "Understood: %s"
 msgstr ""
 
-#: src/blocks/search/render.php:151
+#. translators: %s: the filters read from the visitor's sentence, comma-separated.
+#: src/blocks/search/render.php:143
+#, php-format
+msgid "Nothing found with %s: showing results without it."
+msgstr ""
+
+#: src/blocks/search/render.php:155
 #: assets/admin/mapping.js:330
 #: assets/admin/mapping.js:587
 #: assets/admin/mapping.js:924
 msgid "Type"
 msgstr ""
 
-#: src/blocks/search/render.php:152
+#: src/blocks/search/render.php:156
 msgid "Published"
 msgstr ""
 
-#: src/blocks/search/render.php:154
+#: src/blocks/search/render.php:158
 #: src/includes/class-viglet-turing-mapping.php:469
 #: src/includes/class-viglet-turing-native-search.php:945
 msgid "Site"
 msgstr ""
 
 #. translators: %d: how many results Turing found.
-#: src/blocks/search/render.php:169
-#: src/blocks/search/render.php:171
+#: src/blocks/search/render.php:173
+#: src/blocks/search/render.php:175
 #: src/includes/class-viglet-turing-native-search.php:355
 #: src/includes/class-viglet-turing-native-search.php:357
 #: src/includes/class-viglet-turing-native-search.php:848
@@ -1077,17 +1087,17 @@ msgid_plural "%d results"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/blocks/search/render.php:173
+#: src/blocks/search/render.php:177
 #: src/includes/class-viglet-turing-native-search.php:359
 #: src/templates/search-results.php:113
 msgid "No results found. Try different keywords."
 msgstr ""
 
-#: src/blocks/search/render.php:175
+#: src/blocks/search/render.php:179
 msgid "Reading your search…"
 msgstr ""
 
-#: src/blocks/search/render.php:178
+#: src/blocks/search/render.php:182
 #: src/includes/class-viglet-turing-native-search.php:360
 msgid "Search is unavailable right now."
 msgstr ""

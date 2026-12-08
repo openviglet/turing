@@ -134,7 +134,10 @@ call, and with no language model in Viglet Turing nothing is offered.
 
 With **Apply them instead of suggesting** on as well, the filters are applied straight away
 and a line under the box says what was read: "Understood: Color: Red, Price: ≤ 200", with
-**Undo** to put the search back as it was typed. On a WooCommerce shop a price the sentence
+**Undo** to put the search back as it was typed. When the filters read find nothing, the
+block searches again without them and says so: "Nothing found with Event type: Exhibition:
+showing results without it", with **Apply them anyway**. A period or a price read from the
+sentence stays applied, and the sentence counts once in the search log. On a WooCommerce shop a price the sentence
 names ("under $400", "até R$ 400", "entre 100 e 300 reais", "over $50") is read by the block
 itself and filters the shop's price field, so it works even with no language model in
 Viglet Turing. Only an amount marked as money counts: "under 2 kg" is left alone. A size works
