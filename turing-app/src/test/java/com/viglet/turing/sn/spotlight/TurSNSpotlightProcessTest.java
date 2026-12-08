@@ -60,6 +60,8 @@ import com.viglet.turing.sn.persistence.repository.locale.TurSNSiteLocaleReposit
 import com.viglet.turing.sn.persistence.repository.spotlight.TurSNSiteSpotlightDocumentRepository;
 import com.viglet.turing.sn.persistence.repository.spotlight.TurSNSiteSpotlightRepository;
 import com.viglet.turing.sn.persistence.repository.spotlight.TurSNSiteSpotlightTermRepository;
+import com.viglet.turing.searchengine.TurSearchEnginePlugin;
+import com.viglet.turing.searchengine.result.TurSEResult;
 import com.viglet.turing.system.cache.TurCacheEvictionScheduler;
 
 /**
@@ -329,7 +331,7 @@ class TurSNSpotlightProcessTest {
                 when(turSpotlightCache.findTermsBySNSiteAndLanguage("demo-site", Locale.US)).thenReturn(List.of());
 
                 List<TurSNSiteSearchDocumentBean> docs = new ArrayList<>();
-                docs.add(TurSNSiteSearchDocumentBean.builder().fields(Map.of("title", "Doc")).build());
+                docs.add(TurSNSiteSearchDocumentBean.builder().fields(Map.<String, Object>of("title", "Doc")).build());
 
                 TurSNSpotlightProcess process = new TurSNSpotlightProcess(turSNSiteSpotlightRepository,
                                 turSNSiteSpotlightTermRepository, turSNSiteSpotlightDocumentRepository,
@@ -339,6 +341,125 @@ class TurSNSpotlightProcessTest {
                 process.addSpotlightToResults(context, null, site, Map.of(), Map.of(), docs);
 
                 assertThat(docs).hasSize(1);
+        }
+
+        // ─────────────────────────── T1444 ───────────────────────────
+
+        private static TurSNSiteSpotlightDocument pinned(int position, String referenceId, String link,
+                        String title) {
+                TurSNSiteSpotlightDocument document = new TurSNSiteSpotlightDocument();
+                document.setPosition(position);
+                document.setReferenceId(referenceId);
+                document.setLink(link);
+                document.setTitle(title);
+                return document;
+        }
+
+        private TurSNSpotlightProcess process() {
+                return new TurSNSpotlightProcess(turSNSiteSpotlightRepository,
+                                turSNSiteSpotlightTermRepository, turSNSiteSpotlightDocumentRepository,
+                                turSpotlightCache, turSNSiteLocaleRepository,
+                                new TurCacheEvictionScheduler(new ConcurrentMapCacheManager()));
+        }
+
+        private static TurSNSiteSearchContext searchContext() {
+                TurSNSearchParams searchParams = new TurSNSearchParams();
+                searchParams.setQ("guide");
+                searchParams.setLocale(Locale.US);
+                searchParams.setP(1);
+                searchParams.setRows(10);
+                return new TurSNSiteSearchContext("demo-site", new TurSNConfig(),
+                                new TurSEParameters(searchParams), Locale.US,
+                                URI.create("http://localhost/search?q=guide"));
+        }
+
+        private static TurSNSite titledSite() {
+                TurSNSite site = new TurSNSite();
+                site.setName("demo-site");
+                site.setDefaultTitleField("title");
+                return site;
+        }
+
+        @Test
+        void twoSpotlightsPinningOneDocumentShowItOnceAtTheBetterPosition() {
+                Map<Integer, List<TurSNSiteSpotlightDocument>> result = TurSNSpotlightProcess.byPosition(List.of(
+                                pinned(2, "doc-1", "/a", "A"), pinned(1, "doc-1", "/a", "A"),
+                                pinned(3, "doc-2", "/b", "B")));
+
+                assertThat(result).containsOnlyKeys(1, 3);
+                assertThat(result.get(1)).extracting(TurSNSiteSpotlightDocument::getReferenceId)
+                                .containsExactly("doc-1");
+        }
+
+        @Test
+        void aDocumentWithoutReferenceIdIsMergedByLinkAndOneWithNeitherIsKept() {
+                Map<Integer, List<TurSNSiteSpotlightDocument>> result = TurSNSpotlightProcess.byPosition(List.of(
+                                pinned(1, null, "/same", "A"), pinned(2, null, "/same", "A"),
+                                pinned(1, null, null, "X"), pinned(1, null, null, "Y")));
+
+                assertThat(result).containsOnlyKeys(1);
+                assertThat(result.get(1)).extracting(TurSNSiteSpotlightDocument::getTitle)
+                                .containsExactlyInAnyOrder("A", "X", "Y");
+        }
+
+        @Test
+        void aTitleThatRestatesTheFileNameShowsTheIndexedTitle() {
+                TurSearchEnginePlugin plugin = mock(TurSearchEnginePlugin.class);
+                when(plugin.findById(any(), any(), org.mockito.ArgumentMatchers.eq("doc-1")))
+                                .thenReturn(java.util.Optional.of(TurSEResult.builder()
+                                                .fields(Map.<String, Object>of("title", List.of("Formatting Guide"))).build()));
+
+                String title = process().displayTitle(searchContext(), plugin, titledSite(),
+                                pinned(1, "doc-1", "https://example.com/files/Style_Guide_2025.pdf",
+                                                "Style_Guide_2025"));
+
+                assertThat(title).isEqualTo("Formatting Guide");
+        }
+
+        @Test
+        void aBlankTitleShowsTheIndexedTitle() {
+                TurSearchEnginePlugin plugin = mock(TurSearchEnginePlugin.class);
+                when(plugin.findById(any(), any(), any())).thenReturn(java.util.Optional
+                                .of(TurSEResult.builder().fields(Map.<String, Object>of("title", "Formatting Guide")).build()));
+
+                assertThat(process().displayTitle(searchContext(), plugin, titledSite(),
+                                pinned(1, "doc-1", "/files/guide.pdf", " "))).isEqualTo("Formatting Guide");
+        }
+
+        @Test
+        void anEditorsTitleIsKeptWithoutLookingTheDocumentUp() {
+                TurSearchEnginePlugin plugin = mock(TurSearchEnginePlugin.class);
+
+                assertThat(process().displayTitle(searchContext(), plugin, titledSite(),
+                                pinned(1, "doc-1", "/files/Style_Guide_2025.pdf", "Read this first")))
+                                .isEqualTo("Read this first");
+                org.mockito.Mockito.verifyNoInteractions(plugin);
+        }
+
+        @Test
+        void aDocumentTheEngineCannotFindKeepsItsStoredTitle() {
+                TurSearchEnginePlugin plugin = mock(TurSearchEnginePlugin.class);
+                when(plugin.findById(any(), any(), any())).thenReturn(java.util.Optional.empty());
+
+                assertThat(process().displayTitle(searchContext(), plugin, titledSite(),
+                                pinned(1, "doc-1", "/files/Style_Guide_2025.pdf", "Style_Guide_2025")))
+                                .isEqualTo("Style_Guide_2025");
+        }
+
+        @Test
+        void thePinnedDocumentsOrganicCopyIsDropped() {
+                TurSNSiteSearchDocumentBean organicCopy = TurSNSiteSearchDocumentBean.builder()
+                                .fields(Map.of("id", "doc-1")).build();
+                TurSNSiteSearchDocumentBean other = TurSNSiteSearchDocumentBean.builder()
+                                .fields(Map.of("id", "doc-2")).build();
+                TurSNSiteSearchDocumentBean pinnedCopy = TurSNSiteSearchDocumentBean.builder().elevate(true)
+                                .fields(Map.of("id", "doc-1")).build();
+                List<TurSNSiteSearchDocumentBean> organic = List.of(organicCopy, other);
+                List<TurSNSiteSearchDocumentBean> page = new ArrayList<>(List.of(pinnedCopy, organicCopy, other));
+
+                TurSNSpotlightProcess.removeOrganicCopies(page, organic, Set.of("doc-1"));
+
+                assertThat(page).containsExactly(pinnedCopy, other);
         }
 
         // ─────────────────────────── T21 / §III.4 V2 ───────────────────────────

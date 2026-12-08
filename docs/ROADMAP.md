@@ -21,13 +21,12 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1444** (deps: —) **A promoted PDF shows its file name, not its indexed title, and two matching spotlights show the same document twice** — The promoted result reads worse than the same document in the list, and a query that matches two terms repeats it. → §CLXXXII.79
 
 ## Block CY — Filters from a sentence say what visitors say
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
-- 📋 **T1445** (deps: T1444) **Chat ignores the site's spotlights: a document the editors pinned for a query is never preferred in the answer** — What editors declare as the answer to a query shapes search but is lost in the assistant on the same site. → §CXCIII.4
+- 📋 **T1445** (deps: T1444 ✅) **Chat ignores the site's spotlights: a document the editors pinned for a query is never preferred in the answer** — What editors declare as the answer to a query shapes search but is lost in the assistant on the same site. → §CXCIII.4
 
 ## Done when — T1184
 

@@ -1821,6 +1821,7 @@
 - **T1441** — The WordPress answer and research draw source cards like AI mode, timeline dates in the page language, and the default instant search shows each result's type instead of its URL.
 - **T1442** — AI mode and the answer shimmer until their first words, and a research runs a top bar, says Planning the research until its steps arrive and pulses pending steps, all on aria-busy.
 - **T1443** — The search block names filters as its chips do (Type in the site language, post type names as values), puts a declared list of fields first, and can hide single-value filters (design §CLXXXII.78 superseded: viglet-core's manifest field spec has no facetPosition, so the order is a block setting the plugin applies).
+- **T1444** — A pinned document shows once per page, at the best position of the spotlights that pin it, and widget.spotlights shows the indexed title when the stored one is blank or only repeats the file name.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

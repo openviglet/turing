@@ -812,7 +812,8 @@ public class TurSNSearchProcess {
                                                 : new TurSNSiteSpellCheckBean())
                                 .setIcon(turSNSite.getIcon())
                                 .setLocales(responseLocales(snap, context.getUri()))
-                                .setSpotlights(responseSpotlights(context, turSNSite))
+                                .setSpotlights(responseSpotlights(context, turSNSite,
+                                                searchEnginePluginFactory.getPlugin(snap.pluginType())))
                                 // T1249 — clearing the facets keeps the secondary ones (the tab
                                 // the visitor is on).
                                 .setCleanUpFacets(TurSNUtils.removeFilterQueryByFieldNames(context.getUri(),
@@ -822,8 +823,12 @@ public class TurSNSearchProcess {
                                                 facetFieldsInFilterQuery));
         }
 
+        /**
+         * T1444 — each pinned document once, titled as the result list titles it
+         * when its stored title is blank or only restates its file name.
+         */
         private List<TurSNSiteSpotlightDocumentBean> responseSpotlights(
-                        TurSNSiteSearchContext context, TurSNSite turSNSite) {
+                        TurSNSiteSearchContext context, TurSNSite turSNSite, TurSearchEnginePlugin plugin) {
                 List<TurSNSiteSpotlightDocumentBean> turSNSiteSpotlightDocumentBeans = new ArrayList<>();
                 turSNSpotlightProcess.getSpotlightsFromQuery(context, turSNSite).forEach((key,
                                 value) -> value.forEach(document -> turSNSiteSpotlightDocumentBeans
@@ -834,7 +839,8 @@ public class TurSNSearchProcess {
                                                                 .setPosition(document.getPosition())
                                                                 .setReferenceId(document
                                                                                 .getReferenceId())
-                                                                .setTitle(document.getTitle())
+                                                                .setTitle(turSNSpotlightProcess.displayTitle(context,
+                                                                                plugin, turSNSite, document))
                                                                 .setType(document.getType()))));
                 turSNSiteSpotlightDocumentBeans.sort(Comparator
                                 .comparingInt(TurSNSiteSpotlightDocumentBean::getPosition));

@@ -62,7 +62,7 @@ import com.viglet.turing.shared.utils.TurTikaFileAttributes;
  * @author Alexandre Oliveira
  * @since 2026.3.8
  */
-final class TurSNFileTitle {
+public final class TurSNFileTitle {
 
     /** A first line longer than this is a paragraph, cut at a word. */
     static final int MAX_LENGTH = 200;
@@ -129,6 +129,15 @@ final class TurSNFileTitle {
         }
         String bare = bare(title);
         return !bare.isEmpty() && (bare.equals(bare(fileName)) || bare.equals(bare(withoutCopyNumber(fileName))));
+    }
+
+    /**
+     * T1444 — whether a title only restates the file name {@code url} ends with,
+     * by the rule {@link #restatesFileName(String, String)} states: what a
+     * spotlight document's stored title is checked against.
+     */
+    public static boolean restatesFileNameOf(String title, String url) {
+        return title != null && restatesFileName(title, lastSegment(url));
     }
 
     private static String withoutCopyNumber(String fileName) {

@@ -2410,35 +2410,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.79 PDF spotlight title and duplicate spotlight documents (T1444)
-
-Found on a client WordPress site: four spotlights made with
-`Viglet_Turing_Tuning::add_spotlight()` pin one PDF whose media title restates its file
-name (`Style_Guide_2025`); T1437 retitled the indexed document from its cover. `GET
-/api/sn/{site}/search?q=...` shows the file name in `spotlights`, and a query matching
-two of the terms lists the PDF twice.
-
-Cause, from the code:
-- Title: only the `spotlights` section, `TurSNSearchProcess.responseSpotlights`, shows
-  the stored title. The in-list path (`spotlightWithResults`) already reads the indexed
-  document through `findById`.
-- Duplicates: `TurSNSpotlightProcess.getSpotlightsFromQuery` collects each matching
-  spotlight's documents without merging, and both paths read it.
-
-Fix:
-- In `responseSpotlights`, a stored title that is blank or restates the link's file name
-  (`TurSNFileTitle.restatesFileName`, made reachable from `sn.spotlight`) is replaced by
-  the indexed title, found by `referenceId`. A title an editor typed is never touched, so
-  no flag is needed.
-- `getSpotlightsFromQuery` merges documents by `referenceId`, else by link (unmanaged
-  spotlights carry no `referenceId`), keeping the best position.
-- In-list path: a pinned document that also comes back as an organic hit on the page is
-  shown once, at its pinned position.
-
-Tests: two spotlights on one document; a document without `referenceId` merged by link;
-an editor's title kept; `findById` empty (another partition, deleted) keeps the stored
-title; the organic copy removed.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

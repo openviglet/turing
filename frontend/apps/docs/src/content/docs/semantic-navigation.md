@@ -562,6 +562,8 @@ Each document within a Spotlight has a configured **position**, the ordinal slot
 
 If a spotlight references a document by its Solr ID and that document exists in the index, the full indexed document is retrieved and injected with its live metadata. If the document is not found in the index (e.g., it was deleted or not yet indexed), the system falls back to the raw content configured directly in the spotlight: a manually defined title, description, URL, and type.
 
+A document appears once per page. When a query matches several spotlights that pin the same document (the same `referenceId`, or the same link when there is none), it is shown at the best of their positions. When the engine also returns a pinned document as an organic result on the same page, only the pinned copy is kept.
+
 ```text
 Search request: "annual report"
                     │
@@ -595,7 +597,7 @@ A document entry within a spotlight defines:
 |---|---|
 | **position** | The slot in the result list where this document is injected (1-based) |
 | **referenceId** | The `id` field value of the target document in the Solr index (optional, used in managed mode) |
-| **title** | Fallback title if the document is not found in the index |
+| **title** | Fallback title if the document is not found in the index, and the title the response's `widget.spotlights` shows. A blank title, or one that only repeats the link's file name, is shown as the indexed document's title instead |
 | **content** | Fallback description (max 2000 characters) |
 | **link** | Fallback URL |
 | **type** | Content type label shown in the UI |

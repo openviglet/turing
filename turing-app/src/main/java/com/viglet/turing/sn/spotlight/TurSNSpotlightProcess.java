@@ -24,11 +24,18 @@ import java.lang.invoke.MethodHandles;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+
+import org.apache.commons.lang3.StringUtils;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -69,6 +76,7 @@ import com.viglet.turing.searchengine.TurSEPaging;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import com.viglet.turing.sn.api.TurSNSiteRefs;
+import com.viglet.turing.sn.web.job.TurSNFileTitle;
 
 /**
  * @author Alexandre Oliveira
@@ -341,6 +349,8 @@ public class TurSNSpotlightProcess {
 		}
 
 		int maxPositionFromList = turSNSiteSearchDocumentsBean.size();
+		List<TurSNSiteSearchDocumentBean> organic = new ArrayList<>(turSNSiteSearchDocumentsBean);
+		Set<String> pinnedIds = new HashSet<>();
 
 		for (int currentPositionFromList = 0; currentPositionFromList < maxPositionFromList; currentPositionFromList++) {
 
@@ -363,6 +373,7 @@ public class TurSNSpotlightProcess {
 						continue;
 					}
 					if (turSEResult != null) {
+						pinnedIds.add(document.getReferenceId());
 						TurSNUtils.addSNDocumentWithPosition(context.getUri(), fieldExtMap, facetMap,
 								turSNSiteSearchDocumentsBean, turSEResult, true, currentPositionFromList);
 					} else {
@@ -381,6 +392,24 @@ public class TurSNSpotlightProcess {
 				}
 			}
 		}
+		removeOrganicCopies(turSNSiteSearchDocumentsBean, organic, pinnedIds);
+	}
+
+	/**
+	 * T1444 — a pinned document the engine also returned on this page is shown
+	 * once, where it was pinned: its organic copy is dropped.
+	 */
+	static void removeOrganicCopies(List<TurSNSiteSearchDocumentBean> page,
+			List<TurSNSiteSearchDocumentBean> organic, Set<String> pinnedIds) {
+		if (pinnedIds.isEmpty()) {
+			return;
+		}
+		Set<TurSNSiteSearchDocumentBean> organicSet = java.util.Collections
+				.newSetFromMap(new java.util.IdentityHashMap<>());
+		organicSet.addAll(organic);
+		page.removeIf(bean -> organicSet.contains(bean) && bean.getFields() != null
+				&& Optional.ofNullable(bean.getFields().get("id")).map(Object::toString)
+						.filter(pinnedIds::contains).isPresent());
 	}
 
 	public Map<Integer, List<TurSNSiteSpotlightDocument>> getSpotlightsFromQuery(TurSNSiteSearchContext context,
@@ -412,22 +441,67 @@ public class TurSNSpotlightProcess {
 					}
 				});
 
-		Map<Integer, List<TurSNSiteSpotlightDocument>> turSNSiteSpotlightDocumentMap = new HashMap<>();
-		turSNSiteSpotlights.forEach(spotlight -> {
-			Set<TurSNSiteSpotlightDocument> turSNSiteSpotlightDocuments = turSNSiteSpotlightDocumentRepository
-					.findByTurSNSiteSpotlight(spotlight);
-			if (turSNSiteSpotlightDocuments != null && !turSNSiteSpotlightDocuments.isEmpty()) {
-				turSNSiteSpotlightDocuments.forEach(document -> {
-					if (turSNSiteSpotlightDocumentMap.containsKey(document.getPosition())) {
-						turSNSiteSpotlightDocumentMap.get(document.getPosition()).add(document);
-					} else {
-						turSNSiteSpotlightDocumentMap.put(document.getPosition(),
-								new ArrayList<>(List.of(document)));
-					}
-				});
-			}
-		});
-		return turSNSiteSpotlightDocumentMap;
+		List<TurSNSiteSpotlightDocument> documents = new ArrayList<>();
+		turSNSiteSpotlights.forEach(spotlight -> Optional
+				.ofNullable(turSNSiteSpotlightDocumentRepository.findByTurSNSiteSpotlight(spotlight))
+				.ifPresent(documents::addAll));
+		return byPosition(documents);
+	}
+
+	/**
+	 * T1444 — the documents of every spotlight a query matched, by position, each
+	 * document once. Two spotlights that pin the same document (by
+	 * {@code referenceId}, else by link: a spotlight sent by an indexing job carries
+	 * no {@code referenceId}) show it once, at the better of their positions. A
+	 * document with neither is never merged, since nothing says it repeats another.
+	 */
+	static Map<Integer, List<TurSNSiteSpotlightDocument>> byPosition(
+			Collection<TurSNSiteSpotlightDocument> documents) {
+		Set<String> seen = new HashSet<>();
+		Map<Integer, List<TurSNSiteSpotlightDocument>> byPosition = new HashMap<>();
+		documents.stream()
+				.sorted(Comparator.comparingInt(TurSNSiteSpotlightDocument::getPosition))
+				.filter(document -> Optional.ofNullable(sameDocumentKey(document)).map(seen::add).orElse(true))
+				.forEach(document -> byPosition.computeIfAbsent(document.getPosition(), p -> new ArrayList<>())
+						.add(document));
+		return byPosition;
+	}
+
+	private static String sameDocumentKey(TurSNSiteSpotlightDocument document) {
+		if (StringUtils.isNotBlank(document.getReferenceId())) {
+			return "id:" + document.getReferenceId();
+		}
+		return StringUtils.isNotBlank(document.getLink()) ? "link:" + document.getLink() : null;
+	}
+
+	/**
+	 * T1444 — the title a spotlight document is shown with in the response's
+	 * {@code spotlights}. The title stored with the spotlight wins, unless it is
+	 * blank or only restates the file name its link ends with (an upload nobody
+	 * retitled): then the indexed document's title, found by {@code referenceId},
+	 * is shown instead, as the result list shows it. A title an editor typed is
+	 * never replaced, and a document the engine cannot find keeps its stored one.
+	 */
+	public String displayTitle(TurSNSiteSearchContext context, TurSearchEnginePlugin plugin, TurSNSite turSNSite,
+			TurSNSiteSpotlightDocument document) {
+		String stored = document.getTitle();
+		if (plugin == null || StringUtils.isBlank(document.getReferenceId())
+				|| (StringUtils.isNotBlank(stored) && !TurSNFileTitle.restatesFileNameOf(stored, document.getLink()))) {
+			return stored;
+		}
+		return plugin.findById(context, TurSNSiteRefs.toSE(turSNSite), document.getReferenceId())
+				.map(TurSEResult::getFields)
+				.map(fields -> fields.get(turSNSite.getDefaultTitleField()))
+				.map(TurSNSpotlightProcess::firstText)
+				.filter(StringUtils::isNotBlank)
+				.orElse(stored);
+	}
+
+	private static String firstText(Object value) {
+		if (value instanceof Collection<?> values) {
+			return values.stream().filter(Objects::nonNull).map(Object::toString).findFirst().orElse(null);
+		}
+		return value == null ? null : value.toString();
 	}
 
 	/**

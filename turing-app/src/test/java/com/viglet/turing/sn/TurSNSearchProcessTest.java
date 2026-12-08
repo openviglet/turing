@@ -976,6 +976,9 @@ class TurSNSearchProcessTest {
                 when(turSNSpotlightProcess.getSpotlightsFromQuery(any(),
                                 argThat(s -> s != null && "site-id".equals(s.getId()))))
                                 .thenReturn(Map.of(1, List.of(spotlight)));
+                // T1444 — the title is resolved through the plugin the site's engine names.
+                when(turSNSpotlightProcess.displayTitle(any(), org.mockito.ArgumentMatchers.same(plugin), any(),
+                                org.mockito.ArgumentMatchers.same(spotlight))).thenReturn("Spotlight");
 
                 TurSEResults seResults = TurSEResults.builder()
                                 .results(List.of(TurSEResult.builder().fields(Map.of("title", "Doc")).build()))
