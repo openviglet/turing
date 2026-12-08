@@ -414,18 +414,23 @@ function render( s ) {
 			: labels.none;
 		results = s.documents.slice( 0, shown ).map( ( d ) => {
 			const type = documentType( d.raw?.fields );
+			const group = typeLabels?.[ type ] || type;
 			return {
 				kind: 'result',
 				id: String( d.raw?.fields?.id ?? '' ),
 				url: siteUrl( d.url, d.raw?.fields?.id ),
 				title: plainText( d.title ) || d.url,
-				meta: meta( d.raw?.fields || {} ),
+				// Turing T1441: the default layout names the type where the immersive one
+				// heads a group with it; the address is the link, not a line of its own.
+				meta: [ immersive ? '' : group, meta( d.raw?.fields || {} ) ]
+					.filter( Boolean )
+					.join( ' · ' ),
 				image: siteImage( d.image, d.url, d.raw?.fields?.id ),
 				snippet: plainText( d.description ),
 				lines: cardLines( d.raw?.fields || {} ),
 				type,
 				typeKey: typeKey( d.raw?.fields ),
-				group: typeLabels?.[ type ] || type,
+				group,
 			};
 		} );
 		if ( immersive ) {
@@ -499,9 +504,6 @@ function optionFor( result, i ) {
 	option.append( make( 'span', 'title', {}, result.title ) );
 	if ( result.meta ) {
 		option.append( make( 'span', 'meta', {}, result.meta ) );
-	}
-	if ( 'result' === result.kind ) {
-		option.append( make( 'span', 'url', {}, result.url ) );
 	}
 	// The input keeps the focus; a click on a result only opens it.
 	option.addEventListener( 'mousedown', ( event ) => event.preventDefault() );

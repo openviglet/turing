@@ -44,6 +44,7 @@ import {
 	siteImage,
 	siteSelection,
 	fromParam,
+	hostOf,
 	preferenceFrom,
 	readingFilters,
 	researchView,
@@ -921,6 +922,9 @@ const { state, actions } = store( 'viglet-turing/search', {
 							number,
 							title: source.title || source.url,
 							url: siteUrl( source.url, source.sourceId ),
+							host: hostOf(
+								siteUrl( source.url, source.sourceId )
+							),
 						} )
 					);
 				} );
@@ -2931,16 +2935,12 @@ function aiSources( message, citable ) {
 		.filter( ( s ) => s.url && ! seen.has( s.url ) && seen.add( s.url ) )
 		.map( ( s, i ) => {
 			const url = siteUrl( s.url, s.sourceId );
-			let host = '';
-			try {
-				host = new URL( url, window.location.href ).hostname;
-			} catch {}
 			return {
 				key: `${ url }#${ i }`,
 				number: s.number ?? i + 1,
 				title: s.title || url,
 				url,
-				host,
+				host: hostOf( url ),
 			};
 		} );
 }

@@ -1291,6 +1291,21 @@ export function readingFilters( applied, before ) {
 }
 
 /**
+ * The host a source card names under its title (T1375, Turing T1441): the address's host name,
+ * or empty for one that is not an address.
+ *
+ * @param {string} url The source's address.
+ * @return {string} The host name.
+ */
+export function hostOf( url ) {
+	try {
+		return new URL( url, window.location.href ).hostname;
+	} catch {
+		return '';
+	}
+}
+
+/**
  * What the search block's research view draws from the SDK's research state (Turing T1220,
  * T1404): the plan's steps, each marked done and empty once its retrieval ran, the cited
  * sections, the dated sources, what the sources don't cover, and every cited source once, by
@@ -1301,6 +1316,11 @@ export function readingFilters( applied, before ) {
  * @return {{summary: string, steps: Object[], sections: Object[], timeline: Object[], uncovered: string[], sources: Object[]}} The view.
  */
 export function researchView( research ) {
+	// Turing T1441: a timeline date as the page's language writes it, the ISO kept for <time>.
+	const dateLabel = ( date ) => {
+		const at = new Date( date );
+		return isNaN( at ) ? String( date ?? '' ) : formatCardDate( at );
+	};
 	const sources = citedSources(
 		( research.sections || [] ).map( ( section ) => section.text ),
 		Object.values( research.sourceGroups || {} )
@@ -1313,6 +1333,7 @@ export function researchView( research ) {
 		number,
 		title: source.title || source.url,
 		url: siteUrl( source.url, source.id ),
+		host: hostOf( siteUrl( source.url, source.id ) ),
 	} ) );
 	return {
 		summary: research.summary || '',
@@ -1330,6 +1351,7 @@ export function researchView( research ) {
 		timeline: ( research.timeline || [] ).map( ( entry ) => ( {
 			key: `${ entry.source }-${ entry.date }`,
 			date: entry.date,
+			label: dateLabel( entry.date ),
 			title: entry.title,
 			url: entry.url,
 		} ) ),

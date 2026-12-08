@@ -2408,21 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.76 One finished look for every AI surface (T1441)
-
-Comparing the plugin's three AI surfaces on an education site (2026-12-08):
-
-- AI mode draws a finished card: label, bordered body, numbered source cards, follow-up field.
-- The search answer on the All tab and the Go deeper research draw plain text: a small grey label, sources as an underlined link list (15 in one research), "Isto ajudou? Sim Não" loose under them.
-- The research timeline prints ISO dates ("2017-03-30"), passed through as `entry.date` by `researchView` (search.js:1303), where the rest of the page writes "30 de mar. de 2017". T1428 feeds ISO to grounding, but the display should localise it.
-- The instant-search overlay (Ctrl+K), in its default layout, prints the full URL under every result (overlay.js:504), with no type. That costs a line per result and does not help a visitor choose. The immersive layout already groups by type with thumbnails (D311); the default layout has the `typeLabels` it needs and only has to use them.
-
-Expected: the search answer and research reuse AI mode's card and source cards; timeline
-dates are formatted in the site locale the way result dates already are; the overlay
-shows the type and site (as the results page cards do) instead of the raw URL.
-
-Workaround: none; the consumer's FI221 waits on this line.
-
 ### CLXXXII.77 A visible busy state for AI mode and research (T1442)
 
 Seen on an education site's search page (WordPress plugin, search block with `aiMode`,

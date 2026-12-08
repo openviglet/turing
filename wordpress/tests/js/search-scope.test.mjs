@@ -156,6 +156,19 @@ test( 'a research becomes steps, sections, a timeline and its sources once each'
 	assert.equal( view.sections[ 0 ].text, 'Two courses [1].' );
 	assert.deepEqual( view.uncovered, [ 'Budget' ] );
 	assert.equal( view.timeline[ 0 ].date, '2024-01-02' );
+	// Turing T1441: the date the timeline shows is the page language's, not the ISO.
+	assert.equal(
+		view.timeline[ 0 ].label,
+		new Intl.DateTimeFormat( document.documentElement.lang || undefined, {
+			dateStyle: 'medium',
+			timeZone: 'UTC',
+		} ).format( new Date( '2024-01-02' ) )
+	);
+	assert.notEqual( view.timeline[ 0 ].label, '2024-01-02' );
+	assert.deepEqual(
+		view.sources.map( ( s ) => s.host ),
+		[ 'c.example', 'b.example' ]
+	);
 } );
 
 // Turing T1404b: the overlay and the assistant open a research on the search page.

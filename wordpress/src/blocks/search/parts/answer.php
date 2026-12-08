@@ -19,14 +19,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<p class="viglet-turing-search__answer-paused" role="status" hidden data-wp-bind--hidden="!state.showAnswerPaused" data-wp-text="state.answerRefusedLabel"></p>
 	<section class="viglet-turing-search__answer" aria-labelledby="<?php echo esc_attr( $viglet_turing_id ); ?>-answer" hidden data-wp-bind--hidden="!state.showAnswer" data-wp-bind--aria-busy="state.answerStreaming">
 		<h2 class="viglet-turing-search__answer-label" id="<?php echo esc_attr( $viglet_turing_id ); ?>-answer"><?php esc_html_e( 'Answer generated from this site', 'viglet-turing-search' ); ?></h2>
-		<div class="viglet-turing-search__answer-text" data-wp-watch="callbacks.renderAnswer" data-wp-on--click="actions.answerCitationClicked"></div>
-		<ol class="viglet-turing-search__sources" aria-label="<?php esc_attr_e( 'Sources', 'viglet-turing-search' ); ?>">
-			<template data-wp-each--source="state.answerSources" data-wp-each-key="context.source.key">
-				<li data-wp-bind--value="context.source.number">
-					<a data-wp-bind--href="context.source.url" data-wp-text="context.source.title" data-wp-on--click="actions.citationClicked"></a>
-				</li>
-			</template>
-		</ol>
+		<div class="viglet-turing-search__answer-body">
+			<div class="viglet-turing-search__answer-text" data-wp-watch="callbacks.renderAnswer" data-wp-on--click="actions.answerCitationClicked"></div>
+			<ol class="viglet-turing-search__sources" aria-label="<?php esc_attr_e( 'Sources', 'viglet-turing-search' ); ?>" hidden data-wp-bind--hidden="!state.answerSources.length">
+				<template data-wp-each--source="state.answerSources" data-wp-each-key="context.source.key">
+					<li class="viglet-turing-search__source" data-wp-bind--value="context.source.number">
+						<a data-wp-bind--href="context.source.url" data-wp-on--click="actions.citationClicked">
+							<span class="viglet-turing-search__source-title" data-wp-text="context.source.title"></span>
+							<span class="viglet-turing-search__source-host" data-wp-text="context.source.host"></span>
+						</a>
+					</li>
+				</template>
+			</ol>
+		</div>
 		<p class="viglet-turing-search__answer-feedback" data-wp-bind--hidden="state.answerRated">
 			<?php esc_html_e( 'Was this helpful?', 'viglet-turing-search' ); ?>
 			<button type="button" class="viglet-turing-search__link" data-wp-on--click="actions.answerHelpful"><?php esc_html_e( 'Yes', 'viglet-turing-search' ); ?></button>
@@ -59,7 +64,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<h3><?php esc_html_e( 'Timeline', 'viglet-turing-search' ); ?></h3>
 			<ol>
 				<template data-wp-each--entry="state.research.timeline" data-wp-each-key="context.entry.key">
-					<li><time data-wp-bind--datetime="context.entry.date" data-wp-text="context.entry.date"></time> <a data-wp-bind--href="context.entry.url" data-wp-text="context.entry.title"></a></li>
+					<li><time data-wp-bind--datetime="context.entry.date" data-wp-text="context.entry.label"></time> <a data-wp-bind--href="context.entry.url" data-wp-text="context.entry.title"></a></li>
 				</template>
 			</ol>
 		</div>
@@ -71,10 +76,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</template>
 			</ul>
 		</div>
-		<ol class="viglet-turing-search__sources" aria-label="<?php esc_attr_e( 'Sources', 'viglet-turing-search' ); ?>">
+		<ol class="viglet-turing-search__sources viglet-turing-search__sources--grid" aria-label="<?php esc_attr_e( 'Sources', 'viglet-turing-search' ); ?>">
 			<template data-wp-each--source="state.research.sources" data-wp-each-key="context.source.key">
-				<li data-wp-bind--value="context.source.number">
-					<a data-wp-bind--href="context.source.url" data-wp-text="context.source.title"></a>
+				<li class="viglet-turing-search__source" data-wp-bind--value="context.source.number">
+					<a data-wp-bind--href="context.source.url">
+						<span class="viglet-turing-search__source-title" data-wp-text="context.source.title"></span>
+						<span class="viglet-turing-search__source-host" data-wp-text="context.source.host"></span>
+					</a>
 				</li>
 			</template>
 		</ol>

@@ -34,7 +34,7 @@ With **Instant search from anywhere** on, Ctrl+K (⌘K on a Mac) and the theme's
 box open a search that answers as the visitor types, and Enter takes the query to the full
 search page. **Instant search layout** picks how it looks:
 
-- **A list of titles**: the first six results, each with its date and address.
+- **A list of titles**: the first six results, each with its type, its site when it is another site's, and its date.
 - **Immersive**: up to twelve results grouped by type ("Posts", "Pages", "PDF files"), each
   with its image, date and first card field, and a **See all** per type that opens the
   results page filtered to that type. Before anything is typed it lists this browser's
@@ -56,7 +56,7 @@ search page. **Instant search layout** picks how it looks:
 
 The instant search takes its background and text colours from the theme's `base` and
 `contrast` colours. Its supporting text (the keyboard hint, the result count and each
-result's address) is a solid grey mixed three quarters of the way from the background to
+result's type and date) is a solid grey mixed three quarters of the way from the background to
 the text, so it keeps its contrast with a theme's own colours. A theme can set another in
 `--viglet-turing-overlay-muted` on `.viglet-turing-overlay`.
 
@@ -97,6 +97,12 @@ text is a link to its source, and the citations are numbered 1, 2, 3 in the orde
 first cites them, the same numbers as the source list beside it. An answer that uses a single
 source cites it as [1], whatever its place in Viglet Turing's retrieval. This needs the JS SDK
 of Viglet Turing 2026.3.8 or later, which the plugin ships with.
+
+**How the answer looks.** The block's answer and a research are drawn as AI mode draws its
+answers: each source a card with its title and its site's host, beside the answer on a wide
+screen and below it on a phone, a research's sources in as many columns as fit, and **Was
+this helpful?** on a line of its own with its answers as small buttons. A research's timeline
+writes its dates the way the page's language writes the results' dates.
 
 **Go deeper.** When the block shows an answer, the answer ends with **Go deeper**. It runs a
 [deep-dive research](/docs/rest-api/#deep-dive-research) on the same question, inside the

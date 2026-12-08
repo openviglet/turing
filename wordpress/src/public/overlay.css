@@ -80,17 +80,10 @@
 	font-weight: 600;
 }
 
-/* The result's date and first card field (D305). */
+/* The result's type (in the default layout, T1441), site, date and first card field (D305). */
 .viglet-turing-overlay__meta {
-	font-size: 0.85rem;
-}
-
-.viglet-turing-overlay__url {
 	color: var(--viglet-turing-overlay-muted);
-	font-size: 0.8rem;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	font-size: 0.85rem;
 }
 
 .viglet-turing-overlay__all {
