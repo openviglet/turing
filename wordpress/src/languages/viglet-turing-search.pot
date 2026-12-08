@@ -7,7 +7,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T00:28:31+00:00\n"
+"POT-Creation-Date: 2026-12-08T14:50:27+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: viglet-turing-search\n"
@@ -28,7 +28,7 @@ msgid "Connection"
 msgstr ""
 
 #: src/admin/views/settings-page.php:44
-#: src/includes/class-viglet-turing-cli.php:97
+#: src/includes/class-viglet-turing-cli.php:98
 msgid "Indexing"
 msgstr ""
 
@@ -38,7 +38,7 @@ msgstr ""
 #: src/includes/class-viglet-turing-post-state.php:110
 #: assets/admin/insights.js:166
 #: assets/admin/insights.js:355
-#: assets/admin/tuning.js:399
+#: assets/admin/tuning.js:433
 #: src/admin/js/editor-panel.js:324
 #: src/admin/js/search-block-editor.js:113
 msgid "Search"
@@ -48,7 +48,7 @@ msgstr ""
 #: assets/admin/insights.js:176
 #: assets/admin/mapping.js:943
 #: assets/admin/tuning.js:276
-#: assets/admin/tuning.js:409
+#: assets/admin/tuning.js:443
 msgid "Actions"
 msgstr ""
 
@@ -1378,7 +1378,7 @@ msgstr ""
 
 #. translators: 1: the post id, 2: why sending it failed.
 #: src/includes/class-viglet-turing-cli-queue.php:60
-#: src/includes/class-viglet-turing-cli.php:182
+#: src/includes/class-viglet-turing-cli.php:183
 #, php-format
 msgid "Post %1$d: %2$s"
 msgstr ""
@@ -1417,48 +1417,54 @@ msgstr ""
 msgid "Fields not provisioned: %s"
 msgstr ""
 
-#: src/includes/class-viglet-turing-cli.php:111
+#: src/includes/class-viglet-turing-cli.php:112
 msgid "Reindexing"
 msgstr ""
 
 #. translators: %s: why the sweep did not run or failed.
-#: src/includes/class-viglet-turing-cli.php:115
+#: src/includes/class-viglet-turing-cli.php:116
 #, php-format
 msgid "Sweep: %s"
 msgstr ""
 
 #. translators: %d: documents removed from Turing.
-#: src/includes/class-viglet-turing-cli.php:118
+#: src/includes/class-viglet-turing-cli.php:119
 #, php-format
 msgid "Swept %d documents WordPress no longer publishes."
 msgstr ""
 
 #. translators: %d: documents that would be removed.
-#: src/includes/class-viglet-turing-cli.php:153
+#: src/includes/class-viglet-turing-cli.php:154
 #, php-format
 msgid "%d documents would be removed."
 msgstr ""
 
 #. translators: %d: documents removed.
-#: src/includes/class-viglet-turing-cli.php:155
+#: src/includes/class-viglet-turing-cli.php:156
 #, php-format
 msgid "%d documents removed."
 msgstr ""
 
+#. translators: 1: PDFs sent with their file, 2: PDFs removed from search, 3: PDFs left alone.
+#: src/includes/class-viglet-turing-cli.php:190
+#, php-format
+msgid "PDFs: %1$d sent, %2$d removed (no longer in search),%3$d left alone (PDF indexing is off)."
+msgstr ""
+
 #. translators: %d: posts sent that Turing did not answer for in time.
-#: src/includes/class-viglet-turing-cli.php:188
+#: src/includes/class-viglet-turing-cli.php:201
 #, php-format
 msgid "Viglet Turing did not answer in time for %d posts. They were sent and Viglet Turing may still be indexing them: wp turing status shows what it holds."
 msgstr ""
 
 #. translators: 1: posts sent, 2: posts sent without an answer, 3: posts that failed.
-#: src/includes/class-viglet-turing-cli.php:193
+#: src/includes/class-viglet-turing-cli.php:206
 #, php-format
 msgid "%1$d sent, %2$d not confirmed, %3$d failed."
 msgstr ""
 
 #. translators: 1: posts sent, 2: posts that failed.
-#: src/includes/class-viglet-turing-cli.php:196
+#: src/includes/class-viglet-turing-cli.php:209
 #, php-format
 msgid "%1$d sent, %2$d failed."
 msgstr ""
@@ -1683,14 +1689,14 @@ msgid "Viglet Turing answered an AI call again: the AI budget is no longer exhau
 msgstr ""
 
 #. translators: %d: how many documents were indexed.
-#: src/includes/class-viglet-turing-indexer.php:325
+#: src/includes/class-viglet-turing-indexer.php:337
 #: assets/admin/setup.js:133
 #, php-format,js-format
 msgid "Indexing complete. %d documents indexed."
 msgstr ""
 
 #. translators: 1: documents indexed so far, 2: documents to index in all.
-#: src/includes/class-viglet-turing-indexer.php:327
+#: src/includes/class-viglet-turing-indexer.php:339
 #, php-format
 msgid "Indexed %1$d of %2$d documents..."
 msgstr ""
@@ -1874,11 +1880,15 @@ msgstr ""
 msgid "Search (Ctrl+K)"
 msgstr ""
 
-#: src/includes/class-viglet-turing-operations.php:264
+#: src/includes/class-viglet-turing-operations.php:172
+msgid "Viglet Turing did not take the PDF."
+msgstr ""
+
+#: src/includes/class-viglet-turing-operations.php:310
 msgid "Viglet Turing could not be searched for this site's documents."
 msgstr ""
 
-#: src/includes/class-viglet-turing-operations.php:319
+#: src/includes/class-viglet-turing-operations.php:365
 #: src/includes/class-viglet-turing-reindex.php:340
 msgid "Skipped: the reindex had failures."
 msgstr ""
@@ -2019,33 +2029,37 @@ msgstr ""
 msgid "None of these posts can be promoted: %s."
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:258
+#: src/includes/class-viglet-turing-tuning.php:281
 msgid "behind a password"
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:261
+#: src/includes/class-viglet-turing-tuning.php:286
+msgid "a PDF that is not in search (PDF indexing is off, no post in search holds it, or the file is too large)"
+msgstr ""
+
+#: src/includes/class-viglet-turing-tuning.php:287
 msgid "not published in search"
 msgstr ""
 
 #. translators: %s: the post type's name.
-#: src/includes/class-viglet-turing-tuning.php:275
+#: src/includes/class-viglet-turing-tuning.php:301
 #, php-format
 msgid "its type %s is not shown by WordPress (the viglet_turing_spotlight_pinnable filter can let it in)"
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:280
+#: src/includes/class-viglet-turing-tuning.php:306
 msgid "its document has no web address"
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:364
+#: src/includes/class-viglet-turing-tuning.php:390
 msgid "newer first"
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:367
+#: src/includes/class-viglet-turing-tuning.php:393
 msgid "sticky posts first"
 msgstr ""
 
-#: src/includes/class-viglet-turing-tuning.php:488
+#: src/includes/class-viglet-turing-tuning.php:514
 msgid "Only what this plugin added can be removed here; change the rest in Viglet Turing's console."
 msgstr ""
 
@@ -3025,111 +3039,117 @@ msgstr ""
 msgid "Add synonym"
 msgstr ""
 
-#: assets/admin/tuning.js:385
+#. translators: %s: a PDF's title in the media library.
+#: assets/admin/tuning.js:377
+#, js-format
+msgid "%s (PDF)"
+msgstr ""
+
+#: assets/admin/tuning.js:419
 msgid "Promoted results"
 msgstr ""
 
-#: assets/admin/tuning.js:389
+#: assets/admin/tuning.js:423
 msgid "Up to three posts shown first, as featured, when a visitor searches for these words."
 msgstr ""
 
-#: assets/admin/tuning.js:402
-#: assets/admin/tuning.js:528
+#: assets/admin/tuning.js:436
+#: assets/admin/tuning.js:562
 msgid "Shown first"
 msgstr ""
 
 #. translators: %s: the search the posts are promoted for.
-#: assets/admin/tuning.js:431
+#: assets/admin/tuning.js:465
 #, js-format
 msgid "Remove the promotion for %s"
 msgstr ""
 
-#: assets/admin/tuning.js:473
+#: assets/admin/tuning.js:507
 msgid "When visitors search for"
 msgstr ""
 
-#: assets/admin/tuning.js:483
+#: assets/admin/tuning.js:517
 msgid "Find a post to show first"
 msgstr ""
 
-#: assets/admin/tuning.js:492
+#: assets/admin/tuning.js:526
 msgid "Posts found"
 msgstr ""
 
 #. translators: %s: a post's title.
-#: assets/admin/tuning.js:513
+#: assets/admin/tuning.js:547
 #, js-format
 msgid "Show %s first"
 msgstr ""
 
-#: assets/admin/tuning.js:520
+#: assets/admin/tuning.js:554
 msgid "Add"
 msgstr ""
 
 #. translators: %s: a post's title.
-#: assets/admin/tuning.js:548
+#: assets/admin/tuning.js:582
 #, js-format
 msgid "Take %s out"
 msgstr ""
 
-#: assets/admin/tuning.js:555
+#: assets/admin/tuning.js:589
 msgid "Take out"
 msgstr ""
 
-#: assets/admin/tuning.js:570
+#: assets/admin/tuning.js:604
 msgid "Promote"
 msgstr ""
 
-#: assets/admin/tuning.js:599
-#: assets/admin/tuning.js:613
+#: assets/admin/tuning.js:633
+#: assets/admin/tuning.js:647
 msgid "Boosts"
 msgstr ""
 
-#: assets/admin/tuning.js:617
+#: assets/admin/tuning.js:651
 msgid "Rank some posts higher among the results that match. A boost never adds a result, it only changes the order."
 msgstr ""
 
-#: assets/admin/tuning.js:624
+#: assets/admin/tuning.js:658
 msgid "Viglet Turing did not say which boosts are set; saving replaces them."
 msgstr ""
 
-#: assets/admin/tuning.js:643
+#: assets/admin/tuning.js:677
 msgid "Newer first"
 msgstr ""
 
-#: assets/admin/tuning.js:647
+#: assets/admin/tuning.js:681
 msgid "Recently published posts rank higher."
 msgstr ""
 
-#: assets/admin/tuning.js:656
+#: assets/admin/tuning.js:690
 msgid "Sticky posts first"
 msgstr ""
 
-#: assets/admin/tuning.js:660
+#: assets/admin/tuning.js:694
 msgid "Posts marked “Stick to the top of the blog” rank higher."
 msgstr ""
 
-#: assets/admin/tuning.js:669
+#: assets/admin/tuning.js:703
 msgid "By post type"
 msgstr ""
 
-#: assets/admin/tuning.js:674
+#: assets/admin/tuning.js:708
 msgid "Up ranks a type’s posts higher; Down ranks every other type higher."
 msgstr ""
 
-#: assets/admin/tuning.js:691
+#: assets/admin/tuning.js:725
 msgid "Up"
 msgstr ""
 
-#: assets/admin/tuning.js:698
+#: assets/admin/tuning.js:732
 msgid "Normal"
 msgstr ""
 
-#: assets/admin/tuning.js:705
+#: assets/admin/tuning.js:739
 msgid "Down"
 msgstr ""
 
-#: assets/admin/tuning.js:725
+#: assets/admin/tuning.js:759
 msgid "Save boosts"
 msgstr ""
 

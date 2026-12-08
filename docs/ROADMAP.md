@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1438** (deps: —) **A PDF that is in search cannot be promoted in a spotlight: the plugin says it is not published in search** — A site's most requested document, often a PDF, cannot be pinned for the searches that ask for it. → §CLXXXII.73
 - 📋 **T1439** (deps: —) **A filter read from the phrase can misread a proper name as a facet value or leave zero results with no fallback** — The visitor gets an empty or off-topic page for a query whose plain search has good results. → §CLXXXII.74
 - 📋 **T1440** (deps: —) **Citations are numbered by retrieval rank, so an answer with one source cites [3] and shows a source numbered 3** — A citation 3 with no 1 or 2 makes the reader think sources are missing, which undercuts trust in the answer. → §CLXXXII.75
 - 📋 **T1441** (deps: —) **The All-tab answer and research draw as plain text with ISO timeline dates, and the overlay prints raw URLs** — The same AI looks finished in AI mode and unfinished elsewhere, and raw URLs and ISO dates crowd out what helps a visitor choose. → §CLXXXII.76

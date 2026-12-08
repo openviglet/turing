@@ -214,6 +214,75 @@ final class TuningTest extends PluginTestCase {
 		$this->assertStringContainsString( 'post 99, no such post', $message );
 	}
 
+	/**
+	 * Turing T1438: a PDF in search, an attachment never published as a post, is promoted at
+	 * its file, titled and typed as its document in search, with its caption as excerpt.
+	 *
+	 * @return string The file standing for the PDF, to delete.
+	 */
+	private function spotlight_pdf( int $parent_status_id = 1 ): string {
+		$this->spotlight_posts();
+		$file = (string) tempnam( sys_get_temp_dir(), 'pdf' );
+		file_put_contents( $file, '%PDF-1.4 handbook' );
+		$posts = array(
+			1  => new \WP_Post(
+				array(
+					'ID'          => 1,
+					'post_title'  => 'Public',
+					'post_status' => 1 === $parent_status_id ? 'publish' : 'draft',
+				)
+			),
+			20 => new \WP_Post(
+				array(
+					'ID'             => 20,
+					'post_type'      => 'attachment',
+					'post_status'    => 'inherit',
+					'post_mime_type' => 'application/pdf',
+					'post_parent'    => 1,
+					'post_title'     => 'Student handbook',
+					'post_excerpt'   => 'Rules and <b>dates</b> for the year.',
+				)
+			),
+		);
+		Functions\when( 'get_post' )->alias( static fn ( $id ) => $posts[ (int) $id ] ?? null );
+		Functions\when( 'get_attached_file' )->justReturn( $file );
+		Functions\when( 'wp_get_attachment_url' )->justReturn( 'https://example.com/wp-content/uploads/handbook.pdf' );
+		Functions\when( 'wp_strip_all_tags' )->alias( static fn ( $text ) => strip_tags( (string) $text ) );
+		Functions\when( 'is_post_publicly_viewable' )->alias( static fn ( $post ) => in_array( $post->post_type, array( 'post', 'attachment' ), true ) );
+
+		return $file;
+	}
+
+	public function test_a_pdf_in_search_is_promoted_at_its_file_as_its_document(): void {
+		$file = $this->spotlight_pdf();
+
+		$result = ( new Viglet_Turing_Tuning( $this->settings( array( 'index_pdfs' => 1 ) ) ) )->add_spotlight( 'handbook', array( 20 ) );
+		unlink( $file );
+
+		$this->assertTrue( $result );
+		$document = $this->body( 1 )['turSNSiteSpotlightDocuments'][0];
+		$this->assertSame( 'Student handbook', $document['title'] );
+		$this->assertSame( 'pdf', $document['type'] );
+		$this->assertSame( 'Rules and dates for the year.', $document['content'] );
+		$this->assertSame( 'https://example.com/wp-content/uploads/handbook.pdf', $document['link'] );
+		$this->assertStringEndsWith( ':post:20', $document['referenceId'] );
+	}
+
+	public function test_a_pdf_out_of_search_is_refused_with_the_reason(): void {
+		$file = $this->spotlight_pdf();
+
+		$off   = ( new Viglet_Turing_Tuning( $this->settings() ) )->add_spotlight( 'handbook', array( 20 ) );
+		$draft = $this->spotlight_pdf( 2 );
+		$held  = ( new Viglet_Turing_Tuning( $this->settings( array( 'index_pdfs' => 1 ) ) ) )->add_spotlight( 'handbook', array( 20 ) );
+		unlink( $file );
+		unlink( $draft );
+
+		$this->assertInstanceOf( WP_Error::class, $off, 'PDF indexing off' );
+		$this->assertStringContainsString( 'post 20, a PDF that is not in search', $off->get_error_message() );
+		$this->assertInstanceOf( WP_Error::class, $held, 'no post in search holds it' );
+		$this->assertSame( array(), $this->calls() );
+	}
+
 	public function test_one_word_is_not_a_synonym_and_nothing_is_sent(): void {
 		$result = ( new Viglet_Turing_Tuning( $this->settings() ) )->add_synonym( array( 'talk' ) );
 

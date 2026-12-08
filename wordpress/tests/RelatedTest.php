@@ -219,6 +219,42 @@ final class RelatedTest extends PluginTestCase {
 		$this->assertCount( 1, $this->requests );
 	}
 
+	/**
+	 * Turing T1438: a PDF in search is related like a post, at the file its document holds,
+	 * while PDF indexing takes it; with PDF indexing off it is not.
+	 */
+	public function test_a_pdf_in_search_is_related_at_its_file(): void {
+		$file = (string) tempnam( sys_get_temp_dir(), 'pdf' );
+		file_put_contents( $file, '%PDF-1.4 handbook' );
+		$this->posts[20] = new WP_Post(
+			array(
+				'ID'             => 20,
+				'post_type'      => 'attachment',
+				'post_status'    => 'inherit',
+				'post_mime_type' => 'application/pdf',
+				'post_parent'    => 1,
+			)
+		);
+		Functions\when( 'get_attached_file' )->justReturn( $file );
+		$this->similar = array( 'site-a:post:20', 'site-a:post:1' );
+
+		$with    = new Viglet_Turing_Related(
+			$this->settings(
+				array(
+					'site_key'   => 'site-a',
+					'index_pdfs' => 1,
+				)
+			)
+		);
+		$items   = $with->posts( 2, 5 );
+		$without = $this->ids( $this->related()->posts( 3, 5 ) );
+		unlink( $file );
+
+		$this->assertSame( array( 20, 1 ), $this->ids( $items ) );
+		$this->assertSame( 'https://b.example/site-a:post:20', $with->url( $items[0] ) );
+		$this->assertSame( array( 1 ), $without, 'PDF indexing off' );
+	}
+
 	public function test_same_type_and_count_are_kept(): void {
 		$this->similar = array( 'site-a:post:3', 'site-a:post:6', 'site-a:post:1' );
 

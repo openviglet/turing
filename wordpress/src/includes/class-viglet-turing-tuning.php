@@ -225,12 +225,9 @@ class Viglet_Turing_Tuning {
 		foreach ( $links as $i => list( $post, $link ) ) {
 			$documents[] = array(
 				'position'    => $i + 1,
-				'title'       => get_the_title( $post ),
-				'type'        => $post->post_type,
 				'referenceId' => $indexer->build_doc_id( $post->ID ),
-				'content'     => wp_strip_all_tags( get_the_excerpt( $post ) ),
 				'link'        => $link,
-			);
+			) + $this->shown( $post );
 		}
 		$saved = $this->client->call(
 			'POST',
@@ -248,6 +245,32 @@ class Viglet_Turing_Tuning {
 	}
 
 	/**
+	 * What a promoted result shows of a post: its title, type and excerpt. A PDF (Turing T1438)
+	 * shows what its document in search holds, typed as a PDF, with its caption or description.
+	 *
+	 * @param WP_Post $post A post unpinnable() let through.
+	 * @return array{title: string, type: string, content: string}
+	 */
+	private function shown( WP_Post $post ): array {
+		if ( Viglet_Turing_Pdf::is_pdf( $post ) ) {
+			$document = ( new Viglet_Turing_Pdf( $this->settings ) )->document( $post );
+			$caption  = '' !== trim( (string) $post->post_excerpt ) ? $post->post_excerpt : $post->post_content;
+
+			return array(
+				'title'   => (string) $document['title'],
+				'type'    => (string) $document['type'],
+				'content' => trim( wp_strip_all_tags( (string) $caption ) ),
+			);
+		}
+
+		return array(
+			'title'   => get_the_title( $post ),
+			'type'    => $post->post_type,
+			'content' => wp_strip_all_tags( get_the_excerpt( $post ) ),
+		);
+	}
+
+	/**
 	 * Why a post cannot be promoted in a spotlight (T1419), or empty when it can.
 	 *
 	 * @param WP_Post               $post    The candidate post.
@@ -258,7 +281,10 @@ class Viglet_Turing_Tuning {
 			return __( 'behind a password', 'viglet-turing-search' );
 		}
 		if ( ! $indexer->promotable( $post ) ) {
-			return __( 'not published in search', 'viglet-turing-search' );
+			return Viglet_Turing_Pdf::is_pdf( $post )
+				// Turing T1438: the PDF indexing is off, no post in search holds it, or it is over the cap.
+				? __( 'a PDF that is not in search (PDF indexing is off, no post in search holds it, or the file is too large)', 'viglet-turing-search' )
+				: __( 'not published in search', 'viglet-turing-search' );
 		}
 		/**
 		 * Filters whether a post in search may be promoted to every visitor in a spotlight.

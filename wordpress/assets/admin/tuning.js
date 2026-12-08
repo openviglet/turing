@@ -341,6 +341,46 @@ function Synonyms( { rows, act } ) {
 	);
 }
 
+/**
+ * A title WordPress rendered with entities, as text.
+ *
+ * @param {string} html The rendered title.
+ * @return {string} Its text.
+ */
+function titleText( html ) {
+	return (
+		new window.DOMParser().parseFromString( html || '', 'text/html' ).body
+			.textContent || ''
+	);
+}
+
+/**
+ * Posts and PDFs a spotlight may name (Turing T1438): the site's post search leaves
+ * attachments out, so the PDFs in the media library are asked for beside it. The server
+ * still refuses a PDF that is not in search, with the reason.
+ *
+ * @param {string} query The search's query string: `include=` or `search=` with `per_page=`.
+ * @return {Promise<Array<{id: number, title: string}>>} The posts first, then the PDFs.
+ */
+function findPosts( query ) {
+	return Promise.all( [
+		apiFetch( { path: `/wp/v2/search?type=post&subtype=any&${ query }` } ),
+		apiFetch( {
+			path: `/wp/v2/media?mime_type=application/pdf&_fields=id,title&${ query }`,
+		} ).catch( () => [] ),
+	] ).then( ( [ posts, pdfs ] ) => [
+		...posts,
+		...pdfs.map( ( pdf ) => ( {
+			id: pdf.id,
+			title: sprintf(
+				/* translators: %s: a PDF's title in the media library. */
+				__( '%s (PDF)', 'viglet-turing-search' ),
+				titleText( pdf.title?.rendered )
+			),
+		} ) ),
+	] );
+}
+
 function Promoted( { rows, act } ) {
 	const [ query, setQuery ] = useState( '' );
 	const [ find, setFind ] = useState( '' );
@@ -355,24 +395,18 @@ function Promoted( { rows, act } ) {
 		if ( ! id ) {
 			return;
 		}
-		apiFetch( {
-			path: `/wp/v2/search?type=post&subtype=any&include=${ id }`,
-		} )
+		findPosts( `include=${ id }` )
 			.then( ( posts ) => setChosen( posts.slice( 0, 1 ) ) )
 			.catch( () => {} );
 	}, [] );
 
-	// The site's own post search, as the editor's link picker uses it.
+	// The site's own post search, as the editor's link picker uses it, and its PDFs.
 	useEffect( () => {
 		if ( find.trim().length < 2 ) {
 			return undefined;
 		}
 		const timer = window.setTimeout( () => {
-			apiFetch( {
-				path: `/wp/v2/search?type=post&subtype=any&per_page=5&search=${ encodeURIComponent(
-					find
-				) }`,
-			} )
+			findPosts( `per_page=5&search=${ encodeURIComponent( find ) }` )
 				.then( setFound )
 				.catch( () => setFound( [] ) );
 		}, 250 );

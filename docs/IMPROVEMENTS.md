@@ -2408,36 +2408,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.73 PDFs in search refused as spotlight results (T1438)
-
-Found on a client WordPress site, image 64d4267, plugin from turing/latest. The site
-wanted its most requested library document, a PDF attachment in search through
-index_pdfs, promoted for the searches that ask for it.
-
-Request: `(new Viglet_Turing_Tuning())->add_spotlight('abnt', [<attachment id>])`.
-Answer: `None of these posts can be promoted: post <id>, not published in search.` The
-PDF is in search: it has a document `<key>:post:<id>`, a URL and chunks.
-
-Cause: `unpinnable()` asks `Viglet_Turing_Indexer::promotable()`
-(class-viglet-turing-indexer.php:92), which knows only published posts of the indexable
-types. An attachment has status `inherit`. The same gap T1432 closed for `index --ids`.
-
-The fix belongs in the shared check, not the spotlight alone. `promotable()` and
-`indexed_url()` are also what the related block asks
-(class-viglet-turing-related.php:214), so both learn a PDF that
-`Viglet_Turing_Pdf::indexable()` accepts. And `add_spotlight` today writes `type =>
-post_type` (`attachment`), `get_the_title` and `get_the_excerpt`: for a PDF those come
-from its indexed document (`Viglet_Turing_Pdf::document()`), so the spotlight carries
-the type, title and file URL search holds.
-
-Expected:
-- A PDF in search can be promoted and related, linking to its file URL, titled and typed as indexed.
-- Its excerpt is the media caption or description, else the start of its indexed text.
-- The Tuning screen's post picker offers PDFs in search.
-- A PDF `indexable()` refuses (no holder, too large) is refused with that reason.
-
-Tests: a spotlight with a PDF; a refused PDF; the related block listing a PDF.
-
 ### CLXXXII.74 Phrase filters that never empty the search (T1439)
 
 On an education site (Lucene SN site, WordPress search block, 2026-12-08), the filters

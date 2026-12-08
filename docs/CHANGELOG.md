@@ -1815,6 +1815,7 @@
 - **T1432** — A PDF attachment named by id (CLI index --ids, REST index, per-post reindex) is sent with its file while in search, removed otherwise, and the CLI counts what happened to each.
 - **T1433** — A PDF still titled from its file name goes out with the text of a link to it, and the zip import retitles a file-name title from the file's own title or first line (design §CLXXXII.71 superseded: the plugin still sends the derived title, since an older Turing would index a titleless PDF; Turing treats a title restating the url's file name as missing).
 - **T1437** — A zip import titles its batch together: a wrapped all-caps cover heading is joined, a letterhead shared by two files' leading lines is skipped, else the file name reads as words.
+- **T1438** — A PDF in search can be promoted and related: promotable() and indexed_url() take it at its file, the spotlight is typed and titled as its document, and the Tuning picker finds PDFs.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

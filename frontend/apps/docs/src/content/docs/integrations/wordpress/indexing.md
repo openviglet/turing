@@ -219,6 +219,13 @@ PDF's own document title, else its first heading: a cover title wrapped over sev
 all-caps lines is joined, and a letterhead line that other PDFs sent with it share is
 skipped. To choose the title yourself, change it in the media library.
 
+A PDF in search can be promoted and listed as related like a post. In **Tuning →
+Promoted results**, the post search also finds the media library's PDFs, marked **(PDF)**.
+A promoted PDF opens its file and shows its title in search, typed as a PDF, with its
+caption (else its description) as the excerpt. A PDF that is not in search is refused with
+the reason: PDF indexing is off, no post in search attaches or links it, or the file is over
+the size cap.
+
 A post can also carry a PDF's words in its own document. In **Fields**, the source **Text
 of the PDF in meta: `<key>`** reads the PDF a meta names, by this site's upload address or
 by attachment ID, into a `TEXT` field of the post. A search for a sentence in the paper

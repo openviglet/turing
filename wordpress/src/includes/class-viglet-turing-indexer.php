@@ -86,22 +86,34 @@ class Viglet_Turing_Indexer {
 	 * Whether a post may be promoted or linked to every visitor (T1372): one the plugin indexes,
 	 * and not behind a password. Not `is_post_publicly_viewable()`: a non-public type (a
 	 * shortcut to a page elsewhere) is in search, so it may be pinned or listed as related too.
+	 * Turing T1438: a PDF in search is an attachment, never a published post, and qualifies
+	 * when the PDF indexing takes it.
 	 *
 	 * @param WP_Post $post The candidate post.
 	 */
 	public function promotable( WP_Post $post ): bool {
-		return '' === $post->post_password && $this->should_index( $post );
+		if ( '' !== $post->post_password ) {
+			return false;
+		}
+
+		return Viglet_Turing_Pdf::is_pdf( $post )
+			? ( new Viglet_Turing_Pdf( $this->settings ) )->indexable( $post )
+			: $this->should_index( $post );
 	}
 
 	/**
 	 * The address a post's indexed document holds (T1372): the permalink, or whatever the
-	 * `viglet_turing_document` filter put there, such as a shortcut's outside destination.
-	 * Empty when it is not an http(s) address, so nothing links to it.
+	 * `viglet_turing_document` filter put there, such as a shortcut's outside destination; a
+	 * PDF's file (Turing T1438). Empty when it is not an http(s) address, so nothing links to it.
 	 *
 	 * @param WP_Post $post The post.
 	 */
 	public function indexed_url( WP_Post $post ): string {
-		return self::web_url( (string) ( $this->build_attributes( $post )['url'] ?? '' ) );
+		$url = Viglet_Turing_Pdf::is_pdf( $post )
+			? (string) wp_get_attachment_url( $post->ID )
+			: (string) ( $this->build_attributes( $post )['url'] ?? '' );
+
+		return self::web_url( $url );
 	}
 
 	/**
