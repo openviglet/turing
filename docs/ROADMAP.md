@@ -33,6 +33,10 @@
 - 📋 **T1447** (deps: —) **On the Lucene engine a spotlit document comes back twice: a stored-fields copy on top and its organic hit below** — findById is Solr-only, so a pinned page loses its indexed fields and T1444 cannot drop the duplicate. → §CXCIV.1
 - 📋 **T1448** (deps: —) **A site made by the manifest has spotlightWithResults null, so spotlights save with 2xx and never reach search** — Nothing warns that the flag is off, so an operator tunes spotlights that no visitor ever sees. → §CXCIV.2
 
+## Block DE — Ranking expressions keep their effect on hybrid sites
+
+- 📋 **T1449** (deps: —) **On a HYBRID_RRF site a ranking expression moves only the lexical rank, so an upcoming event loses to old posts** — Fusion ranks by position alone, so a boost an operator sets past lexical first does nothing and the weight field misleads. → §CXCV.1
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

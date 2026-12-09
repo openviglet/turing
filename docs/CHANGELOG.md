@@ -1988,3 +1988,5 @@
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
+## Block DE — Ranking expressions keep their effect on hybrid sites
+

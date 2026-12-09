@@ -41,6 +41,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
+## Block DE — Ranking expressions keep their effect on hybrid sites
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2548,3 +2550,31 @@ Expected, either or both:
 Workaround in the consumer: its setup script reads the site and PUTs it back with
 `spotlightWithResults = 1` after the manifest (the consumer's FI219). Remove once the
 manifest sets or accepts it.
+
+## CXCV Ranking expressions keep their effect on hybrid sites
+
+### CXCV.1 Ranking expressions applied after hybrid fusion (T1449)
+
+Setup: an education site (SN site `educacao`) ranking in `HYBRID_RRF` on the embedded
+Lucene engine, with a ranking expression from T1219: condition `evento_ate` `upcoming`,
+weight 5, so an event that has not ended comes before old news.
+
+`GET /api/sn/educacao/search?q=palestra` opens with three news posts from 2014-2018
+whose titles start with "Palestra"; the one upcoming talk (event, ends next month) is
+third. Raising the weight to 20 moved it from outside the top three to third, and no
+further. "exposição" swings between first and second across runs.
+
+Cause: the expression is a `SHOULD` clause in the lexical query, so it changes the BM25
+rank only. `TurRagHybridRankingService.fuse` then fuses that rank with the vector rank
+by reciprocal rank fusion, and the vector pass knows nothing of the expression. A
+document first in both lists beats one first in the lexical list alone, whatever the
+weight: on a hybrid site a ranking expression is capped at "lexical #1" and its weight
+stops meaning anything past that.
+
+Expected: a ranking expression keeps its effect on a hybrid site. Options for the
+worker: apply the expressions after fusion (a multiplicative factor on the fused score,
+scaled by weight), or feed the boosted score into the fusion instead of the rank. Either
+way, the console and docs should say how weight behaves under `HYBRID_RRF`.
+
+No workaround in the consumer: its FI219 waits on this, with the criterion "palestra and
+exposição open with an upcoming event".
