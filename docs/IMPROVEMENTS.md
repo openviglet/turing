@@ -43,6 +43,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DE — Ranking expressions keep their effect on hybrid sites
 
+## Block DF — Hybrid search answers about as fast as lexical
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2578,3 +2580,33 @@ way, the console and docs should say how weight behaves under `HYBRID_RRF`.
 
 No workaround in the consumer: its FI219 waits on this, with the criterion "palestra and
 exposição open with an upcoming event".
+
+## CXCVI Hybrid search answers about as fast as lexical
+
+### CXCVI.1 Profile and bound the hybrid stage (T1450)
+
+Setup: an education site (SN site `educacao`, about 1,100 documents) on the embedded
+Lucene engine, `snRankingMode` `HYBRID_RRF`, embeddings from `bge-m3` on an Ollama in
+the same compose (CPU), Turing image of 2026-12-09.
+
+Measured with `GET /api/sn/educacao/search?q=<query>&rows=<n>`, timed by curl on the
+same network, six queries ("biblioteca", "palestra", "horário da biblioteca", ...), a
+fresh `rows` per run so the search cache misses:
+
+- `HYBRID_RRF`: 5.5 to 13 s per search, p50 about 11 s.
+- the same site switched to `LEGACY` (`PUT /api/sn/{id}`): 47 to 133 ms, p50 about 60 ms.
+- the query's embedding alone (`POST /api/embed`): about 70 ms warm, 2 s cold.
+- `queryContext.responseTime` reports 11 to 95 ms in every case, hybrid included.
+
+So about 10 s per search is spent in the hybrid stage
+(`TurRagHybridRankingService.fuse`: vector `similaritySearch` at `VECTOR_TOP_K`, recall
+hydration, fusion), not in the engine nor in embedding the query, while the response
+claims under 100 ms.
+
+Expected: a hybrid search costs the lexical search plus one embedding plus a bounded
+vector search, well under a second at this size; and `responseTime` (or a
+`Server-Timing` header) accounts for the hybrid stage. Profiling `fuse` on the Lucene
+vector store comes first.
+
+Workaround in the consumer: none. The consumer's FI223 records these numbers and waits
+on this line before setting a latency target.

@@ -1990,3 +1990,5 @@
 
 ## Block DE — Ranking expressions keep their effect on hybrid sites
 
+## Block DF — Hybrid search answers about as fast as lexical
+

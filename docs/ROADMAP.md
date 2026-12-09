@@ -37,6 +37,10 @@
 
 - 📋 **T1449** (deps: —) **On a HYBRID_RRF site a ranking expression moves only the lexical rank, so an upcoming event loses to old posts** — Fusion ranks by position alone, so a boost an operator sets past lexical first does nothing and the weight field misleads. → §CXCV.1
 
+## Block DF — Hybrid search answers about as fast as lexical
+
+- 📋 **T1450** (deps: —) **A HYBRID_RRF search takes about 10 s where LEGACY takes 60 ms, and responseTime still reports under 100 ms** — Visitors wait ten seconds for a result, and the response hides which stage cost it. → §CXCVI.1
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console
