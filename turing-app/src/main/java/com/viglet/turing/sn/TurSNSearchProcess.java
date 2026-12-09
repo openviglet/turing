@@ -364,8 +364,12 @@ public class TurSNSearchProcess {
                 }
                 List<TurSEResult> page = turSEResults.getResults();
                 AtomicReference<List<TurSEFacetResult>> recalledFacets = new AtomicReference<>();
+                long start = System.nanoTime();
                 List<TurSEResult> fused = hybridRankingService.fuse(snap.site(),
                                 context.getLocale(), query, page, recallFor(context, snap, recalledFacets));
+                // T1450 — queryContext.responseTime counts the hybrid stage, not the engine alone.
+                turSEResults.setElapsedTime(turSEResults.getElapsedTime()
+                                + (System.nanoTime() - start) / 1_000_000);
                 // T1103 — recalled documents were not counted by the engine.
                 int recalled = fused.size() - page.size();
                 if (recalled > 0) {

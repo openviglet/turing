@@ -256,12 +256,14 @@ public class TurLuceneVectorStore implements VectorStore {
         int topK = Math.max(1, request.getTopK());
         double threshold = request.getSimilarityThreshold();
         float[] queryVector;
+        long start = System.nanoTime();
         try {
             queryVector = embeddingModel.embed(query);
         } catch (Exception e) {
             throw new IllegalStateException(
                     "Failed to embed query for Lucene vector store '" + collectionName + "'", e);
         }
+        long embedded = System.nanoTime();
         Query filterQuery = request.getFilterExpression() != null
                 ? toLuceneFilterQuery(request.getFilterExpression())
                 : null;
@@ -284,10 +286,28 @@ public class TurLuceneVectorStore implements VectorStore {
                     results.add(doc);
                 }
             }
+            logIfSlow(start, embedded, results.size());
             return results;
         } catch (IOException e) {
             throw new IllegalStateException(
                     "Failed to run similarity search on Lucene vector store '" + collectionName + "'", e);
+        }
+    }
+
+    /** T1450 — a similarity search this long logs where its time went. */
+    static final long SLOW_SEARCH_MS = 1_000;
+
+    /**
+     * T1450 — a search of {@link #SLOW_SEARCH_MS} or more logs, at WARN, how much of
+     * it was the query's embedding and how much the neighbour search and reading
+     * the hits, which is what tells a slow embedding model from a slow index.
+     */
+    private void logIfSlow(long start, long embedded, int hits) {
+        long end = System.nanoTime();
+        long total = (end - start) / 1_000_000;
+        if (total >= SLOW_SEARCH_MS) {
+            log.warn("[LuceneVectorStore] similarity search on '{}' took {} ms: embedding {} ms, search {} ms, {} hit(s)",
+                    collectionName, total, (embedded - start) / 1_000_000, (end - embedded) / 1_000_000, hits);
         }
     }
 

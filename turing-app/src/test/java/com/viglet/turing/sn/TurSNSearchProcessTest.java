@@ -743,6 +743,21 @@ class TurSNSearchProcessTest {
                                 org.mockito.ArgumentMatchers.isNull());
         }
 
+        /** T1450 — responseTime counts the hybrid stage, not the engine's time alone. */
+        @Test
+        void testResponseTimeCountsTheHybridStage() {
+                List<TurSEResult> page = List.of(TurSEResult.builder().fields(Map.of("id", "A")).build());
+                hybridSearch(page, 1);
+                when(hybridRankingService.fuse(any(), any(), any(), any(), any())).thenAnswer(inv -> {
+                        Thread.sleep(60);
+                        return page;
+                });
+
+                var bean = process(false).search(searchContext("query", 1, List.of()));
+
+                assertThat(bean.getQueryContext().getResponseTime()).isGreaterThanOrEqualTo(60);
+        }
+
         @Test
         void testHybridSearchOffersNoRecallPastTheFirstPage() {
                 List<TurSEResult> page = List.of(TurSEResult.builder().fields(Map.of("id", "A")).build());

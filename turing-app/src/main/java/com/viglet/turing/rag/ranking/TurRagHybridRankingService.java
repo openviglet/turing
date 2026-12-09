@@ -353,6 +353,50 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
      */
     public List<TurSEResult> fuse(TurSNSite turSNSite, Locale locale, String query, List<TurSEResult> page,
             Function<List<String>, List<TurSEResult>> recall) {
+        return fuse(turSNSite, locale, query, page, recall, null);
+    }
+
+    /** T1450 — a hybrid stage this long logs its breakdown at WARN, so a slow site says where. */
+    static final long SLOW_STAGE_MS = 1_000;
+
+    /**
+     * T1450 — {@link #fuse(TurSNSite, Locale, String, List, Function)} that records
+     * each stage's milliseconds in {@code timings} (when given) and logs them at
+     * WARN when the whole stage took {@link #SLOW_STAGE_MS} or more. The stages
+     * are {@code vector} (the query's embedding and the neighbour search),
+     * {@code recall}, {@code rerank} and {@code expressions}; one that did not
+     * run is absent.
+     */
+    List<TurSEResult> fuse(TurSNSite turSNSite, Locale locale, String query, List<TurSEResult> page,
+            Function<List<String>, List<TurSEResult>> recall, Map<String, Long> timings) {
+        Map<String, Long> stages = new LinkedHashMap<>();
+        long start = System.nanoTime();
+        try {
+            return fuseTimed(turSNSite, locale, query, page, recall, stages);
+        } finally {
+            long total = (System.nanoTime() - start) / 1_000_000;
+            if (timings != null) {
+                timings.putAll(stages);
+            }
+            if (total >= SLOW_STAGE_MS && turSNSite != null) {
+                log.warn("[SN-HYBRID] site '{}' spent {} ms in the hybrid stage: {}", turSNSite.getName(), total,
+                        stages);
+            }
+        }
+    }
+
+    /** Runs {@code work}, adding the milliseconds it took to {@code stage}, even when it throws. */
+    private static <T> T timed(Map<String, Long> stages, String stage, java.util.function.Supplier<T> work) {
+        long start = System.nanoTime();
+        try {
+            return work.get();
+        } finally {
+            stages.merge(stage, (System.nanoTime() - start) / 1_000_000, Long::sum);
+        }
+    }
+
+    private List<TurSEResult> fuseTimed(TurSNSite turSNSite, Locale locale, String query, List<TurSEResult> page,
+            Function<List<String>, List<TurSEResult>> recall, Map<String, Long> stages) {
         boolean recallOn = recall != null && isSemanticRecallEnabled(turSNSite);
         if (!isEnabled(turSNSite) || page == null || !StringUtils.hasText(query)
                 || nothingToFuse(page.size(), recallOn)) {
@@ -389,10 +433,12 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
             if (!vectorFilters.isEmpty()) {
                 request.filterExpression(com.viglet.turing.rag.TurRagFilters.buildFilterExpression(vectorFilters));
             }
-            List<Document> vectorAll = infra.vectorStore().similaritySearch(request.build());
+            // T1450 — "vector" is the query's embedding plus the nearest-neighbour search.
+            List<Document> vectorAll = timed(stages, "vector",
+                    () -> infra.vectorStore().similaritySearch(request.build()));
             // Stage 1.5 (recall, opt-in): bring in the vector hits the lexical page missed.
             Set<String> recalled = recallOn
-                    ? recallMissing(vectorAll, byId, recall, recallFloor(turSNSite))
+                    ? timed(stages, "recall", () -> recallMissing(vectorAll, byId, recall, recallFloor(turSNSite)))
                     : Set.of();
             Map<String, Integer> semanticRank = new LinkedHashMap<>();
             List<Document> vectorHits = collectVectorHits(vectorAll, byId, semanticRank);
@@ -410,8 +456,10 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
             TurRagRerankStrategyType rerankStrategy = null;
             if (mode.isRerank()) {
                 rerankStrategy = globalSettingsService.getRagSnRerankStrategy();
-                List<String> rerankedOrder = rerank(rerankStrategy, query, fused, byId, finalOrder,
-                        embeddedFields(turSNSite));
+                TurRagRerankStrategyType strategy = rerankStrategy;
+                List<String> fusedOrder = finalOrder;
+                List<String> rerankedOrder = timed(stages, "rerank", () -> rerank(strategy, query, fused, byId,
+                        fusedOrder, embeddedFields(turSNSite)));
                 if (rerankedOrder != null) {
                     finalOrder = rerankedOrder;
                     rerankApplied = true;
@@ -433,7 +481,9 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
             }
             // Any page result the pipeline didn't cover (shouldn't happen) keeps order at the tail.
             reordered.addAll(byId.values());
-            return applyRankingExpressions(turSNSite, reordered);
+            return turSNSite.getTurSNSiteGenAi().isSnHybridRankingExpressions()
+                    ? timed(stages, "expressions", () -> applyRankingExpressions(turSNSite, reordered))
+                    : reordered;
         } catch (RuntimeException e) {
             log.warn("[SN-HYBRID] pipeline on site '{}' failed: {} — returning lexical order",
                     turSNSite.getName(), e.getMessage());

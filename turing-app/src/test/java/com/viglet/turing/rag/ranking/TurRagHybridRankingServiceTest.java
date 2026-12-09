@@ -885,6 +885,21 @@ class TurRagHybridRankingServiceTest {
         verify(siteSearchConfig, never()).rankingExpressions(anyString());
     }
 
+    /** T1450 — each stage that ran reports its milliseconds; one that did not is absent. */
+    @Test
+    void fuseReportsTheTimeOfEachStageThatRan() {
+        when(globalSettingsService.getRagSnRerankStrategy()).thenReturn(TurRagRerankStrategyType.COHERE);
+        TurSNSite site = siteWithMode(TurSNRankingMode.HYBRID_RRF_RERANK);
+        List<TurSEResult> page = fusedEventPage();
+        when(reranker.reorder(any(), anyString(), anyList())).thenAnswer(inv -> inv.getArgument(2));
+        Map<String, Long> timings = new java.util.LinkedHashMap<>();
+
+        service.fuse(site, Locale.ENGLISH, "talk", page, null, timings);
+
+        assertThat(timings).containsOnlyKeys("vector", "rerank");
+        assertThat(timings.values()).allMatch(ms -> ms >= 0);
+    }
+
     @Test
     void theBoostRunsAfterRerankSoTheRerankerCannotUndoIt() {
         when(globalSettingsService.getRagSnRerankStrategy()).thenReturn(TurRagRerankStrategyType.COHERE);

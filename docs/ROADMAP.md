@@ -26,7 +26,7 @@
 
 ## Block DF — Hybrid search answers about as fast as lexical
 
-- 📋 **T1450** (deps: —) **A HYBRID_RRF search takes about 10 s where LEGACY takes 60 ms, and responseTime still reports under 100 ms** — Visitors wait ten seconds for a result, and the response hides which stage cost it. → §CXCVI.1
+- 📋 **T1452** (deps: —) **The embedded Lucene vector store commits once per written document, about 190 ms each, so a hybrid reindex takes minutes** — 1,100 documents took 213 s to write before any embedding cost, and searches wait on the reader refresh meanwhile. → §CXCVI.2
 
 ## Block CG — Search-engine plugin parity (Solr, Lucene, Elasticsearch)
 
@@ -46,6 +46,12 @@
 - **An IT finds a long page as the source of a question about one sentence** An IT
   indexes a 5,500-character page and asks about one sentence deep in it; the answer
   lists that page as a source.
+
+## Done when — T1450
+
+- **A hybrid search on the reporting site answers in under a second** Timed with curl as
+  in the section, a fresh rows per run, after the stage the [SN-HYBRID] warning names is
+  bounded.
 
 ## Non-goals (do NOT add as tasks)
 
