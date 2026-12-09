@@ -37,6 +37,7 @@ import org.apache.lucene.search.Query;
 import org.apache.lucene.search.TermQuery;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -105,6 +106,23 @@ public class TurLuceneStoreProvider implements TurGenAiStoreProvider {
     public void shutdown() {
         indexCache.values().forEach(TurLuceneVectorIndex::close);
         indexCache.clear();
+    }
+
+    /**
+     * T1452 — commits every open index that was written since its last commit.
+     * Writes no longer commit one by one (a commit fsyncs, about 190 ms each), so
+     * this bounds how much a crash can lose to the delay; searches see a write at
+     * once regardless. Each node commits its own local files, so no cluster lock.
+     */
+    @Scheduled(fixedDelayString = "${turing.store.lucene.commit-interval-ms:5000}")
+    public void commitPendingWrites() {
+        indexCache.forEach((key, index) -> {
+            try {
+                index.commitIfChanged();
+            } catch (IOException | RuntimeException e) {
+                log.warn("[Lucene] Failed to commit pending writes of '{}': {}", key, e.getMessage());
+            }
+        });
     }
 
     @Override
@@ -224,7 +242,7 @@ public class TurLuceneStoreProvider implements TurGenAiStoreProvider {
                     TurLuceneVectorStore.METADATA_FIELD_PREFIX + metadataKey,
                     metadataValue);
             index.getWriter().deleteDocuments(term);
-            index.getWriter().commit();
+            index.markChanged();
             log.info("[Lucene] Deleted embeddings where {}={} from collection '{}'",
                     metadataKey, metadataValue, collectionName);
         } catch (IOException e) {
@@ -248,7 +266,7 @@ public class TurLuceneStoreProvider implements TurGenAiStoreProvider {
         TurLuceneVectorIndex index = openIndex(basePath, collectionName, resolveQuantization(options));
         try {
             index.getWriter().deleteDocuments(query);
-            index.getWriter().commit();
+            index.markChanged();
             log.info("[Lucene] Deleted embeddings where {} from collection '{}'", match, collectionName);
             return true;
         } catch (IOException e) {

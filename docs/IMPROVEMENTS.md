@@ -2508,28 +2508,4 @@ vector store comes first.
 Workaround in the consumer: none. The consumer's FI223 records these numbers and waits
 on this line before setting a latency target.
 
-### CXCVI.2 Batch the Lucene vector store's commits (T1452)
-
-Found while profiling T1450. `TurLuceneVectorStore.add` and `addPrecomputed` call
-`IndexWriter.commit()` once per call, and the hybrid indexing path
-(`TurRagHybridRankingService.indexDocument`) calls them with one document at a time,
-after a `delete` that commits too. A commit fsyncs the index files, so the cost is per
-document, not per batch.
-
-Measured on a laptop SSD with precomputed 1024-dimension vectors (no embedding call):
-1,100 documents written one call each took 213 s, about 190 ms per document. The same
-store answered a top-50 search over them in 2 to 49 ms. So a hybrid site's reindex
-spends minutes in fsync before the embedding model is even counted, and a search that
-arrives during it waits on the synchronized reader refresh.
-
-Design:
-- the store stops committing on every write: writes go to the `IndexWriter`, the reader
-  refreshes from the writer as it already does (near-real-time), and a commit runs on a
-  short schedule and on close, so durability is bounded by the interval, not lost;
-- `delete` plus `add` for one id becomes the single `updateDocument` the writer already
-  offers, which `add` uses anyway.
-
-Tests: 1,000 single-document writes finish in seconds, not minutes; a write is visible
-to the next search without a commit; documents written before a close survive a reopen.
-
 ## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)

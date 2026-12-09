@@ -17,6 +17,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,6 +41,7 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 
 import com.viglet.turing.commons.sn.field.TurSNFieldName;
+import com.viglet.turing.llm.provider.store.lucene.TurLuceneVectorStore;
 import com.viglet.turing.rag.TurRagContextBuilder;
 import com.viglet.turing.rag.TurRagContextBuilder.RagInfrastructure;
 import com.viglet.turing.rag.TurRagReranker;
@@ -628,6 +630,20 @@ class TurRagHybridRankingServiceTest {
 
         verify(vectorStore).delete(List.of("doc-1"));
         verify(vectorStore).add(any());
+    }
+
+    /** T1452 — the Lucene store replaces by id in the write, so no delete goes first. */
+    @Test
+    void indexDocumentOnTheLuceneStoreWritesWithoutDeletingFirst() {
+        TurLuceneVectorStore lucene = mock(TurLuceneVectorStore.class);
+        when(ragContextBuilder.build(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(new RagInfrastructure(lucene, null, null, null, null, "sn_site-1")));
+
+        service.indexDocument(siteWithMode(TurSNRankingMode.HYBRID_RRF), Locale.ENGLISH,
+                Map.of(TurSNFieldName.ID, "doc-1", TurSNFieldName.TITLE, "Hello"));
+
+        verify(lucene).add(any());
+        verify(lucene, never()).delete(anyList());
     }
 
     /** T1133 — a field some key is partitioned by goes onto the point, so neighbours can be confined. */

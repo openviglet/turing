@@ -160,7 +160,7 @@ public class TurLuceneVectorStore implements VectorStore {
                 org.apache.lucene.document.Document luceneDoc = toLuceneDocument(document, vector);
                 writer.updateDocument(new Term(FIELD_ID, document.getId()), luceneDoc);
             }
-            writer.commit();
+            index.markChanged();
             log.debug("[LuceneVectorStore] Added {} document(s) to collection '{}'",
                     documents.size(), collectionName);
         } catch (IOException e) {
@@ -192,7 +192,7 @@ public class TurLuceneVectorStore implements VectorStore {
                 org.apache.lucene.document.Document luceneDoc = toLuceneDocument(document, vectors.get(i));
                 writer.updateDocument(new Term(FIELD_ID, document.getId()), luceneDoc);
             }
-            writer.commit();
+            index.markChanged();
             log.debug("[LuceneVectorStore] Upserted {} precomputed document(s) to collection '{}'",
                     documents.size(), collectionName);
         } catch (IOException e) {
@@ -214,7 +214,7 @@ public class TurLuceneVectorStore implements VectorStore {
                     .toArray(Term[]::new);
             if (terms.length > 0) {
                 writer.deleteDocuments(terms);
-                writer.commit();
+                index.markChanged();
                 log.debug("[LuceneVectorStore] Deleted {} id(s) from collection '{}'",
                         terms.length, collectionName);
             }
@@ -237,7 +237,7 @@ public class TurLuceneVectorStore implements VectorStore {
                 return;
             }
             writer.deleteDocuments(filterQuery);
-            writer.commit();
+            index.markChanged();
         } catch (IOException e) {
             throw new IllegalStateException(
                     "Failed to delete by filter from Lucene vector store '" + collectionName + "'", e);

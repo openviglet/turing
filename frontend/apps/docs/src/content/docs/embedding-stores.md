@@ -111,6 +111,8 @@ An **Apache Lucene 10** KNN vector store that runs *inside* the Viglet Turing pr
 | **Index Path** | *(install-relative)* | Filesystem directory holding the Lucene vector index |
 | **Quantization** | `NONE` | Scalar quantization mode (see below) |
 
+A write is visible to the next search at once, but it is made durable on disk in batches, not one document at a time. Every 5 seconds Viglet Turing commits each index that was written since its last commit, and it commits the rest on a clean shutdown. A crash can therefore lose the last few seconds of writes, which the next reindex restores. The `turing.store.lucene.commit-interval-ms` property sets the interval in milliseconds (default `5000`).
+
 #### Quantization & Matryoshka
 
 Opt-in **scalar quantization** shrinks the index and speeds search at a measured recall cost. Set the `quantization` provider option on the Lucene store:

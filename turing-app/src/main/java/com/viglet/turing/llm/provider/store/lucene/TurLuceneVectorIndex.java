@@ -19,6 +19,7 @@ package com.viglet.turing.llm.provider.store.lucene;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -64,6 +65,7 @@ public class TurLuceneVectorIndex {
     private final Directory directory;
     private final IndexWriter indexWriter;
     private final AtomicReference<DirectoryReader> directoryReader;
+    private final AtomicBoolean changed = new AtomicBoolean(false);
 
     public TurLuceneVectorIndex(Path indexPath) throws IOException {
         this(indexPath, TurLuceneQuantization.NONE);
@@ -95,12 +97,42 @@ public class TurLuceneVectorIndex {
         return indexWriter;
     }
 
+    /**
+     * T1452 — records that the writer holds changes no commit has made durable yet.
+     * Call it after the write: a commit that starts in between then leaves the flag
+     * set, and the next {@link #commitIfChanged()} takes the write. The write is
+     * already visible to the next search, which reads near-real-time from the writer.
+     */
+    public void markChanged() {
+        changed.set(true);
+    }
+
+    /**
+     * T1452 — commits when a write arrived since the last commit, and returns
+     * whether it did. A commit fsyncs the index files, about 190 ms on a laptop
+     * SSD, which is why writes do not commit one by one: the provider runs this on
+     * a short schedule, and {@link #close()} commits whatever is left.
+     */
+    public boolean commitIfChanged() throws IOException {
+        if (!changed.getAndSet(false)) {
+            return false;
+        }
+        try {
+            indexWriter.commit();
+            return true;
+        } catch (IOException | RuntimeException e) {
+            changed.set(true);
+            throw e;
+        }
+    }
+
     public Path getIndexPath() {
         return indexPath;
     }
 
     /**
-     * Returns a fresh {@link IndexSearcher} reflecting the latest committed documents.
+     * Returns a fresh {@link IndexSearcher} reflecting the latest written documents,
+     * committed or not (near-real-time from the writer).
      */
     public synchronized IndexSearcher getSearcher() throws IOException {
         return new IndexSearcher(refreshReader());
@@ -240,9 +272,16 @@ public class TurLuceneVectorIndex {
     public void clear() throws IOException {
         indexWriter.deleteAll();
         indexWriter.commit();
+        changed.set(false);
     }
 
+    /** Closes the reader and the writer; the writer's close commits pending writes (T1452). */
     public void close() {
+        try {
+            commitIfChanged();
+        } catch (IOException | RuntimeException e) {
+            log.warn("[LuceneVectorIndex] Failed to commit pending writes at {}: {}", indexPath, e.getMessage());
+        }
         try {
             DirectoryReader current = directoryReader.get();
             if (current != null) {

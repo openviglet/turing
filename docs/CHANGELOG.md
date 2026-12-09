@@ -2000,3 +2000,4 @@
 ## Block DF — Hybrid search answers about as fast as lexical
 
 - **T1450 (accounting half)** — responseTime counts the hybrid stage, and a stage of 1 s or more logs each part's ms (vector, recall, rerank, expressions; Lucene splits embedding from search).
+- **T1452** — The Lucene vector store commits every 5 s and on close, not per write: 1,000 writes take 0.3 s, not 190 s, each visible at once.

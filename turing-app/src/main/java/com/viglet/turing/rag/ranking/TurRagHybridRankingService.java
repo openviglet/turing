@@ -40,6 +40,7 @@ import com.viglet.turing.sn.persistence.model.genai.TurSNRankingMode;
 import com.viglet.turing.sn.persistence.model.genai.TurSNSiteGenAi;
 import com.viglet.turing.searchengine.result.TurSEResult;
 import com.viglet.turing.llm.TurDefaultChatModelResolver;
+import com.viglet.turing.llm.provider.store.lucene.TurLuceneVectorStore;
 import com.viglet.turing.system.TurGlobalSettingsService;
 
 import lombok.extern.slf4j.Slf4j;
@@ -249,8 +250,11 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
                         .ifPresent(value -> metadata.put(field, value));
             }
             Document doc = Document.builder().id(id).text(content).metadata(metadata).build();
-            // Upsert: the vector store does not dedupe by id, so drop any prior copy first.
-            safeDelete(infra, List.of(id));
+            // Upsert. The Lucene store replaces a document by id in the same write
+            // (T1452); other stores may not dedupe by id, so drop any prior copy first.
+            if (!(infra.vectorStore() instanceof TurLuceneVectorStore)) {
+                safeDelete(infra, List.of(id));
+            }
             infra.vectorStore().add(List.of(doc));
         } catch (RuntimeException e) {
             log.warn("[SN-HYBRID] index of doc '{}' on site '{}' failed: {} — lexical index unaffected",

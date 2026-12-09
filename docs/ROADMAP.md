@@ -26,8 +26,6 @@
 
 ## Block DF — Hybrid search answers about as fast as lexical
 
-- 📋 **T1452** (deps: —) **The embedded Lucene vector store commits once per written document, about 190 ms each, so a hybrid reindex takes minutes** — 1,100 documents took 213 s to write before any embedding cost, and searches wait on the reader refresh meanwhile. → §CXCVI.2
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

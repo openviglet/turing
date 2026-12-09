@@ -336,6 +336,57 @@ class TurLuceneVectorStoreTest {
         return meta;
     }
 
+    /** T1452 — one-document writes no longer commit each: 1,000 of them take seconds, not minutes. */
+    @Test
+    void aThousandSingleDocumentWritesFinishInSeconds() throws IOException {
+        long start = System.nanoTime();
+        for (int i = 0; i < 1_000; i++) {
+            store.addPrecomputed(List.of(Document.builder().id("doc-" + i).text("apple").build()),
+                    List.of(new float[] { 1f, 0f, 0f }));
+        }
+        long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+
+        assertThat(elapsedMs).isLessThan(30_000);
+        assertThat(index.numDocs()).isEqualTo(1_000);
+    }
+
+    /** T1452 — a write is visible to the next search before anything commits it. */
+    @Test
+    void aWriteIsVisibleToTheNextSearchWithoutACommit() {
+        store.add(List.of(Document.builder().id("a").text("apple").build()));
+
+        assertThat(store.similaritySearch(SearchRequest.builder().query("apple").topK(1).build()))
+                .extracting(Document::getId).containsExactly("a");
+        assertThat(index.getWriter().hasUncommittedChanges()).isTrue();
+    }
+
+    /** T1452 — the scheduled commit takes a pending write once, then has nothing to do. */
+    @Test
+    void commitIfChangedCommitsOnlyAfterAWrite() throws IOException {
+        assertThat(index.commitIfChanged()).isFalse();
+        store.add(List.of(Document.builder().id("a").text("apple").build()));
+
+        assertThat(index.commitIfChanged()).isTrue();
+        assertThat(index.getWriter().hasUncommittedChanges()).isFalse();
+        assertThat(index.commitIfChanged()).isFalse();
+    }
+
+    /** T1452 — what was written before a close survives a reopen, with no explicit commit. */
+    @Test
+    void writesBeforeACloseSurviveAReopen() throws IOException {
+        store.add(List.of(Document.builder().id("a").text("apple").build(),
+                Document.builder().id("b").text("banana").build()));
+        store.delete(List.of("b"));
+        index.close();
+
+        index = new TurLuceneVectorIndex(tempDir);
+        store = new TurLuceneVectorStore(index, embeddingModel, "test-collection");
+
+        assertThat(index.numDocs()).isEqualTo(1);
+        assertThat(store.similaritySearch(SearchRequest.builder().query("apple").topK(1).build()))
+                .extracting(Document::getId).containsExactly("a");
+    }
+
     /**
      * Deterministic 3-dimensional unit vectors, one per known text. Anything
      * unknown maps to a zero-ish vector (Lucene KNN handles that gracefully).

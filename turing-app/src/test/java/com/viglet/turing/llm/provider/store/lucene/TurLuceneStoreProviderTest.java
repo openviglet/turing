@@ -89,6 +89,24 @@ class TurLuceneStoreProviderTest {
         assertThat(provider.getPluginType()).isEqualTo("lucene");
     }
 
+    /** T1452 — the scheduled pass commits what the store wrote, so the files on disk hold it. */
+    @Test
+    void theScheduledPassCommitsPendingWritesToDisk() throws java.io.IOException {
+        VectorStore store = provider.createVectorStore(instance, embeddingModel(), null);
+        indexSampleDocs(store);
+        Path collection = tempDir.resolve("docs");
+
+        try (var before = org.apache.lucene.store.FSDirectory.open(collection);
+                var committed = org.apache.lucene.index.DirectoryReader.open(before)) {
+            assertThat(committed.numDocs()).isZero();
+        }
+        provider.commitPendingWrites();
+        try (var after = org.apache.lucene.store.FSDirectory.open(collection);
+                var committed = org.apache.lucene.index.DirectoryReader.open(after)) {
+            assertThat(committed.numDocs()).isEqualTo(2);
+        }
+    }
+
     @Test
     void createAndListCollections() {
         provider.createCollection(instance, null, "docs");
