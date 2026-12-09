@@ -560,7 +560,7 @@ Spotlight terms are cached in memory to avoid repeated database lookups on every
 
 Each document within a Spotlight has a configured **position**, the ordinal slot in the result list where it should appear. When a spotlight match is detected, the system iterates through the result list and inserts each spotlight document at its configured position, shifting organic results down.
 
-If a spotlight references a document by its Solr ID and that document exists in the index, the full indexed document is retrieved and injected with its live metadata. If the document is not found in the index (e.g., it was deleted or not yet indexed), the system falls back to the raw content configured directly in the spotlight: a manually defined title, description, URL, and type.
+If a spotlight references a document by its indexed ID and that document exists in the index, the full indexed document is retrieved and injected with its live metadata, on Solr, Lucene and Elasticsearch alike. If the document is not found in the index (e.g., it was deleted or not yet indexed), the system falls back to the raw content configured directly in the spotlight: a manually defined title, description, URL, and type.
 
 A document appears once per page. When a query matches several spotlights that pin the same document (the same `referenceId`, or the same link when there is none), it is shown at the best of their positions. When the engine also returns a pinned document as an organic result on the same page, only the pinned copy is kept.
 
@@ -606,7 +606,7 @@ A document entry within a spotlight defines:
 
 Spotlights operate in two modes:
 
-**Managed mode:** The spotlight references documents that exist in the Solr index. The system retrieves live metadata from the index at query time, so the result always reflects the current state of the document (updated title, description, etc.).
+**Managed mode:** The spotlight references documents that exist in the search index. The system retrieves live metadata from the index at query time, so the result always reflects the current state of the document (updated title, description, etc.).
 
 **Unmanaged mode:** The spotlight stores its own raw content (title, description, URL, type) independently of the index. This is useful for pinning external URLs or content that is not indexed in Viglet Turing.
 

@@ -26,7 +26,6 @@
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
-- 📋 **T1447** (deps: —) **On Lucene and Elasticsearch a spotlit document comes back twice: a stored-fields copy on top and its organic hit** — findById is Solr-only, so a pinned page loses its indexed fields and title, and T1444 cannot drop the duplicate. → §CXCIV.1
 - 📋 **T1448** (deps: —) **A new site, from the manifest or the console, has spotlightWithResults null, so its spotlights never reach search** — Nothing warns that the flag is off, so an operator tunes spotlights that no visitor ever sees. → §CXCIV.2
 
 ## Block DE — Ranking expressions keep their effect on hybrid sites

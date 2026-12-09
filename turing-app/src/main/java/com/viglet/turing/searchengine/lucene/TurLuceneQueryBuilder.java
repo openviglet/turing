@@ -128,6 +128,36 @@ public class TurLuceneQueryBuilder {
     }
 
     /**
+     * T1133 — the filter that keeps a request inside its partition, reading the
+     * field by its type like a facet selection.
+     */
+    Query partitionFilter(TurSESiteSettings site, com.viglet.turing.commons.se.TurSEPartition partition) {
+        String field = partition.field();
+        TurSESearchField ext = enabledFieldsByName(site).get(field);
+        return TurLuceneFilterQueries.build(field, partition.value(), ext != null ? ext.type() : null,
+                Instant.now());
+    }
+
+    /**
+     * T1447 — the query that finds one document by id, inside {@code partition}
+     * when there is one (T1209); {@code null} when the site is unknown.
+     */
+    public Query idQueryForSite(String siteName, String id,
+            com.viglet.turing.commons.se.TurSEPartition partition) {
+        Query byId = new org.apache.lucene.search.TermQuery(
+                new org.apache.lucene.index.Term(TurLuceneConstants.ID, id));
+        if (partition == null) {
+            return byId;
+        }
+        return siteSearchConfig.siteSettings(siteName)
+                .map(site -> (Query) new BooleanQuery.Builder()
+                        .add(byId, BooleanClause.Occur.MUST)
+                        .add(partitionFilter(site, partition), BooleanClause.Occur.FILTER)
+                        .build())
+                .orElse(null);
+    }
+
+    /**
      * T665 — same as {@link #buildQuery(TurSESiteSettings, TurSEParameters)} but with the
      * search {@code locale}, so the main query is analyzed with the site's
      * query-time synonym map (when one is registered for that locale's core).
@@ -167,10 +197,7 @@ public class TurLuceneQueryBuilder {
         // T1133 — the partition the request's API key is bound to, read by the
         // field's type like a facet selection, but never shown as one.
         if (params.getPartition() != null) {
-            String field = params.getPartition().field();
-            TurSESearchField ext = enabledFieldsByName(site).get(field);
-            builder.add(TurLuceneFilterQueries.build(field, params.getPartition().value(),
-                    ext != null ? ext.type() : null, Instant.now()), BooleanClause.Occur.FILTER);
+            builder.add(partitionFilter(site, params.getPartition()), BooleanClause.Occur.FILTER);
         }
 
         // T1064 — ranking expressions raise the score of the documents they

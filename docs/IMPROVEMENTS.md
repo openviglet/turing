@@ -2482,35 +2482,6 @@ fix the cause the metadata shows.
 
 ## CXCIV Spotlights reach search on every engine and every new site
 
-### CXCIV.1 Spotlights on every engine pin the indexed document (T1447)
-
-Setup: an education site (SN site `educacao`, site key `institucional`) on the embedded
-Lucene engine, spotlights written by the WordPress plugin's tuning class, each pinning
-an indexed page by `referenceId` (`institucional:post:32`).
-
-`GET /api/sn/educacao/search?q=espaço cultural&rows=5` answers the page twice: first as
-the pinned copy, with `id` set to the spotlight document's own UUID and only the fields
-the spotlight stored, and third as the organic hit, `id` `institucional:post:32`.
-
-Cause: `TurSNSpotlightProcess.addSpotlightToResults` asks `plugin.findById` for the
-pinned document. Only `TurSolrSearchEnginePlugin` implements it; Lucene and
-Elasticsearch fall to the `TurSearchEnginePlugin` default, `Optional.empty()`. The
-process then uses the stored-fields branch, the pinned id never enters `pinnedIds`, and
-T1444's `removeOrganicCopies` has nothing to drop. The pinned copy also loses every
-indexed field (type, image, date, facets). The same lookup feeds T1444's `displayTitle`,
-so on both engines a spotlight titled with its file name keeps it.
-
-Expected: on every engine, as on Solr, a pinned indexed document comes back as the
-indexed document, once, where it was pinned. `findById` on the Lucene plugin (a
-`TermQuery` on the id field, as the plugin already runs elsewhere) and on the
-Elasticsearch plugin (a get or ids query), each confined to the partition as T1209 asks.
-The chat's `spotlitDocumentIds` path reads the vector store and is not affected.
-
-Tests per engine: the pin appears once at its position; a pin of another partition is
-left out; an id the index lacks keeps the stored-fields fallback.
-
-No workaround in the consumer: its interaction check reads the first result only.
-
 ### CXCIV.2 Spotlights on by default, or a warning when they are off (T1448)
 
 Setup: an education site (SN site `educacao`) created through `POST /api/sn/manifest`,

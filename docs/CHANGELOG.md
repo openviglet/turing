@@ -1989,6 +1989,8 @@
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
+- **T1447** — Lucene and Elasticsearch look a document up by id inside the search's partition, as Solr does, so a spotlight pins the indexed document once, with its indexed fields and title; a conformance row checks all three engines.
+
 ## Block DE — Ranking expressions keep their effect on hybrid sites
 
 ## Block DF — Hybrid search answers about as fast as lexical

@@ -664,6 +664,51 @@ public class TurElasticsearchSearchEnginePlugin implements TurSearchEnginePlugin
     }
 
     /**
+     * T1447 — the site's indexed document with this id, its whole {@code _source},
+     * confined to the search's partition (T1209); empty when the index holds no
+     * such document there. A spotlight then pins the indexed document, as on Solr,
+     * instead of the copy its own stored fields describe.
+     */
+    @Override
+    public Optional<com.viglet.turing.searchengine.result.TurSEResult> findById(TurSNSiteSearchContext context,
+            TurSESite site, String id) {
+        if (context == null || id == null || id.isBlank()) {
+            return Optional.empty();
+        }
+        String siteName = site != null && site.name() != null ? site.name() : context.getSiteName();
+        com.viglet.turing.commons.se.TurSEPartition partition = context.getTurSEParameters() == null ? null
+                : context.getTurSEParameters().getPartition();
+        return turElasticsearch.idQuery(siteName, id, partition)
+                .flatMap(query -> turElasticsearchInstanceProcess
+                        .initElasticsearchInstance(context.getSiteName(), context.getLocale())
+                        .flatMap(instance -> findOne(instance, query, id)));
+    }
+
+    private static Optional<com.viglet.turing.searchengine.result.TurSEResult> findOne(
+            TurElasticsearchInstance instance, co.elastic.clients.elasticsearch._types.query_dsl.Query query,
+            String id) {
+        try {
+            var response = instance.getClient().search(s -> s
+                    .index(instance.getIndex())
+                    .size(1)
+                    .source(src -> src.fetch(true))
+                    .query(query),
+                    (java.lang.reflect.Type) Map.class);
+            return response.hits().hits().stream().findFirst()
+                    .map(hit -> {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> source = (Map<String, Object>) hit.source();
+                        return source;
+                    })
+                    .map(source -> com.viglet.turing.searchengine.result.TurSEResult.builder()
+                            .fields(new java.util.LinkedHashMap<>(source)).build());
+        } catch (Exception e) {
+            log.warn("[Elasticsearch] findById for id '{}' failed: {}", id, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
      * Runs the terms query for {@code wanted} ids and returns the matched
      * documents in request order (missing ids dropped). Per-call failures are
      * logged and yield an empty list. Extracted from the {@code .map(...)}

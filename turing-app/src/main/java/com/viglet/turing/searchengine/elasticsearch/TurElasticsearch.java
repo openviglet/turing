@@ -418,13 +418,35 @@ public class TurElasticsearch {
         // T1133 — the partition the request's API key is bound to, read by the
         // field's type like a facet selection, but never shown as one.
         if (turSEParameters.getPartition() != null) {
-            TurElasticsearchFilterQueries.build(turSNSite.facetItemType(),
-                    com.viglet.turing.commons.sn.bean.TurSNFilterParams.builder()
-                            .defaultValues(List.of(turSEParameters.getPartition().filterQuery())).build(),
-                    fields, (facet, label) -> Optional.empty(), Instant.now())
-                    .ifPresent(filters::add);
+            partitionFilter(turSNSite, fields, turSEParameters.getPartition()).ifPresent(filters::add);
         }
         return filters;
+    }
+
+    private static Optional<Query> partitionFilter(TurSESiteSettings turSNSite, Map<String, TurSESearchField> fields,
+            com.viglet.turing.commons.se.TurSEPartition partition) {
+        return TurElasticsearchFilterQueries.build(turSNSite.facetItemType(),
+                com.viglet.turing.commons.sn.bean.TurSNFilterParams.builder()
+                        .defaultValues(List.of(partition.filterQuery())).build(),
+                fields, (facet, label) -> Optional.empty(), Instant.now());
+    }
+
+    /**
+     * T1447 — the query that finds one document by id, inside {@code partition}
+     * when there is one (T1209); empty when the site is unknown and a partition
+     * would have to be read by its field's type.
+     */
+    public Optional<Query> idQuery(String siteName, String id, com.viglet.turing.commons.se.TurSEPartition partition) {
+        Query byId = Query.of(q -> q.term(t -> t.field(TurSNFieldName.ID).value(id)));
+        if (partition == null) {
+            return Optional.of(byId);
+        }
+        return siteSearchConfig.siteSettings(siteName)
+                .map(site -> {
+                    List<Query> filter = partitionFilter(site, enabledFieldsByName(site.id()), partition)
+                            .map(List::of).orElseGet(List::of);
+                    return Query.of(q -> q.bool(b -> b.must(byId).filter(filter)));
+                });
     }
 
     private Map<String, TurSESearchField> enabledFieldsByName(String siteId) {

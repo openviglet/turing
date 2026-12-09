@@ -587,6 +587,53 @@ class TurSNEngineConformanceIT {
     }
 
     /**
+     * T1447 — every engine looks a document up by id (what a spotlight pins): the
+     * indexed document, its fields whole, and nothing from outside the search's
+     * partition (T1209).
+     */
+    @org.junit.jupiter.api.Test
+    void everyEngineFindsADocumentByIdInsideThePartition() throws Exception {
+        TurLuceneInstance luceneInstance = mock(TurLuceneInstance.class);
+        when(luceneInstance.getSearcher()).thenReturn(luceneSearcher);
+        var luceneProcess = mock(com.viglet.turing.searchengine.lucene.TurLuceneInstanceProcess.class);
+        when(luceneProcess.initLuceneInstance(anyString(), any(java.util.Locale.class)))
+                .thenReturn(Optional.of(luceneInstance));
+        var lucenePlugin = new com.viglet.turing.searchengine.lucene.TurLuceneSearchEnginePlugin(null,
+                luceneProcess, luceneQueryBuilder, catalogSortRepository, null, null);
+        var esProcess = mock(com.viglet.turing.searchengine.elasticsearch.TurElasticsearchInstanceProcess.class);
+        when(esProcess.initElasticsearchInstance(anyString(), any(java.util.Locale.class)))
+                .thenReturn(Optional.of(esInstance));
+        var esPlugin = new com.viglet.turing.searchengine.elasticsearch.TurElasticsearchSearchEnginePlugin(
+                elasticsearch, esProcess, catalogSortRepository);
+        var se = new com.viglet.turing.searchengine.spi.TurSESite(site.getId(), site.getName(), null, null, null);
+
+        for (var partition : java.util.Arrays.asList(null,
+                new com.viglet.turing.commons.se.TurSEPartition("sector", "tecnologia"))) {
+            TurSEParameters params = seParameters(request(p -> { }), false);
+            params.setPartition(partition);
+            TurSNSiteSearchContext context = new TurSNSiteSearchContext("jobs", new TurSNConfig(), params,
+                    java.util.Locale.US, URI.create("http://localhost/search"));
+            assertThat(lucenePlugin.findById(context, se, "dados").orElseThrow().getFields())
+                    .as("Lucene").containsEntry("title", "Data engineer");
+            assertThat(esPlugin.findById(context, se, "dados").orElseThrow().getFields())
+                    .as("Elasticsearch").containsEntry("title", "Data engineer");
+            assertThat(String.valueOf(solr.findById(solrInstance, "jobs", "dados", context).getFields().get("title")))
+                    .as("Solr").contains("Data engineer");
+        }
+
+        TurSEParameters other = seParameters(request(p -> { }), false);
+        other.setPartition(new com.viglet.turing.commons.se.TurSEPartition("sector", "educacao"));
+        TurSNSiteSearchContext outside = new TurSNSiteSearchContext("jobs", new TurSNConfig(), other,
+                java.util.Locale.US, URI.create("http://localhost/search"));
+        assertThat(lucenePlugin.findById(outside, se, "dados")).as("Lucene, another partition").isEmpty();
+        assertThat(esPlugin.findById(outside, se, "dados")).as("Elasticsearch, another partition").isEmpty();
+        assertThat(solr.findById(solrInstance, "jobs", "dados", outside).getFields())
+                .as("Solr, another partition").isNullOrEmpty();
+        assertThat(lucenePlugin.findById(outside, se, "missing")).as("Lucene, unknown id").isEmpty();
+        assertThat(esPlugin.findById(outside, se, "missing")).as("Elasticsearch, unknown id").isEmpty();
+    }
+
+    /**
      * T1185 — a title holding the query as a phrase ranks first on Elasticsearch,
      * as on Lucene (T1177), above a document that repeats the words in its body.
      */

@@ -617,6 +617,43 @@ public class TurLuceneSearchEnginePlugin implements TurSearchEnginePlugin {
                 .orElse(List.of());
     }
 
+    /**
+     * T1447 — the site's indexed document with this id, every stored field as a
+     * search hit carries it, confined to the search's partition (T1209); empty when
+     * the index holds no such document there. A spotlight then pins the indexed
+     * document, as on Solr, instead of the copy its own stored fields describe.
+     */
+    @Override
+    public Optional<TurSEResult> findById(TurSNSiteSearchContext context, TurSESite site, String id) {
+        if (context == null || id == null || id.isBlank()) {
+            return Optional.empty();
+        }
+        String siteName = site != null && site.name() != null ? site.name() : context.getSiteName();
+        com.viglet.turing.commons.se.TurSEPartition partition = context.getTurSEParameters() == null ? null
+                : context.getTurSEParameters().getPartition();
+        Query query = turLuceneQueryBuilder.idQueryForSite(siteName, id, partition);
+        if (query == null) {
+            return Optional.empty();
+        }
+        return turLuceneInstanceProcess.initLuceneInstance(context.getSiteName(), context.getLocale())
+                .flatMap(instance -> findOne(instance, query, id));
+    }
+
+    private static Optional<TurSEResult> findOne(TurLuceneInstance instance, Query query, String id) {
+        try {
+            IndexSearcher searcher = instance.getSearcher();
+            TopDocs topDocs = searcher.search(query, 1);
+            if (topDocs.scoreDocs.length == 0) {
+                return Optional.empty();
+            }
+            Document doc = searcher.storedFields().document(topDocs.scoreDocs[0].doc);
+            return Optional.of(TurSEResult.builder().fields(extractStoredFields(doc)).build());
+        } catch (Exception e) {
+            log.warn("[Lucene] findById for id '{}' failed: {}", id, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     @Override
     public List<Map<String, Object>> getStoredDocumentsByIds(TurSESiteLocale siteLocale, List<String> ids) {
         if (ids == null || ids.isEmpty()) {
