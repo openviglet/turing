@@ -1836,6 +1836,7 @@
 - **T1435** — The indexing and embedding queue counts read the embedded broker's own count, the batch the listener holds included, so 0 means caught up; a remote broker keeps the browse (design §CXCIII.2 recorded in `turing-app/src/main/java/com/viglet/turing/sn/TurSNQueue.java`).
 - **T1436** — The monitoring status and dashboard count each site's own documents on the indexing and embedding queues, shared across a cluster through Hazelcast and reset when the broker reads a queue empty (design §CXCIII.3 recorded in `turing-app/src/main/java/com/viglet/turing/sn/TurSNPendingDocuments.java`).
 - **T1445** — A site's Spotlights in the chat setting (off by default) grounds a question that matches a spotlight on the documents it pins first, inside the question's filters, period and partition, on both chat paths; trace.retrieval.spotlit names them.
+- **T1446** — Under STRICT_RAG, a spotlit question the judge declines gets links to the pinned documents, by title, instead of the generic refusal; nothing is generated and an unspotlit decline is unchanged (design §CXCIII.5 superseded: the research decline has no spotlights, so it was left as it is; trace.retrieval.spotlit already names the documents offered).
 
 ## Block CX — Synonyms that mix single words and phrases
 

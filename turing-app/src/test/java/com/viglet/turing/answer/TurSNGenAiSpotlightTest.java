@@ -198,6 +198,48 @@ class TurSNGenAiSpotlightTest {
                 .containsEntry(TurSNGenAi.SOURCE_ID, List.of("e1"));
     }
 
+    private static Document linked(String text, String sourceId, String title, String url) {
+        return new Document(text, Map.of(TurSNGenAi.SOURCE_ID, sourceId, "title", title, "url", url));
+    }
+
+    /** T1446 — a declined spotlit question links each pinned document once, by title. */
+    @Test
+    void aDeclineOnASpotlitQuestionLinksThePinnedDocuments() {
+        Document manual = linked("Margins.", "manual", "Formatting manual", "https://example.org/manual.pdf");
+        Document manual2 = linked("Citations.", "manual", "Formatting manual", "https://example.org/manual.pdf");
+        Document guide = linked("Guide.", "guide", "Citation guide", "https://example.org/guide");
+        Document other = linked("Other.", "other", "Other page", "https://example.org/other");
+
+        String decline = TurSNGenAi.spotlitDecline(
+                new TurSNGenAi.Pinned(List.of(manual, manual2, guide, other), 0, 3), PT).orElseThrow();
+
+        assertThat(decline).startsWith("Não encontrei a resposta em si")
+                .contains("- [Formatting manual](https://example.org/manual.pdf)")
+                .contains("- [Citation guide](https://example.org/guide)")
+                .doesNotContain("Other page");
+        assertThat(decline.split("manual\\.pdf", -1)).hasSize(2);
+    }
+
+    /** T1446 — the visitor's own pin is not offered as a spotlight, and nothing spotlit keeps the decline. */
+    @Test
+    void aDeclineWithoutSpotlitDocumentsIsUnchanged() {
+        Document jacket = linked("Jacket.", "jacket", "Jacket", "https://example.org/jacket");
+        Document manual = linked("Manual.", "manual", "Manual", "https://example.org/manual");
+
+        assertThat(TurSNGenAi.spotlitDecline(new TurSNGenAi.Pinned(List.of(jacket), 1), PT)).isEmpty();
+        assertThat(TurSNGenAi.spotlitDecline(null, PT)).isEmpty();
+        assertThat(TurSNGenAi.spotlitDecline(new TurSNGenAi.Pinned(List.of(jacket, manual), 1, 1), Locale.ENGLISH)
+                .orElseThrow())
+                .contains("[Manual](https://example.org/manual)").doesNotContain("Jacket");
+    }
+
+    /** T1446 — a spotlit chunk with no address offers nothing to follow, so the decline stays. */
+    @Test
+    void aSpotlitDocumentWithoutAUrlKeepsTheDecline() {
+        assertThat(TurSNGenAi.spotlitDecline(new TurSNGenAi.Pinned(List.of(chunk("Manual.", "manual")), 0, 1), PT))
+                .isEmpty();
+    }
+
     @Test
     void aPinWithoutSpotlightsReadsExactlyAsBefore() {
         Document jacket = chunk("Jacket.", "jacket");

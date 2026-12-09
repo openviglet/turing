@@ -24,10 +24,6 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block CW — Chat retrieval recalls what the site's search finds
-
-- 📋 **T1446** (deps: —) **The STRICT_RAG judge declines a question that matches a spotlight, on wording, though the pinned document answers it** — A loosely worded request for a pinned document gets the generic decline, though the decline could link the document the editors pinned. → §CXCIII.5
-
 ## Block DD — Spotlights reach search on every engine and every new site
 
 - 📋 **T1447** (deps: —) **On Lucene and Elasticsearch a spotlit document comes back twice: a stored-fields copy on top and its organic hit** — findById is Solr-only, so a pinned page loses its indexed fields and title, and T1444 cannot drop the duplicate. → §CXCIV.1

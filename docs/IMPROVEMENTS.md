@@ -37,8 +37,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block CW — Chat retrieval recalls what the site's search finds
-
 ## Block DD — Spotlights reach search on every engine and every new site
 
 ## Block DE — Ranking expressions keep their effect on hybrid sites
@@ -2481,31 +2479,6 @@ fix the cause the metadata shows.
 **Workaround.** None; FI148 waits on this.
 
 ## CXCIII Chat retrieval recalls what the site's search finds
-
-### CXCIII.5 Spotlit questions declined by the judge (T1446)
-
-Found in a client site on image 557fca2, STRICT_RAG chat with `chatSpotlights: true`
-(T1445). A spotlight for the term `abnt` pins a document-formatting manual (PDF).
-
-Requests, `POST /api/sn/{site}/chat/conversation`, `includeRetrieval: true`:
-- "Onde encontro o manual de normas ABNT para o TCC?" → `spotlit: [manual]`, answerable, the answer links the manual.
-- "Preciso do documento para criar normas da ABNT" → `spotlit: [manual]`, `judgedDocuments` led by the manual, `answerable: false`, `declinedBy: strict-rag-judge`. The visitor gets the generic decline.
-
-Cause: `TurSNGenAi.canAnswerFromRetrievedContent` gets the question and the chunks,
-never which of them the editors pinned, so a spotlight is overruled on wording alone.
-
-Design: when the judge declines and the turn has spotlit documents, the decline links
-them ("See: <title>", up to `SPOTLIT_DOCUMENTS`) instead of the generic text, as the
-T1393 routes do for topics. Nothing is generated, so STRICT_RAG keeps its guarantee, and
-it only runs where `chatSpotlights` is on. Not chosen: detecting "asks for a document"
-by phrase lists (one language, one consumer's words) or telling the judge to trust pins
-(loosens the gate for every spotlit question).
-
-`trace.retrieval` keeps `declinedBy: strict-rag-judge` and names the documents offered.
-
-Tests: a spotlit document outside the fence or partition is not offered; with none the
-decline is unchanged; an answerable spotlit question still answers; the T1404 research
-decline gives the same links.
 
 ## CXCIV Spotlights reach search on every engine and every new site
 

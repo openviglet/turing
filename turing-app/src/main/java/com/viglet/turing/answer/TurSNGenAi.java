@@ -542,9 +542,11 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
                 if (counts != null) {
                     counts.declinedBy = com.viglet.turing.rag.answer.TurAnswerRetrieval.STRICT_RAG_JUDGE;
                 }
+                // T1446 — a decline on a spotlit question links what the editors pinned.
+                String decline = spotlitDecline(pinned, locale)
+                        .orElseGet(() -> declined(agent, latestUserQuery, searchQuery, locale));
                 return prependRetrievalEvent(prependFiltersEvent(reactor.core.publisher.Flux.just(
-                        new TurAgentChatExecutor.ChatResponse(ASSISTANT,
-                                declined(agent, latestUserQuery, searchQuery, locale))),
+                        new TurAgentChatExecutor.ChatResponse(ASSISTANT, decline)),
                         request, nlFilters), counts);
             }
         }
@@ -2229,6 +2231,44 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
 
     private static String localizedRefusal(Locale locale) {
         return localized(REFUSAL_BY_LANGUAGE, locale);
+    }
+
+    /** T1446 — the lead of a decline that offers the documents the site's spotlights pinned. */
+    private static final java.util.Map<String, String> SPOTLIT_LEAD_BY_LANGUAGE = java.util.Map.of(
+            "en", "I couldn't find the answer itself, but the site points to this for your question:",
+            "pt", "Não encontrei a resposta em si, mas o site indica isto para a sua pergunta:",
+            "es", "No encontré la respuesta en sí, pero el sitio indica esto para su pregunta:",
+            "ca", "No he trobat la resposta en si, però el lloc indica això per a la vostra pregunta:");
+
+    /**
+     * T1446 — when the STRICT_RAG judge declines a turn whose spotlights pinned documents,
+     * the decline links those documents instead of the generic refusal: the editors
+     * declared them the site's answer to this question, and a link generates nothing, so
+     * the grounding guarantee holds. The spotlit chunks are those {@code pinned} carries
+     * after the visitor's own pin; one link per document, by title and URL. Empty when
+     * none is spotlit or none has a URL, and the caller declines as before.
+     */
+    static java.util.Optional<String> spotlitDecline(Pinned pinned, Locale locale) {
+        if (pinned == null || pinned.spotlitCount() <= 0) {
+            return java.util.Optional.empty();
+        }
+        List<Document> spotlit = pinned.documents().subList(pinned.pinnedCount(),
+                Math.min(pinned.pinnedCount() + pinned.spotlitCount(), pinned.documents().size()));
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        List<String> links = new ArrayList<>();
+        for (Document chunk : spotlit) {
+            TurRagSource source = TurRagSource.fromDocument(chunk);
+            String url = source.url() == null ? "" : source.url().strip();
+            if (url.isEmpty() || !seen.add(url)) {
+                continue;
+            }
+            String title = StringUtils.hasText(source.title()) ? source.title().strip() : url;
+            links.add("- [" + title.replace("]", "\\]") + "](" + url.replace(")", "%29") + ")");
+        }
+        if (links.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(localized(SPOTLIT_LEAD_BY_LANGUAGE, locale) + "\n\n" + String.join("\n", links));
     }
 
     /**
