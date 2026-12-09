@@ -113,15 +113,42 @@ public class TurSNSiteSpotlightAPI {
                 .filter(spotlight -> partition.isEmpty() || spotlight.partition().equals(partition));
     }
 
+    /**
+     * T1448 — whether the site applies its spotlights to search; {@code null} when
+     * the site is unknown. A spotlight saved on a site with the setting off is
+     * answered with {@code appliedToSearch: false}, so a client sees it shows nowhere.
+     */
+    private Boolean appliedToSearch(String siteId) {
+        return siteId == null ? null
+                : turSNSiteRepository.findById(siteId)
+                        .map(site -> com.viglet.turing.sn.TurSNUtils.isTrue(site.getSpotlightWithResults()))
+                        .orElse(null);
+    }
+
+    private TurSNSiteSpotlightDto withAppliedToSearch(TurSNSiteSpotlightDto dto, String siteId) {
+        dto.setAppliedToSearch(appliedToSearch(siteId));
+        return dto;
+    }
+
+    private static String siteIdOf(TurSNSiteSpotlight spotlight, String fallback) {
+        return spotlight.getTurSNSite() != null && spotlight.getTurSNSite().getId() != null
+                ? spotlight.getTurSNSite().getId() : fallback;
+    }
+
     @Operation(summary = "Semantic Navigation Site Spotlight List")
     @GetMapping
     public List<TurSNSiteSpotlightDto> turSNSiteSpotlightList(@PathVariable String ignoredSnSiteId) {
         Optional<TurSEPartition> partition = TurApiKeyPartitionContext.current();
         return turSNSiteRepository.findById(ignoredSnSiteId)
-                .map(site -> turSNSiteSpotlightMapper.toDtoList(this.turSNSiteSpotlightRepository
-                        .findByTurSNSite(TurPersistenceUtils.orderByNameIgnoreCase(), site).stream()
-                        .filter(spotlight -> partition.isEmpty() || spotlight.partition().equals(partition))
-                        .toList()))
+                .map(site -> {
+                    List<TurSNSiteSpotlightDto> dtos = turSNSiteSpotlightMapper.toDtoList(this.turSNSiteSpotlightRepository
+                            .findByTurSNSite(TurPersistenceUtils.orderByNameIgnoreCase(), site).stream()
+                            .filter(spotlight -> partition.isEmpty() || spotlight.partition().equals(partition))
+                            .toList());
+                    boolean applied = com.viglet.turing.sn.TurSNUtils.isTrue(site.getSpotlightWithResults());
+                    dtos.forEach(dto -> dto.setAppliedToSearch(applied));
+                    return dtos;
+                })
                 .orElse(Collections.emptyList());
     }
 
@@ -137,7 +164,8 @@ public class TurSNSiteSpotlightAPI {
                             .findByTurSNSiteSpotlight(turSNSiteSpotlight.get()));
             turSNSiteSpotlight.get().setTurSNSiteSpotlightTerms(turSNSiteSpotlightTermRepository
                     .findByTurSNSiteSpotlight(turSNSiteSpotlight.get()));
-            return turSNSiteSpotlightMapper.toDto(turSNSiteSpotlight.get());
+            return withAppliedToSearch(turSNSiteSpotlightMapper.toDto(turSNSiteSpotlight.get()),
+                    siteIdOf(turSNSiteSpotlight.get(), ignoredSnSiteId));
         }
         return new TurSNSiteSpotlightDto();
     }
@@ -172,7 +200,9 @@ public class TurSNSiteSpotlightAPI {
                 result.add(document);
             }
             turSNSiteSpotlightEdit.setTurSNSiteSpotlightDocuments(result);
-            return turSNSiteSpotlightMapper.toDto(saveSpotlight(turSNSiteSpotlight, turSNSiteSpotlightEdit));
+            return withAppliedToSearch(
+                    turSNSiteSpotlightMapper.toDto(saveSpotlight(turSNSiteSpotlight, turSNSiteSpotlightEdit)),
+                    siteIdOf(turSNSiteSpotlightEdit, ignoredSnSiteId));
         }).orElse(new TurSNSiteSpotlightDto());
     }
 
@@ -212,7 +242,8 @@ public class TurSNSiteSpotlightAPI {
         // T1209 — a partitioned key's spotlight is its partition's: it shows only
         // in that partition's searches. Without one it is site-wide, as before.
         turSNSiteSpotlight.bindTo(TurApiKeyPartitionContext.current().orElse(null));
-        return turSNSiteSpotlightMapper.toDto(saveSpotlight(turSNSiteSpotlight, turSNSiteSpotlight));
+        return withAppliedToSearch(turSNSiteSpotlightMapper.toDto(saveSpotlight(turSNSiteSpotlight, turSNSiteSpotlight)),
+                siteIdOf(turSNSiteSpotlight, ignoredSnSiteId));
     }
 
     @Operation(summary = "Semantic Navigation Site Spotlight structure")

@@ -426,6 +426,27 @@ class TurSNSiteManifestServiceTest {
                 () -> service.provisionRequest(unknown));
     }
 
+    /** T1448 — a declared spotlight setting converges; an absent one leaves the site's. */
+    @Test
+    void aDeclaredSpotlightSettingConvergesAndAnAbsentOneIsKept() {
+        TurSNSite existing = new TurSNSite();
+        existing.setName("agenda");
+        existing.setSpotlightWithResults(0);
+        when(turSNSiteRepository.findByNameIgnoreCase("agenda")).thenReturn(Optional.of(existing));
+        when(turSNSiteRepository.findByIdWithGenAi(any())).thenReturn(Optional.of(existing));
+        when(turSNManifestPlanner.diff(any(VigletFieldManifest.class), eq(existing))).thenReturn(cleanDiff());
+
+        service.provisionRequest(new TurSNManifestRequest("agenda", null, null, null, null,
+                List.of(field("start")), null, null, null, null, null, null, null, null, null));
+        assertEquals(0, existing.getSpotlightWithResults());
+        verify(turSNSiteRepository, never()).save(existing);
+
+        service.provisionRequest(new TurSNManifestRequest("agenda", null, null, null, null,
+                List.of(field("start")), null, null, null, null, null, null, null, null, true));
+        assertEquals(1, existing.getSpotlightWithResults());
+        verify(turSNSiteRepository).save(existing);
+    }
+
     @Test
     void planRequestNamesTheCustomSortsToChange() {
         TurSNManifestRequest request = new TurSNManifestRequest("jobs", null, "se1", null, null,

@@ -295,7 +295,7 @@ When MLT is enabled, each search result can be expanded to show related document
 
 | Setting | Description |
 |---|---|
-| **Spotlight with Results** | When enabled, curated Spotlight documents are displayed alongside organic results. When disabled, Spotlights are shown only when the query matches a spotlight term and no organic results are returned |
+| **Spotlight with Results** | When enabled, curated Spotlight documents are pinned among the organic results. When disabled, the site's spotlights are not applied to search at all, and the console marks each one **Not applied to search**. On by default for a new site |
 
 ### Default field mappings
 

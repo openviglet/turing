@@ -11,4 +11,6 @@ export type TurSNSiteSpotlight = {
   turSNSiteSpotlightTerms: TurSNSiteSpotlightTerm[];
   turSNSiteSpotlightDocuments: TurSNSiteSpotlightDocument[];
   turSNSite: TurSNSite;
+  /** T1448 — false when the site's spotlights are off, so this one shows nowhere. */
+  appliedToSearch?: boolean | null;
 }

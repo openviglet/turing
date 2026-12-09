@@ -37,8 +37,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block DD — Spotlights reach search on every engine and every new site
-
 ## Block DE — Ranking expressions keep their effect on hybrid sites
 
 ## Block DF — Hybrid search answers about as fast as lexical
@@ -2481,34 +2479,6 @@ fix the cause the metadata shows.
 ## CXCIII Chat retrieval recalls what the site's search finds
 
 ## CXCIV Spotlights reach search on every engine and every new site
-
-### CXCIV.2 Spotlights on by default, or a warning when they are off (T1448)
-
-Setup: an education site (SN site `educacao`) created through `POST /api/sn/manifest`,
-then 22 spotlights added through the spotlight API by the WordPress plugin's tuning
-class.
-
-Every call answered 2xx, the console lists the spotlights, and the search API never
-applied one: `GET /api/sn/{id}` showed `"spotlightWithResults": null`, and
-`TurSNDocumentResponse` only calls `addSpotlightToResults` when that flag is true. The
-spotlights sat inert for weeks while the consumer read them as live.
-
-Cause: `TurSNTemplate.defaultSNUI` sets every display flag of a new site except
-`spotlightWithResults`. Both creation paths go through it, the manifest
-(`TurSNSiteManifestService.createSite`) and the console's `POST /api/sn` (which keeps
-only what the request carried), so any new site starts with the flag null, not only a
-manifest-made one.
-
-Design:
-- `defaultSNUI` sets `spotlightWithResults = 1` when it is null, so a site sent with an explicit value keeps it and existing sites are not touched (no migration);
-- the manifest accepts `spotlightWithResults`, so the choice is declared rather than patched afterwards;
-- writing a spotlight on a site whose flag is off answers with a warning that names the flag, and the console shows the list as "not applied to search".
-
-Tests: a site from the manifest and one from the console both start on; an explicit 0
-stays 0; the warning appears only when the flag is off.
-
-Workaround in the consumer: its setup script PUTs the site back with the flag on after
-the manifest. Remove once this ships.
 
 ## CXCV Ranking expressions keep their effect on hybrid sites
 

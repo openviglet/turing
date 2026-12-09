@@ -316,6 +316,7 @@
       "title": "Spotlight",
       "description": "Define content that will be featured in the term-based search.",
       "newSpotlight": "New Spotlight",
+      "notApplied": "Not applied to search: turn on Spotlight with Results in the site's behavior",
       "blankTitle": "You don't seem to have any spotlight.",
       "blankDescription": "Create a spotlight component that highlights content triggered by specific search terms.",
       "newSpotlightBlank": "New spotlight",

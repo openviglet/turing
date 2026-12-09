@@ -115,6 +115,19 @@ class TurSNTemplateTest {
         assertThat(site.getThesaurus()).isZero();
         assertThat(site.getExactMatch()).isEqualTo(1);
         assertThat(site.getDefaultField()).isEqualTo(DEFAULT);
+        assertThat(site.getSpotlightWithResults()).isEqualTo(1);
+    }
+
+    /** T1448 — a new site applies its spotlights unless its request turned them off. */
+    @Test
+    void aNewSiteKeepsTheSpotlightSettingItsRequestSent() {
+        TurSNTemplate template = new TurSNTemplate(null, null, null, null, null, null, null);
+        TurSNSite site = new TurSNSite();
+        site.setSpotlightWithResults(0);
+
+        template.defaultSNUI(site);
+
+        assertThat(site.getSpotlightWithResults()).isZero();
     }
 
     @Test

@@ -316,6 +316,7 @@
       "title": "Destaque",
       "description": "Defina conteúdo que será destacado na busca por termos.",
       "newSpotlight": "Novo Destaque",
+      "notApplied": "Não aplicado à busca: ligue Destaque com Resultados no comportamento do site",
       "blankTitle": "Você ainda não possui nenhum destaque.",
       "blankDescription": "Crie um componente de destaque acionado por termos de busca específicos.",
       "newSpotlightBlank": "Novo destaque",

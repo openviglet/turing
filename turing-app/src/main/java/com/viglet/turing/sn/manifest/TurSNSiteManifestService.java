@@ -230,7 +230,15 @@ public class TurSNSiteManifestService {
         if (timeZoneChanged) {
             site.setTimeZone(timeZone);
         }
-        if (facetSettingsChanged || timeZoneChanged) {
+        // T1448 — a declared spotlight setting converges; an absent one leaves the site's
+        // (a new site's default, applied by the template, is on).
+        Integer spotlights = request.spotlightWithResults() == null ? null
+                : Boolean.TRUE.equals(request.spotlightWithResults()) ? 1 : 0;
+        boolean spotlightsChanged = spotlights != null && !spotlights.equals(site.getSpotlightWithResults());
+        if (spotlightsChanged) {
+            site.setSpotlightWithResults(spotlights);
+        }
+        if (facetSettingsChanged || timeZoneChanged || spotlightsChanged) {
             turSNSiteRepository.save(site);
         }
 

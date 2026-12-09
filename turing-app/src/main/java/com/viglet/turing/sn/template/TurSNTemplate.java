@@ -123,6 +123,11 @@ public class TurSNTemplate {
                 turSNSite.setSpellCheck(1);
                 turSNSite.setSpellCheckFixes(1);
                 turSNSite.setThesaurus(0);
+                // T1448 — a spotlight an operator writes is meant to be seen: a new site
+                // applies them unless its request said otherwise.
+                if (turSNSite.getSpotlightWithResults() == null) {
+                        turSNSite.setSpotlightWithResults(1);
+                }
                 turSNSite.setExactMatch(1);
                 turSNSite.setExactMatchField(EXACT_MATCH);
                 turSNSite.setDefaultField(DEFAULT);

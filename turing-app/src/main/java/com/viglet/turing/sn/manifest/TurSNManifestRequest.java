@@ -48,6 +48,9 @@ import com.viglet.core.manifest.VigletFieldSpec;
  * the client provisioned before and no longer declares, removed from the site.
  * One the site does not have is skipped; one also declared is refused.
  *
+ * <p>T1448 — {@code spotlightWithResults}: whether search applies the site's
+ * spotlights. Absent, a new site applies them and an existing one keeps its setting.
+ *
  * @author Alexandre Oliveira
  * @since 2026.3.4
  */
@@ -55,7 +58,18 @@ public record TurSNManifestRequest(String name, String description, String seIns
         String schemaVersion, List<String> locales, List<VigletFieldSpec> fields,
         List<VigletFieldMigration> migrations, List<TurSNManifestCustomFacet> customFacets,
         List<TurSNManifestCustomSort> customSorts, TurSNManifestGenAi genAi, TurSNManifestFacets facets,
-        Boolean convergeFields, String timeZone, List<TurSNManifestRetiredCustomFacet> retiredCustomFacets) {
+        Boolean convergeFields, String timeZone, List<TurSNManifestRetiredCustomFacet> retiredCustomFacets,
+        Boolean spotlightWithResults) {
+
+    /** The request as it was before {@link #spotlightWithResults}, kept for existing callers. */
+    public TurSNManifestRequest(String name, String description, String seInstanceId,
+            String schemaVersion, List<String> locales, List<VigletFieldSpec> fields,
+            List<VigletFieldMigration> migrations, List<TurSNManifestCustomFacet> customFacets,
+            List<TurSNManifestCustomSort> customSorts, TurSNManifestGenAi genAi, TurSNManifestFacets facets,
+            Boolean convergeFields, String timeZone, List<TurSNManifestRetiredCustomFacet> retiredCustomFacets) {
+        this(name, description, seInstanceId, schemaVersion, locales, fields, migrations,
+                customFacets, customSorts, genAi, facets, convergeFields, timeZone, retiredCustomFacets, null);
+    }
 
     /** The request as it was before {@link #retiredCustomFacets}, kept for existing callers. */
     public TurSNManifestRequest(String name, String description, String seInstanceId,

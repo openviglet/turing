@@ -1990,6 +1990,7 @@
 ## Block DD — Spotlights reach search on every engine and every new site
 
 - **T1447** — Lucene and Elasticsearch look a document up by id inside the search's partition, as Solr does, so a spotlight pins the indexed document once, with its indexed fields and title; a conformance row checks all three engines.
+- **T1448** — A new site has spotlights on, from the console or a manifest; the manifest declares spotlightWithResults, and the console marks spotlights not applied while it is off.
 
 ## Block DE — Ranking expressions keep their effect on hybrid sites
 

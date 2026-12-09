@@ -94,6 +94,33 @@ class TurSNSiteSpotlightAPIUnitTest {
         assertThat(result.getTurSNSiteSpotlightTerms()).contains(term);
     }
 
+    /** T1448 — a spotlight on a site whose spotlights are off says it is not applied to search. */
+    @Test
+    void aSpotlightSavedWhereSpotlightsAreOffSaysItIsNotApplied() {
+        TurSNSiteRepository siteRepository = mock(TurSNSiteRepository.class);
+        TurSNSiteSpotlightRepository spotlightRepository = mock(TurSNSiteSpotlightRepository.class);
+        TurSNSiteSpotlightAPI api = new TurSNSiteSpotlightAPI(siteRepository, spotlightRepository,
+                mock(TurSNSiteSpotlightDocumentRepository.class), mock(TurSNSiteSpotlightTermRepository.class),
+                Mappers.getMapper(TurSNSiteSpotlightMapper.class),
+                new TurCacheEvictionScheduler(new ConcurrentMapCacheManager()));
+        TurSNSite site = new TurSNSite();
+        site.setId("site");
+        when(siteRepository.findById("site")).thenReturn(Optional.of(site));
+        TurSNSiteSpotlight saved = new TurSNSiteSpotlight();
+        saved.setTurSNSite(site);
+        when(spotlightRepository.findByTurSNSite(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq(site))).thenReturn(List.of(saved));
+
+        assertThat(api.turSNSiteSpotlightAdd(new TurSNSiteSpotlightDto(), "site").getAppliedToSearch()).isFalse();
+        assertThat(api.turSNSiteSpotlightList("site")).extracting(TurSNSiteSpotlightDto::getAppliedToSearch)
+                .containsExactly(false);
+
+        site.setSpotlightWithResults(1);
+        assertThat(api.turSNSiteSpotlightAdd(new TurSNSiteSpotlightDto(), "site").getAppliedToSearch()).isTrue();
+        assertThat(api.turSNSiteSpotlightList("site")).extracting(TurSNSiteSpotlightDto::getAppliedToSearch)
+                .containsExactly(true);
+    }
+
     @Test
     void testSpotlightDeleteAlwaysTrue() {
         TurSNSiteSpotlightRepository spotlightRepository = mock(TurSNSiteSpotlightRepository.class);

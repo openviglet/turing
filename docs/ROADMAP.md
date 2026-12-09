@@ -24,10 +24,6 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block DD — Spotlights reach search on every engine and every new site
-
-- 📋 **T1448** (deps: —) **A new site, from the manifest or the console, has spotlightWithResults null, so its spotlights never reach search** — Nothing warns that the flag is off, so an operator tunes spotlights that no visitor ever sees. → §CXCIV.2
-
 ## Block DE — Ranking expressions keep their effect on hybrid sites
 
 - 📋 **T1449** (deps: —) **On a hybrid site a ranking expression moves only the lexical rank, so an upcoming event loses to old posts** — Fusion and rerank order by position alone, so a boost past lexical first does nothing on any engine and the weight field misleads. → §CXCV.1

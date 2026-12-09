@@ -262,6 +262,10 @@ Two `site_key` filters then return the documents of either site instead of none.
 
 `timeZone` is the site's IANA time zone (`"timeZone": "America/Sao_Paulo"`), or an offset such as `-03:00`. Filters read from a sentence resolve "today" and "tomorrow" in it. A manifest without `timeZone` leaves the site's as it is, and a name that is not a time zone is refused with HTTP 400 before anything changes. From Java, `.timeZone("America/Sao_Paulo")`. The WordPress plugin sends the zone under **Settings → General**.
 
+### Spotlights
+
+`spotlightWithResults` turns the site's [spotlights](/docs/semantic-navigation/#spotlights) on (`true`) or off (`false`). A site the manifest creates starts with them on. A manifest without `spotlightWithResults` leaves the site's setting as it is, so a site where an administrator turned spotlights off stays off.
+
 ---
 
 ## Schema-as-code: planner & migrations

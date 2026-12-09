@@ -33,7 +33,12 @@ export default function BentoSNSpotlightListPage() {
       emptyDescription={t("sn.spotlight.blankDescription")}
       itemKey={(item) => item.id ?? ""}
       itemTitle={(item) => item.name}
-      itemDescription={(item) => item.description}
+      itemDescription={(item) =>
+        // T1448 — a spotlight on a site whose spotlights are off shows nowhere: say so.
+        item.appliedToSearch === false
+          ? [t("sn.spotlight.notApplied"), item.description].filter(Boolean).join(" · ")
+          : item.description
+      }
     />
   );
 }
