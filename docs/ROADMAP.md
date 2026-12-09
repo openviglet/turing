@@ -26,16 +26,16 @@
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
-- 📋 **T1446** (deps: —) **The STRICT_RAG judge declines a question that matches a spotlight, on wording, though the pinned document answers it** — A request worded loosely, like the visitor's own words for a frequent document, gets the decline instead of the document the editors pinned. → §CXCIII.5
+- 📋 **T1446** (deps: —) **The STRICT_RAG judge declines a question that matches a spotlight, on wording, though the pinned document answers it** — A loosely worded request for a pinned document gets the generic decline, though the decline could link the document the editors pinned. → §CXCIII.5
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
-- 📋 **T1447** (deps: —) **On the Lucene engine a spotlit document comes back twice: a stored-fields copy on top and its organic hit below** — findById is Solr-only, so a pinned page loses its indexed fields and T1444 cannot drop the duplicate. → §CXCIV.1
-- 📋 **T1448** (deps: —) **A site made by the manifest has spotlightWithResults null, so spotlights save with 2xx and never reach search** — Nothing warns that the flag is off, so an operator tunes spotlights that no visitor ever sees. → §CXCIV.2
+- 📋 **T1447** (deps: —) **On Lucene and Elasticsearch a spotlit document comes back twice: a stored-fields copy on top and its organic hit** — findById is Solr-only, so a pinned page loses its indexed fields and title, and T1444 cannot drop the duplicate. → §CXCIV.1
+- 📋 **T1448** (deps: —) **A new site, from the manifest or the console, has spotlightWithResults null, so its spotlights never reach search** — Nothing warns that the flag is off, so an operator tunes spotlights that no visitor ever sees. → §CXCIV.2
 
 ## Block DE — Ranking expressions keep their effect on hybrid sites
 
-- 📋 **T1449** (deps: —) **On a HYBRID_RRF site a ranking expression moves only the lexical rank, so an upcoming event loses to old posts** — Fusion ranks by position alone, so a boost an operator sets past lexical first does nothing and the weight field misleads. → §CXCV.1
+- 📋 **T1449** (deps: —) **On a hybrid site a ranking expression moves only the lexical rank, so an upcoming event loses to old posts** — Fusion and rerank order by position alone, so a boost past lexical first does nothing on any engine and the weight field misleads. → §CXCV.1
 
 ## Block DF — Hybrid search answers about as fast as lexical
 

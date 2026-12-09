@@ -2486,49 +2486,55 @@ Found in a client site on image 557fca2, STRICT_RAG chat with `chatSpotlights: t
 (T1445). A spotlight for the term `abnt` pins a document-formatting manual (PDF).
 
 Requests, `POST /api/sn/{site}/chat/conversation`, `includeRetrieval: true`:
-- "Onde encontro o manual de normas ABNT para o TCC?" → `spotlit: [manual]`, answerable, the answer links the manual. Good.
-- "Preciso do documento para criar normas da ABNT" (the client's own words) → `spotlit: [manual]`, `judgedDocuments` led by the manual, `answerable: false`, `declinedBy: strict-rag-judge`. The visitor gets the decline message.
+- "Onde encontro o manual de normas ABNT para o TCC?" → `spotlit: [manual]`, answerable, the answer links the manual.
+- "Preciso do documento para criar normas da ABNT" → `spotlit: [manual]`, `judgedDocuments` led by the manual, `answerable: false`, `declinedBy: strict-rag-judge`. The visitor gets the generic decline.
 
-The judge reads the question literally ("create ABNT standards") and finds no page about
-creating standards. But the visitor asks for a document, and the editors declared which
-document answers this query. Today a spotlight can be overruled by the judge on wording
-alone, so the editors' fix for a frequent request does not reach the assistant.
+Cause: `TurSNGenAi.canAnswerFromRetrievedContent` gets the question and the chunks,
+never which of them the editors pinned, so a spotlight is overruled on wording alone.
 
-Expected (without weakening STRICT_RAG in general):
-- When the question matches a spotlight and asks for a document or a link ("preciso do documento", "onde encontro", "link do…"), the judge gets the pin as context: "the site's editors pinned this document for this question".
-- At least, a decline on a spotlit question answers with the pinned document as a link ("See: <title>") instead of the generic decline. The decline routes already do this for topics (T1393).
-- `trace.retrieval` says which path was taken.
+Design: when the judge declines and the turn has spotlit documents, the decline links
+them ("See: <title>", up to `SPOTLIT_DOCUMENTS`) instead of the generic text, as the
+T1393 routes do for topics. Nothing is generated, so STRICT_RAG keeps its guarantee, and
+it only runs where `chatSpotlights` is on. Not chosen: detecting "asks for a document"
+by phrase lists (one language, one consumer's words) or telling the judge to trust pins
+(loosens the gate for every spotlit question).
 
-Workaround: none. The project's AI case for this request stays red.
+`trace.retrieval` keeps `declinedBy: strict-rag-judge` and names the documents offered.
+
+Tests: a spotlit document outside the fence or partition is not offered; with none the
+decline is unchanged; an answerable spotlit question still answers; the T1404 research
+decline gives the same links.
 
 ## CXCIV Spotlights reach search on every engine and every new site
 
-### CXCIV.1 Spotlights on the Lucene engine pin the indexed document (T1447)
+### CXCIV.1 Spotlights on every engine pin the indexed document (T1447)
 
 Setup: an education site (SN site `educacao`, site key `institucional`) on the embedded
 Lucene engine, spotlights written by the WordPress plugin's tuning class, each pinning
 an indexed page by `referenceId` (`institucional:post:32`).
 
 `GET /api/sn/educacao/search?q=espaço cultural&rows=5` answers the page twice: first as
-the pinned copy, with `id` set to the spotlight document's own UUID (`c479ef02-...`) and
-only the fields the spotlight stored, and third as the organic hit, `id`
-`institucional:post:32`. "catálogo da biblioteca" does the same with a pinned shortcut.
+the pinned copy, with `id` set to the spotlight document's own UUID and only the fields
+the spotlight stored, and third as the organic hit, `id` `institucional:post:32`.
 
 Cause: `TurSNSpotlightProcess.addSpotlightToResults` asks `plugin.findById` for the
-pinned document. `TurSolrSearchEnginePlugin` implements it;
-`TurLuceneSearchEnginePlugin` does not, so the `TurSearchEnginePlugin` default answers
-`Optional.empty()`. The process falls to the stored-fields branch, the pinned id never
-enters `pinnedIds`, and T1444's `removeOrganicCopies` has nothing to drop. The pinned
-copy also loses every indexed field (type, image, date, facets), so a theme styling by
-type sees `Page`.
+pinned document. Only `TurSolrSearchEnginePlugin` implements it; Lucene and
+Elasticsearch fall to the `TurSearchEnginePlugin` default, `Optional.empty()`. The
+process then uses the stored-fields branch, the pinned id never enters `pinnedIds`, and
+T1444's `removeOrganicCopies` has nothing to drop. The pinned copy also loses every
+indexed field (type, image, date, facets). The same lookup feeds T1444's `displayTitle`,
+so on both engines a spotlight titled with its file name keeps it.
 
-Expected: on Lucene, as on Solr, a pinned indexed document comes back as the indexed
-document, once, where it was pinned. `findById` on the Lucene plugin (a `TermQuery` on
-the id field, confined to the partition as T1209 asks) closes it, and the chat's
-`spotlitDocumentIds` path benefits too.
+Expected: on every engine, as on Solr, a pinned indexed document comes back as the
+indexed document, once, where it was pinned. `findById` on the Lucene plugin (a
+`TermQuery` on the id field, as the plugin already runs elsewhere) and on the
+Elasticsearch plugin (a get or ids query), each confined to the partition as T1209 asks.
+The chat's `spotlitDocumentIds` path reads the vector store and is not affected.
 
-No workaround in the consumer: its interaction check reads the first result only (the
-consumer's FI219), so the duplicate further down is tolerated until this ships.
+Tests per engine: the pin appears once at its position; a pin of another partition is
+left out; an id the index lacks keeps the stored-fields fallback.
+
+No workaround in the consumer: its interaction check reads the first result only.
 
 ### CXCIV.2 Spotlights on by default, or a warning when they are off (T1448)
 
@@ -2539,19 +2545,24 @@ class.
 Every call answered 2xx, the console lists the spotlights, and the search API never
 applied one: `GET /api/sn/{id}` showed `"spotlightWithResults": null`, and
 `TurSNDocumentResponse` only calls `addSpotlightToResults` when that flag is true. The
-spotlights sat inert for weeks while the consumer's tuning and its relevance judge read
-them as live; only reading `TurSNDocumentResponse` explained it.
+spotlights sat inert for weeks while the consumer read them as live.
 
-Expected, either or both:
-- a site made by the manifest starts with spotlights on (an operator who writes a
-  spotlight wants it shown), and the manifest accepts `spotlightWithResults` so the
-  choice is declared rather than patched afterwards;
-- writing a spotlight on a site whose flag is off answers with a warning that names the
-  flag, and the console shows the spotlight list as "not applied to search".
+Cause: `TurSNTemplate.defaultSNUI` sets every display flag of a new site except
+`spotlightWithResults`. Both creation paths go through it, the manifest
+(`TurSNSiteManifestService.createSite`) and the console's `POST /api/sn` (which keeps
+only what the request carried), so any new site starts with the flag null, not only a
+manifest-made one.
 
-Workaround in the consumer: its setup script reads the site and PUTs it back with
-`spotlightWithResults = 1` after the manifest (the consumer's FI219). Remove once the
-manifest sets or accepts it.
+Design:
+- `defaultSNUI` sets `spotlightWithResults = 1` when it is null, so a site sent with an explicit value keeps it and existing sites are not touched (no migration);
+- the manifest accepts `spotlightWithResults`, so the choice is declared rather than patched afterwards;
+- writing a spotlight on a site whose flag is off answers with a warning that names the flag, and the console shows the list as "not applied to search".
+
+Tests: a site from the manifest and one from the console both start on; an explicit 0
+stays 0; the warning appears only when the flag is off.
+
+Workaround in the consumer: its setup script PUTs the site back with the flag on after
+the manifest. Remove once this ships.
 
 ## CXCV Ranking expressions keep their effect on hybrid sites
 
@@ -2561,22 +2572,24 @@ Setup: an education site (SN site `educacao`) ranking in `HYBRID_RRF` on the emb
 Lucene engine, with a ranking expression from T1219: condition `evento_ate` `upcoming`,
 weight 5, so an event that has not ended comes before old news.
 
-`GET /api/sn/educacao/search?q=palestra` opens with three news posts from 2014-2018
-whose titles start with "Palestra"; the one upcoming talk (event, ends next month) is
-third. Raising the weight to 20 moved it from outside the top three to third, and no
-further. "exposição" swings between first and second across runs.
+`GET /api/sn/educacao/search?q=palestra` opens with three news posts from 2014-2018; the
+one upcoming talk is third. Weight 20 moved it to third and no further.
 
-Cause: the expression is a `SHOULD` clause in the lexical query, so it changes the BM25
-rank only. `TurRagHybridRankingService.fuse` then fuses that rank with the vector rank
-by reciprocal rank fusion, and the vector pass knows nothing of the expression. A
-document first in both lists beats one first in the lexical list alone, whatever the
-weight: on a hybrid site a ranking expression is capped at "lexical #1" and its weight
-stops meaning anything past that.
+Cause: each engine applies the expression as a `SHOULD` clause in the lexical query
+(`TurLuceneRankingExpressions`, the Elasticsearch one, Solr's query builder), so it
+changes the lexical rank only. `TurRagHybridRankingService.fuse` then fuses ranks, not
+scores, with a vector pass that knows nothing of it, and `HYBRID_RRF_RERANK` reorders
+the fused page again. On any engine, a hybrid site caps an expression at "lexical #1".
 
-Expected: a ranking expression keeps its effect on a hybrid site. Options for the
-worker: apply the expressions after fusion (a multiplicative factor on the fused score,
-scaled by weight), or feed the boosted score into the fusion instead of the rank. Either
-way, the console and docs should say how weight behaves under `HYBRID_RRF`.
+Design: one engine-neutral evaluator over the `TurSERankingCondition` SPI, run once at
+the end of `fuse` (after rerank), boosting the page's matching results by weight; no
+fourth per-engine copy. Opt-in per site (a ranking-mode setting, default off), as
+behaviour changes here ship; the ranking explanation records the boost, and the console
+and docs say how weight behaves under hybrid ranking.
+
+Tests: the T1219 forms (`upcoming`, recency, field value) agree with the lexical
+evaluators on the same documents; the setting off leaves today's order; a filtered or
+partitioned page is only reordered, never widened.
 
 No workaround in the consumer: its FI219 waits on this, with the criterion "palestra and
 exposição open with an upcoming event".
