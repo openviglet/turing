@@ -449,6 +449,22 @@ public class TurElasticsearch {
                 });
     }
 
+    /**
+     * T1451 — the query for the documents whose fields hold every one of
+     * {@code fieldValues}: a {@code term} filter per value, a collection meaning
+     * each of its values, as {@link #deIndexingByFields} matches them. Empty when
+     * there is nothing to match.
+     */
+    public static Optional<Query> fieldValuesQuery(Map<String, Object> fieldValues) {
+        if (fieldValues == null) {
+            return Optional.empty();
+        }
+        List<Query> terms = new ArrayList<>();
+        fieldValues.forEach((field, value) -> com.viglet.turing.searchengine.TurSEFieldValues.each(value)
+                .forEach(each -> terms.add(Query.of(q -> q.term(t -> t.field(field).value(each))))));
+        return terms.isEmpty() ? Optional.empty() : Optional.of(Query.of(q -> q.bool(b -> b.filter(terms))));
+    }
+
     private Map<String, TurSESearchField> enabledFieldsByName(String siteId) {
         Map<String, TurSESearchField> byName = new java.util.LinkedHashMap<>();
         siteSearchConfig.enabledFields(siteId).forEach(field -> {

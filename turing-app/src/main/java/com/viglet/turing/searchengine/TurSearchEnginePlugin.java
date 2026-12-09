@@ -656,13 +656,23 @@ public interface TurSearchEnginePlugin {
 
     /**
      * T1310 — the site's documents whose fields hold every one of these values,
-     * as their stored fields. A value is passed to the engine as written, so a
-     * merge provider's relation can carry the engine's own syntax. Engines that
-     * cannot answer it return nothing.
+     * as their stored fields. T1451: each value is matched exactly, never read as
+     * engine syntax, and a collection asks the field to hold each of its values.
+     * Solr, Lucene and Elasticsearch answer it; engines that cannot return
+     * nothing and say so through {@link #supportsFindByFieldValues()}.
      */
     default List<Map<String, Object>> findByFieldValues(TurSESite site, Locale locale,
             Map<String, Object> fieldValues) {
         return List.of();
+    }
+
+    /**
+     * T1451 — whether {@link #findByFieldValues} is answered, which a merge
+     * provider needs; the console refuses a merge provider on an engine that
+     * does not.
+     */
+    default boolean supportsFindByFieldValues() {
+        return false;
     }
 
     /**

@@ -28,10 +28,6 @@
 
 - 📋 **T1452** (deps: —) **The embedded Lucene vector store commits once per written document, about 190 ms each, so a hybrid reindex takes minutes** — 1,100 documents took 213 s to write before any embedding cost, and searches wait on the reader refresh meanwhile. → §CXCVI.2
 
-## Block CG — Search-engine plugin parity (Solr, Lucene, Elasticsearch)
-
-- 📋 **T1451** (deps: —) **On Lucene and Elasticsearch a merge provider never merges: both providers' copies of an item stay in search** — findByFieldValues is Solr-only, so the join finds nothing and the console saves a merge provider that has no effect. → §CXCVII.1
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

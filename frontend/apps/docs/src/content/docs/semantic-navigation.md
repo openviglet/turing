@@ -526,6 +526,8 @@ The merge is triggered when the **source** connector's document arrives and a ma
 
 **Merge scope:** Merge Providers are site-scoped. The same connector can participate in different merge configurations across different SN Sites.
 
+**Search engines:** Merge Providers work on Solr, Elasticsearch and the embedded Lucene engine alike. The join key is matched exactly, so use a field indexed as a string (an id or a URL), not an analyzed text field. On a site whose engine cannot look documents up by field value, saving a Merge Provider is refused with HTTP 400 naming the engine, instead of being saved and never merging.
+
 ---
 
 ## Targeting rules

@@ -61,15 +61,34 @@ public class TurSNSiteMergeProvidersAPI {
 	private final TurSNSiteMergeProvidersRepository turSNSiteMergeRepository;
 	private final TurSNSiteMergeProvidersFieldRepository turSNSiteMergeFieldRepository;
 	private final TurSNSiteMergeProvidersMapper turSNSiteMergeProvidersMapper;
+	private final com.viglet.turing.searchengine.TurSearchEnginePluginFactory pluginFactory;
 
 	public TurSNSiteMergeProvidersAPI(TurSNSiteRepository turSNSiteRepository,
 			TurSNSiteMergeProvidersRepository turSNSiteMergeRepository,
 			TurSNSiteMergeProvidersFieldRepository turSNSiteMergeFieldRepository,
-			TurSNSiteMergeProvidersMapper turSNSiteMergeProvidersMapper) {
+			TurSNSiteMergeProvidersMapper turSNSiteMergeProvidersMapper,
+			com.viglet.turing.searchengine.TurSearchEnginePluginFactory pluginFactory) {
 		this.turSNSiteRepository = turSNSiteRepository;
 		this.turSNSiteMergeRepository = turSNSiteMergeRepository;
 		this.turSNSiteMergeFieldRepository = turSNSiteMergeFieldRepository;
 		this.turSNSiteMergeProvidersMapper = turSNSiteMergeProvidersMapper;
+		this.pluginFactory = pluginFactory;
+	}
+
+	/**
+	 * T1451 — a merge provider joins documents through the site's engine, so one
+	 * on an engine that cannot look documents up by field value would be saved and
+	 * never merge: refused with a 400 that names the engine.
+	 */
+	void requireMergeSupport(String siteId) {
+		turSNSiteRepository.findById(siteId).ifPresent(site -> {
+			var plugin = pluginFactory.getPluginForSeInstance(
+					com.viglet.turing.sn.api.TurSNSites.seInstanceIdOf(site));
+			if (plugin != null && !plugin.supportsFindByFieldValues()) {
+				throw new IllegalArgumentException("Merge providers are not supported on the "
+						+ plugin.getPluginType() + " search engine: it cannot look documents up by field value");
+			}
+		});
 	}
 
 	@Operation(summary = "Semantic Navigation Site Merge List")
@@ -101,6 +120,7 @@ public class TurSNSiteMergeProvidersAPI {
 	@PutMapping("/{id}")
 	public TurSNSiteMergeProvidersDto turSNSiteMergeUpdate(@PathVariable String id,
 			@RequestBody TurSNSiteMergeProvidersDto turSNSiteMergeDto, @PathVariable String ignoredSnSiteId) {
+		requireMergeSupport(ignoredSnSiteId);
 		TurSNSiteMergeProviders turSNSiteMerge = turSNSiteMergeProvidersMapper.toEntity(turSNSiteMergeDto);
 		return this.turSNSiteMergeRepository.findById(id).map(turSNSiteMergeEdit -> {
 			turSNSiteMergeEdit.setProviderFrom(turSNSiteMerge.getProviderFrom());
@@ -136,6 +156,7 @@ public class TurSNSiteMergeProvidersAPI {
 	@PostMapping
 	public TurSNSiteMergeProvidersDto turSNSiteMergeAdd(@RequestBody TurSNSiteMergeProvidersDto turSNSiteMergeDto,
 			@PathVariable String ignoredSnSiteId) {
+		requireMergeSupport(ignoredSnSiteId);
 		TurSNSiteMergeProviders turSNSiteMerge = turSNSiteMergeProvidersMapper.toEntity(turSNSiteMergeDto);
 		// T1355 — the body's site, else the path's, as a reference with a lock version.
 		turSNSiteMerge.setTurSNSite(TurSNSite.referenceTo(turSNSiteMerge.getTurSNSite(), ignoredSnSiteId));

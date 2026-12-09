@@ -167,8 +167,10 @@ public class TurSNMergeProvidersProcess {
             Locale locale) {
         Map<String, Object> queryMapFrom = new HashMap<>();
         queryMapFrom.put(relationAttrib, relationValue);
-        queryMapFrom.put(TurSNFieldName.SOURCE_APPS, String.format("(\"%s\" AND \"%s\")",
-                turSNSiteMergeProviders.getProviderFrom(), turSNSiteMergeProviders.getProviderFrom()));
+        // T1451 — a document both providers already merged carries both; each engine
+        // ANDs the list itself (this was the from provider twice, in Solr syntax).
+        queryMapFrom.put(TurSNFieldName.SOURCE_APPS, List.of(turSNSiteMergeProviders.getProviderFrom(),
+                turSNSiteMergeProviders.getProviderTo()));
         return resultAnd(plugin, turSNSiteMergeProviders, queryMapFrom, locale);
     }
 

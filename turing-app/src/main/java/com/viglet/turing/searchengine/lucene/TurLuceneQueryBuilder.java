@@ -158,6 +158,32 @@ public class TurLuceneQueryBuilder {
     }
 
     /**
+     * T1451 — the query for the documents whose fields hold every one of
+     * {@code fieldValues}: one filter per value, a collection meaning each of its
+     * values, read by the field's type like a facet selection. {@code null} when
+     * there is nothing to match.
+     */
+    public Query fieldValuesQueryForSite(String siteName, java.util.Map<String, Object> fieldValues) {
+        if (fieldValues == null || fieldValues.isEmpty()) {
+            return null;
+        }
+        Map<String, TurSESearchField> fields = siteSearchConfig.siteSettings(siteName)
+                .map(this::enabledFieldsByName).orElseGet(Map::of);
+        Instant now = Instant.now();
+        BooleanQuery.Builder all = new BooleanQuery.Builder();
+        int clauses = 0;
+        for (Map.Entry<String, Object> entry : fieldValues.entrySet()) {
+            TurSESearchField ext = fields.get(entry.getKey());
+            for (String value : com.viglet.turing.searchengine.TurSEFieldValues.each(entry.getValue())) {
+                all.add(TurLuceneFilterQueries.build(entry.getKey(), value, ext != null ? ext.type() : null, now),
+                        BooleanClause.Occur.FILTER);
+                clauses++;
+            }
+        }
+        return clauses == 0 ? null : all.build();
+    }
+
+    /**
      * T665 — same as {@link #buildQuery(TurSESiteSettings, TurSEParameters)} but with the
      * search {@code locale}, so the main query is analyzed with the site's
      * query-time synonym map (when one is registered for that locale's core).

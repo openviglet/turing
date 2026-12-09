@@ -22,6 +22,7 @@
 package com.viglet.turing.sn.web.console;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -34,6 +35,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
+import com.viglet.turing.searchengine.TurSearchEnginePlugin;
+import com.viglet.turing.searchengine.TurSearchEnginePluginFactory;
 import com.viglet.turing.sn.persistence.dto.merge.TurSNSiteMergeProvidersDto;
 import com.viglet.turing.sn.persistence.mapper.merge.TurSNSiteMergeProvidersMapper;
 import com.viglet.turing.sn.persistence.model.TurSNSite;
@@ -58,7 +61,7 @@ class TurSNSiteMergeProvidersAPIUnitTest {
         TurSNSiteMergeProvidersFieldRepository fieldRepository = mock(TurSNSiteMergeProvidersFieldRepository.class);
         TurSNSiteMergeProvidersMapper mergeMapper = Mappers.getMapper(TurSNSiteMergeProvidersMapper.class);
         TurSNSiteMergeProvidersAPI api = new TurSNSiteMergeProvidersAPI(siteRepository, mergeRepository,
-                fieldRepository, mergeMapper);
+                fieldRepository, mergeMapper, mock(TurSearchEnginePluginFactory.class));
         TurSNSite site = new TurSNSite();
         TurSNSiteMergeProviders merge = new TurSNSiteMergeProviders();
 
@@ -77,7 +80,7 @@ class TurSNSiteMergeProvidersAPIUnitTest {
         TurSNSiteMergeProvidersFieldRepository fieldRepository = mock(TurSNSiteMergeProvidersFieldRepository.class);
         TurSNSiteMergeProvidersMapper mergeMapper = Mappers.getMapper(TurSNSiteMergeProvidersMapper.class);
         TurSNSiteMergeProvidersAPI api = new TurSNSiteMergeProvidersAPI(siteRepository, mergeRepository,
-                fieldRepository, mergeMapper);
+                fieldRepository, mergeMapper, mock(TurSearchEnginePluginFactory.class));
         TurSNSiteMergeProviders merge = new TurSNSiteMergeProviders();
         TurSNSiteMergeProvidersField field = new TurSNSiteMergeProvidersField();
 
@@ -96,7 +99,7 @@ class TurSNSiteMergeProvidersAPIUnitTest {
         TurSNSiteMergeProvidersFieldRepository fieldRepository = mock(TurSNSiteMergeProvidersFieldRepository.class);
         TurSNSiteMergeProvidersMapper mergeMapper = Mappers.getMapper(TurSNSiteMergeProvidersMapper.class);
         TurSNSiteMergeProvidersAPI api = new TurSNSiteMergeProvidersAPI(siteRepository, mergeRepository,
-                fieldRepository, mergeMapper);
+                fieldRepository, mergeMapper, mock(TurSearchEnginePluginFactory.class));
         TurSNSiteMergeProviders existing = new TurSNSiteMergeProviders();
         existing.setOverwrittenFields(Collections.emptySet());
         TurSNSiteMergeProvidersDto payload = new TurSNSiteMergeProvidersDto();
@@ -116,7 +119,8 @@ class TurSNSiteMergeProvidersAPIUnitTest {
         TurSNSiteMergeProvidersRepository mergeRepository = mock(TurSNSiteMergeProvidersRepository.class);
         TurSNSiteMergeProvidersMapper mergeMapper = Mappers.getMapper(TurSNSiteMergeProvidersMapper.class);
         TurSNSiteMergeProvidersAPI api = new TurSNSiteMergeProvidersAPI(mock(TurSNSiteRepository.class),
-                mergeRepository, mock(TurSNSiteMergeProvidersFieldRepository.class), mergeMapper);
+                mergeRepository, mock(TurSNSiteMergeProvidersFieldRepository.class), mergeMapper,
+                mock(TurSearchEnginePluginFactory.class));
 
         boolean result = api.turSNSiteMergeDelete("id", "site");
 
@@ -130,7 +134,7 @@ class TurSNSiteMergeProvidersAPIUnitTest {
         TurSNSiteMergeProvidersMapper mergeMapper = Mappers.getMapper(TurSNSiteMergeProvidersMapper.class);
         TurSNSiteMergeProvidersAPI api = new TurSNSiteMergeProvidersAPI(siteRepository,
                 mock(TurSNSiteMergeProvidersRepository.class), mock(TurSNSiteMergeProvidersFieldRepository.class),
-                mergeMapper);
+                mergeMapper, mock(TurSearchEnginePluginFactory.class));
         TurSNSite site = new TurSNSite();
 
         when(siteRepository.findById("site")).thenReturn(Optional.of(site));
@@ -139,5 +143,31 @@ class TurSNSiteMergeProvidersAPIUnitTest {
 
         assertThat(result.getLocale()).isEqualTo(Locale.US);
         assertThat(result.getTurSNSite()).isSameAs(site);
+    }
+
+    /** T1451 — a merge provider on an engine that cannot look documents up is refused, naming it. */
+    @Test
+    void aMergeProviderOnAnEngineWithoutFieldValueLookupIsRefused() {
+        TurSNSiteRepository siteRepository = mock(TurSNSiteRepository.class);
+        TurSNSiteMergeProvidersRepository mergeRepository = mock(TurSNSiteMergeProvidersRepository.class);
+        TurSearchEnginePluginFactory pluginFactory = mock(TurSearchEnginePluginFactory.class);
+        TurSearchEnginePlugin plugin = mock(TurSearchEnginePlugin.class);
+        TurSNSite site = new TurSNSite();
+        site.setTurSEInstanceId("se-1");
+        when(siteRepository.findById("site")).thenReturn(Optional.of(site));
+        when(pluginFactory.getPluginForSeInstance("se-1")).thenReturn(plugin);
+        when(plugin.getPluginType()).thenReturn("contentai");
+        TurSNSiteMergeProvidersAPI api = new TurSNSiteMergeProvidersAPI(siteRepository, mergeRepository,
+                mock(TurSNSiteMergeProvidersFieldRepository.class),
+                Mappers.getMapper(TurSNSiteMergeProvidersMapper.class), pluginFactory);
+
+        TurSNSiteMergeProvidersDto body = new TurSNSiteMergeProvidersDto();
+        assertThatThrownBy(() -> api.turSNSiteMergeAdd(body, "site"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("contentai");
+        org.mockito.Mockito.verifyNoInteractions(mergeRepository);
+
+        when(plugin.supportsFindByFieldValues()).thenReturn(true);
+        api.turSNSiteMergeAdd(new TurSNSiteMergeProvidersDto(), "site");
+        verify(mergeRepository).save(org.mockito.ArgumentMatchers.any());
     }
 }

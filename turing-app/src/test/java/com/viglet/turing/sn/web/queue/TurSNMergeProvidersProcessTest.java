@@ -186,4 +186,21 @@ class TurSNMergeProvidersProcessTest {
                 assertEquals(attrs, result);
                 verify(plugin, times(3)).findByFieldValues(eq(TurSNSiteRefs.toSE(site)), eq(Locale.CANADA_FRENCH), anyMap());
         }
+
+        /** T1451 — the already-merged lookup asks for both providers as a list, in no engine's syntax. */
+        @Test
+        void testTheAlreadyMergedLookupAsksForBothProviders() {
+                TurSNSite site = site();
+                mergeProviders(site, Locale.US, "field1");
+                Map<String, Object> attrs = new HashMap<>();
+                attrs.put(TurSNFieldName.SOURCE_APPS, "providerA");
+                attrs.put("relFrom", "value1");
+                when(plugin.findByFieldValues(eq(TurSNSiteRefs.toSE(site)), eq(Locale.US), anyMap())).thenReturn(List.of());
+
+                process.mergeDocuments(site, attrs, Locale.US);
+
+                verify(plugin).findByFieldValues(eq(TurSNSiteRefs.toSE(site)), eq(Locale.US),
+                                eq(Map.of("relTo", "value1", TurSNFieldName.SOURCE_APPS,
+                                                List.of("providerA", "providerB"))));
+        }
 }

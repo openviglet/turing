@@ -1192,6 +1192,11 @@ public class TurSolrSearchEnginePlugin implements TurSearchEnginePlugin {
     }
 
     @Override
+    public boolean supportsFindByFieldValues() {
+        return true;
+    }
+
+    @Override
     public Optional<String> nativeJsonQuery(TurSESite turSNSite, Locale locale, String json) {
         return turSolrInstanceProcess.initSolrInstance(turSNSite.name(), locale)
                 .map(instance -> turSolr.dslQuery(instance, json));

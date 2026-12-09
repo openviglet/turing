@@ -184,11 +184,18 @@ public class TurSolr {
 
     public SolrDocumentList solrResultAnd(TurSolrInstance turSolrInstance,
             Map<String, Object> attributes) {
+        // T1451 — one filter per value (a collection asks for each of its values),
+        // quoted and escaped, so no caller writes Solr syntax.
+        String[] filters = attributes.entrySet().stream()
+                .flatMap(entry -> com.viglet.turing.searchengine.TurSEFieldValues.each(entry.getValue()).stream()
+                        .map(value -> entry.getKey() + ":\"" + value.replace("\\", "\\\\").replace("\"", "\\\"")
+                                + "\""))
+                .toArray(String[]::new);
+        if (filters.length == 0) {
+            return new SolrDocumentList();
+        }
         return executeSolrQuery(turSolrInstance,
-                new SolrQuery().setQuery("*:*")
-                        .setFilterQueries(attributes.entrySet().stream()
-                                .map(entry -> entry.getKey() + ":\"" + entry.getValue() + "\"")
-                                .toArray(String[]::new)))
+                new SolrQuery().setQuery("*:*").setFilterQueries(filters))
                 .map(QueryResponse::getResults)
                 .orElse(new SolrDocumentList());
     }

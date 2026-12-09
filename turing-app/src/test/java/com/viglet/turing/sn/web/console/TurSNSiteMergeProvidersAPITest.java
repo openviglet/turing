@@ -44,7 +44,8 @@ class TurSNSiteMergeProvidersAPITest {
     void setUp() {
         turSNSiteMergeProvidersMapper = Mappers.getMapper(TurSNSiteMergeProvidersMapper.class);
         api = new TurSNSiteMergeProvidersAPI(turSNSiteRepository, turSNSiteMergeRepository,
-                turSNSiteMergeFieldRepository, turSNSiteMergeProvidersMapper);
+                turSNSiteMergeFieldRepository, turSNSiteMergeProvidersMapper,
+                org.mockito.Mockito.mock(com.viglet.turing.searchengine.TurSearchEnginePluginFactory.class));
     }
 
     @Test

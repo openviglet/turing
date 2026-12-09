@@ -684,6 +684,55 @@ public class TurElasticsearchSearchEnginePlugin implements TurSearchEnginePlugin
                         .flatMap(instance -> findOne(instance, query, id)));
     }
 
+    /** T1451 — most documents one field-value lookup returns, as a merge provider joins one item. */
+    static final int FIELD_VALUES_MAX = 100;
+
+    /**
+     * T1451 — the site's documents whose fields hold every one of the values, their
+     * whole {@code _source}, so a merge provider joins its two providers' copies on
+     * Elasticsearch as on Solr.
+     */
+    @Override
+    public List<Map<String, Object>> findByFieldValues(TurSESite site, Locale locale,
+            Map<String, Object> fieldValues) {
+        if (site == null || site.name() == null) {
+            return List.of();
+        }
+        return TurElasticsearch.fieldValuesQuery(fieldValues)
+                .flatMap(query -> turElasticsearchInstanceProcess.initElasticsearchInstance(site.name(), locale)
+                        .map(instance -> findAll(instance, query)))
+                .orElse(List.of());
+    }
+
+    @Override
+    public boolean supportsFindByFieldValues() {
+        return true;
+    }
+
+    private static List<Map<String, Object>> findAll(TurElasticsearchInstance instance,
+            co.elastic.clients.elasticsearch._types.query_dsl.Query query) {
+        try {
+            var response = instance.getClient().search(s -> s
+                    .index(instance.getIndex())
+                    .size(FIELD_VALUES_MAX)
+                    .source(src -> src.fetch(true))
+                    .query(query),
+                    (java.lang.reflect.Type) Map.class);
+            List<Map<String, Object>> documents = new java.util.ArrayList<>();
+            response.hits().hits().forEach(hit -> {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> source = (Map<String, Object>) hit.source();
+                if (source != null) {
+                    documents.add(new java.util.LinkedHashMap<>(source));
+                }
+            });
+            return documents;
+        } catch (Exception e) {
+            log.warn("[Elasticsearch] findByFieldValues failed: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
     private static Optional<com.viglet.turing.searchengine.result.TurSEResult> findOne(
             TurElasticsearchInstance instance, co.elastic.clients.elasticsearch._types.query_dsl.Query query,
             String id) {

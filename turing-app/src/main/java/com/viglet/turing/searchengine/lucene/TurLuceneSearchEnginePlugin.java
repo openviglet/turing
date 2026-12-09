@@ -639,6 +639,49 @@ public class TurLuceneSearchEnginePlugin implements TurSearchEnginePlugin {
                 .flatMap(instance -> findOne(instance, query, id));
     }
 
+    /** T1451 — most documents one field-value lookup returns, as a merge provider joins one item. */
+    static final int FIELD_VALUES_MAX = 100;
+
+    /**
+     * T1451 — the site's documents whose fields hold every one of the values, as
+     * their stored fields, so a merge provider joins its two providers' copies on
+     * Lucene as on Solr.
+     */
+    @Override
+    public List<Map<String, Object>> findByFieldValues(TurSESite site, Locale locale,
+            Map<String, Object> fieldValues) {
+        if (site == null || site.name() == null) {
+            return List.of();
+        }
+        Query query = turLuceneQueryBuilder.fieldValuesQueryForSite(site.name(), fieldValues);
+        if (query == null) {
+            return List.of();
+        }
+        return turLuceneInstanceProcess.initLuceneInstance(site.name(), locale)
+                .map(instance -> findAll(instance, query))
+                .orElse(List.of());
+    }
+
+    @Override
+    public boolean supportsFindByFieldValues() {
+        return true;
+    }
+
+    private static List<Map<String, Object>> findAll(TurLuceneInstance instance, Query query) {
+        try {
+            IndexSearcher searcher = instance.getSearcher();
+            TopDocs topDocs = searcher.search(query, FIELD_VALUES_MAX);
+            List<Map<String, Object>> documents = new java.util.ArrayList<>(topDocs.scoreDocs.length);
+            for (var hit : topDocs.scoreDocs) {
+                documents.add(extractStoredFields(searcher.storedFields().document(hit.doc)));
+            }
+            return documents;
+        } catch (Exception e) {
+            log.warn("[Lucene] findByFieldValues failed: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
     private static Optional<TurSEResult> findOne(TurLuceneInstance instance, Query query, String id) {
         try {
             IndexSearcher searcher = instance.getSearcher();

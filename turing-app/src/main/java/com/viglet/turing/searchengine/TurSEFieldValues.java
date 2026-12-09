@@ -50,6 +50,21 @@ public final class TurSEFieldValues {
         };
     }
 
+    /**
+     * T1451 — the values one entry of {@link TurSearchEnginePlugin#findByFieldValues}
+     * asks a field to hold: a collection is each of its values, anything else one
+     * value; {@code null} and blank values ask for nothing.
+     */
+    public static java.util.List<String> each(Object value) {
+        if (value == null) {
+            return java.util.List.of();
+        }
+        java.util.Collection<?> values = value instanceof java.util.Collection<?> many ? many
+                : java.util.List.of(value);
+        return values.stream().filter(java.util.Objects::nonNull).map(Object::toString)
+                .filter(text -> !text.isBlank()).toList();
+    }
+
     private static String objectArrayToString(Object[] arrAttrValue) {
         if (arrAttrValue[0] instanceof String stringValue) {
             return stringValue.trim();

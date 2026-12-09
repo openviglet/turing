@@ -634,6 +634,53 @@ class TurSNEngineConformanceIT {
     }
 
     /**
+     * T1451 — every engine looks documents up by field values, what a merge
+     * provider joins on: each value exact, every field required, and a list asking
+     * the field to hold each of its values.
+     */
+    @org.junit.jupiter.api.Test
+    void everyEngineFindsDocumentsByFieldValues() throws Exception {
+        TurLuceneInstance luceneInstance = mock(TurLuceneInstance.class);
+        when(luceneInstance.getSearcher()).thenReturn(luceneSearcher);
+        var luceneProcess = mock(com.viglet.turing.searchengine.lucene.TurLuceneInstanceProcess.class);
+        when(luceneProcess.initLuceneInstance(anyString(), any(java.util.Locale.class)))
+                .thenReturn(Optional.of(luceneInstance));
+        var lucenePlugin = new com.viglet.turing.searchengine.lucene.TurLuceneSearchEnginePlugin(null,
+                luceneProcess, luceneQueryBuilder, catalogSortRepository, null, null);
+        var esProcess = mock(com.viglet.turing.searchengine.elasticsearch.TurElasticsearchInstanceProcess.class);
+        when(esProcess.initElasticsearchInstance(anyString(), any(java.util.Locale.class)))
+                .thenReturn(Optional.of(esInstance));
+        var esPlugin = new com.viglet.turing.searchengine.elasticsearch.TurElasticsearchSearchEnginePlugin(
+                elasticsearch, esProcess, catalogSortRepository);
+        var se = new com.viglet.turing.searchengine.spi.TurSESite(site.getId(), site.getName(), null, null, null);
+        java.util.function.Function<Map<String, Object>, List<Set<String>>> idsOnEveryEngine = values -> List.of(
+                idsOf(lucenePlugin.findByFieldValues(se, java.util.Locale.US, values)),
+                idsOf(esPlugin.findByFieldValues(se, java.util.Locale.US, values)),
+                idsOf(solr.solrResultAnd(solrInstance, values).stream()
+                        .map(doc -> com.viglet.turing.searchengine.solr.TurSolrUtils.createTurSEResultFromDocument(doc)
+                                .getFields())
+                        .toList()));
+
+        assertThat(idsOnEveryEngine.apply(Map.of("sector", "tecnologia", TurSNFieldName.ID, "dados")))
+                .as("both fields").containsOnly(Set.of("dados"));
+        assertThat(idsOnEveryEngine.apply(Map.of("sector", "educacao")))
+                .as("one field").containsOnly(Set.of("creche", "monitor"));
+        assertThat(idsOnEveryEngine.apply(Map.of("sector", List.of("tecnologia", "saude"))))
+                .as("a list asks for every value").containsOnly(Set.of());
+        assertThat(idsOnEveryEngine.apply(Map.of("sector", List.of("tecnologia", "tecnologia"))))
+                .as("a list of one value").containsOnly(Set.of("dados"));
+        assertThat(idsOnEveryEngine.apply(Map.of("sector", "(\"tecnologia\" AND \"saude\")")))
+                .as("engine syntax is a value, not a query").containsOnly(Set.of());
+    }
+
+    private static Set<String> idsOf(List<Map<String, Object>> documents) {
+        Set<String> ids = new HashSet<>();
+        documents.forEach(doc -> ids.add(String.valueOf(
+                doc.get(TurSNFieldName.ID) instanceof List<?> many ? many.getFirst() : doc.get(TurSNFieldName.ID))));
+        return ids;
+    }
+
+    /**
      * T1185 — a title holding the query as a phrase ranks first on Elasticsearch,
      * as on Lucene (T1177), above a document that repeats the words in its body.
      */

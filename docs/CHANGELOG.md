@@ -1667,6 +1667,7 @@
 - **T1247** — A Solr endpoint can list several nodes (load-balanced, failover) or name a ZooKeeper ensemble (zk://, SolrCloud collections), all built by one factory; query/update split is T1247b (design §CLXXV.5 recorded in `turing-app/src/main/java/com/viglet/turing/solr/TurSolrEndpoints.java`).
 - **T1247b** — A Solr endpoint can name query=... ; update=... sides: indexing, deletes and commits go to the update nodes, searches to the query nodes, and a new core is created on both (design §CLXXV.6 recorded in `turing-app/src/main/java/com/viglet/turing/solr/TurSolrEndpoints.java`).
 - **T1262** — Solr standalone index and delete calls name their core and commit within turing.solr.commit.within, so the RAG BM25 and intent indexes fill on Solr (Testcontainers IT).
+- **T1451** — Merge providers join on Solr, Lucene and Elasticsearch: values match exactly, the lookup asks for both providers, and an engine without it is refused with 400.
 
 ## Block CH — Published container images track the shipped source
 

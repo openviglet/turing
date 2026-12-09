@@ -34,6 +34,3 @@
 ## Block DF — Hybrid search answers about as fast as lexical
 
 - ⏸ **T1450** (deps: —) **A HYBRID_RRF search takes about 10 s where LEGACY takes 60 ms, and responseTime still reports under 100 ms** — set aside (Needs the new warnings from the slow deployment.): Bound the stage the new WARN names; Lucene KNN alone is 2-49 ms. → §CXCVI.1
-
-## Block CG — Search-engine plugin parity (Solr, Lucene, Elasticsearch)
-
