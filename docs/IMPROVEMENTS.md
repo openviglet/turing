@@ -2473,3 +2473,24 @@ fix the cause the metadata shows.
 **Workaround.** None; FI148 waits on this.
 
 ## CXCIII Chat retrieval recalls what the site's search finds
+
+### CXCIII.5 Spotlit questions declined by the judge (T1446)
+
+Found in a client site on image 557fca2, STRICT_RAG chat with `chatSpotlights: true`
+(T1445). A spotlight for the term `abnt` pins a document-formatting manual (PDF).
+
+Requests, `POST /api/sn/{site}/chat/conversation`, `includeRetrieval: true`:
+- "Onde encontro o manual de normas ABNT para o TCC?" → `spotlit: [manual]`, answerable, the answer links the manual. Good.
+- "Preciso do documento para criar normas da ABNT" (the client's own words) → `spotlit: [manual]`, `judgedDocuments` led by the manual, `answerable: false`, `declinedBy: strict-rag-judge`. The visitor gets the decline message.
+
+The judge reads the question literally ("create ABNT standards") and finds no page about
+creating standards. But the visitor asks for a document, and the editors declared which
+document answers this query. Today a spotlight can be overruled by the judge on wording
+alone, so the editors' fix for a frequent request does not reach the assistant.
+
+Expected (without weakening STRICT_RAG in general):
+- When the question matches a spotlight and asks for a document or a link ("preciso do documento", "onde encontro", "link do…"), the judge gets the pin as context: "the site's editors pinned this document for this question".
+- At least, a decline on a spotlit question answers with the pinned document as a link ("See: <title>") instead of the generic decline. The decline routes already do this for topics (T1393).
+- `trace.retrieval` says which path was taken.
+
+Workaround: none. The project's AI case for this request stays red.

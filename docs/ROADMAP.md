@@ -26,6 +26,8 @@
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
+- 📋 **T1446** (deps: —) **The STRICT_RAG judge declines a question that matches a spotlight, on wording, though the pinned document answers it** — A request worded loosely, like the visitor's own words for a frequent document, gets the decline instead of the document the editors pinned. → §CXCIII.5
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console
