@@ -39,3 +39,5 @@
 
 ## Block DF — Hybrid search answers about as fast as lexical
 
+## Block CG — Search-engine plugin parity (Solr, Lucene, Elasticsearch)
+

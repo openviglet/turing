@@ -41,6 +41,10 @@
 
 - 📋 **T1450** (deps: —) **A HYBRID_RRF search takes about 10 s where LEGACY takes 60 ms, and responseTime still reports under 100 ms** — Visitors wait ten seconds for a result, and the response hides which stage cost it. → §CXCVI.1
 
+## Block CG — Search-engine plugin parity (Solr, Lucene, Elasticsearch)
+
+- 📋 **T1451** (deps: —) **On Lucene and Elasticsearch a merge provider never merges: both providers' copies of an item stay in search** — findByFieldValues is Solr-only, so the join finds nothing and the console saves a merge provider that has no effect. → §CXCVII.1
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

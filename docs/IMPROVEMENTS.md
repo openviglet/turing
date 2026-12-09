@@ -45,6 +45,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DF — Hybrid search answers about as fast as lexical
 
+## Block CG — Search-engine plugin parity (Solr, Lucene, Elasticsearch)
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2623,3 +2625,32 @@ vector store comes first.
 
 Workaround in the consumer: none. The consumer's FI223 records these numbers and waits
 on this line before setting a latency target.
+
+## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
+
+### CXCVII.1 Merge providers on every engine (T1451)
+
+A site's merge provider joins the documents two connectors index for one item (a CMS
+page and its DAM asset, say) into one document at index time. On Lucene and
+Elasticsearch it does nothing, and nothing says so.
+
+Cause: `TurSNMergeProvidersProcess.resultAnd` looks up the other provider's documents
+through `TurSearchEnginePlugin.findByFieldValues`. Only `TurSolrSearchEnginePlugin`
+implements it; Lucene and Elasticsearch fall to the interface default, which returns no
+documents. So `mergeFrom` and `mergeTo` find nothing to join, each document is indexed
+as it came, the item shows twice in search, and the `from` copy is never de-indexed. The
+console saves the merge provider with 2xx on any engine.
+
+A second defect at the same seam, on Solr too: `documentsFromAndTo` asks for
+`sourceApps` = `("<from>" AND "<from>")`, the from provider twice instead of from and
+to, and spells it in Solr syntax, which the interface's "passed as written" lets
+through.
+
+Design:
+- `findByFieldValues` on the Lucene plugin (a `BooleanQuery` of `TermQuery` per field, as the plugin's id lookups do) and on the Elasticsearch plugin (a `bool` filter of `term` queries).
+- The "both providers" lookup passes a list, which each engine turns into its own AND; no caller writes engine syntax.
+- Until an engine supports it, the merge-provider API refuses the site with a 400 that names the engine.
+
+Tests: a row in T1107's conformance IT merges one item from two providers identically on
+Lucene, Elasticsearch and Solr, de-indexing the `from` copy; the both-providers lookup
+matches only a document carrying both.
