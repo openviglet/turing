@@ -39,6 +39,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
+## Block DD — Spotlights reach search on every engine and every new site
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2494,3 +2496,55 @@ Expected (without weakening STRICT_RAG in general):
 - `trace.retrieval` says which path was taken.
 
 Workaround: none. The project's AI case for this request stays red.
+
+## CXCIV Spotlights reach search on every engine and every new site
+
+### CXCIV.1 Spotlights on the Lucene engine pin the indexed document (T1447)
+
+Setup: an education site (SN site `educacao`, site key `institucional`) on the embedded
+Lucene engine, spotlights written by the WordPress plugin's tuning class, each pinning
+an indexed page by `referenceId` (`institucional:post:32`).
+
+`GET /api/sn/educacao/search?q=espaço cultural&rows=5` answers the page twice: first as
+the pinned copy, with `id` set to the spotlight document's own UUID (`c479ef02-...`) and
+only the fields the spotlight stored, and third as the organic hit, `id`
+`institucional:post:32`. "catálogo da biblioteca" does the same with a pinned shortcut.
+
+Cause: `TurSNSpotlightProcess.addSpotlightToResults` asks `plugin.findById` for the
+pinned document. `TurSolrSearchEnginePlugin` implements it;
+`TurLuceneSearchEnginePlugin` does not, so the `TurSearchEnginePlugin` default answers
+`Optional.empty()`. The process falls to the stored-fields branch, the pinned id never
+enters `pinnedIds`, and T1444's `removeOrganicCopies` has nothing to drop. The pinned
+copy also loses every indexed field (type, image, date, facets), so a theme styling by
+type sees `Page`.
+
+Expected: on Lucene, as on Solr, a pinned indexed document comes back as the indexed
+document, once, where it was pinned. `findById` on the Lucene plugin (a `TermQuery` on
+the id field, confined to the partition as T1209 asks) closes it, and the chat's
+`spotlitDocumentIds` path benefits too.
+
+No workaround in the consumer: its interaction check reads the first result only (the
+consumer's FI219), so the duplicate further down is tolerated until this ships.
+
+### CXCIV.2 Spotlights on by default, or a warning when they are off (T1448)
+
+Setup: an education site (SN site `educacao`) created through `POST /api/sn/manifest`,
+then 22 spotlights added through the spotlight API by the WordPress plugin's tuning
+class.
+
+Every call answered 2xx, the console lists the spotlights, and the search API never
+applied one: `GET /api/sn/{id}` showed `"spotlightWithResults": null`, and
+`TurSNDocumentResponse` only calls `addSpotlightToResults` when that flag is true. The
+spotlights sat inert for weeks while the consumer's tuning and its relevance judge read
+them as live; only reading `TurSNDocumentResponse` explained it.
+
+Expected, either or both:
+- a site made by the manifest starts with spotlights on (an operator who writes a
+  spotlight wants it shown), and the manifest accepts `spotlightWithResults` so the
+  choice is declared rather than patched afterwards;
+- writing a spotlight on a site whose flag is off answers with a warning that names the
+  flag, and the console shows the spotlight list as "not applied to search".
+
+Workaround in the consumer: its setup script reads the site and PUTs it back with
+`spotlightWithResults = 1` after the manifest (the consumer's FI219). Remove once the
+manifest sets or accepts it.

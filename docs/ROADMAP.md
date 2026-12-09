@@ -28,6 +28,11 @@
 
 - 📋 **T1446** (deps: —) **The STRICT_RAG judge declines a question that matches a spotlight, on wording, though the pinned document answers it** — A request worded loosely, like the visitor's own words for a frequent document, gets the decline instead of the document the editors pinned. → §CXCIII.5
 
+## Block DD — Spotlights reach search on every engine and every new site
+
+- 📋 **T1447** (deps: —) **On the Lucene engine a spotlit document comes back twice: a stored-fields copy on top and its organic hit below** — findById is Solr-only, so a pinned page loses its indexed fields and T1444 cannot drop the duplicate. → §CXCIV.1
+- 📋 **T1448** (deps: —) **A site made by the manifest has spotlightWithResults null, so spotlights save with 2xx and never reach search** — Nothing warns that the flag is off, so an operator tunes spotlights that no visitor ever sees. → §CXCIV.2
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

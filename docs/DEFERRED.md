@@ -33,3 +33,5 @@
 
 ## Block CW — Chat retrieval recalls what the site's search finds
 
+## Block DD — Spotlights reach search on every engine and every new site
+
