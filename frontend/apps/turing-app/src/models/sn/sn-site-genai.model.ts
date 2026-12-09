@@ -114,6 +114,8 @@ export interface TurSNSiteGenAi {
    * Off by default. @since 2026.3.5
    */
   snSemanticRecall?: boolean;
+  /** T1449 — apply the ranking expressions again after hybrid fusion and rerank. */
+  snHybridRankingExpressions?: boolean;
   /** T1103 — similarity floor for a recalled hit; null = server default (0.6). */
   snSemanticRecallMinScore?: number | null;
   /**

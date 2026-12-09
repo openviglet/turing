@@ -365,6 +365,7 @@ Two settings on the same card tune the blend for the site:
 |---|---|
 | **Vector weight** | How much the vector rank counts against the keyword rank, from `0` (keyword order) to `1` (vector order). Blank is `0.5`, an even blend, which is the order hybrid sites always had. Raise it on a site whose titles name roles or concepts that visitors describe in other words |
 | **Embedded fields** | The fields whose text is embedded, comma separated, in order (`title, description, skills`). Blank embeds `title`, `abstract` and `text`. Only the named fields are embedded. Documents indexed before a change keep their old embedding, so reindex the site after changing it |
+| **Ranking expressions after fusion** *(off by default)* | Applies the site's [ranking expressions](/docs/semantic-navigation/#result-ranking) again to the fused page, after the reranker when there is one. Without it an expression only changes the keyword order, so it can lift a result no higher than the keyword search's first place. A boosted result's ranking explanation carries `rankingBoost` and `rankingExpressions`, and `finalRank` is its place after the boost |
 
 ### Semantic recall
 

@@ -24,10 +24,6 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block DE — Ranking expressions keep their effect on hybrid sites
-
-- 📋 **T1449** (deps: —) **On a hybrid site a ranking expression moves only the lexical rank, so an upcoming event loses to old posts** — Fusion and rerank order by position alone, so a boost past lexical first does nothing on any engine and the weight field misleads. → §CXCV.1
-
 ## Block DF — Hybrid search answers about as fast as lexical
 
 - 📋 **T1450** (deps: —) **A HYBRID_RRF search takes about 10 s where LEGACY takes 60 ms, and responseTime still reports under 100 ms** — Visitors wait ten seconds for a result, and the response hides which stage cost it. → §CXCVI.1

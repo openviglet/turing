@@ -192,6 +192,7 @@ export const SNSiteGenAiForm: React.FC<Props> = ({ snSite, baseRoute = ROUTES.BE
             snRankingMode: snSite.turSNSiteGenAi?.snRankingMode ?? "LEGACY",
             // T1103 — semantic recall; off by default so a hybrid site ranks as before.
             snSemanticRecall: snSite.turSNSiteGenAi?.snSemanticRecall ?? false,
+            snHybridRankingExpressions: snSite.turSNSiteGenAi?.snHybridRankingExpressions ?? false,
             snSemanticRecallMinScore: snSite.turSNSiteGenAi?.snSemanticRecallMinScore ?? null,
             // T1105 — blank keeps plain RRF and the default embedded fields.
             snHybridVectorWeight: snSite.turSNSiteGenAi?.snHybridVectorWeight ?? null,
@@ -1476,6 +1477,40 @@ export const SNSiteGenAiForm: React.FC<Props> = ({ snSite, baseRoute = ROUTES.BE
                                                             field.onChange(e.target.value === "" ? null : Number(e.target.value))
                                                         }
                                                     />
+                                                </FormControl>
+                                            </FormItemTwoColumns.Right>
+                                        </FormItemTwoColumns>
+                                    )}
+                                />
+
+                                {/* T1449 — ranking expressions after fusion: without it an
+                                    expression only moves the lexical rank, which fusion
+                                    and rerank reduce to a position. */}
+                                <FormField
+                                    control={form.control}
+                                    name="snHybridRankingExpressions"
+                                    render={({ field }) => (
+                                        <FormItemTwoColumns>
+                                            <FormItemTwoColumns.Left>
+                                                <FormItemTwoColumns.Label>
+                                                    {t("forms.snGenai.snHybridRankingExpressions")}
+                                                </FormItemTwoColumns.Label>
+                                                <FormItemTwoColumns.Description>
+                                                    {t("forms.snGenai.snHybridRankingExpressionsDesc")}
+                                                </FormItemTwoColumns.Description>
+                                            </FormItemTwoColumns.Left>
+                                            <FormItemTwoColumns.Right>
+                                                <FormControl>
+                                                    <GradientButton
+                                                        type="button"
+                                                        variant={field.value === true ? "default" : "outline"}
+                                                        disabled={(form.watch("snRankingMode") ?? "LEGACY") === "LEGACY"}
+                                                        onClick={() => field.onChange(field.value !== true)}
+                                                    >
+                                                        {field.value === true
+                                                            ? t("forms.common.enabled")
+                                                            : t("forms.common.disabled")}
+                                                    </GradientButton>
                                                 </FormControl>
                                             </FormItemTwoColumns.Right>
                                         </FormItemTwoColumns>

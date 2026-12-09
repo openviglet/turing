@@ -74,13 +74,15 @@ class TurRagHybridRankingServiceTest {
     private TurDefaultChatModelResolver defaultChatModelResolver;
     @Mock
     private com.viglet.turing.auth.persistence.repository.devtoken.TurDevTokenRepository devTokenRepository;
+    @Mock
+    private com.viglet.turing.searchengine.spi.TurSESiteSearchConfig siteSearchConfig;
 
     private TurRagHybridRankingService service;
 
     @BeforeEach
     void setUp() {
         service = new TurRagHybridRankingService(ragContextBuilder, globalSettingsService,
-                reranker, defaultChatModelResolver, devTokenRepository);
+                reranker, defaultChatModelResolver, devTokenRepository, siteSearchConfig);
         lenient().when(globalSettingsService.getDefaultEmbeddingModelId()).thenReturn("emb-1");
         lenient().when(globalSettingsService.getDefaultEmbeddingStoreId()).thenReturn("store-1");
     }
@@ -817,5 +819,86 @@ class TurRagHybridRankingServiceTest {
         String content = TurRagHybridRankingService.buildContent(Map.of(
                 TurSNFieldName.TITLE, List.of("A", "B")));
         assertThat(content).isEqualTo("A B");
+    }
+
+    // ---- T1449 ranking expressions after fusion ---------------------------
+
+    private static final String EVENT_END = "event_end";
+
+    private TurSEResult event(String id, String end) {
+        return TurSEResult.builder().fields(Map.of(TurSNFieldName.ID, id, EVENT_END, end)).build();
+    }
+
+    /** Three news posts lead lexically and semantically; the one upcoming event is third. */
+    private List<TurSEResult> fusedEventPage() {
+        when(ragContextBuilder.build(anyString(), anyString(), anyString())).thenReturn(Optional.of(infra()));
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(
+                Document.builder().id("A").text("").build(),
+                Document.builder().id("B").text("").build(),
+                Document.builder().id("C").text("").build(),
+                Document.builder().id("D").text("").build()));
+        String future = java.time.Instant.now().plus(java.time.Duration.ofDays(10)).toString();
+        return List.of(event("A", "2014-05-01T00:00:00Z"), event("B", "2016-05-01T00:00:00Z"),
+                event("C", future), event("D", "2018-05-01T00:00:00Z"));
+    }
+
+    private void upcomingExpression(float weight) {
+        when(siteSearchConfig.rankingExpressions("site-1")).thenReturn(List.of(
+                new com.viglet.turing.searchengine.spi.TurSERankingExpression("upcoming events", weight,
+                        List.of(new com.viglet.turing.searchengine.spi.TurSERankingCondition(EVENT_END,
+                                com.viglet.turing.searchengine.spi.TurSERankingCondition.Kind.IS,
+                                "upcoming")))));
+        when(siteSearchConfig.fieldTypes("site-1")).thenReturn(
+                Map.of(EVENT_END, com.viglet.turing.commons.se.field.TurSEFieldType.DATE));
+    }
+
+    private static List<String> ids(List<TurSEResult> page) {
+        return page.stream().map(r -> (String) r.getFields().get(TurSNFieldName.ID)).toList();
+    }
+
+    @Test
+    void anOptedInSiteBoostsAnUpcomingEventPastTheFusedFirstPlace() {
+        TurSNSite site = siteWithMode(TurSNRankingMode.HYBRID_RRF);
+        site.getTurSNSiteGenAi().setSnHybridRankingExpressions(true);
+        List<TurSEResult> page = fusedEventPage();
+        upcomingExpression(5f);
+
+        List<TurSEResult> ranked = service.fuse(site, Locale.ENGLISH, "talk", page);
+
+        assertThat(ids(ranked)).containsExactly("C", "A", "B", "D");
+        Map<String, Object> explain = ranked.get(0).getRankingExplanation();
+        assertThat(explain).containsEntry("finalRank", 1).containsEntry("fusedRank", 3)
+                .containsEntry("rankingExpressions", List.of("upcoming events"));
+        assertThat((Double) explain.get("rankingBoost")).isGreaterThan(4.0);
+        assertThat(ranked.get(1).getRankingExplanation()).containsEntry("finalRank", 2)
+                .doesNotContainKey("rankingBoost");
+    }
+
+    @Test
+    void aSiteThatDidNotOptInKeepsTheFusedOrderAndReadsNoExpressions() {
+        TurSNSite site = siteWithMode(TurSNRankingMode.HYBRID_RRF);
+        List<TurSEResult> page = fusedEventPage();
+
+        List<TurSEResult> ranked = service.fuse(site, Locale.ENGLISH, "talk", page);
+
+        assertThat(ids(ranked)).containsExactly("A", "B", "C", "D");
+        verify(siteSearchConfig, never()).rankingExpressions(anyString());
+    }
+
+    @Test
+    void theBoostRunsAfterRerankSoTheRerankerCannotUndoIt() {
+        when(globalSettingsService.getRagSnRerankStrategy()).thenReturn(TurRagRerankStrategyType.COHERE);
+        TurSNSite site = siteWithMode(TurSNRankingMode.HYBRID_RRF_RERANK);
+        site.getTurSNSiteGenAi().setSnHybridRankingExpressions(true);
+        List<TurSEResult> page = fusedEventPage();
+        upcomingExpression(5f);
+        // The reranker sends the event last.
+        when(reranker.reorder(any(), anyString(), anyList())).thenReturn(List.of(
+                Document.builder().id("A").text("").build(), Document.builder().id("B").text("").build(),
+                Document.builder().id("D").text("").build(), Document.builder().id("C").text("").build()));
+
+        List<TurSEResult> ranked = service.fuse(site, Locale.ENGLISH, "talk", page);
+
+        assertThat(ids(ranked)).containsExactly("C", "A", "B", "D");
     }
 }

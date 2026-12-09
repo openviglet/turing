@@ -744,6 +744,8 @@ A slider from **0** to **10** that sets the boost intensity. Higher weight cause
 
 For example, `publicationDate Is Most recent` with weight `3` favours fresh content without hiding older results, and `eventEnd Is Upcoming first` lists an agenda's next events first while keeping past ones (and their recordings) searchable. Put **Upcoming first** on the date that says until when an item is relevant (the end date, where content has one), so an event that runs for a week stays current until it ends. `Is not` has no meaning on either form, and an expression that uses it is skipped.
 
+**On a hybrid site:** with [hybrid ranking](/docs/manifest/#hybrid-ranking-for-public-search), a ranking expression changes the keyword search's order, and the fusion with the vector search keeps only each document's position in it. A boost can then lift a result no higher than the keyword search's first place, whatever its weight. Turn on **Ranking expressions after fusion** to apply the expressions again to the fused page. There a weight works differently: `1` or more puts a matching result above every result that matches none, and a smaller weight moves it up that share of the page (`0.5`, half the page).
+
 ---
 
 ## AI insights

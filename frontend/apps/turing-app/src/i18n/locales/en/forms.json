@@ -668,6 +668,8 @@
       "snSemanticRecallDesc": "Hybrid modes only reorder what the lexical search found, so a document that shares no word with the query never appears. When enabled, the first page of a query also gets up to 10 documents the vector search ranks above the similarity floor, and an active filter still applies to them. Later pages stay lexical.",
       "snSemanticRecallMinScore": "Recall similarity floor",
       "snSemanticRecallMinScoreDesc": "The similarity (0 to 1) a document needs before semantic recall adds it. Leave blank for 0.6.",
+      "snHybridRankingExpressions": "Ranking expressions after fusion",
+      "snHybridRankingExpressionsDesc": "Hybrid modes keep only each document's position from the keyword search, so a ranking expression can lift a result no higher than the keyword search's first place. When enabled, the expressions are applied again to the fused page: a weight of 1 or more puts a matching result above every result that matches none, and a smaller weight moves it up that share of the page.",
       "snHybridVectorWeight": "Vector weight",
       "snHybridVectorWeightDesc": "How much the vector rank counts against the keyword rank, from 0 (keyword only) to 1 (vector only). Raise it when titles name roles or concepts the query describes in other words. Leave blank for 0.5, an even blend.",
       "snEmbeddedFields": "Embedded fields",

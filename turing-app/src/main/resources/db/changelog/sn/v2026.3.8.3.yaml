@@ -1,0 +1,22 @@
+# T1449 — a hybrid site can apply its ranking expressions after fusion, so a boost moves a
+# result past the lexical first place. Off by default, so every site ranks as before.
+databaseChangeLog:
+  - changeSet:
+      id: v2026.3.8.3-sn-site-genai-hybrid-ranking-expressions
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: sn_site_genai
+                columnName: snHybridRankingExpressions
+      changes:
+        - addColumn:
+            tableName: sn_site_genai
+            columns:
+              - column:
+                  name: snHybridRankingExpressions
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false

@@ -37,8 +37,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block DE — Ranking expressions keep their effect on hybrid sites
-
 ## Block DF — Hybrid search answers about as fast as lexical
 
 ## Block CG — Search-engine plugin parity (Solr, Lucene, Elasticsearch)
@@ -2481,34 +2479,6 @@ fix the cause the metadata shows.
 ## CXCIV Spotlights reach search on every engine and every new site
 
 ## CXCV Ranking expressions keep their effect on hybrid sites
-
-### CXCV.1 Ranking expressions applied after hybrid fusion (T1449)
-
-Setup: an education site (SN site `educacao`) ranking in `HYBRID_RRF` on the embedded
-Lucene engine, with a ranking expression from T1219: condition `evento_ate` `upcoming`,
-weight 5, so an event that has not ended comes before old news.
-
-`GET /api/sn/educacao/search?q=palestra` opens with three news posts from 2014-2018; the
-one upcoming talk is third. Weight 20 moved it to third and no further.
-
-Cause: each engine applies the expression as a `SHOULD` clause in the lexical query
-(`TurLuceneRankingExpressions`, the Elasticsearch one, Solr's query builder), so it
-changes the lexical rank only. `TurRagHybridRankingService.fuse` then fuses ranks, not
-scores, with a vector pass that knows nothing of it, and `HYBRID_RRF_RERANK` reorders
-the fused page again. On any engine, a hybrid site caps an expression at "lexical #1".
-
-Design: one engine-neutral evaluator over the `TurSERankingCondition` SPI, run once at
-the end of `fuse` (after rerank), boosting the page's matching results by weight; no
-fourth per-engine copy. Opt-in per site (a ranking-mode setting, default off), as
-behaviour changes here ship; the ranking explanation records the boost, and the console
-and docs say how weight behaves under hybrid ranking.
-
-Tests: the T1219 forms (`upcoming`, recency, field value) agree with the lexical
-evaluators on the same documents; the setting off leaves today's order; a filtered or
-partitioned page is only reordered, never widened.
-
-No workaround in the consumer: its FI219 waits on this, with the criterion "palestra and
-exposição open with an upcoming event".
 
 ## CXCVI Hybrid search answers about as fast as lexical
 

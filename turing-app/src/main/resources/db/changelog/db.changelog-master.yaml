@@ -24,6 +24,8 @@ databaseChangeLog:
 - include:
     file: db/changelog/sn/v2026.3.8.2.yaml
 - include:
+    file: db/changelog/sn/v2026.3.8.3.yaml
+- include:
     file: db/changelog/kb/baseline.yaml
 - include:
     file: db/changelog/rag/baseline.yaml

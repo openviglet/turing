@@ -238,6 +238,8 @@ public class TurSNSiteAPI {
                 // T1103 / §CXVI — semantic recall (opt-in) and its similarity floor.
                 turSNSiteGenAi.setSnSemanticRecall(genAi.isSnSemanticRecall());
                 turSNSiteGenAi.setSnSemanticRecallMinScore(genAi.getSnSemanticRecallMinScore());
+                // T1449 — ranking expressions applied after fusion (opt-in).
+                turSNSiteGenAi.setSnHybridRankingExpressions(genAi.isSnHybridRankingExpressions());
                 // T1105 — hybrid blend weight and the fields embedded for the site.
                 turSNSiteGenAi.setSnHybridVectorWeight(genAi.getSnHybridVectorWeight());
                 turSNSiteGenAi.setSnEmbeddedFields(genAi.getSnEmbeddedFields());

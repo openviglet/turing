@@ -667,6 +667,8 @@
       "snSemanticRecall": "Recall semântico",
       "snSemanticRecallDesc": "Os modos híbridos só reordenam o que a busca léxica encontrou, então um documento que não compartilha nenhuma palavra com a consulta nunca aparece. Ativado, a primeira página de uma consulta recebe também até 10 documentos que a busca vetorial coloca acima do limiar de similaridade, e um filtro ativo continua valendo para eles. As páginas seguintes continuam léxicas.",
       "snSemanticRecallMinScore": "Limiar de similaridade do recall",
+      "snHybridRankingExpressions": "Expressões de ranking após a fusão",
+      "snHybridRankingExpressionsDesc": "Os modos híbridos guardam só a posição de cada documento na busca por palavras, então uma expressão de ranking não leva um resultado além do primeiro lugar dessa busca. Quando ligado, as expressões são aplicadas de novo à página fundida: peso 1 ou mais põe um resultado que corresponde acima de todos os que não correspondem a nenhuma, e um peso menor o sobe essa fração da página.",
       "snSemanticRecallMinScoreDesc": "A similaridade (0 a 1) que um documento precisa ter para o recall semântico incluí-lo. Em branco usa 0.6.",
       "snHybridVectorWeight": "Peso vetorial",
       "snHybridVectorWeightDesc": "Quanto a posição vetorial conta contra a posição léxica, de 0 (só léxica) a 1 (só vetorial). Aumente quando os títulos nomeiam funções ou conceitos que a consulta descreve com outras palavras. Em branco usa 0.5, uma mistura igual.",

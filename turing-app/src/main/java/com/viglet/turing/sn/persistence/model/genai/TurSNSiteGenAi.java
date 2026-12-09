@@ -201,6 +201,18 @@ public class TurSNSiteGenAi implements Serializable {
     private Double snSemanticRecallMinScore;
 
     /**
+     * T1449 — apply the site's ranking expressions once more after hybrid fusion
+     * (and rerank), so a boost can move a result past the lexical first place.
+     * Without it an expression changes only the lexical rank, which fusion then
+     * reduces to a position. Default {@code false}: a site ranks exactly as
+     * before. Ignored on {@link TurSNRankingMode#LEGACY}.
+     *
+     * @since 2026.3.8
+     */
+    @Column(name = "snHybridRankingExpressions", nullable = false)
+    private boolean snHybridRankingExpressions = false;
+
+    /**
      * T1228 — extract the people, organisations and places each indexed
      * document names into {@code turing_entity_person}, {@code _org} and
      * {@code _place}, with the site's LLM, so they become facets without a

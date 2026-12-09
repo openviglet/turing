@@ -104,6 +104,8 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
     private final TurRagReranker reranker;
     private final TurDefaultChatModelResolver defaultChatModelResolver;
     private final com.viglet.turing.auth.persistence.repository.devtoken.TurDevTokenRepository devTokenRepository;
+    /** T1449 — the site's ranking expressions and field types, read after fusion. */
+    private final com.viglet.turing.searchengine.spi.TurSESiteSearchConfig siteSearchConfig;
 
     /** Cached infra per (site, embeddingModel, store) so search latency doesn't pay a rebuild per query. */
     private final Map<String, RagInfrastructure> infraCache = new ConcurrentHashMap<>();
@@ -120,12 +122,14 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
             TurGlobalSettingsService globalSettingsService,
             TurRagReranker reranker,
             TurDefaultChatModelResolver defaultChatModelResolver,
-            com.viglet.turing.auth.persistence.repository.devtoken.TurDevTokenRepository devTokenRepository) {
+            com.viglet.turing.auth.persistence.repository.devtoken.TurDevTokenRepository devTokenRepository,
+            com.viglet.turing.searchengine.spi.TurSESiteSearchConfig siteSearchConfig) {
         this.ragContextBuilder = ragContextBuilder;
         this.globalSettingsService = globalSettingsService;
         this.reranker = reranker;
         this.defaultChatModelResolver = defaultChatModelResolver;
         this.devTokenRepository = devTokenRepository;
+        this.siteSearchConfig = siteSearchConfig;
     }
 
     /**
@@ -429,9 +433,53 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
             }
             // Any page result the pipeline didn't cover (shouldn't happen) keeps order at the tail.
             reordered.addAll(byId.values());
-            return reordered;
+            return applyRankingExpressions(turSNSite, reordered);
         } catch (RuntimeException e) {
             log.warn("[SN-HYBRID] pipeline on site '{}' failed: {} — returning lexical order",
+                    turSNSite.getName(), e.getMessage());
+            return page;
+        }
+    }
+
+    /**
+     * T1449 — on a site that opted in, the ranking expressions applied once more to
+     * the fused (and reranked) page through {@link TurHybridRankingBoost}, so a boost
+     * is not capped at the lexical first place. Each boosted result's explanation
+     * records the boost and the expressions that gave it, and every result's
+     * {@code finalRank} is its position after the boost. Fail-open: a failure keeps
+     * the fused order.
+     */
+    List<TurSEResult> applyRankingExpressions(TurSNSite turSNSite, List<TurSEResult> page) {
+        TurSNSiteGenAi genAi = turSNSite.getTurSNSiteGenAi();
+        if (genAi == null || !genAi.isSnHybridRankingExpressions() || siteSearchConfig == null
+                || page.size() < 2 || !StringUtils.hasText(turSNSite.getId())) {
+            return page;
+        }
+        try {
+            List<com.viglet.turing.searchengine.spi.TurSERankingExpression> expressions =
+                    siteSearchConfig.rankingExpressions(turSNSite.getId());
+            if (expressions == null || expressions.isEmpty()) {
+                return page;
+            }
+            Map<TurSEResult, TurHybridRankingBoost.Boost> boosts = new java.util.IdentityHashMap<>();
+            List<TurSEResult> boosted = TurHybridRankingBoost.reorder(page, expressions,
+                    siteSearchConfig.fieldTypes(turSNSite.getId()), System.currentTimeMillis(), boosts);
+            for (int i = 0; i < boosted.size(); i++) {
+                TurSEResult result = boosted.get(i);
+                Map<String, Object> explain = result.getRankingExplanation();
+                if (explain == null) {
+                    continue;
+                }
+                explain.put("finalRank", i + 1);
+                TurHybridRankingBoost.Boost boost = boosts.get(result);
+                if (boost != null) {
+                    explain.put("rankingBoost", Math.round(boost.value() * 1_000_000d) / 1_000_000d);
+                    explain.put("rankingExpressions", boost.expressions());
+                }
+            }
+            return boosted;
+        } catch (RuntimeException e) {
+            log.warn("[SN-HYBRID] ranking expressions on site '{}' failed: {} — keeping the fused order",
                     turSNSite.getName(), e.getMessage());
             return page;
         }

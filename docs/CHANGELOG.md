@@ -1994,5 +1994,7 @@
 
 ## Block DE — Ranking expressions keep their effect on hybrid sites
 
+- **T1449** — A hybrid site can turn on Ranking expressions after fusion: the expressions reorder the fused and reranked page on every engine, and the explanation records the boost.
+
 ## Block DF — Hybrid search answers about as fast as lexical
 

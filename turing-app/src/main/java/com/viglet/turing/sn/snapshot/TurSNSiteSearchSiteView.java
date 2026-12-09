@@ -35,10 +35,11 @@ import com.viglet.turing.sn.persistence.model.genai.TurSNRankingMode;
  * <p>Two associations ride along as transients rather than entities:
  * <ul>
  *   <li>{@code turSNSiteGenAi} — {@code TurSNHybridRankingService} reads exactly
- *       seven fields off it ({@code knowledgeBaseMode}, {@code embeddingModelId},
+ *       eight fields off it ({@code knowledgeBaseMode}, {@code embeddingModelId},
  *       {@code snRankingMode}, T1103's {@code snSemanticRecall} +
  *       {@code snSemanticRecallMinScore}, and T1105's
- *       {@code snHybridVectorWeight} + {@code snEmbeddedFields}), so those are
+ *       {@code snHybridVectorWeight} + {@code snEmbeddedFields}, and T1449's
+ *       {@code snHybridRankingExpressions}), so those are
  *       carried and the rest is not.</li>
  *   <li>{@code turSEInstanceId} — a plain id since T1315, carried as is;
  *       {@code TurSearchEnginePluginFactory#getPluginForSeInstance} turns it into the
@@ -76,7 +77,9 @@ public record TurSNSiteSearchSiteView(
         String genAiId, TurSNKnowledgeBaseMode knowledgeBaseMode, String embeddingModelId,
         TurSNRankingMode snRankingMode, boolean snSemanticRecall, Double snSemanticRecallMinScore,
         Double snHybridVectorWeight, String snEmbeddedFields,
-        String seInstanceId, String pluginType) implements Serializable {
+        String seInstanceId, String pluginType,
+        // T1449 — ranking expressions applied after hybrid fusion.
+        boolean snHybridRankingExpressions) implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -108,7 +111,8 @@ public record TurSNSiteSearchSiteView(
                 genAi == null ? null : genAi.getSnHybridVectorWeight(),
                 genAi == null ? null : genAi.getSnEmbeddedFields(),
                 site.getTurSEInstanceId(),
-                pluginType);
+                pluginType,
+                genAi != null && genAi.isSnHybridRankingExpressions());
     }
 
     /**
@@ -174,6 +178,7 @@ public record TurSNSiteSearchSiteView(
         genAi.setSnSemanticRecallMinScore(snSemanticRecallMinScore);
         genAi.setSnHybridVectorWeight(snHybridVectorWeight);
         genAi.setSnEmbeddedFields(snEmbeddedFields);
+        genAi.setSnHybridRankingExpressions(snHybridRankingExpressions);
         return genAi;
     }
 
