@@ -2417,7 +2417,7 @@ imported, or translated directly on translate.wordpress.org.
 ### CLXXXII.80 Assistant widget citation numbering (T1456)
 
 Found on an education site (`educacao`) running the WordPress plugin's assistant block,
-whose AI suite (the consumer's FI222) checks every answer.
+whose AI suite checks every answer.
 
 T1440 renumbered `[n]` to 1..n in citation order in the SDKs, React TuringAnswer and the
 search block (answer, AI mode, research), but not in the assistant widget.
@@ -2431,15 +2431,19 @@ Three real questions:
 - deadline to request a leave of absence → "... trinta dias ... [3]." with one source listed;
 - books the press published → markers up to [27] with 26 sources listed.
 
-A marker that names no visible source reads as a broken citation, and the list gives no
-way to match a marker to its source.
+Expected: T1440's rule, through the same seam the search block uses: the SDK's
+`citationNumbers` and `citationParts`, imported from `viglet-turing/search`. Markers are
+renumbered 1..n in the order the text first cites them, each links to its source, and
+the list is numbered to match. A marker whose source is absent stays text. The wire
+keeps the server's rank.
 
-Expected: T1440's rule. Markers are renumbered 1..n in the order the text first cites
-them, each one links to its source, and the list is numbered to match. A marker whose
-source is absent is dropped. The wire keeps the server's rank.
+Edge cases: a marker cut off mid-stream (`[2`) stays text until it closes; an answer
+that carries the provider's own citations, which name no number, is unchanged. The
+copilot is left as it is: each of its cards shows the rank, so its markers already
+match.
 
-No workaround in the consumer. Its suite now fails any answer whose `[n]` has no source
-n, and FI222 waits on this line.
+No workaround in the consumer. Its suite fails any answer whose `[n]` has no source n,
+and FI222 waits on this line.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
@@ -2541,59 +2545,63 @@ on this line before setting a latency target.
 
 ### CXCVI.3 Duplicate clustering reuses stored vectors and is its own switch (T1453)
 
-Setup: the education site of CXCVI.1 (SN site `educacao`, about 1,100 documents,
-embedded Lucene, `HYBRID_RRF`, `bge-m3` on a CPU Ollama in the same compose), Turing
-e14802b. The site has `mlt = 1`, which a site created from a template gets
-(`TurSNTemplate` sets it) and which the manifest cannot set.
+Setup: an education site (SN site `educacao`, about 1,100 documents, embedded Lucene,
+`HYBRID_RRF`, `bge-m3` on a CPU Ollama), Turing e14802b, with `mlt = 1`, which a site
+created from a template gets (`TurSNTemplate`) and the manifest cannot set.
 
-Measured on 2026-12-10, six `POST /api/sn/educacao/search/query` with `rows` 10 and a
-fresh query each, curl on the same network:
+Measured on 2026-12-10, six `POST /api/sn/educacao/search/query` with `rows` 10:
 
 - `mlt = 1`: 2.5 to 9.0 s per search;
-- the same site with `mlt = 0` (`PUT /api/sn/{id}`), still `HYBRID_RRF`: 0.10 to 0.15 s.
+- the same site with `mlt = 0`, still `HYBRID_RRF`: 0.10 to 0.15 s.
 
 The cost is `TurSNSearchProcess.attachDuplicateClusters` (T390): on an MLT site in a
 hybrid mode it calls `findScoredNeighbors` for every result on the page, and each call
-re-embeds the result's text (`buildContent`). Ten embeds of 100 to 170 tokens queue on a
-single-slot CPU embedder, so the T1450 WARN reads `{vector=4107}`: the next query's
-embedding waits behind them. `responseTime` still says about 106 ms.
+re-embeds the result's text (`buildContent`). Ten embeds queue on a single-slot CPU
+embedder, so the T1450 WARN reads `{vector=4107}`. `responseTime` says about 106 ms.
 
 Expected:
-- a neighbour lookup for an indexed document reuses the vector the `sn_<siteId>` collection
-  already holds, looked up by id, and embeds nothing;
-- duplicate clustering has its own switch, off by default, since it serves aggregators with
-  many sources, and turning on MLT for related content does not turn it on;
-- the time the clustering takes counts in `responseTime`.
+- `findScoredNeighbors` reads the seed's stored vector where the store can look one up by
+  id, a capability on the store SPI (Spring AI's `VectorStore` has none), Lucene first.
+  A store without it embeds the page's seeds in one batched call, never one per result.
+  The similar-documents endpoint shares the method and gains the same;
+- duplicate clustering gets its own site switch, settable from the manifest: off on a new
+  site, and the migration copies `mlt` into it on existing ones, so an aggregator relying
+  on T390 keeps its clusters. Turning MLT on later leaves it alone;
+- the clustering time counts in `responseTime`.
 
-Workaround in the consumer: its lab setup sets `mlt = 0` after the manifest, which costs
-it the lexical MoreLikeThis fallback of related content. The consumer's FI227 removes it
-when this ships.
+Workaround in the consumer: `mlt = 0` after the manifest, which costs related content
+its lexical fallback. The consumer's FI227 removes it.
 
-### CXCVI.4 Expressions after fusion see a candidate window wider than the page (T1454)
+### CXCVI.4 Hybrid ranking over a candidate window wider than the page (T1454)
 
-Setup: the education site of CXCVI.1 (SN site `educacao`, embedded Lucene,
-`HYBRID_RRF`), Turing e14802b, with `snHybridRankingExpressions` on (T1449) and one
-ranking expression, "upcoming first": condition `upcoming` on `evento_ate`, weight 5.
+Setup: an education site (SN site `educacao`, embedded Lucene, `HYBRID_RRF`), Turing
+e14802b, with `snHybridRankingExpressions` on (T1449) and one ranking expression,
+"upcoming first": condition `upcoming` on `evento_ate`, weight 5.
 
 Measured on 2026-12-10 with `GET /api/sn/educacao/search?q=palestra`:
 
 - `rows=12`: twelve news posts, no event at all;
 - `rows=200`: the one upcoming event (ends 2027-01-17) is first.
 
-`TurRagHybridRankingService.fuseTimed` fuses and then applies the expressions over the
-BM25 page only ("fusion can only reorder what BM25 returned"), and that page is `rows`
-long. A document the expression should lift but whose lexical rank falls outside the
-page never reaches page one, however strong the expression is after fusion. The result
-depends on how many rows the client asked for, which a ranking rule should not.
+`TurSNSearchProcess.applyHybridRanking` hands `fuse` the engine's page, which is `rows`
+long, and `TurRagHybridRankingService.fuseTimed` runs the vector fusion, the rerank and
+the expressions over it only ("fusion can only reorder what BM25 returned"). Expressions
+are where it shows most, but a document the vector pass ranks first and BM25 ranks 15th
+is missing from page one too, so the order of every hybrid search depends on `rows`.
 
-Expected: the hybrid stage fuses over a candidate window wider than the page (the vector
-stage already reads `VECTOR_TOP_K` 50), applies the expressions there, and then cuts the
-page, so `rows=10` and `rows=200` agree on the first ten.
+Expected, as an opt-in, since it changes ranking and paging:
+- a site setting `snHybridCandidateWindow`, settable from the manifest; 0, the default,
+  keeps today's page-bound fusion;
+- when set, the engine is asked for results 0 to max(window, start + rows), the hybrid
+  stage (fusion, rerank, expressions) runs over them, and the page is cut afterwards;
+- past the window, pages keep BM25 order; `numFound` and facets stay as the engine gave
+  them; recall stays first-page only.
+
+Tests: `rows=10` and `rows=200` agree on the first ten; page 2 is the window's slice, no
+document on two pages; a `start` past the window.
 
 Workaround in the consumer: the expression's weight raised from 5 to 20, which lifts the
-event into the BM25 page before fusion. It works for the queries checked (palestra,
-exposição, seminário) and would fail for an event with a weaker lexical match. The
-consumer's FI219 records it.
+event into the BM25 page before fusion, and fails for a weaker lexical match (FI219).
 
 ## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
 
@@ -2606,55 +2614,62 @@ WordPress plugin from the same checkout, `spotlightWithResults` on, and a spotli
 pins the page "Cultural Space" for the term "espaço cultural".
 
 `POST /api/sn/educacao/search/query` with `{"q": "espaço cultural", "rows": 10}` returns
-the pinned page once, first, with `elevate: true` (T1444 holds on the API). The search
-block's page draws it twice:
+the pinned page once in the results, first, with `elevate: true` (T1444), and again in
+the `spotlights` array: `TurSNDocumentResponse` adds it to the documents and
+`TurSNSearchProcess.responseSpotlights` lists it. The search block draws both:
 
-- `.viglet-turing-search__spotlights > .viglet-turing-search__result--featured`, the
-  featured card built from the spotlight widget;
+- `.viglet-turing-search__spotlights > .viglet-turing-search__result--featured`, built
+  from `spotlights` (`search-block.js` `sync`, and the server-drawn first page in
+  `class-viglet-turing-native-search.php`);
 - `.viglet-turing-search__results > .viglet-turing-search__result`, the same URL as the
   first hit.
 
-The same holds for every spotlit query checked ("biblioteca", "espaço cultural",
-"exposições no espaço cultural"). The reader sees the same page twice at the top.
+The same holds for every spotlit query checked.
 
-Expected: the block shows a pinned document once. Either the featured card drops the hit
-that the results list already carries with `elevate: true`, or the list skips the
-document the featured card shows, keeping the count right.
+Expected: the block shows a pinned document once. The featured card drops a spotlight
+whose document the results already carry with `elevate: true`, matched by id and then by
+URL, in the script and in the server-drawn page alike. Skipping it in the list instead
+would break the count and the result numbering. The wire keeps both arrays, which other
+clients read; the SDK's `spotlights` type says its documents can also be in the results.
 
-Workaround in the consumer: none. Its interaction tests read only the first result, so
-they tolerate the copy.
+Tests: a spotlit query shows the document once; a page where the pinned document is not
+in the results (page 2, or `spotlightWithResults` off) keeps the featured card.
+
+Workaround in the consumer: none. Its interaction tests read only the first result.
 
 ## CXCIX Lucene search answers any query a visitor types
 
 ### CXCIX.1 The facet drill-down past the clause limit (T1457)
 
 Found on an education site (`educacao`) on embedded Lucene with HYBRID_RRF, about 20
-synonym groups and the WordPress search block. The consumer's FI224 is a request from
-the site's library: the sentence "preciso do documento para criar normas da abnt" has to
-find the ABNT formatting manual.
+synonym groups and the WordPress search block. A sentence a visitor typed, "preciso do
+documento para criar normas da abnt", has to find the ABNT formatting manual.
 
 `GET /api/sn/educacao/search?q=<that sentence>` answers 200, with the manual first. The
-search block's `POST /api/sn/educacao/search/query` for the same sentence answers 500,
-and the page reads "A busca está indisponível no momento". The log:
+search block's `POST /api/sn/educacao/search/query`, which carries a filter, answers
+500. The log:
 
 ```
 IndexSearcher$TooManyNestedClauses: Query contains too many nested clauses; maxClauseCount is set to 1024
-  at TurLuceneResultProcessor.getResults(TurLuceneResultProcessor.java:108)
   at TurLucene.lambda$retrieveFacetLuceneFromSN$1(TurLucene.java:161)
-  at TurLuceneSearchEnginePlugin.retrieveFacetResults(TurLuceneSearchEnginePlugin.java:207)
 ```
 
-T1304 made the main path (`TurLucene` around line 96) catch `TooManyClauses` and search
-again without the site's synonyms. `retrieveFacetLuceneFromSN`, the per-facet
-drill-down, builds the same query with no such fallback. One long sentence through it
-fails the whole response, so the visitor gets an error page instead of the results the
-main path already found.
+The drill-down runs only for an OR facet the request already filters
+(`TurSNFacetRenderer.resolveFacetResult`), which is why the unfiltered GET passes. T1304
+made the main path (`TurLucene` around line 96) catch `TooManyClauses` and search again
+without synonyms; `retrieveFacetLuceneFromSN` builds the same query with no fallback.
 
-Expected: every path that builds the site query (the facet drill-down, custom facets,
-the wildcard retry, autocomplete) falls back the way T1304 does, and a single facet that
-still fails is dropped with a warning rather than failing the response. A test with a
-synonym set and a sentence past 1024 clauses, through `/search/query` with facets on,
-answers 200.
+Expected:
+- one helper in `TurLucene` runs a query built with synonyms and, on `TooManyClauses`,
+  the same one without them; the main search, the drill-down and the wildcard retry use
+  it, and custom facets count over the query that answered;
+- the wildcard retry (`buildWildcardQuery`) keeps the locale, which it drops today;
+- a facet that still fails is dropped with a warning in `resolveFacetResult`, which falls
+  back to the default facet result, never failing the response.
 
-No workaround in the consumer. Its interaction gate holds the sentence and fails until
-this ships.
+Autocomplete builds its own parser query without synonyms and is not affected.
+
+Test: a synonym set, a sentence past 1024 clauses and a filter on an OR facet, through
+`/search/query`, answers 200.
+
+No workaround in the consumer. Its interaction gate holds the sentence.
