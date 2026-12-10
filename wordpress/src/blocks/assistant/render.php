@@ -84,11 +84,11 @@ $viglet_turing_context = (string) wp_json_encode(
 			<template data-wp-each--message="state.messages" data-wp-each-key="context.message.id">
 				<li class="viglet-turing-assistant__message" data-wp-class--is-visitor="context.message.visitor">
 					<div class="viglet-turing-assistant__text" data-wp-watch="callbacks.renderMessage"></div>
-					<ul class="viglet-turing-assistant__sources" aria-label="<?php esc_attr_e( 'Sources it used', 'viglet-turing-search' ); ?>" hidden data-wp-bind--hidden="!context.message.sources.length">
+					<ol class="viglet-turing-assistant__sources" aria-label="<?php esc_attr_e( 'Sources it used', 'viglet-turing-search' ); ?>" hidden data-wp-bind--hidden="!context.message.sources.length">
 						<template data-wp-each--source="context.message.sources" data-wp-each-key="context.source.url">
-							<li class="viglet-turing-assistant__source"><a data-wp-bind--href="context.source.url" data-wp-text="context.source.title"></a></li>
+							<li class="viglet-turing-assistant__source" data-wp-bind--value="context.source.number"><a data-wp-bind--href="context.source.url" data-wp-text="context.source.title"></a></li>
 						</template>
-					</ul>
+					</ol>
 					<ul class="viglet-turing-assistant__choices" aria-label="<?php esc_attr_e( 'Choices', 'viglet-turing-search' ); ?>" hidden data-wp-bind--hidden="!context.message.choices.length">
 						<template data-wp-each--choice="context.message.choices" data-wp-each-key="context.choice.key">
 							<li><button type="button" data-wp-on--click="actions.choose" data-wp-bind--disabled="state.streaming" data-wp-text="context.choice.text"></button></li>

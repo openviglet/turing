@@ -1823,6 +1823,7 @@
 - **T1442** — AI mode and the answer shimmer until their first words, and a research runs a top bar, says Planning the research until its steps arrive and pulses pending steps, all on aria-busy.
 - **T1443** — The search block names filters as its chips do (Type in the site language, post type names as values), puts a declared list of fields first, and can hide single-value filters (design §CLXXXII.78 superseded: viglet-core's manifest field spec has no facetPosition, so the order is a block setting the plugin applies).
 - **T1444** — A pinned document shows once per page, at the best position of the spotlights that pin it, and widget.spotlights shows the indexed title when the stored one is blank or only repeats the file name.
+- **T1456** — The WordPress Site assistant numbers an answer's [n] markers 1..n in citation order, each linking its source, with its source list numbered to match, through the SDK's citationParts as the search block does.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

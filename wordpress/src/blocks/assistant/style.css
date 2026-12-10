@@ -125,12 +125,12 @@
 	margin-bottom: 0;
 }
 
+/* Numbered as the answer's [n] markers are (Turing T1456). */
 .viglet-turing-assistant__sources {
 	display: grid;
 	gap: 0.5rem;
-	list-style: none;
 	margin: 0.5rem 0 0;
-	padding: 0;
+	padding-left: 1.5rem;
 }
 
 .viglet-turing-assistant__source a {

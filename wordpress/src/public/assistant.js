@@ -8,6 +8,8 @@
 import { getContext, getElement, store } from '@wordpress/interactivity';
 /* eslint-disable import/no-unresolved -- a script module id, resolved by WordPress's import map at runtime. */
 import {
+	citationParts,
+	citedSources,
 	clearTurSession,
 	config,
 	createChatController,
@@ -102,32 +104,37 @@ function navigate( args ) {
 }
 
 /**
- * The [n] footnotes an answer's text names (Turing T1301 numbers its sources so).
+ * The sources an answer's [n] footnotes can name, each with its rank (the n-th source the
+ * stream sent), as the search block's AI mode reads them (Turing T1456). An answer that
+ * carries the provider's own citations names no number, so it has none.
  *
- * @param {string} text The answer.
- * @return {Set<number>} The numbers cited.
+ * @param {Object} message A ChatMessage.
+ * @return {Array} The sources with an address, each with its `rank`.
  */
-function footnotesIn( text ) {
-	const used = new Set();
-	for ( const match of String( text || '' ).matchAll(
-		/\[(\d+(?:\s*,\s*\d+)*)\]/g
-	) ) {
-		for ( const number of match[ 1 ].split( ',' ) ) {
-			used.add( Number( number.trim() ) );
-		}
+export function citableOf( message ) {
+	if ( ( message.citations || [] ).length ) {
+		return [];
 	}
-	return used;
+	return ( message.sources || [] )
+		.map( ( source, i ) => ( {
+			...source,
+			rank: Number( source.rank ?? i + 1 ),
+		} ) )
+		.filter( ( source ) => source.url );
 }
 
 /**
  * The posts an answer used, each once: its citations, else the sources its [n] footnotes
- * name (the n-th source the stream sent). An answer that cites nothing lists nothing, the
- * rule the search block's answer follows (T1261): retrieval is wider than the answer, and
- * listing all of it put unrelated posts under it (Turing T1301).
+ * name, numbered 1..n in the order the answer first cites them, as its markers are (Turing
+ * T1456, the rule T1440 gave the search block). An answer that cites nothing lists nothing,
+ * the rule the search block's answer follows (T1261): retrieval is wider than the answer,
+ * and listing all of it put unrelated posts under it (Turing T1301).
  *
  * @param {Object} message A ChatMessage.
+ * @param {Array}  citable The sources its footnotes can name, from citableOf().
+ * @return {Array} Each source's number, address, title and type.
  */
-function sourcesOf( message ) {
+export function sourcesOf( message, citable ) {
 	const seen = new Set();
 	const cited = ( message.citations || [] ).map( ( c ) => ( {
 		url: c.url,
@@ -138,13 +145,13 @@ function sourcesOf( message ) {
 			( s ) => s.sourceId === c.sourceId
 		)?.type,
 	} ) );
-	const used = footnotesIn( message.content );
-	const footnoted = ( message.sources || [] ).filter( ( s, i ) =>
-		used.has( Number( s.rank ?? i + 1 ) )
+	const footnoted = citedSources( message.content, citable ).map(
+		( { number, source } ) => ( { ...source, number } )
 	);
 	return ( cited.length ? cited : footnoted )
 		.filter( ( s ) => s.url && ! seen.has( s.url ) && seen.add( s.url ) )
-		.map( ( s ) => ( {
+		.map( ( s, i ) => ( {
+			number: s.number ?? i + 1,
 			url: siteUrl( s.url, s.sourceId ),
 			title: s.title || s.url,
 			type: s.type || '',
@@ -228,7 +235,8 @@ function sync( s ) {
 		const answer = 'assistant' === message.role;
 		const done =
 			answer && ! ( last && s.isStreaming ) && !! message.content;
-		const sources = answer ? sourcesOf( message ) : [];
+		const citable = answer ? citableOf( message ) : [];
+		const sources = answer ? sourcesOf( message, citable ) : [];
 		const asked = answer
 			? s.messages
 					.slice( 0, i )
@@ -242,6 +250,7 @@ function sync( s ) {
 			id: message.id,
 			visitor: ! answer,
 			text: message.content,
+			citable,
 			sources,
 			choices: current
 				? ( message.options || [] ).map( ( text ) => ( {
@@ -559,8 +568,12 @@ const { state } = store( 'viglet-turing/assistant', {
 	},
 	callbacks: {
 		// A message's Markdown as lists and emphasis (D247), from text nodes, never HTML.
+		// Turing T1456: each `[n]` a link to its source, numbered as the source list is.
 		renderMessage() {
-			renderMarkdown( getElement().ref, getContext().message.text );
+			const { message } = getContext();
+			renderMarkdown( getElement().ref, message.text, ( text ) =>
+				citationParts( text, message.citable )
+			);
 		},
 		// A chat flow's form (T1259), when the latest turn carries one.
 		renderForm() {
