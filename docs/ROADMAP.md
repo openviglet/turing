@@ -53,6 +53,15 @@
   in the section, a fresh rows per run, after the stage the [SN-HYBRID] warning names is
   bounded.
 
+## Done when — T1461
+
+- **A field ext with foldByThesaurus writes recognised values as preferred labels** An
+  index-time test: "Lima, Ana" and a USED_FOR variant land as the term's label, an
+  unmatched value and a field without the option are kept as sent.
+- **The manifest and the plugin's variants: true declare the fold** Needs a viglet-core
+  release whose VigletFieldSpec carries foldByThesaurus; a manifest test then converges
+  it, and the plugin sends it for a mapped facet with variants: true.
+
 ## Non-goals (do NOT add as tasks)
 
 Binding constraints — see [IMPROVEMENTS.md](IMPROVEMENTS.md) §I.6 (What NOT to
