@@ -42,6 +42,14 @@ an earlier version have no `crumb` and show their address's path until the next 
   exactly on midnight UTC (21h on a UTC-3 site) is stored one second later, so cards still
   read it as a time on the right day.
 - **Multiple**, **Facet** with its label, and a **Weight** (1 to 100) for ranking.
+- **Split at** and **Remove**, on a `STRING`: for a value typed as one line that names
+  several things, such as "Ana Lima e Rui Costa (orgs.)". **Split at** lists the words and
+  signs that separate the values, separated by spaces (`e and ;`). A word splits only between
+  spaces, so "Rafael" keeps its "e"; a sign splits wherever it stands. **Remove** lists
+  phrases taken out of each value, one per line (`(orgs.)`, `– Organizers`), whatever their
+  case. Each value is then kept once, and the field holds several values. A comma also splits
+  "Lima, Ana", so leave it out where names are written surname first. In an imported
+  mapping, the keys are `separator` and `strip`, each a list.
 - **Ranges**, on a `DATE` or number field: a range facet as well, provisioned as a Viglet Turing
   custom facet named `<field>_range`. A date picks its **Periods**: **Past**, for
   publication dates (upcoming, last 7 days, last 30 days, this year, before this year);

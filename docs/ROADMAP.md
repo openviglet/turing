@@ -21,7 +21,7 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1461** (deps: —) **A mapped author field cannot be split into names or folded by the name variants without LLM extraction** — A facet over a structured author field lists whole lines and two spellings of one person, and the only fix costs one LLM call per document. → §CLXXXII.82
+- ⏳ **T1461** (deps: —) **A mapped author field cannot be split into names or folded by the name variants without LLM extraction** — Names still fold only through LLM extraction: Turing's foldByThesaurus field option, its viglet-core manifest key, and the plugin's variants. → §CLXXXII.82
 - 📋 **T1462** (deps: T1460 ✅) **The launcher's link to AI mode shows while chat is off and leads to an empty results page** — The panel hides until chat is on; the link is drawn on the server, which never asks. → §CLXXXII.83
 
 ## Block CY — Filters from a sentence say what visitors say

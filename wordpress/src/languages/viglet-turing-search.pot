@@ -7,7 +7,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T22:26:51+00:00\n"
+"POT-Creation-Date: 2026-12-10T22:35:07+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: viglet-turing-search\n"
@@ -46,7 +46,7 @@ msgstr ""
 
 #: src/admin/views/settings-page.php:52
 #: assets/admin/insights.js:176
-#: assets/admin/mapping.js:943
+#: assets/admin/mapping.js:979
 #: assets/admin/tuning.js:276
 #: assets/admin/tuning.js:443
 msgid "Actions"
@@ -1084,9 +1084,9 @@ msgid "Nothing found with %s: showing results without it."
 msgstr ""
 
 #: src/blocks/search/render.php:158
-#: assets/admin/mapping.js:330
-#: assets/admin/mapping.js:587
-#: assets/admin/mapping.js:924
+#: assets/admin/mapping.js:333
+#: assets/admin/mapping.js:623
+#: assets/admin/mapping.js:960
 msgid "Type"
 msgstr ""
 
@@ -1095,7 +1095,7 @@ msgid "Published"
 msgstr ""
 
 #: src/blocks/search/render.php:161
-#: src/includes/class-viglet-turing-mapping.php:469
+#: src/includes/class-viglet-turing-mapping.php:476
 #: src/includes/class-viglet-turing-native-search.php:1004
 msgid "Site"
 msgstr ""
@@ -1517,7 +1517,7 @@ msgid "Availability"
 msgstr ""
 
 #: src/includes/class-viglet-turing-compare.php:73
-#: assets/admin/mapping.js:933
+#: assets/admin/mapping.js:969
 msgid "Weight"
 msgstr ""
 
@@ -1631,17 +1631,17 @@ msgid "Nothing is listening at %s on that port: Viglet Turing is down, or the po
 msgstr ""
 
 #: src/includes/class-viglet-turing-entities.php:84
-#: assets/admin/mapping.js:716
+#: assets/admin/mapping.js:752
 msgid "People"
 msgstr ""
 
 #: src/includes/class-viglet-turing-entities.php:85
-#: assets/admin/mapping.js:721
+#: assets/admin/mapping.js:757
 msgid "Organisations"
 msgstr ""
 
 #: src/includes/class-viglet-turing-entities.php:86
-#: assets/admin/mapping.js:726
+#: assets/admin/mapping.js:762
 msgid "Places"
 msgstr ""
 
@@ -1763,105 +1763,105 @@ msgstr ""
 msgid "All search insights"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:481
+#: src/includes/class-viglet-turing-mapping.php:488
 msgid "Author"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:707
+#: src/includes/class-viglet-turing-mapping.php:714
 msgid "Today"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:712
+#: src/includes/class-viglet-turing-mapping.php:719
 msgid "Next 7 days"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:717
+#: src/includes/class-viglet-turing-mapping.php:724
 msgid "This month"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:722
-#: src/includes/class-viglet-turing-mapping.php:736
+#: src/includes/class-viglet-turing-mapping.php:729
+#: src/includes/class-viglet-turing-mapping.php:743
 msgid "Upcoming"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:727
+#: src/includes/class-viglet-turing-mapping.php:734
 msgid "Past"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:741
+#: src/includes/class-viglet-turing-mapping.php:748
 #: assets/admin/insights.js:24
 msgid "Last 7 days"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:746
+#: src/includes/class-viglet-turing-mapping.php:753
 #: assets/admin/insights.js:27
 msgid "Last 30 days"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:751
+#: src/includes/class-viglet-turing-mapping.php:758
 msgid "This year"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:756
+#: src/includes/class-viglet-turing-mapping.php:763
 msgid "Before this year"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:781
+#: src/includes/class-viglet-turing-mapping.php:788
 msgid "No mapped field to provision."
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:791
+#: src/includes/class-viglet-turing-mapping.php:798
 msgid "The fields are already provisioned."
 msgstr ""
 
 #. translators: 1: the attribute, e.g. type, 2: what Turing holds, 3: what the mapping declares.
-#: src/includes/class-viglet-turing-mapping.php:867
+#: src/includes/class-viglet-turing-mapping.php:874
 #, php-format
 msgid "%1$s is %2$s in Viglet Turing, %3$s here"
 msgstr ""
 
 #. translators: %s: the taxonomy's name.
-#: src/includes/class-viglet-turing-mapping.php:896
+#: src/includes/class-viglet-turing-mapping.php:903
 #, php-format
 msgid "Taxonomy: %s"
 msgstr ""
 
 #. translators: %s: the meta key.
-#: src/includes/class-viglet-turing-mapping.php:912
+#: src/includes/class-viglet-turing-mapping.php:919
 #, php-format
 msgid "Meta: %s"
 msgstr ""
 
 #. translators: %s: the meta key.
-#: src/includes/class-viglet-turing-mapping.php:920
+#: src/includes/class-viglet-turing-mapping.php:927
 #, php-format
 msgid "Text of the PDF in meta: %s"
 msgstr ""
 
 #. translators: %s: the core field, e.g. excerpt.
-#: src/includes/class-viglet-turing-mapping.php:928
+#: src/includes/class-viglet-turing-mapping.php:935
 #, php-format
 msgid "Post: %s"
 msgstr ""
 
-#: src/includes/class-viglet-turing-mapping.php:933
+#: src/includes/class-viglet-turing-mapping.php:940
 msgid "Featured image URL"
 msgstr ""
 
 #. translators: %s: a range's upper bound.
-#: src/includes/class-viglet-turing-mapping.php:1296
+#: src/includes/class-viglet-turing-mapping.php:1403
 #, php-format
 msgid "Up to %s"
 msgstr ""
 
 #. translators: %s: a range's lower bound.
-#: src/includes/class-viglet-turing-mapping.php:1300
+#: src/includes/class-viglet-turing-mapping.php:1407
 #, php-format
 msgid "%s or more"
 msgstr ""
 
 #. translators: 1: a range's lower bound, 2: its upper bound.
-#: src/includes/class-viglet-turing-mapping.php:1304
+#: src/includes/class-viglet-turing-mapping.php:1411
 #, php-format
 msgid "%1$s – %2$s"
 msgstr ""
@@ -2615,271 +2615,284 @@ msgstr ""
 msgid "Every search that found results led to a click."
 msgstr ""
 
-#: assets/admin/mapping.js:32
-#: assets/admin/mapping.js:806
-#: assets/admin/mapping.js:936
+#: assets/admin/mapping.js:33
+#: assets/admin/mapping.js:842
+#: assets/admin/mapping.js:972
 msgid "In Viglet Turing"
 msgstr ""
 
-#: assets/admin/mapping.js:33
+#: assets/admin/mapping.js:34
 msgid "Added on the next save"
 msgstr ""
 
-#: assets/admin/mapping.js:34
+#: assets/admin/mapping.js:35
 msgid "Conflict"
 msgstr ""
 
-#: assets/admin/mapping.js:72
-#: assets/admin/mapping.js:366
+#: assets/admin/mapping.js:75
+#: assets/admin/mapping.js:402
 msgid "Ranges"
 msgstr ""
 
-#: assets/admin/mapping.js:74
+#: assets/admin/mapping.js:77
 msgid "Leave a bound empty for an open end, and a label empty to name the range after its bounds."
 msgstr ""
 
-#: assets/admin/mapping.js:83
-#: assets/admin/mapping.js:224
-#: assets/admin/mapping.js:382
-#: assets/admin/mapping.js:590
+#: assets/admin/mapping.js:86
+#: assets/admin/mapping.js:227
+#: assets/admin/mapping.js:418
+#: assets/admin/mapping.js:626
 msgid "Label"
 msgstr ""
 
-#: assets/admin/mapping.js:89
-#: assets/admin/mapping.js:232
+#: assets/admin/mapping.js:92
+#: assets/admin/mapping.js:235
 msgid "From"
 msgstr ""
 
-#: assets/admin/mapping.js:98
-#: assets/admin/mapping.js:241
+#: assets/admin/mapping.js:101
+#: assets/admin/mapping.js:244
 msgid "To"
 msgstr ""
 
-#: assets/admin/mapping.js:112
-#: assets/admin/mapping.js:257
+#: assets/admin/mapping.js:115
+#: assets/admin/mapping.js:260
 msgid "Remove range"
 msgstr ""
 
-#: assets/admin/mapping.js:126
-#: assets/admin/mapping.js:272
+#: assets/admin/mapping.js:129
+#: assets/admin/mapping.js:275
 msgid "Add range"
 msgstr ""
 
-#: assets/admin/mapping.js:158
+#: assets/admin/mapping.js:161
 msgid "Periods"
 msgstr ""
 
-#: assets/admin/mapping.js:162
+#: assets/admin/mapping.js:165
 msgid "Past: last 7 and 30 days, this year, before (and upcoming)"
 msgstr ""
 
-#: assets/admin/mapping.js:169
+#: assets/admin/mapping.js:172
 msgid "Agenda: today, next 7 days, this month, upcoming, past"
 msgstr ""
 
-#: assets/admin/mapping.js:176
+#: assets/admin/mapping.js:179
 msgid "My own"
 msgstr ""
 
-#: assets/admin/mapping.js:186
+#: assets/admin/mapping.js:189
 msgid "Ends on"
 msgstr ""
 
-#: assets/admin/mapping.js:187
+#: assets/admin/mapping.js:190
 msgid "For something that runs over several days, the field holding its last day: a period then shows what is on during it."
 msgstr ""
 
-#: assets/admin/mapping.js:194
+#: assets/admin/mapping.js:197
 msgid "Nothing: one day each"
 msgstr ""
 
-#: assets/admin/mapping.js:211
+#: assets/admin/mapping.js:214
 msgid "Each bound is NOW or a yyyy-mm-dd day, rounded with /DAY, /MONTH or /YEAR and moved with +7DAYS, -1MONTH and so on. Leave one empty for an open end. Up to 8."
 msgstr ""
 
-#: assets/admin/mapping.js:308
-#: assets/admin/mapping.js:915
+#: assets/admin/mapping.js:311
+#: assets/admin/mapping.js:951
 msgid "Source"
 msgstr ""
 
-#: assets/admin/mapping.js:318
-#: assets/admin/mapping.js:794
-#: assets/admin/mapping.js:918
+#: assets/admin/mapping.js:321
+#: assets/admin/mapping.js:830
+#: assets/admin/mapping.js:954
 msgid "Viglet Turing field"
 msgstr ""
 
-#: assets/admin/mapping.js:342
-#: assets/admin/mapping.js:927
+#: assets/admin/mapping.js:345
+#: assets/admin/mapping.js:963
 msgid "Multiple"
 msgstr ""
 
-#: assets/admin/mapping.js:348
-msgid "Show on result cards"
+#: assets/admin/mapping.js:353
+msgid "Split at"
 msgstr ""
 
-#: assets/admin/mapping.js:359
-#: assets/admin/mapping.js:930
-msgid "Facet"
+#: assets/admin/mapping.js:354
+msgid "Words and signs, separated by spaces (e and ;), that split one value into several. Leave out the comma where names are written surname first."
 msgstr ""
 
-#: assets/admin/mapping.js:378
-#: assets/admin/mapping.js:800
-msgid "Facet label"
-msgstr ""
-
-#: assets/admin/mapping.js:393
-msgid "Search weight"
-msgstr ""
-
-#: assets/admin/mapping.js:423
-msgid "Remove field"
-msgstr ""
-
-#: assets/admin/mapping.js:425
+#: assets/admin/mapping.js:369
+#: assets/admin/mapping.js:461
 #: assets/admin/tuning.js:54
 msgid "Remove"
 msgstr ""
 
-#: assets/admin/mapping.js:474
-#: assets/admin/mapping.js:593
-msgid "Date shown on cards"
+#: assets/admin/mapping.js:370
+msgid "Phrases taken out of each value, one per line: (orgs.), – Organizers."
 msgstr ""
 
-#: assets/admin/mapping.js:478
-#: assets/admin/mapping.js:663
-msgid "Publication date"
+#: assets/admin/mapping.js:384
+msgid "Show on result cards"
 msgstr ""
 
-#: assets/admin/mapping.js:490
-#: assets/admin/mapping.js:599
-msgid "Image on cards"
+#: assets/admin/mapping.js:395
+#: assets/admin/mapping.js:966
+msgid "Facet"
 msgstr ""
 
-#: assets/admin/mapping.js:494
-msgid "Featured image"
+#: assets/admin/mapping.js:414
+#: assets/admin/mapping.js:836
+msgid "Facet label"
+msgstr ""
+
+#: assets/admin/mapping.js:429
+msgid "Search weight"
+msgstr ""
+
+#: assets/admin/mapping.js:459
+msgid "Remove field"
 msgstr ""
 
 #: assets/admin/mapping.js:510
+#: assets/admin/mapping.js:629
+msgid "Date shown on cards"
+msgstr ""
+
+#: assets/admin/mapping.js:514
+#: assets/admin/mapping.js:699
+msgid "Publication date"
+msgstr ""
+
+#: assets/admin/mapping.js:526
+#: assets/admin/mapping.js:635
+msgid "Image on cards"
+msgstr ""
+
+#: assets/admin/mapping.js:530
+msgid "Featured image"
+msgstr ""
+
+#: assets/admin/mapping.js:546
 msgid "Leaves search on"
 msgstr ""
 
-#: assets/admin/mapping.js:511
+#: assets/admin/mapping.js:547
 msgid "A post leaves search once this date has passed, and comes back if it moves forward."
 msgstr ""
 
-#: assets/admin/mapping.js:518
+#: assets/admin/mapping.js:554
 msgid "Never"
 msgstr ""
 
-#: assets/admin/mapping.js:573
+#: assets/admin/mapping.js:609
 msgid "Types from other sources"
 msgstr ""
 
-#: assets/admin/mapping.js:578
+#: assets/admin/mapping.js:614
 msgid "Documents another source sent under this site key, such as a catalog, carry types no post type has. Name each one as its result badge reads, and choose the fields its cards show as the date and the image. This changes how they show, never what is indexed."
 msgstr ""
 
 #. translators: %d: how many documents of the type were read.
-#: assets/admin/mapping.js:620
+#: assets/admin/mapping.js:656
 #, js-format
 msgid "Documents read: %d"
 msgstr ""
 
 #. translators: %s: a document type, e.g. Article.
-#: assets/admin/mapping.js:636
+#: assets/admin/mapping.js:672
 #, js-format
 msgid "Label for %s"
 msgstr ""
 
 #. translators: %s: a document type, e.g. Article.
-#: assets/admin/mapping.js:653
+#: assets/admin/mapping.js:689
 #, js-format
 msgid "Date shown on %s cards"
 msgstr ""
 
 #. translators: %s: a document type, e.g. Article.
-#: assets/admin/mapping.js:680
+#: assets/admin/mapping.js:716
 #, js-format
 msgid "Image on %s cards"
 msgstr ""
 
-#: assets/admin/mapping.js:690
+#: assets/admin/mapping.js:726
 msgid "Its image field"
 msgstr ""
 
-#: assets/admin/mapping.js:754
+#: assets/admin/mapping.js:790
 msgid "Off: turn on \"Find people, organisations and places in posts\" under Settings › Generative AI. Until then nothing is found and these facets are not offered."
 msgstr ""
 
-#: assets/admin/mapping.js:759
+#: assets/admin/mapping.js:795
 msgid "Off: finding names needs generative AI, which is off under Settings › Generative AI. Until it is on, nothing is found and these facets are not offered."
 msgstr ""
 
-#: assets/admin/mapping.js:769
+#: assets/admin/mapping.js:805
 msgid "People, organisations and places"
 msgstr ""
 
-#: assets/admin/mapping.js:777
+#: assets/admin/mapping.js:813
 msgid "Viglet Turing's language model finds the people, organisations and places each post names as it is indexed, and keeps only the names the text holds. Label each facet as the search block shows it, and choose which ones it offers."
 msgstr ""
 
-#: assets/admin/mapping.js:786
+#: assets/admin/mapping.js:822
 msgid "Open Settings"
 msgstr ""
 
-#: assets/admin/mapping.js:803
+#: assets/admin/mapping.js:839
 msgid "Offered"
 msgstr ""
 
 #. translators: %s: the Turing field, e.g. entity_person.
-#: assets/admin/mapping.js:828
+#: assets/admin/mapping.js:864
 #, js-format
 msgid "Facet label for %s"
 msgstr ""
 
 #. translators: %s: a facet's label, e.g. People.
-#: assets/admin/mapping.js:844
+#: assets/admin/mapping.js:880
 #, js-format
 msgid "Offer %s"
 msgstr ""
 
-#: assets/admin/mapping.js:892
+#: assets/admin/mapping.js:928
 msgid "Leave this type out of search"
 msgstr ""
 
-#: assets/admin/mapping.js:905
+#: assets/admin/mapping.js:941
 msgid "Only the standard fields are sent for this type."
 msgstr ""
 
-#: assets/admin/mapping.js:998
+#: assets/admin/mapping.js:1034
 msgid "Add field"
 msgstr ""
 
-#: assets/admin/mapping.js:1001
+#: assets/admin/mapping.js:1037
 msgid "Preview document"
 msgstr ""
 
 #. translators: %s: the post's title.
-#: assets/admin/mapping.js:1014
+#: assets/admin/mapping.js:1050
 #, js-format
 msgid "What \"%s\" sends, as saved (unsaved changes are not in it):"
 msgstr ""
 
-#: assets/admin/mapping.js:1105
+#: assets/admin/mapping.js:1141
 msgid "Each post type always sends its title, text, URL, dates, author, categories and tags. Add the taxonomies and custom fields that should become their own fields, typed, and mark the ones to filter by as facets. Saving sends the fields to Viglet Turing; run a reindex afterwards so existing posts carry them."
 msgstr ""
 
 #. translators: %s: why Turing could not say where each field stands.
-#: assets/admin/mapping.js:1119
+#: assets/admin/mapping.js:1155
 #, js-format
 msgid "Viglet Turing did not say where the fields stand: %s"
 msgstr ""
 
-#: assets/admin/mapping.js:1129
+#: assets/admin/mapping.js:1165
 msgid "Saving also turns generative AI on for this site in Viglet Turing, answering through its Default AI Agent until an agent is chosen in Viglet Turing's console."
 msgstr ""
 
-#: assets/admin/mapping.js:1176
+#: assets/admin/mapping.js:1212
 msgid "Save and send to Viglet Turing"
 msgstr ""
 

@@ -35,6 +35,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * `ranges` it lists, each `{label, from, to}` with either bound open. A date's `range_end`
  * names another DATE field of its type where a span ends (an event's last day), so a period
  * holds what runs during it rather than what starts in it.
+ *
+ * A STRING's `separator` (tokens, `["e", ";"]`) splits one line into several values, and its
+ * `strip` (phrases, `["(orgs.)"]`) takes the words around them out, so "Ana Lima e Rui Costa
+ * (orgs.)" is two names (Turing T1461).
  */
 class Viglet_Turing_Mapping {
 
@@ -409,6 +413,9 @@ class Viglet_Turing_Mapping {
 		foreach ( $fields as $field ) {
 			$raw = $this->read( $post, $field['source'], $field['multi'] );
 			$raw = is_array( $raw ) ? $raw : array( $raw );
+			if ( ! empty( $field['separator'] ) || ! empty( $field['strip'] ) ) {
+				$raw = self::split_values( $raw, $field['separator'] ?? array(), $field['strip'] ?? array() );
+			}
 
 			$converted = array();
 			foreach ( $raw as $value ) {
@@ -1177,6 +1184,10 @@ class Viglet_Turing_Mapping {
 
 		$weight    = $field['weight'] ?? null;
 		$rangeable = in_array( $type, self::RANGE_TYPES, true );
+		// Turing T1461: a STRING typed as one line ("Ana Lima e Rui Costa (orgs.)") is split into
+		// its values and cleaned of the phrases around them; split, the field holds several.
+		$separator = 'STRING' === $type ? self::sanitize_separators( $field['separator'] ?? array() ) : array();
+		$strip     = 'STRING' === $type ? self::sanitize_strip( $field['strip'] ?? array() ) : array();
 		// A date's periods (D307): `past` (the default), `agenda`, or `custom` with its own ranges.
 		$periods = 'DATE' === $type && in_array( $field['periods'] ?? '', array( 'agenda', 'custom' ), true ) ? (string) $field['periods'] : 'past';
 		if ( ! $rangeable ) {
@@ -1191,9 +1202,11 @@ class Viglet_Turing_Mapping {
 			'source'      => $source,
 			'field'       => $target,
 			'type'        => $type,
-			'multi'       => ! empty( $field['multi'] ),
+			'multi'       => ! empty( $field['multi'] ) || array() !== $separator,
 			'facet'       => ! empty( $field['facet'] ),
 			'facet_label' => sanitize_text_field( (string) ( $field['facet_label'] ?? '' ) ),
+			'separator'   => $separator,
+			'strip'       => $strip,
 			// A labelled line on the search block's result cards (D305), under facet_label.
 			'card'        => ! empty( $field['card'] ),
 			'weight'      => is_numeric( $weight ) ? max( 1.0, min( 100.0, (float) $weight ) ) : null,
@@ -1204,6 +1217,100 @@ class Viglet_Turing_Mapping {
 			// by the days it runs. Kept only when its type maps that field as a DATE too.
 			'range_end'   => 'DATE' === $type ? preg_replace( '/[^A-Za-z0-9_]/', '', (string) ( $field['range_end'] ?? '' ) ) : '',
 		);
+	}
+
+	/**
+	 * Where a STRING's one line splits into values (Turing T1461): tokens, as a list or one
+	 * string separated by spaces. A word (`e`, `and`) splits only between spaces, so "Rafael"
+	 * keeps its "e"; anything else (`;`, `/`) splits wherever it stands. `,` splits "Lima, Ana"
+	 * too, so a field that writes names surname first leaves it out. At most eight tokens.
+	 *
+	 * @param mixed $separator The tokens as stored or posted.
+	 * @return string[]
+	 */
+	private static function sanitize_separators( $separator ): array {
+		$tokens = is_array( $separator ) ? $separator : preg_split( '/\s+/u', (string) $separator );
+		$clean  = array();
+		foreach ( (array) $tokens as $token ) {
+			$token = is_scalar( $token ) ? trim( wp_strip_all_tags( (string) $token ) ) : '';
+			if ( '' === $token || preg_match( '/\s/u', $token ) || mb_strlen( $token ) > 20 || in_array( $token, $clean, true ) ) {
+				continue;
+			}
+			$clean[] = $token;
+			if ( count( $clean ) >= 8 ) {
+				break;
+			}
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * The phrases taken out of each value of a STRING (Turing T1461), "(orgs.)" or
+	 * "– Organizadores": plain text, matched whatever its case, one per line or as a list. At
+	 * most ten, of 100 characters each.
+	 *
+	 * @param mixed $strip The phrases as stored or posted.
+	 * @return string[]
+	 */
+	private static function sanitize_strip( $strip ): array {
+		$lines = is_array( $strip ) ? $strip : preg_split( '/\r\n|\r|\n/', (string) $strip );
+		$clean = array();
+		foreach ( (array) $lines as $line ) {
+			$line = is_scalar( $line ) ? sanitize_text_field( (string) $line ) : '';
+			if ( '' === $line || in_array( $line, $clean, true ) ) {
+				continue;
+			}
+			$clean[] = mb_substr( $line, 0, 100 );
+			if ( count( $clean ) >= 10 ) {
+				break;
+			}
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * A STRING's values as its mapping splits and cleans them (Turing T1461): the phrases taken
+	 * out, each value split at the separators, the spaces, dashes, commas, semicolons and colons
+	 * left at either end trimmed, and each value kept once, in order, whatever its case.
+	 *
+	 * @param array    $raw       The values as read from the post.
+	 * @param string[] $separator The tokens to split at.
+	 * @param string[] $strip     The phrases to take out.
+	 * @return string[]
+	 */
+	public static function split_values( array $raw, array $separator, array $strip ): array {
+		$split = array();
+		foreach ( $separator as $token ) {
+			$quoted  = preg_quote( $token, '/' );
+			$split[] = preg_match( '/^\p{L}+$/u', $token ) ? '\s+' . $quoted . '\s+' : '\s*' . $quoted . '\s*';
+		}
+		$values = array();
+		$seen   = array();
+		foreach ( $raw as $value ) {
+			if ( ! is_scalar( $value ) ) {
+				continue;
+			}
+			$value = (string) $value;
+			foreach ( $strip as $phrase ) {
+				$value = (string) preg_replace( '/' . preg_quote( $phrase, '/' ) . '/iu', ' ', $value );
+			}
+			$pieces = $split ? preg_split( '/' . implode( '|', $split ) . '/iu', $value ) : array( $value );
+			foreach ( (array) $pieces as $piece ) {
+				// By character, never by byte: a dash's bytes end other letters ("Ô"). A dot stays,
+				// as an initial's ("Ana L.").
+				$piece = (string) preg_replace( array( '/\s+/u', '/^[\s\-–—,;:]+|[\s\-–—,;:]+$/u' ), array( ' ', '' ), (string) $piece );
+				$key   = mb_strtolower( $piece );
+				if ( '' === $piece || isset( $seen[ $key ] ) ) {
+					continue;
+				}
+				$seen[ $key ] = true;
+				$values[]     = $piece;
+			}
+		}//end foreach
+
+		return $values;
 	}
 
 	/**

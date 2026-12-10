@@ -2416,28 +2416,29 @@ imported, or translated directly on translate.wordpress.org.
 
 ### CLXXXII.82 Mapped author fields split and fold names (T1461)
 
-A site maps a book's authors from post meta as a STRING facet. Editors type one line:
-"Ana Lima e Rui Costa – Organizadores", "Ana Lima (org.)". The facet lists each whole
-line, so one person is spread over several entries. Archive records write "Lima, Ana"
-where posts write "Ana Lima", and the manifest declares a post's `author` and an OAI-PMH
-or DSpace record's `author` as one facet (D326).
+A site maps a book's authors from post meta as a STRING facet. The plugin now splits
+that line into names (`separator`, `strip`: the first half of this task). What is left
+is the fold: archive records write "Lima, Ana" where posts write "Ana Lima", and the
+manifest declares a post's `author` and an OAI-PMH or DSpace record's `author` as one
+facet (D326). The fold to a preferred label (`TurSNEntityIndexer.preferred`) runs only
+on the `entity_*` values the LLM fills: one LLM call per document for a field that is
+already structured.
 
-Today `multi` reads several meta rows but never splits one string, and the fold to a
-preferred label (`TurSNEntityIndexer.preferred`) runs only on the `entity_*` values the
-LLM fills: one LLM call per document for a field that is already structured.
+What is left, in order:
 
-The split belongs to the plugin, the fold to Turing:
+1. Turing: a field option on `TurSNSiteFieldExt`, `foldByThesaurus` (column, Liquibase
+   change in `sn/`, the field DTO and the console's field form), read by an index-time
+   enricher beside `TurSNEntityIndexer` in `TurSNProcessQueue.index(...)`. Each value the
+   site's Thesaurus recognises whole, for the document's locale, is written as its
+   preferred label, through one helper extracted from the entity indexer and used by both.
+   A value with exactly one comma and no match is retried as "Name Surname"; still no
+   match, it is kept as sent. Any connector gets it.
+2. viglet-core: `VigletFieldSpec` declares `foldByThesaurus` (as VC1 did `searchWeight`), a
+   release, and Turing's manifest converges it onto the field ext.
+3. Plugin: `variants: true` on a mapped facet declares that option in the manifest.
 
-1. Plugin: a mapped field takes `separator` (a list: `;`, ` e `, ` and `) and `strip`
-   (patterns removed from each value: `\(orgs?\.\)`, `– Organizadores?`) and sends a
-   multi-valued STRING. A `,` separator would cut "Lima, Ana": a test pins that.
-2. Turing: a manifest field option, `foldByThesaurus`, writes each value the site's
-   Thesaurus recognises whole as its preferred label, through one helper extracted from
-   the entity indexer. A value with exactly one comma and no match is retried as "Name
-   Surname"; still no match, it is kept as sent. Any connector gets it.
-3. Plugin: `variants: true` on a mapped facet declares that option.
-
-Tests: one comma only, no partial match, a locale with no selected microthesaurus.
+Tests: one comma only, no partial match, a locale with no selected microthesaurus, a
+field without the option indexed byte for byte as before.
 
 ### CLXXXII.83 The launcher's AI mode link waits for chat to be on (T1462)
 

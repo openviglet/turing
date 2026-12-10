@@ -17,6 +17,7 @@ import {
 	Notice,
 	SelectControl,
 	Spinner,
+	TextareaControl,
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
@@ -49,6 +50,8 @@ function emptyField( sources ) {
 		weight: null,
 		range: false,
 		ranges: [],
+		separator: [],
+		strip: [],
 	};
 }
 
@@ -343,6 +346,42 @@ function FieldRow( {
 						checked={ !! field.multi }
 						onChange={ set( 'multi' ) }
 					/>
+					{ 'STRING' === field.type && (
+						<>
+							<TextControl
+								__nextHasNoMarginBottom
+								label={ __(
+									'Split at',
+									'viglet-turing-search'
+								) }
+								help={ __(
+									'Words and signs, separated by spaces (e and ;), that split one value into several. Leave out the comma where names are written surname first.',
+									'viglet-turing-search'
+								) }
+								// Kept as typed while editing, so a space can be typed; the
+								// server splits it into tokens when the mapping is saved.
+								value={
+									Array.isArray( field.separator )
+										? field.separator.join( ' ' )
+										: field.separator || ''
+								}
+								onChange={ set( 'separator' ) }
+							/>
+							<TextareaControl
+								__nextHasNoMarginBottom
+								label={ __( 'Remove', 'viglet-turing-search' ) }
+								help={ __(
+									'Phrases taken out of each value, one per line: (orgs.), – Organizers.',
+									'viglet-turing-search'
+								) }
+								rows={ 2 }
+								value={ ( field.strip || [] ).join( '\n' ) }
+								onChange={ ( v ) =>
+									set( 'strip' )( v.split( '\n' ) )
+								}
+							/>
+						</>
+					) }
 					<CheckboxControl
 						__nextHasNoMarginBottom
 						label={ __(

@@ -146,6 +146,69 @@ final class MappingTest extends PluginTestCase {
 		);
 	}
 
+	/**
+	 * Turing T1461: one line naming several people, with their role, is each person once.
+	 */
+	public function test_a_string_typed_as_one_line_is_split_into_its_names(): void {
+		$this->store(
+			array(
+				array(
+					'source'    => 'meta:book_authors',
+					'field'     => 'book_authors',
+					'type'      => 'STRING',
+					'facet'     => true,
+					'separator' => 'e ; and',
+					'strip'     => "(orgs.)\n(org.)\n– Organizadores",
+				),
+			)
+		);
+		$this->meta = array( 'book_authors' => 'Ana Lima e Rafael Costa – Organizadores; Eva Reis (ORG.); ana lima and Ôscar Leão' );
+
+		$values = $this->mapping()->values( $this->post );
+
+		$this->assertSame( array( 'Ana Lima', 'Rafael Costa', 'Eva Reis', 'Ôscar Leão' ), $values['book_authors'], 'a word splits between spaces only ("Rafael" keeps its "e"), a phrase goes whatever its case, a name is kept once' );
+		$field = $this->mapping()->all()['evento']['fields'][0];
+		$this->assertTrue( $field['multi'], 'split, the field holds several values' );
+		$this->assertSame( array( 'e', ';', 'and' ), $field['separator'] );
+		$this->assertSame( array( '(orgs.)', '(org.)', '– Organizadores' ), $field['strip'] );
+	}
+
+	/**
+	 * Turing T1461: a comma splits wherever it stands, surname-first names included, which is
+	 * why the Fields screen says to leave it out for those.
+	 */
+	public function test_a_comma_separator_also_cuts_a_name_written_surname_first(): void {
+		$this->assertSame(
+			array( 'Lima', 'Ana', 'Costa', 'Rui' ),
+			Viglet_Turing_Mapping::split_values( array( 'Lima, Ana; Costa, Rui' ), array( ',', ';' ), array() )
+		);
+		$this->assertSame(
+			array( 'Lima, Ana', 'Costa, Rui', 'Ana L.' ),
+			Viglet_Turing_Mapping::split_values( array( 'Lima, Ana; Costa, Rui; Ana L.' ), array( ';' ), array() ),
+			'without it, the name stays whole and an initial keeps its dot'
+		);
+	}
+
+	/**
+	 * Turing T1461: only a STRING is split; a TEXT or a number keeps its value as sent.
+	 */
+	public function test_only_a_string_is_split(): void {
+		$this->store(
+			array(
+				array(
+					'source'    => 'meta:summary',
+					'field'     => 'summary',
+					'type'      => 'TEXT',
+					'separator' => array( 'e' ),
+				),
+			)
+		);
+		$this->meta = array( 'summary' => 'Ana e Rui' );
+
+		$this->assertSame( array( 'summary' => 'Ana e Rui' ), $this->mapping()->values( $this->post ) );
+		$this->assertSame( array(), $this->mapping()->all()['evento']['fields'][0]['separator'] );
+	}
+
 	public function test_a_value_that_does_not_convert_is_left_out_rather_than_guessed(): void {
 		$this->store(
 			array(
