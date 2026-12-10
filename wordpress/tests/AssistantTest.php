@@ -136,7 +136,8 @@ final class AssistantTest extends PluginTestCase {
 		$this->viewing( 40 );
 		Functions\when( 'esc_url' )->returnArg();
 		Functions\expect( 'render_block' )->never();
-		Functions\expect( 'wp_enqueue_script_module' )->never();
+		// Only the check that chat is on (T1462), never the panel's module.
+		Functions\expect( 'wp_enqueue_script_module' )->once()->with( 'viglet-turing/assistant-link' );
 		Functions\expect( 'wp_enqueue_style' )->once()->with( 'viglet-turing-assistant-block' );
 
 		$assistant = $this->opens_ai_mode();
@@ -148,6 +149,8 @@ final class AssistantTest extends PluginTestCase {
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'href="https://example.org/?page_id=12?mode=ai&from=40"', $html );
 		$this->assertStringContainsString( 'is-floating', $html );
+		// Hidden until Turing says its chat is on (T1462), as the panel is.
+		$this->assertMatchesRegularExpression( '/<div class="[^"]*is-link[^"]*" hidden>/', $html );
 	}
 
 	public function test_a_launcher_set_to_ai_mode_is_the_panel_while_no_search_page_has_ai_mode(): void {

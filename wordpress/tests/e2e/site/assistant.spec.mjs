@@ -45,6 +45,21 @@ function launcher( on ) {
 }
 
 /**
+ * Set what the launcher opens (Turing T1460) and the search page it leads to.
+ *
+ * @param {string} opens      'panel' or 'ai_mode'.
+ * @param {number} searchPage The search page's id; 0 to find one.
+ */
+function launcherOpens( opens, searchPage ) {
+	wp( [
+		'eval',
+		`$s = viglet_turing_get_settings(); $s['launcher_opens'] = '${ opens }'; $s['search_page'] = ${ Number(
+			searchPage
+		) }; viglet_turing_update_settings( $s );`,
+	] );
+}
+
+/**
  * A chat stream as Turing sends it: one SSE `data:` line per event.
  *
  * @param {Array<Object>} events Tokens as `{content}`, the rest as `{type, content}`.
@@ -326,4 +341,43 @@ test( 'with the setting on, every page has the assistant in a corner, and keeps 
 	await expect(
 		page.getByRole( 'dialog', { name: 'Ask this site' } ).getByRole( 'log' )
 	).toContainText( 'Applications close on 14 March 2026' );
+} );
+
+test( 'a launcher set to AI mode shows its link only while Turing’s chat is on', async ( {
+	page,
+	seed,
+} ) => {
+	const before = Number(
+		wp( [
+			'eval',
+			"echo (int) ( viglet_turing_get_settings()['search_page'] ?? 0 );",
+		] ).trim()
+	);
+	launcher( true );
+	launcherOpens( 'ai_mode', seed.aiModePageId );
+	try {
+		let on = false;
+		await page.route( '**/chat/enabled', ( route ) =>
+			route.fulfill( {
+				json: on
+					? { enabled: true }
+					: { enabled: false, reason: 'NO_GENAI' },
+			} )
+		);
+		const corner = page.locator( '.viglet-turing-assistant.is-link' );
+
+		// Turing T1462: with chat off the link would lead to an empty results page.
+		await page.goto( `/?p=${ seed.postId }` );
+		await page.waitForLoadState( 'networkidle' );
+		await expect( corner ).toHaveCount( 1 );
+		await expect( corner ).toBeHidden();
+
+		on = true;
+		await page.reload();
+		const link = corner.getByRole( 'link', { name: 'Ask this site' } );
+		await expect( link ).toBeVisible();
+		await expect( link ).toHaveAttribute( 'href', /[?&]mode=ai(&|$)/ );
+	} finally {
+		launcherOpens( 'panel', before );
+	}
 } );

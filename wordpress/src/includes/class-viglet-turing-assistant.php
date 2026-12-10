@@ -66,16 +66,15 @@ class Viglet_Turing_Assistant {
 		if ( ! $this->wanted() ) {
 			return;
 		}
-		// A link to AI mode (Turing T1460) runs no script: only the corner button's look.
-		if ( '' === $this->ai_mode_link() ) {
-			wp_enqueue_script_module( 'viglet-turing/assistant-block' );
-		}
+		// A link to AI mode (Turing T1460) runs only the check that chat is on (T1462).
+		wp_enqueue_script_module( '' === $this->ai_mode_link() ? 'viglet-turing/assistant-block' : 'viglet-turing/assistant-link' );
 		wp_enqueue_style( 'viglet-turing-assistant-block' );
 	}
 
 	/**
 	 * The launcher: the block, floating in a corner, or, when the site has it open the search
-	 * page's AI mode (Turing T1460), a link there in the same corner.
+	 * page's AI mode (Turing T1460), a link there in the same corner, hidden until Turing says
+	 * its chat is on (T1462), as the panel is.
 	 */
 	public function launcher(): void {
 		if ( ! $this->wanted() ) {
@@ -84,7 +83,7 @@ class Viglet_Turing_Assistant {
 		$link = $this->ai_mode_link();
 		if ( '' !== $link ) {
 			printf(
-				'<div class="viglet-turing-assistant is-floating is-link"><a class="wp-element-button viglet-turing-assistant__open" href="%1$s">%2$s</a></div>',
+				'<div class="viglet-turing-assistant is-floating is-link" hidden><a class="wp-element-button viglet-turing-assistant__open" href="%1$s">%2$s</a></div>',
 				esc_url( $link ),
 				esc_html__( 'Ask this site', 'viglet-turing-search' )
 			);

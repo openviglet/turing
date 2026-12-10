@@ -247,6 +247,13 @@ class Viglet_Turing_Native_Search {
 			array( '@wordpress/interactivity', 'viglet-turing/search' ),
 			Viglet_Turing_Front_Modules::version( 'public/assistant.js' )
 		);
+		// Its corner link to AI mode (Turing T1462): shown once Turing's chat says it is on.
+		wp_register_script_module(
+			'viglet-turing/assistant-link',
+			VIGLET_TURING_URL . 'public/assistant-link.js',
+			array( 'viglet-turing/search' ),
+			Viglet_Turing_Front_Modules::version( 'public/assistant-link.js' )
+		);
 		wp_register_script(
 			'viglet-turing-assistant-block-editor',
 			VIGLET_TURING_URL . 'admin/js/assistant-block-editor.js',

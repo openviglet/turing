@@ -86,7 +86,8 @@ mode**: the corner button then leads to the [search page's AI mode](/docs/integr
 instead of opening the chat over the page. AI mode offers the first questions the assistant
 would have offered on the page the visitor came from. This needs a search page whose Turing
 search block has **AI mode** on; without one, the button opens the chat. The search
-page itself shows no button.
+page itself shows no button. Like the chat, the button shows only while generative AI is on
+for the site in Turing.
 
 The first questions are the block's **Suggested questions**, else the week's popular searches. To ask
 different ones per page, return them from the `viglet_turing_assistant_suggestions`
