@@ -26,6 +26,8 @@
 
 ## Block DF — Hybrid search answers about as fast as lexical
 
+- 📋 **T1453** (deps: —) **On an MLT site in a hybrid mode every search re-embeds each result's text to cluster duplicates, seconds per query** — Ten embeds per page on a CPU embedder turn a 0.1 s hybrid search into 2.5 to 9 s, while responseTime still says about 100 ms. → §CXCVI.3
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

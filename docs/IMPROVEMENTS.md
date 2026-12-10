@@ -2508,4 +2508,34 @@ vector store comes first.
 Workaround in the consumer: none. The consumer's FI223 records these numbers and waits
 on this line before setting a latency target.
 
+### CXCVI.3 Duplicate clustering reuses stored vectors and is its own switch (T1453)
+
+Setup: the education site of CXCVI.1 (SN site `educacao`, about 1,100 documents,
+embedded Lucene, `HYBRID_RRF`, `bge-m3` on a CPU Ollama in the same compose), Turing
+e14802b. The site has `mlt = 1`, which a site created from a template gets
+(`TurSNTemplate` sets it) and which the manifest cannot set.
+
+Measured on 2026-12-10, six `POST /api/sn/educacao/search/query` with `rows` 10 and a
+fresh query each, curl on the same network:
+
+- `mlt = 1`: 2.5 to 9.0 s per search;
+- the same site with `mlt = 0` (`PUT /api/sn/{id}`), still `HYBRID_RRF`: 0.10 to 0.15 s.
+
+The cost is `TurSNSearchProcess.attachDuplicateClusters` (T390): on an MLT site in a
+hybrid mode it calls `findScoredNeighbors` for every result on the page, and each call
+re-embeds the result's text (`buildContent`). Ten embeds of 100 to 170 tokens queue on a
+single-slot CPU embedder, so the T1450 WARN reads `{vector=4107}`: the next query's
+embedding waits behind them. `responseTime` still says about 106 ms.
+
+Expected:
+- a neighbour lookup for an indexed document reuses the vector the `sn_<siteId>` collection
+  already holds, looked up by id, and embeds nothing;
+- duplicate clustering has its own switch, off by default, since it serves aggregators with
+  many sources, and turning on MLT for related content does not turn it on;
+- the time the clustering takes counts in `responseTime`.
+
+Workaround in the consumer: its lab setup sets `mlt = 0` after the manifest, which costs
+it the lexical MoreLikeThis fallback of related content. The consumer's FI227 removes it
+when this ships.
+
 ## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
