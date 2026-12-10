@@ -39,8 +39,9 @@ import com.viglet.turing.sn.persistence.model.genai.TurSNRankingMode;
  *       {@code snRankingMode}, T1103's {@code snSemanticRecall} +
  *       {@code snSemanticRecallMinScore}, and T1105's
  *       {@code snHybridVectorWeight} + {@code snEmbeddedFields}, T1449's
- *       {@code snHybridRankingExpressions} and T1453's
- *       {@code snDuplicateClustering}), so those are
+ *       {@code snHybridRankingExpressions}, T1453's
+ *       {@code snDuplicateClustering} and T1454's {@code snHybridCandidateWindow}),
+ *       so those are
  *       carried and the rest is not.</li>
  *   <li>{@code turSEInstanceId} — a plain id since T1315, carried as is;
  *       {@code TurSearchEnginePluginFactory#getPluginForSeInstance} turns it into the
@@ -82,7 +83,9 @@ public record TurSNSiteSearchSiteView(
         // T1449 — ranking expressions applied after hybrid fusion.
         boolean snHybridRankingExpressions,
         // T1453 — duplicate clustering on a hybrid search page.
-        boolean snDuplicateClustering) implements Serializable {
+        boolean snDuplicateClustering,
+        // T1454 — the lexical results the hybrid stage reorders before the page is cut.
+        int snHybridCandidateWindow) implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -116,7 +119,8 @@ public record TurSNSiteSearchSiteView(
                 site.getTurSEInstanceId(),
                 pluginType,
                 genAi != null && genAi.isSnHybridRankingExpressions(),
-                genAi != null && genAi.isSnDuplicateClustering());
+                genAi != null && genAi.isSnDuplicateClustering(),
+                genAi == null ? 0 : genAi.getSnHybridCandidateWindow());
     }
 
     /**
@@ -184,6 +188,7 @@ public record TurSNSiteSearchSiteView(
         genAi.setSnEmbeddedFields(snEmbeddedFields);
         genAi.setSnHybridRankingExpressions(snHybridRankingExpressions);
         genAi.setSnDuplicateClustering(snDuplicateClustering);
+        genAi.setSnHybridCandidateWindow(snHybridCandidateWindow);
         return genAi;
     }
 

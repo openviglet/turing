@@ -242,6 +242,9 @@ public class TurSNSiteAPI {
                 turSNSiteGenAi.setSnHybridRankingExpressions(genAi.isSnHybridRankingExpressions());
                 // T1453 — duplicate clustering on a hybrid search page (opt-in).
                 turSNSiteGenAi.setSnDuplicateClustering(genAi.isSnDuplicateClustering());
+                // T1454 — the lexical results hybrid ranking reorders; 0 = the page only.
+                turSNSiteGenAi.setSnHybridCandidateWindow(Math.clamp(genAi.getSnHybridCandidateWindow(), 0,
+                                com.viglet.turing.sn.manifest.TurSNManifestGenAi.MAX_HYBRID_CANDIDATE_WINDOW));
                 // T1105 — hybrid blend weight and the fields embedded for the site.
                 turSNSiteGenAi.setSnHybridVectorWeight(genAi.getSnHybridVectorWeight());
                 turSNSiteGenAi.setSnEmbeddedFields(genAi.getSnEmbeddedFields());

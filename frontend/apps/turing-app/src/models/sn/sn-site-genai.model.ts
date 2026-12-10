@@ -118,6 +118,8 @@ export interface TurSNSiteGenAi {
   snHybridRankingExpressions?: boolean;
   /** T1453 — attach each result's cluster of near-identical documents on a hybrid search. */
   snDuplicateClustering?: boolean;
+  /** T1454 — keyword results hybrid ranking reorders before the page is cut; 0 = the page only. */
+  snHybridCandidateWindow?: number;
   /** T1103 — similarity floor for a recalled hit; null = server default (0.6). */
   snSemanticRecallMinScore?: number | null;
   /**

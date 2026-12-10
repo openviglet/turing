@@ -194,6 +194,7 @@ export const SNSiteGenAiForm: React.FC<Props> = ({ snSite, baseRoute = ROUTES.BE
             snSemanticRecall: snSite.turSNSiteGenAi?.snSemanticRecall ?? false,
             snHybridRankingExpressions: snSite.turSNSiteGenAi?.snHybridRankingExpressions ?? false,
             snDuplicateClustering: snSite.turSNSiteGenAi?.snDuplicateClustering ?? false,
+            snHybridCandidateWindow: snSite.turSNSiteGenAi?.snHybridCandidateWindow ?? 0,
             snSemanticRecallMinScore: snSite.turSNSiteGenAi?.snSemanticRecallMinScore ?? null,
             // T1105 — blank keeps plain RRF and the default embedded fields.
             snHybridVectorWeight: snSite.turSNSiteGenAi?.snHybridVectorWeight ?? null,
@@ -1545,6 +1546,41 @@ export const SNSiteGenAiForm: React.FC<Props> = ({ snSite, baseRoute = ROUTES.BE
                                                             ? t("forms.common.enabled")
                                                             : t("forms.common.disabled")}
                                                     </GradientButton>
+                                                </FormControl>
+                                            </FormItemTwoColumns.Right>
+                                        </FormItemTwoColumns>
+                                    )}
+                                />
+
+                                {/* T1454 — how many keyword results hybrid ranking
+                                    reorders before the page is cut; 0 = the page only. */}
+                                <FormField
+                                    control={form.control}
+                                    name="snHybridCandidateWindow"
+                                    render={({ field }) => (
+                                        <FormItemTwoColumns>
+                                            <FormItemTwoColumns.Left>
+                                                <FormItemTwoColumns.Label>
+                                                    {t("forms.snGenai.snHybridCandidateWindow")}
+                                                </FormItemTwoColumns.Label>
+                                                <FormItemTwoColumns.Description>
+                                                    {t("forms.snGenai.snHybridCandidateWindowDesc")}
+                                                </FormItemTwoColumns.Description>
+                                            </FormItemTwoColumns.Left>
+                                            <FormItemTwoColumns.Right>
+                                                <FormControl>
+                                                    <Input
+                                                        type="number"
+                                                        min={0}
+                                                        max={1000}
+                                                        step={10}
+                                                        placeholder="0"
+                                                        value={field.value ?? 0}
+                                                        disabled={(form.watch("snRankingMode") ?? "LEGACY") === "LEGACY"}
+                                                        onChange={(e) =>
+                                                            field.onChange(e.target.value === "" ? 0 : Number(e.target.value))
+                                                        }
+                                                    />
                                                 </FormControl>
                                             </FormItemTwoColumns.Right>
                                         </FormItemTwoColumns>

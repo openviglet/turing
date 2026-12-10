@@ -43,12 +43,33 @@ import com.viglet.turing.sn.persistence.model.genai.TurSNKnowledgeBaseMode;
  * @param duplicateClustering (T1453) whether a hybrid search attaches to each result its
  *                          cluster of near-identical documents; {@code null} keeps the
  *                          live setting, off on a new binding
+ * @param hybridCandidateWindow (T1454) how many lexical results a hybrid search
+ *                          reorders before the requested page is cut, 0 to
+ *                          {@value #MAX_HYBRID_CANDIDATE_WINDOW}; {@code null} keeps
+ *                          the live setting, 0 (the page only) on a new binding
  *
  * @author Alexandre Oliveira
  * @since 2026.3.6
  */
 public record TurSNManifestGenAi(String agentId, TurSNKnowledgeBaseMode knowledgeBaseMode,
-        Boolean entityExtraction, Boolean duplicateClustering) {
+        Boolean entityExtraction, Boolean duplicateClustering, Integer hybridCandidateWindow) {
+
+    /** The largest {@link #hybridCandidateWindow} a site can declare. */
+    public static final int MAX_HYBRID_CANDIDATE_WINDOW = 1000;
+
+    public TurSNManifestGenAi {
+        if (hybridCandidateWindow != null
+                && (hybridCandidateWindow < 0 || hybridCandidateWindow > MAX_HYBRID_CANDIDATE_WINDOW)) {
+            throw new IllegalArgumentException("genAi.hybridCandidateWindow must be between 0 and "
+                    + MAX_HYBRID_CANDIDATE_WINDOW + ", was " + hybridCandidateWindow);
+        }
+    }
+
+    /** The binding as it was before {@link #hybridCandidateWindow}, kept for existing callers. */
+    public TurSNManifestGenAi(String agentId, TurSNKnowledgeBaseMode knowledgeBaseMode,
+            Boolean entityExtraction, Boolean duplicateClustering) {
+        this(agentId, knowledgeBaseMode, entityExtraction, duplicateClustering, null);
+    }
 
     /** The binding as it was before {@link #duplicateClustering}, kept for existing callers. */
     public TurSNManifestGenAi(String agentId, TurSNKnowledgeBaseMode knowledgeBaseMode,

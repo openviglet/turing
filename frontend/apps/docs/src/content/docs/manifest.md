@@ -210,8 +210,9 @@ POST /api/sn/manifest
 | `knowledgeBaseMode` | `VECTOR`, `VECTORLESS_STRUCTURED` or `HYBRID`. Leave it out to keep the site's current mode (`VECTOR` on a new configuration) |
 | `entityExtraction` | `true` to find the people, organisations and places each document names while it is indexed (see [Entities at import](#entities-at-import)). Leave it out to keep the current setting (off on a new configuration) |
 | `duplicateClustering` | `true` to attach to each result of a hybrid search the documents near-identical to it (see [Duplicate clustering](#duplicate-clustering)). Leave it out to keep the current setting (off on a new configuration) |
+| `hybridCandidateWindow` | How many keyword results a hybrid search reorders before the requested page is cut, from `0` to `1000` (see [Candidate window](#candidate-window)). Leave it out to keep the current setting (`0`, the page only, on a new configuration) |
 
-Only these settings are compared and written. Ranking, semantic recall and the RAG flags stay as the console left them, and a manifest without `genAi` does not touch the site's configuration. The response says `genAiChanged: true` when the configuration was created or changed, and the [plan](#dry-run-the-diff) says `genAiToChange`. From Java, `.genAi(TurSNManifestGenAi.keepAgent())`, `.genAi(TurSNManifestGenAi.defaultAgent())` or `.genAi(TurSNManifestGenAi.agent("my-agent"))`.
+Only these settings are compared and written. The ranking mode, semantic recall and the RAG flags stay as the console left them, and a manifest without `genAi` does not touch the site's configuration. The response says `genAiChanged: true` when the configuration was created or changed, and the [plan](#dry-run-the-diff) says `genAiToChange`. From Java, `.genAi(TurSNManifestGenAi.keepAgent())`, `.genAi(TurSNManifestGenAi.defaultAgent())` or `.genAi(TurSNManifestGenAi.agent("my-agent"))`.
 
 :::note[Changed in 2026.3.6]
 Before this release, leaving `agentId` out meant the same as `default`, so re-posting a manifest rebound a site to the Default AI Agent. A connector that relied on that now sends `"agentId": "default"`.
@@ -368,7 +369,7 @@ Field manifests define *what* is searchable; **hybrid ranking** improves *how we
 | `LEGACY` *(default)* | Pure lexical (BM25) ranking: unchanged |
 | `HYBRID_RRF` | Reorders the BM25 result page by fusing it with a vector pass (RRF, `k=60`) |
 
-Because public SN documents aren't embedded by the lexical engine, Viglet Turing maintains a parallel per-site vector collection (`sn_<siteId>`) using the default embedding model + store, side-writing embeddings as documents are indexed/de-indexed. At query time it reorders **only** the current BM25 page, and **only** when sorting by relevance on a non-wildcard, ungrouped query, so **facet counts and pagination stay BM25-derived** (the ranking changes, the result set doesn't). It is fully **fail-open**: no default embedding model/store, an embedding error, or a store outage silently degrades to legacy lexical order. The response's `queryContext.responseTime` includes the hybrid stage. When that stage takes a second or more, the server log says where the time went, with a `[SN-HYBRID]` warning that gives each stage's milliseconds (`vector`, `recall`, `rerank`, `expressions`); on the embedded Lucene store, a `[LuceneVectorStore]` warning also splits `vector` into the query's embedding and the neighbour search. Configure it on the SN site's **Generative AI** page ("Hybrid Ranking (Public Search)").
+Because public SN documents aren't embedded by the lexical engine, Viglet Turing maintains a parallel per-site vector collection (`sn_<siteId>`) using the default embedding model + store, side-writing embeddings as documents are indexed/de-indexed. At query time it reorders **only** the current BM25 page (or the [candidate window](#candidate-window), when the site sets one), and **only** when sorting by relevance on a non-wildcard, ungrouped query, so **facet counts and pagination stay BM25-derived** (the ranking changes, the result set doesn't). It is fully **fail-open**: no default embedding model/store, an embedding error, or a store outage silently degrades to legacy lexical order. The response's `queryContext.responseTime` includes the hybrid stage. When that stage takes a second or more, the server log says where the time went, with a `[SN-HYBRID]` warning that gives each stage's milliseconds (`vector`, `recall`, `rerank`, `expressions`); on the embedded Lucene store, a `[LuceneVectorStore]` warning also splits `vector` into the query's embedding and the neighbour search. Configure it on the SN site's **Generative AI** page ("Hybrid Ranking (Public Search)").
 
 Two settings on the same card tune the blend for the site:
 
@@ -377,6 +378,17 @@ Two settings on the same card tune the blend for the site:
 | **Vector weight** | How much the vector rank counts against the keyword rank, from `0` (keyword order) to `1` (vector order). Blank is `0.5`, an even blend, which is the order hybrid sites always had. Raise it on a site whose titles name roles or concepts that visitors describe in other words |
 | **Embedded fields** | The fields whose text is embedded, comma separated, in order (`title, description, skills`). Blank embeds `title`, `abstract` and `text`. Only the named fields are embedded. Documents indexed before a change keep their old embedding, so reindex the site after changing it |
 | **Ranking expressions after fusion** *(off by default)* | Applies the site's [ranking expressions](/docs/semantic-navigation/#result-ranking) again to the fused page, after the reranker when there is one. Without it an expression only changes the keyword order, so it can lift a result no higher than the keyword search's first place. A boosted result's ranking explanation carries `rankingBoost` and `rankingExpressions`, and `finalRank` is its place after the boost |
+| **Hybrid candidate window** *(0 by default)* | How many keyword results are reordered before the page is cut. See [Candidate window](#candidate-window) |
+
+### Candidate window
+
+By default hybrid ranking reorders the page it is asked for, so the order depends on `rows`: a document the vector pass or a [ranking expression](/docs/semantic-navigation/#result-ranking) lifts to first place appears with `rows=200`, but not with `rows=12` when the keyword search ranks it 15th. A **candidate window** removes that dependency. With a window of `100`, a search whose page starts within the first 100 results asks the engine for those 100, reorders all of them (fusion, reranker, ranking expressions), and then cuts the requested page out of that order:
+
+- The first ten results are the same with `rows=10` and with `rows=50`, and page 2 continues where page 1 ended, with no document on two pages.
+- A page that starts past the window keeps the keyword order, and a page that runs over the window's end continues in keyword order after it.
+- `numFound`, facet counts and pagination stay as the engine gave them. [Semantic recall](#semantic-recall) still adds its documents to the first page only.
+
+A larger window ranks more consistently but costs more per search: the engine returns more results and the vector pass and reranker see all of them. Set it in the console (**Hybrid candidate window** on the Generative AI page), with `"hybridCandidateWindow"` in the manifest's [`genAi`](#generative-ai) block, or from Java with `TurSNManifestGenAi.keepAgent().withHybridCandidateWindow(100)`. `0` keeps the page-only ordering.
 
 ### Semantic recall
 

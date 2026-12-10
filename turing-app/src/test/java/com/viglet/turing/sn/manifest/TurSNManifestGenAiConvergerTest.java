@@ -144,6 +144,34 @@ class TurSNManifestGenAiConvergerTest {
     }
 
     @Test
+    void theHybridCandidateWindowIsSetOnlyWhenDeclared() {
+        TurSNSiteGenAi live = new TurSNSiteGenAi();
+        live.setTurAIAgentId("a1");
+        site.setTurSNSiteGenAi(live);
+        when(turSNSiteGenAiRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(converger.plan(site, new TurSNManifestGenAi(null, null, null, null, 100))).isTrue();
+        assertThat(converger.converge(site, new TurSNManifestGenAi(null, null, null, null, 100))).isTrue();
+        assertThat(live.getSnHybridCandidateWindow()).isEqualTo(100);
+
+        assertThat(converger.converge(site, new TurSNManifestGenAi(null, null, null, true))).isTrue();
+        assertThat(live.getSnHybridCandidateWindow()).as("left out, so kept").isEqualTo(100);
+        assertThat(converger.converge(site, new TurSNManifestGenAi(null, null, null, null, 100))).isFalse();
+
+        assertThat(converger.converge(site, new TurSNManifestGenAi(null, null, null, null, 0))).isTrue();
+        assertThat(live.getSnHybridCandidateWindow()).isZero();
+    }
+
+    @Test
+    void aHybridCandidateWindowOutsideItsRangeIsRefused() {
+        org.assertj.core.api.Assertions.assertThatIllegalArgumentException()
+                .isThrownBy(() -> new TurSNManifestGenAi(null, null, null, null, -1));
+        int tooWide = TurSNManifestGenAi.MAX_HYBRID_CANDIDATE_WINDOW + 1;
+        org.assertj.core.api.Assertions.assertThatIllegalArgumentException()
+                .isThrownBy(() -> new TurSNManifestGenAi(null, null, null, null, tooWide));
+    }
+
+    @Test
     void aNewBindingStartsWithDuplicateClusteringOff() {
         when(turSNSiteGenAiRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 

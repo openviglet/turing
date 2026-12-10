@@ -2543,37 +2543,6 @@ vector store comes first.
 Workaround in the consumer: none. The consumer's FI223 records these numbers and waits
 on this line before setting a latency target.
 
-### CXCVI.4 Hybrid ranking over a candidate window wider than the page (T1454)
-
-Setup: an education site (SN site `educacao`, embedded Lucene, `HYBRID_RRF`), Turing
-e14802b, with `snHybridRankingExpressions` on (T1449) and one ranking expression,
-"upcoming first": condition `upcoming` on `evento_ate`, weight 5.
-
-Measured on 2026-12-10 with `GET /api/sn/educacao/search?q=palestra`:
-
-- `rows=12`: twelve news posts, no event at all;
-- `rows=200`: the one upcoming event (ends 2027-01-17) is first.
-
-`TurSNSearchProcess.applyHybridRanking` hands `fuse` the engine's page, which is `rows`
-long, and `TurRagHybridRankingService.fuseTimed` runs the vector fusion, the rerank and
-the expressions over it only ("fusion can only reorder what BM25 returned"). Expressions
-are where it shows most, but a document the vector pass ranks first and BM25 ranks 15th
-is missing from page one too, so the order of every hybrid search depends on `rows`.
-
-Expected, as an opt-in, since it changes ranking and paging:
-- a site setting `snHybridCandidateWindow`, settable from the manifest; 0, the default,
-  keeps today's page-bound fusion;
-- when set, the engine is asked for results 0 to max(window, start + rows), the hybrid
-  stage (fusion, rerank, expressions) runs over them, and the page is cut afterwards;
-- past the window, pages keep BM25 order; `numFound` and facets stay as the engine gave
-  them; recall stays first-page only.
-
-Tests: `rows=10` and `rows=200` agree on the first ten; page 2 is the window's slice, no
-document on two pages; a `start` past the window.
-
-Workaround in the consumer: the expression's weight raised from 5 to 20, which lifts the
-event into the BM25 page before fusion, and fails for a weaker lexical match (FI219).
-
 ### CXCVI.5 Stored-vector neighbour lookups on the other vector stores (T1458)
 
 T1453 added `TurStoredVectorSearch` (`llm.provider.store`): a store that implements it
@@ -2600,6 +2569,29 @@ Each with a test against the store's client (or its Testcontainers image where t
 project already runs one), proving the neighbour lookup embeds nothing for an indexed
 seed. A store whose read fails answers empty, and the caller falls back to the text
 search.
+
+### CXCVI.6 The hybrid vector pass reaches as deep as the candidates (T1459)
+
+`TurRagHybridRankingService.fuseTimed` asks the vector store for `VECTOR_TOP_K` (50)
+neighbours of the query over the whole site collection, then keeps those that are on the
+page. A document on the page but outside those 50 gets no semantic rank, so fusion
+places it by its keyword rank alone.
+
+With a page of ten that is rarely felt: the page's documents are usually among the 50.
+With a hybrid candidate window (T1454) of 100 or more, or `rows` above 50, the documents
+past the vector top 50 are reordered by BM25 only, and the vector weight means less the
+deeper the window goes.
+
+Expected:
+- the vector pass asks for `max(VECTOR_TOP_K, candidates)` neighbours, capped (the window's
+  own maximum, 1000), so every candidate the vector search would rank can get its rank;
+- or, where the store can (`TurStoredVectorSearch`, T1453), score each candidate's stored
+  vector against the query's embedding directly, which costs one embed and no neighbour
+  search depth at all.
+
+Behaviour stays the same for a page of 50 or fewer. Tests: a window of 100 whose 80th
+keyword result is the nearest vector hit is lifted to the top; a page of 10 asks for 50
+neighbours as before.
 
 ## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
 

@@ -86,6 +86,7 @@ import com.viglet.turing.sn.facet.TurSNFacetRenderer;
 import com.viglet.turing.sn.facet.TurSNFacetTypeContext;
 import com.viglet.turing.sn.pagination.TurSNPaginationBuilder;
 import com.viglet.turing.sn.querycontext.TurSNQueryContextBuilder;
+import com.viglet.turing.sn.manifest.TurSNManifestGenAi;
 import com.viglet.turing.sn.ranking.TurSNHybridRankingService;
 import com.viglet.turing.sn.snapshot.TurSNSiteSearchSnapshot;
 import com.viglet.turing.sn.snapshot.TurSNSiteSearchSnapshotService;
@@ -255,13 +256,21 @@ public class TurSNSearchProcess {
                 TurSNSiteSearchSnapshot snap = snapOpt.get();
                 TurSearchEnginePlugin plugin = searchEnginePluginFactory.getPlugin(snap.pluginType());
                 String typedQuery = context.getTurSEParameters().getQuery();
-                Optional<TurSEResults> resultsOpt = plugin.retrieveSearchResults(context);
-                if (resultsOpt.isEmpty()) {
-                        return new TurSNSiteSearchBean();
+                RequestedPage requested = widenToCandidateWindow(context, snap);
+                TurSEResults turSEResults;
+                try {
+                        Optional<TurSEResults> resultsOpt = plugin.retrieveSearchResults(context);
+                        if (resultsOpt.isEmpty()) {
+                                return new TurSNSiteSearchBean();
+                        }
+                        turSEResults = relaxIfNothingFound(context, snap, plugin, typedQuery,
+                                        resultsOpt.get());
+                } finally {
+                        if (requested != null) {
+                                requested.restore(context.getTurSEParameters());
+                        }
                 }
-                TurSEResults turSEResults = relaxIfNothingFound(context, snap, plugin, typedQuery,
-                                resultsOpt.get());
-                applyHybridRanking(context, snap, turSEResults);
+                applyHybridRanking(context, snap, turSEResults, requested);
                 attachDuplicateClusters(context, snap, plugin, turSEResults);
                 return pipelineObservation.record(TurMeterNames.STAGE_SEARCH_RESPONSE,
                                 () -> searchResponse(context, snap, plugin, turSEResults, recorded));
@@ -344,26 +353,28 @@ public class TurSNSearchProcess {
          * T383 / §XX.3 — when the site opted into {@code HYBRID_RRF} and the
          * request is a relevance-sorted, ungrouped keyword query, reorder the
          * lexical result page by fusing BM25 with a vector ranking via RRF.
+         * T1454 — with a candidate window ({@code requested}) the window is
+         * reordered instead and the requested page cut from it.
          * Pagination stays BM25-derived, and facet counts too unless semantic
          * recall added documents (T1103/T1105); explicit sorts and the
          * match-all ({@code *}) query are left untouched. No-op (and never
          * throws) for legacy sites — fusion itself is fail-open.
          */
         private void applyHybridRanking(TurSNSiteSearchContext context,
-                        TurSNSiteSearchSnapshot snap, TurSEResults turSEResults) {
-                if (!hybridRankingService.isEnabled(snap.site())) {
+                        TurSNSiteSearchSnapshot snap, TurSEResults turSEResults, RequestedPage requested) {
+                // T1454 — a page past the candidate window keeps the engine's order.
+                boolean pastWindow = requested == null && candidateWindow(snap) > 0;
+                if (pastWindow || !hybridApplies(context, snap) || turSEResults.getResults() == null) {
+                        if (requested != null) {
+                                requested.cut(turSEResults, turSEResults.getResults(), Set.of());
+                        }
                         return;
                 }
                 String query = context.getTurSEParameters().getQuery();
-                String sort = context.getTurSEParameters().getSort();
-                boolean relevanceSort = sort == null || sort.isBlank()
-                                || "relevance".equalsIgnoreCase(sort);
-                if (!relevanceSort || query == null || query.trim().equals("*")
-                                || TurSEPaging.hasGroup(context.getTurSEParameters())
-                                || turSEResults.getResults() == null) {
-                        return;
-                }
-                List<TurSEResult> page = turSEResults.getResults();
+                List<TurSEResult> engineResults = turSEResults.getResults();
+                // T1454 — the window is fused, and what the engine returned past it keeps its order.
+                List<TurSEResult> page = requested == null ? engineResults
+                                : engineResults.subList(0, Math.min(requested.window(), engineResults.size()));
                 AtomicReference<List<TurSEFacetResult>> recalledFacets = new AtomicReference<>();
                 long start = System.nanoTime();
                 List<TurSEResult> fused = hybridRankingService.fuse(snap.site(),
@@ -379,7 +390,142 @@ public class TurSNSearchProcess {
                         turSEResults.setFacetResults(addFacetCounts(turSEResults.getFacetResults(),
                                         recalledFacets.get()));
                 }
-                turSEResults.setResults(fused);
+                if (requested == null) {
+                        turSEResults.setResults(fused);
+                        return;
+                }
+                List<TurSEResult> ordered = new ArrayList<>(fused);
+                ordered.addAll(engineResults.subList(page.size(), engineResults.size()));
+                requested.cut(turSEResults, ordered, idsOf(engineResults));
+        }
+
+        /**
+         * T383 — hybrid ranking runs on a relevance-sorted, ungrouped keyword
+         * query of a site that opted in; explicit sorts and the match-all
+         * ({@code *}) query keep the engine's order.
+         */
+        private boolean hybridApplies(TurSNSiteSearchContext context, TurSNSiteSearchSnapshot snap) {
+                if (!hybridRankingService.isEnabled(snap.site())) {
+                        return false;
+                }
+                String query = context.getTurSEParameters().getQuery();
+                String sort = context.getTurSEParameters().getSort();
+                boolean relevanceSort = sort == null || sort.isBlank()
+                                || "relevance".equalsIgnoreCase(sort);
+                return relevanceSort && query != null && !query.trim().equals("*")
+                                && !TurSEPaging.hasGroup(context.getTurSEParameters());
+        }
+
+        /**
+         * T1454 — when the site set a hybrid candidate window and the requested
+         * page starts inside it, asks the engine for the window's results instead
+         * of the page's, so hybrid ranking orders the same candidates whatever
+         * {@code rows} is; the page is cut from them afterwards. {@code null}, with
+         * the request untouched, when there is no window or the page starts past
+         * it, where the engine's order stands.
+         */
+        private RequestedPage widenToCandidateWindow(TurSNSiteSearchContext context,
+                        TurSNSiteSearchSnapshot snap) {
+                int window = candidateWindow(snap);
+                if (window <= 0 || !hybridApplies(context, snap)) {
+                        return null;
+                }
+                TurSEParameters params = context.getTurSEParameters();
+                int size = pageSize(params.getRows(), snap.site().getRowsPerPage());
+                Integer currentPage = params.getCurrentPage();
+                int pageNumber = currentPage != null && currentPage > 0 ? currentPage : 1;
+                long first = (long) (pageNumber - 1) * size;
+                if (first >= window) {
+                        return null;
+                }
+                RequestedPage requested = new RequestedPage(currentPage, params.getRows(), pageNumber,
+                                (int) first, size, window);
+                params.setCurrentPage(1);
+                params.setRows(Math.max(window, (int) first + size));
+                return requested;
+        }
+
+        /** T1454 — the site's hybrid candidate window, 0 when it has none. */
+        private static int candidateWindow(TurSNSiteSearchSnapshot snap) {
+                TurSNSiteGenAi genAi = snap.site().getTurSNSiteGenAi();
+                return genAi == null ? 0
+                                : Math.min(genAi.getSnHybridCandidateWindow(),
+                                                TurSNManifestGenAi.MAX_HYBRID_CANDIDATE_WINDOW);
+        }
+
+        /** The page size an engine resolves: the request's rows, else the site's, else 10. */
+        private static int pageSize(Integer rows, Integer rowsPerPage) {
+                if (rows != null && rows > 0) {
+                        return rows;
+                }
+                return rowsPerPage != null && rowsPerPage > 0 ? rowsPerPage : 10;
+        }
+
+        private static Set<String> idsOf(List<TurSEResult> results) {
+                Set<String> ids = new HashSet<>();
+                for (TurSEResult result : results) {
+                        Object id = result.getFields() == null ? null : result.getFields().get(TurSNFieldName.ID);
+                        if (id != null) {
+                                ids.add(id.toString());
+                        }
+                }
+                return ids;
+        }
+
+        /**
+         * T1454 — the page a request asked for while the engine was asked for the
+         * hybrid candidate window: the parameters to put back, and where the page
+         * lies in the window's order.
+         *
+         * @param currentPage the request's own page parameter, {@code null} kept
+         * @param rows        the request's own rows parameter, {@code null} kept
+         * @param pageNumber  the page, 1-based
+         * @param first       the 0-based offset of the page's first result
+         * @param size        the page size, the site's rows per page when the
+         *                    request named none
+         * @param window      the number of results hybrid ranking reorders
+         */
+        record RequestedPage(Integer currentPage, Integer rows, int pageNumber, int first, int size,
+                        int window) {
+
+                void restore(TurSEParameters params) {
+                        params.setCurrentPage(currentPage);
+                        params.setRows(rows);
+                }
+
+                /**
+                 * Sets the requested page from {@code ordered}, the window's results in
+                 * their final order: the results in positions {@code first} to
+                 * {@code first + size}, counted over the engine's documents only. A
+                 * document semantic recall brought in (not in {@code engineIds}, and
+                 * recalled on page one alone) is kept on that page where fusion put it,
+                 * as without a window. Paging metadata is the request's again.
+                 */
+                void cut(TurSEResults results, List<TurSEResult> ordered, Set<String> engineIds) {
+                        List<TurSEResult> page = new ArrayList<>(size);
+                        int position = 0;
+                        for (TurSEResult result : ordered == null ? List.<TurSEResult>of() : ordered) {
+                                Object id = result.getFields() == null ? null
+                                                : result.getFields().get(TurSNFieldName.ID);
+                                boolean recalled = !engineIds.isEmpty() && id != null
+                                                && !engineIds.contains(id.toString());
+                                if (recalled) {
+                                        if (first == 0) {
+                                                page.add(result);
+                                        }
+                                        continue;
+                                }
+                                if (position >= first && position < first + size) {
+                                        page.add(result);
+                                }
+                                position++;
+                        }
+                        results.setResults(page);
+                        results.setStart(first);
+                        results.setLimit(size);
+                        results.setCurrentPage(pageNumber);
+                        results.setPageCount((int) Math.ceil(results.getNumFound() / (double) size));
+                }
         }
 
         /**

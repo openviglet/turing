@@ -35,12 +35,22 @@ package com.viglet.turing.client.sn.manifest;
  * @param duplicateClustering (T1453) whether a hybrid search attaches to each result
  *                          its cluster of near-identical documents; {@code null} keeps
  *                          the live setting, off on a new binding
+ * @param hybridCandidateWindow (T1454) how many keyword results a hybrid search
+ *                          reorders before the requested page is cut, 0 to 1000;
+ *                          {@code null} keeps the live setting, 0 (the page only)
+ *                          on a new binding
  *
  * @author Alexandre Oliveira
  * @since 2026.3.6
  */
 public record TurSNManifestGenAi(String agentId, String knowledgeBaseMode, Boolean entityExtraction,
-        Boolean duplicateClustering) {
+        Boolean duplicateClustering, Integer hybridCandidateWindow) {
+
+    /** The binding as it was before {@link #hybridCandidateWindow}, kept for existing callers. */
+    public TurSNManifestGenAi(String agentId, String knowledgeBaseMode, Boolean entityExtraction,
+            Boolean duplicateClustering) {
+        this(agentId, knowledgeBaseMode, entityExtraction, duplicateClustering, null);
+    }
 
     /** The binding as it was before {@link #duplicateClustering}, kept for existing callers. */
     public TurSNManifestGenAi(String agentId, String knowledgeBaseMode, Boolean entityExtraction) {
@@ -75,16 +85,29 @@ public record TurSNManifestGenAi(String agentId, String knowledgeBaseMode, Boole
 
     /** The same binding with the knowledge-base mode set. */
     public TurSNManifestGenAi withKnowledgeBaseMode(String mode) {
-        return new TurSNManifestGenAi(agentId, mode, entityExtraction, duplicateClustering);
+        return new TurSNManifestGenAi(agentId, mode, entityExtraction, duplicateClustering,
+                hybridCandidateWindow);
     }
 
     /** The same binding with entity extraction at import turned on or off (T1228). */
     public TurSNManifestGenAi withEntityExtraction(boolean enabled) {
-        return new TurSNManifestGenAi(agentId, knowledgeBaseMode, enabled, duplicateClustering);
+        return new TurSNManifestGenAi(agentId, knowledgeBaseMode, enabled, duplicateClustering,
+                hybridCandidateWindow);
     }
 
     /** The same binding with duplicate clustering on a hybrid search turned on or off (T1453). */
     public TurSNManifestGenAi withDuplicateClustering(boolean enabled) {
-        return new TurSNManifestGenAi(agentId, knowledgeBaseMode, entityExtraction, enabled);
+        return new TurSNManifestGenAi(agentId, knowledgeBaseMode, entityExtraction, enabled,
+                hybridCandidateWindow);
+    }
+
+    /**
+     * The same binding with the hybrid candidate window set (T1454): the number of
+     * keyword results hybrid ranking reorders before the page is cut, so the order
+     * does not depend on {@code rows}; 0 reorders the page only.
+     */
+    public TurSNManifestGenAi withHybridCandidateWindow(int window) {
+        return new TurSNManifestGenAi(agentId, knowledgeBaseMode, entityExtraction, duplicateClustering,
+                window);
     }
 }

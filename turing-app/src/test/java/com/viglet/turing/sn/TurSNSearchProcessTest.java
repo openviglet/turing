@@ -1067,6 +1067,120 @@ class TurSNSearchProcessTest {
                                 org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.anyInt());
         }
 
+        /**
+         * T1454 — a hybrid site with a candidate window of 20 over 30 keyword results
+         * d00..d29; the engine answers the page it is asked for, and fusion reverses
+         * what it is given, so the order depends on which candidates it saw.
+         */
+        private TurSearchEnginePlugin windowedSearch(int window, List<Integer> askedRows) {
+                TurSearchEnginePlugin plugin = org.mockito.Mockito.mock(TurSearchEnginePlugin.class);
+                TurSNSite site = site("site-id", "site");
+                var genAi = new com.viglet.turing.sn.persistence.model.genai.TurSNSiteGenAi();
+                genAi.setSnRankingMode(com.viglet.turing.sn.persistence.model.genai.TurSNRankingMode.HYBRID_RRF);
+                genAi.setSnHybridCandidateWindow(window);
+                site.setTurSNSiteGenAi(genAi);
+                when(snapshotService.getSnapshot("site", Locale.US)).thenReturn(Optional.of(
+                                snapshot(site, Locale.US, List.of(), Map.of(),
+                                                List.of(snLocale("loc-en", Locale.US, 0)))));
+                when(searchEnginePluginFactory.getPlugin("solr")).thenReturn(plugin);
+                when(hybridRankingService.isEnabled(any())).thenReturn(true);
+                when(plugin.retrieveSearchResults(any())).thenAnswer(inv -> {
+                        TurSEParameters params = inv.<TurSNSiteSearchContext>getArgument(0).getTurSEParameters();
+                        int rows = params.getRows();
+                        askedRows.add(rows);
+                        int from = (params.getCurrentPage() - 1) * rows;
+                        List<TurSEResult> results = new java.util.ArrayList<>();
+                        for (int i = from; i < Math.min(30, from + rows); i++) {
+                                results.add(TurSEResult.builder()
+                                                .fields(Map.of("id", String.format("d%02d", i))).build());
+                        }
+                        return Optional.of(TurSEResults.builder().results(results).numFound(30)
+                                        .currentPage(params.getCurrentPage()).limit(rows)
+                                        .pageCount((int) Math.ceil(30 / (double) rows)).build());
+                });
+                when(hybridRankingService.fuse(any(), any(), any(), any(), any())).thenAnswer(inv -> {
+                        List<TurSEResult> reversed = new java.util.ArrayList<>(inv.<List<TurSEResult>>getArgument(3));
+                        java.util.Collections.reverse(reversed);
+                        return reversed;
+                });
+                return plugin;
+        }
+
+        private TurSNSiteSearchContext pageOf(int page, int rows) {
+                TurSNSiteSearchContext context = searchContext("palestra", page, List.of());
+                context.getTurSEParameters().setRows(rows);
+                return context;
+        }
+
+        private static List<Object> ids(com.viglet.turing.commons.sn.bean.TurSNSiteSearchBean bean) {
+                return bean.getResults().getDocument().stream()
+                                .map(document -> document.getFields().get("id")).toList();
+        }
+
+        @Test
+        void testACandidateWindowGivesTheSameFirstResultsWhateverRowsIs() {
+                List<Integer> asked = new java.util.ArrayList<>();
+                windowedSearch(20, asked);
+                TurSNSearchProcess process = process(false);
+
+                List<Object> ten = ids(process.search(pageOf(1, 10)));
+                List<Object> twenty = ids(process.search(pageOf(1, 20)));
+
+                assertThat(ten).hasSize(10).first().isEqualTo("d19");
+                assertThat(twenty.subList(0, 10)).isEqualTo(ten);
+                assertThat(asked).containsExactly(20, 20);
+        }
+
+        @Test
+        void testTheSecondPageIsTheWindowsNextSliceWithNoDocumentTwice() {
+                windowedSearch(20, new java.util.ArrayList<>());
+                TurSNSearchProcess process = process(false);
+
+                List<Object> first = ids(process.search(pageOf(1, 10)));
+                var secondPage = process.search(pageOf(2, 10));
+                List<Object> second = ids(secondPage);
+
+                assertThat(second).hasSize(10).first().isEqualTo("d09");
+                assertThat(first).doesNotContainAnyElementsOf(second);
+                assertThat(secondPage.getQueryContext().getPage()).isEqualTo(2);
+                assertThat(secondPage.getQueryContext().getCount()).isEqualTo(30);
+        }
+
+        @Test
+        void testAPageStraddlingTheWindowEndsInTheEnginesOrder() {
+                List<Integer> asked = new java.util.ArrayList<>();
+                windowedSearch(15, asked);
+
+                List<Object> second = ids(process(false).search(pageOf(2, 10)));
+
+                assertThat(asked).containsExactly(20);
+                assertThat(second).containsExactly("d04", "d03", "d02", "d01", "d00",
+                                "d15", "d16", "d17", "d18", "d19");
+        }
+
+        @Test
+        void testAPagePastTheWindowKeepsTheEnginesOrder() {
+                List<Integer> asked = new java.util.ArrayList<>();
+                windowedSearch(20, asked);
+
+                List<Object> third = ids(process(false).search(pageOf(3, 10)));
+
+                assertThat(asked).containsExactly(10);
+                assertThat(third).first().isEqualTo("d20");
+                verify(hybridRankingService, never()).fuse(any(), any(), any(), any(), any());
+        }
+
+        @Test
+        void testNoWindowKeepsThePageBoundFusion() {
+                List<Integer> asked = new java.util.ArrayList<>();
+                windowedSearch(0, asked);
+
+                List<Object> first = ids(process(false).search(pageOf(1, 10)));
+
+                assertThat(asked).containsExactly(10);
+                assertThat(first).first().isEqualTo("d09");
+        }
+
     private static com.viglet.turing.sn.snapshot.TurSNSiteSearchSiteView view(
             com.viglet.turing.sn.persistence.model.TurSNSite site) {
         return com.viglet.turing.sn.snapshot.TurSNSiteSearchSiteView.from(site, "solr");

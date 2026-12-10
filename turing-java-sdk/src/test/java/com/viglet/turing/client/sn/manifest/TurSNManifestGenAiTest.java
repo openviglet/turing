@@ -34,4 +34,16 @@ class TurSNManifestGenAiTest {
     void theThreeArgumentConstructorLeavesDuplicateClusteringAlone() {
         assertThat(new TurSNManifestGenAi("a", "VECTOR", true).duplicateClustering()).isNull();
     }
+
+    @Test
+    void theHybridCandidateWindowIsLeftOutUnlessSetAndSurvivesTheOtherBuilders() {
+        assertThat(TurSNManifestGenAi.keepAgent().hybridCandidateWindow()).isNull();
+        assertThat(new TurSNManifestGenAi("a", "VECTOR", true, true).hybridCandidateWindow()).isNull();
+
+        TurSNManifestGenAi genAi = TurSNManifestGenAi.defaultAgent().withHybridCandidateWindow(100)
+                .withDuplicateClustering(true).withEntityExtraction(false).withKnowledgeBaseMode("HYBRID");
+
+        assertThat(genAi.hybridCandidateWindow()).isEqualTo(100);
+        assertThat(genAi.duplicateClustering()).isTrue();
+    }
 }

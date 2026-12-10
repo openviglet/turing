@@ -1,0 +1,22 @@
+# T1454 - the number of lexical results hybrid ranking reorders before the page is cut.
+# 0, the default, keeps today's page-bound fusion on every existing site.
+databaseChangeLog:
+  - changeSet:
+      id: v2026.3.8.5-sn-site-genai-hybrid-candidate-window
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: sn_site_genai
+                columnName: snHybridCandidateWindow
+      changes:
+        - addColumn:
+            tableName: sn_site_genai
+            columns:
+              - column:
+                  name: snHybridCandidateWindow
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false

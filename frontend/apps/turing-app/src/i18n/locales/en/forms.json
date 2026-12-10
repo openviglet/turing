@@ -672,6 +672,8 @@
       "snHybridRankingExpressionsDesc": "Hybrid modes keep only each document's position from the keyword search, so a ranking expression can lift a result no higher than the keyword search's first place. When enabled, the expressions are applied again to the fused page: a weight of 1 or more puts a matching result above every result that matches none, and a smaller weight moves it up that share of the page.",
       "snDuplicateClustering": "Duplicate clustering",
       "snDuplicateClusteringDesc": "Attaches to each search result the documents that are near-identical to it, such as one course listed by several sources, so a catalog can show them as one. Each search page then runs one neighbour search per result. Before 2026.3.8 the More Like This toggle turned this on; sites that had it on keep it.",
+      "snHybridCandidateWindow": "Hybrid candidate window",
+      "snHybridCandidateWindowDesc": "How many keyword results hybrid ranking reorders before the requested page is cut from them. With 0 it reorders the page only, so the order of a search changes with its page size; with a window, every page that starts inside it is cut from the same order. Pages past the window keep the keyword order. From 0 to 1000.",
       "snHybridVectorWeight": "Vector weight",
       "snHybridVectorWeightDesc": "How much the vector rank counts against the keyword rank, from 0 (keyword only) to 1 (vector only). Raise it when titles name roles or concepts the query describes in other words. Leave blank for 0.5, an even blend.",
       "snEmbeddedFields": "Embedded fields",

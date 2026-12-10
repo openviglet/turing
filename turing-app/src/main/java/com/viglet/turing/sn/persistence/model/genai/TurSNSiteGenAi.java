@@ -226,6 +226,20 @@ public class TurSNSiteGenAi implements Serializable {
     private boolean snDuplicateClustering = false;
 
     /**
+     * T1454 — how many lexical results the hybrid stage (fusion, rerank, ranking
+     * expressions) reorders before the requested page is cut from them. With
+     * {@code 0} it reorders the requested page only, so the order of a search
+     * depends on {@code rows}; with a window it is the same for every page size
+     * whose pages fall inside it. Pages past the window keep the engine's order.
+     * Default {@code 0}: a site ranks exactly as before. Ignored on
+     * {@link TurSNRankingMode#LEGACY}.
+     *
+     * @since 2026.3.8
+     */
+    @Column(name = "snHybridCandidateWindow", nullable = false)
+    private int snHybridCandidateWindow = 0;
+
+    /**
      * T1228 — extract the people, organisations and places each indexed
      * document names into {@code turing_entity_person}, {@code _org} and
      * {@code _place}, with the site's LLM, so they become facets without a
