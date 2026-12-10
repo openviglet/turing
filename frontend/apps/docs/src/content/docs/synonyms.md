@@ -32,6 +32,7 @@ Engines differ in what they can represent, and Viglet Turing is honest about it 
 
 - **Alternative corrections** map to the engine's typo mechanism where one exists, otherwise they **degrade to a one-way synonym** (a note tells you when).
 - **Placeholders** are **not supported on Lucene** and are surfaced as unsupported.
+- On **Lucene**, a long sentence over many synonym groups can expand past the engine's limit of 1024 clauses. The search then runs again without the synonyms, as the words typed, and the server log says so with a `[Lucene] ... went past the clause limit` warning. The retry covers the results, the facet counts of a facet the visitor filters on, and the wildcard retry for a search that found nothing, so such a sentence never fails the page.
 
 The admin page shows a small **engine-support banner** for the site's engine so you know before you author.
 

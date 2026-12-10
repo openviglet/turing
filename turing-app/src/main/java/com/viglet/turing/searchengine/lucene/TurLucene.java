@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Main Lucene service — orchestrates query building, execution, and result
@@ -79,47 +80,61 @@ public class TurLucene {
             long startTime = System.currentTimeMillis();
             TurSEParameters params = context.getTurSEParameters();
 
-            Query query = turLuceneQueryBuilder.buildQuery(site, params, context.getLocale());
             // T1226 — a caller that turns highlighting off (autocomplete) gets none,
             // as on Solr, whatever the site's own setting says.
             List<TurSESearchField> hlFields = context.getTurSNConfig() != null
                     && !context.getTurSNConfig().isHlEnabled() ? List.of()
                             : turLuceneQueryBuilder.getHLFields(site);
             var sort = turLuceneQueryBuilder.buildSort(site, params);
+            List<TurSESearchField> facetFields = turLuceneQueryBuilder.getFacetFields(site, params);
 
-            TurSEResults results;
-            try {
-                results = turLuceneResultProcessor.getResults(
-                        new TurLuceneSearch(instance, site, query, params),
-                        turLuceneQueryBuilder.getFacetFields(site, params),
-                        hlFields, sort, startTime);
-            } catch (org.apache.lucene.search.IndexSearcher.TooManyClauses e) {
-                // T1304 — a synonym expansion past the clause limit answers as the words
-                // typed would, rather than failing the search.
-                log.warn("[Lucene] query '{}' on site '{}' went past the clause limit ({}); "
-                        + "searching again without the site's synonyms", params.getQuery(),
-                        site.name(), e.getMessage());
-                query = turLuceneQueryBuilder.buildQuery(site, params, context.getLocale(), false);
-                results = turLuceneResultProcessor.getResults(
-                        new TurLuceneSearch(instance, site, query, params),
-                        turLuceneQueryBuilder.getFacetFields(site, params),
-                        hlFields, sort, startTime);
-            }
+            Answered answered = withSynonymFallback(site, params,
+                    synonyms -> turLuceneQueryBuilder.buildQuery(site, params, context.getLocale(), synonyms),
+                    query -> turLuceneResultProcessor.getResults(
+                            new TurLuceneSearch(instance, site, query, params), facetFields, hlFields, sort,
+                            startTime));
 
             // Wildcard fallback when the query matched nothing and the site allows it. Decided by
             // the total hits, not by the page being empty: a page past the end of the pagination
             // is empty too, and must not be retried with a wildcard.
-            if (results.getNumFound() == 0
+            if (answered.results().getNumFound() == 0
                     && shouldApplyWildcard(site, params.getQuery())) {
-                Query wildcardQuery = turLuceneQueryBuilder.buildWildcardQuery(site, params);
-                results = turLuceneResultProcessor.getResults(
-                        new TurLuceneSearch(instance, site, wildcardQuery, params),
-                        turLuceneQueryBuilder.getFacetFields(site, params),
-                        hlFields, sort, startTime);
-                query = wildcardQuery;
+                answered = withSynonymFallback(site, params,
+                        synonyms -> turLuceneQueryBuilder.buildWildcardQuery(site, params,
+                                context.getLocale(), synonyms),
+                        query -> turLuceneResultProcessor.getResults(
+                                new TurLuceneSearch(instance, site, query, params), facetFields, hlFields,
+                                sort, startTime));
             }
+            TurSEResults results = answered.results();
+            Query query = answered.query();
             return withCustomFacets(results, instance, query, site, context, null);
         });
+    }
+
+    /** T1457 — the results of a search and the query that answered it. */
+    private record Answered(TurSEResults results, Query query) {
+    }
+
+    /**
+     * T1304 / T1457 — runs the query {@code build} makes with the site's synonyms and,
+     * when their expansion goes past Lucene's clause limit, the same query without
+     * them, so a long sentence answers as its words typed would rather than failing.
+     * The main search, its wildcard retry and the facet drill-down all run through
+     * here; custom facets are counted over the query that answered.
+     */
+    private Answered withSynonymFallback(TurSESiteSettings site, TurSEParameters params,
+            Function<Boolean, Query> build, Function<Query, TurSEResults> run) {
+        try {
+            Query query = build.apply(true);
+            return new Answered(run.apply(query), query);
+        } catch (org.apache.lucene.search.IndexSearcher.TooManyClauses e) {
+            log.warn("[Lucene] query '{}' on site '{}' went past the clause limit ({}); "
+                    + "searching again without the site's synonyms", params.getQuery(),
+                    site.name(), e.getMessage());
+            Query query = build.apply(false);
+            return new Answered(run.apply(query), query);
+        }
     }
 
     /**
@@ -157,12 +172,14 @@ public class TurLucene {
         return siteSettings(context).map(site -> {
             long startTime = System.currentTimeMillis();
             TurSEParameters params = context.getTurSEParameters();
-            Query query = turLuceneQueryBuilder.buildQuery(site, params, context.getLocale());
-            TurSEResults results = turLuceneResultProcessor.getResults(
-                    new TurLuceneSearch(instance, site, query, params),
-                    turLuceneQueryBuilder.getFacetFields(site, facetName),
-                    List.of(), null, startTime);
-            return withCustomFacets(results, instance, query, site, context, facetName);
+            List<TurSESearchField> facetFields = turLuceneQueryBuilder.getFacetFields(site, facetName);
+            // T1457 — the drill-down builds the main search's query, so it falls back as it does.
+            Answered answered = withSynonymFallback(site, params,
+                    synonyms -> turLuceneQueryBuilder.buildQuery(site, params, context.getLocale(), synonyms),
+                    query -> turLuceneResultProcessor.getResults(
+                            new TurLuceneSearch(instance, site, query, params), facetFields, List.of(), null,
+                            startTime));
+            return withCustomFacets(answered.results(), instance, answered.query(), site, context, facetName);
         });
     }
 

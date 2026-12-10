@@ -586,9 +586,22 @@ public class TurLuceneQueryBuilder {
      * Builds a wildcard-appended version of the query (for no-results fallback).
      */
     public Query buildWildcardQuery(TurSESiteSettings site, TurSEParameters params) {
-        String wildcardQuery = params.getQuery().trim() + "*";
-        params.setQuery(wildcardQuery);
-        return buildQuery(site, params);
+        return buildWildcardQuery(site, params, null, true);
+    }
+
+    /**
+     * T1457 — as {@link #buildWildcardQuery(TurSESiteSettings, TurSEParameters)} in the
+     * request's {@code locale}, which the retry used to drop, and without the site's
+     * synonyms when {@code synonyms} is {@code false}. The query gets its {@code *} once,
+     * so the retry past the clause limit asks for the same words.
+     */
+    public Query buildWildcardQuery(TurSESiteSettings site, TurSEParameters params, Locale locale,
+            boolean synonyms) {
+        String typed = params.getQuery().trim();
+        if (!typed.endsWith("*")) {
+            params.setQuery(typed + "*");
+        }
+        return buildQuery(site, params, locale, synonyms);
     }
 
     // -------------------------------------------------------------------------

@@ -265,6 +265,24 @@ class TurSNFacetRendererTest {
         assertThat(result.getFirst().getFacets().getFirst().isSelected()).isTrue();
     }
 
+    /** T1457 — a drill-down the engine fails is counted from the search, not a 500. */
+    @Test
+    void facetInFilterQuery_aFailingDrillDownKeepsTheSearchsFacet() {
+        site.setFacetItemType(TurSNSiteFacetFieldEnum.OR);
+        Map<String, TurSNSiteFieldExtDto> facetMap = singleFacetMap("category", true);
+        var plugin = org.mockito.Mockito.mock(com.viglet.turing.searchengine.TurSearchEnginePlugin.class);
+        when(plugin.retrieveFacetResults(any(), any()))
+                .thenThrow(new org.apache.lucene.search.IndexSearcher.TooManyClauses());
+        when(searchEnginePluginFactory.getPluginForSeInstance(any())).thenReturn(plugin);
+
+        List<TurSNSiteSearchFacetBean> result = renderer.responseSecondaryFacet(
+                contextWithFilters(List.of("category:books")), site, List.of("category"),
+                facetMap, resultsWithFacet("category", "books", 5));
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst().getFacets().getFirst().isSelected()).isTrue();
+    }
+
     @Test
     void facetInFilterQuery_fieldItemTypeAndOverridesSiteOr() {
         site.setFacetType(TurSNSiteFacetFieldEnum.AND);

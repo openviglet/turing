@@ -2567,38 +2567,3 @@ neighbours as before.
 ## CXCVIII Spotlights reach search on every engine and every new site
 
 ## CXCIX Lucene search answers any query a visitor types
-
-### CXCIX.1 The facet drill-down past the clause limit (T1457)
-
-Found on an education site (`educacao`) on embedded Lucene with HYBRID_RRF, about 20
-synonym groups and the WordPress search block. A sentence a visitor typed, "preciso do
-documento para criar normas da abnt", has to find the ABNT formatting manual.
-
-`GET /api/sn/educacao/search?q=<that sentence>` answers 200, with the manual first. The
-search block's `POST /api/sn/educacao/search/query`, which carries a filter, answers
-500. The log:
-
-```
-IndexSearcher$TooManyNestedClauses: Query contains too many nested clauses; maxClauseCount is set to 1024
-  at TurLucene.lambda$retrieveFacetLuceneFromSN$1(TurLucene.java:161)
-```
-
-The drill-down runs only for an OR facet the request already filters
-(`TurSNFacetRenderer.resolveFacetResult`), which is why the unfiltered GET passes. T1304
-made the main path (`TurLucene` around line 96) catch `TooManyClauses` and search again
-without synonyms; `retrieveFacetLuceneFromSN` builds the same query with no fallback.
-
-Expected:
-- one helper in `TurLucene` runs a query built with synonyms and, on `TooManyClauses`,
-  the same one without them; the main search, the drill-down and the wildcard retry use
-  it, and custom facets count over the query that answered;
-- the wildcard retry (`buildWildcardQuery`) keeps the locale, which it drops today;
-- a facet that still fails is dropped with a warning in `resolveFacetResult`, which falls
-  back to the default facet result, never failing the response.
-
-Autocomplete builds its own parser query without synonyms and is not affected.
-
-Test: a synonym set, a sentence past 1024 clauses and a filter on an OR facet, through
-`/search/query`, answers 200.
-
-No workaround in the consumer. Its interaction gate holds the sentence.

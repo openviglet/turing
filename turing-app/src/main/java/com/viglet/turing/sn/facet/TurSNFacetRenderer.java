@@ -29,6 +29,8 @@ import org.apache.commons.lang3.SerializationUtils;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import lombok.extern.slf4j.Slf4j;
+
 import com.viglet.turing.commons.se.TurSEParameters;
 import com.viglet.turing.commons.sn.bean.TurSNFilterParams;
 import com.viglet.turing.commons.sn.bean.TurSNSiteSearchFacetBean;
@@ -60,6 +62,7 @@ import com.viglet.turing.sn.TurSNUtils;
  * @author Alexandre Oliveira
  * @since 2026.2.6
  */
+@Slf4j
 @Component
 public class TurSNFacetRenderer {
 
@@ -270,13 +273,22 @@ public class TurSNFacetRenderer {
                         .contains(facetName)) {
             TurSearchEnginePlugin plugin = searchEnginePluginFactory
                     .getPluginForSeInstance(com.viglet.turing.sn.api.TurSNSites.seInstanceIdOf(typeContext.getTurSNSite()));
-            TurSEFacetResult turSEFacetResult = plugin
-                    .retrieveFacetResults(getContextSearchFacet(context, facetName), facetName)
-                    .map(turSEFacetResults -> turSEFacetResults.getFacetResults().stream()
-                            .filter(ff -> ff.getFacet().equals(facetName))
-                            .findFirst()
-                            .orElseGet(() -> getTurSEFacetResultDefault(turSEResults, facetName)))
-                    .orElseGet(() -> getTurSEFacetResultDefault(turSEResults, facetName));
+            TurSEFacetResult turSEFacetResult;
+            try {
+                turSEFacetResult = plugin
+                        .retrieveFacetResults(getContextSearchFacet(context, facetName), facetName)
+                        .map(turSEFacetResults -> turSEFacetResults.getFacetResults().stream()
+                                .filter(ff -> ff.getFacet().equals(facetName))
+                                .findFirst()
+                                .orElseGet(() -> getTurSEFacetResultDefault(turSEResults, facetName)))
+                        .orElseGet(() -> getTurSEFacetResultDefault(turSEResults, facetName));
+            } catch (RuntimeException e) {
+                // T1457 — a drill-down the engine cannot answer counts the facet as the
+                // search did, rather than failing the whole response.
+                log.warn("[SN] facet '{}' drill-down failed, counted from the search instead: {}",
+                        facetName, e.getMessage());
+                turSEFacetResult = getTurSEFacetResultDefault(turSEResults, facetName);
+            }
             return new FacetResult(usedFacetItems, facetTypeAndFacetItemTypeValues, turSEFacetResult);
         }
         TurSEFacetResult turSEFacetResult = getTurSEFacetResultDefault(turSEResults, facetName);

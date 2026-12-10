@@ -45,8 +45,10 @@ class TurLuceneHighlightSwitchTest {
         TurSESiteSearchConfig siteSearchConfig = mock(TurSESiteSearchConfig.class);
         when(siteSearchConfig.siteSettings("site")).thenReturn(Optional.of(
                 TurSESiteSettings.builder().id("site-id").name("site").hl(1).build()));
-        when(queryBuilder.buildQuery(any(), any(), any())).thenReturn(MatchAllDocsQuery.INSTANCE);
-        lenient().when(queryBuilder.buildWildcardQuery(any(), any())).thenReturn(MatchAllDocsQuery.INSTANCE);
+        when(queryBuilder.buildQuery(any(), any(), any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(MatchAllDocsQuery.INSTANCE);
+        lenient().when(queryBuilder.buildWildcardQuery(any(), any(), any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(MatchAllDocsQuery.INSTANCE);
         when(queryBuilder.getFacetFields(any(),
                 org.mockito.ArgumentMatchers.any(com.viglet.turing.commons.se.TurSEParameters.class)))
                 .thenReturn(List.of());
