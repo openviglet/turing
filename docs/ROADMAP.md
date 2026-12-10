@@ -22,6 +22,7 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 📋 **T1460** (deps: —) **The site assistant's launcher can only open its floating panel, never the search page's AI mode** — A site that wants one conversation surface keeps two, and the AI mode opened empty reads as broken. → §CLXXXII.81
+- 📋 **T1461** (deps: —) **A mapped author field cannot be split into names or folded by the name variants without LLM extraction** — A facet over a structured author field lists whole lines and two spellings of one person, and the only fix costs one LLM call per document. → §CLXXXII.82
 
 ## Block CY — Filters from a sentence say what visitors say
 

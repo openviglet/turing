@@ -2441,6 +2441,31 @@ What the plugin should do:
 
 Workaround on the consumer side: none written. The consumer's FI line waits on this one.
 
+### CLXXXII.82 Mapped author fields split and fold names (T1461)
+
+An education site maps a book's authors from post meta as a facet (`mapping.json`:
+`{"source": "meta:livro_autores", "field": "livro_autores", "type": "STRING", "facet":
+true, "facet_label": "Autoria"}`). Editors type the meta as one line: "Ana Lima e Rui
+Costa – Organizadores", "Ana Lima (org.)", "Rui Costa, Ana Lima e Eva Reis (orgs.)". The
+facet then lists each whole line as one author, so one person is spread over three
+entries and none of them is her name alone. A second site writes "Lima, Ana" where the
+first writes "Ana Lima".
+
+Today `multi` reads several meta rows but never splits one string, and `name_variants`
+fold only the `entity_*` facets the LLM fills (`genAi.entityExtraction`): on ~3,200
+documents, one LLM call each to fix a field that is already structured.
+
+What the plugin should do:
+
+1. A mapped field takes `separator` (a list: `;`, `,`, ` e `, ` and `) and `strip` (patterns
+   removed from each value: `\(orgs?\.\)`, `– Organizadores?`), and sends the result as a
+   multi-valued STRING.
+2. A mapped facet field takes `variants: true`: each value is folded through the site's name
+   variants before it is sent, with no LLM, and "Sobrenome, Nome" is matched to "Nome
+   Sobrenome" without being listed.
+
+Workaround on the consumer side: none. The consumer's FI206 waits on this.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
