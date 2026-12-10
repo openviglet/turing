@@ -2416,55 +2416,55 @@ imported, or translated directly on translate.wordpress.org.
 
 ### CLXXXII.81 The launcher opens the search page's AI mode (T1460)
 
-An education site runs `assistant_launcher` on and a search page with AI mode
-(`/busca/`). The owner wants the floating "Pergunte a este site" button to open the
-search page in AI mode, not the panel. `Viglet_Turing_Assistant::launcher()` always
-draws the panel; the only way to AI mode is the panel's `continueInAiMode()`, after a
-question.
+A site runs the launcher (`assistant_launcher`) and a search page with AI mode, and
+wants one conversation surface: the floating button should open the AI mode, not the
+panel. `Viglet_Turing_Assistant::launcher()` always draws the panel; AI mode is reached
+only through the panel's `continueInAiMode()`, after a question.
 
-The search page already accepts it: `/busca/?mode=ai` with no `q` opens on the Modo IA
-tab with the question field. But that empty state reads as a conversation in progress:
-
-- the answer card ("Resposta da IA" and the disclaimer) is drawn with no answer in it;
-- the field is captioned "Faça outra pergunta" ("Ask another question") before any question;
-- no first questions are offered, while the assistant panel shows its suggested questions
-  (the `viglet_turing_assistant_questions` the site filters per page type).
+`?mode=ai` with no `q` opens the AI tab, but `parts/aimode.php` then reads as a
+conversation under way: the disclaimer over an empty thread, the field captioned "Ask a
+follow-up", and no first questions, where the panel offers `suggestions()`. Any visitor
+who picks the AI tab with no query sees the same.
 
 What the plugin should do:
 
-1. A setting beside `assistant_launcher`, "the launcher opens": the panel (today) or the
-   search page's AI mode. In the second, the launcher is a link to the AI mode page
-   (`aiModePage`) with `mode=ai`, and the panel's script and style are not loaded.
-2. The AI mode with no question: no empty answer card, the field captioned "Faça uma
-   pergunta" / "Ask a question", and the first questions the assistant would suggest for the
-   page the visitor came from, as chips that ask on click.
+1. A setting beside `assistant_launcher`, "the launcher opens": the panel (default,
+   today's behaviour) or the AI mode. In the second the launcher is a link to `aiModePage`
+   with `mode=ai` and `from=<page id>`, and the panel's module and style are not loaded.
+   With no AI mode page, or chat off for the site, it falls back to the panel; on the AI
+   mode page itself it is not drawn.
+2. AI mode with no question: the disclaimer only once a turn exists, the field captioned
+   "Ask a question", and the first questions as chips that ask on click.
+3. One public filter, `viglet_turing_assistant_suggestions( $questions, $post )`, run by
+   the panel and by the empty AI mode (with the `from` page), so a site that tailors
+   questions per page writes them once.
 
-Workaround on the consumer side: none written. The consumer's FI line waits on this one.
+Tests: each fallback, a chip asking, the filter receiving the origin post.
 
 ### CLXXXII.82 Mapped author fields split and fold names (T1461)
 
-An education site maps a book's authors from post meta as a facet (`mapping.json`:
-`{"source": "meta:livro_autores", "field": "livro_autores", "type": "STRING", "facet":
-true, "facet_label": "Autoria"}`). Editors type the meta as one line: "Ana Lima e Rui
-Costa – Organizadores", "Ana Lima (org.)", "Rui Costa, Ana Lima e Eva Reis (orgs.)". The
-facet then lists each whole line as one author, so one person is spread over three
-entries and none of them is her name alone. A second site writes "Lima, Ana" where the
-first writes "Ana Lima".
+A site maps a book's authors from post meta as a STRING facet. Editors type one line:
+"Ana Lima e Rui Costa – Organizadores", "Ana Lima (org.)". The facet lists each whole
+line, so one person is spread over several entries. Archive records write "Lima, Ana"
+where posts write "Ana Lima", and the manifest declares a post's `author` and an OAI-PMH
+or DSpace record's `author` as one facet (D326).
 
-Today `multi` reads several meta rows but never splits one string, and `name_variants`
-fold only the `entity_*` facets the LLM fills (`genAi.entityExtraction`): on ~3,200
-documents, one LLM call each to fix a field that is already structured.
+Today `multi` reads several meta rows but never splits one string, and the fold to a
+preferred label (`TurSNEntityIndexer.preferred`) runs only on the `entity_*` values the
+LLM fills: one LLM call per document for a field that is already structured.
 
-What the plugin should do:
+The split belongs to the plugin, the fold to Turing:
 
-1. A mapped field takes `separator` (a list: `;`, `,`, ` e `, ` and `) and `strip` (patterns
-   removed from each value: `\(orgs?\.\)`, `– Organizadores?`), and sends the result as a
-   multi-valued STRING.
-2. A mapped facet field takes `variants: true`: each value is folded through the site's name
-   variants before it is sent, with no LLM, and "Sobrenome, Nome" is matched to "Nome
-   Sobrenome" without being listed.
+1. Plugin: a mapped field takes `separator` (a list: `;`, ` e `, ` and `) and `strip`
+   (patterns removed from each value: `\(orgs?\.\)`, `– Organizadores?`) and sends a
+   multi-valued STRING. A `,` separator would cut "Lima, Ana": a test pins that.
+2. Turing: a manifest field option, `foldByThesaurus`, writes each value the site's
+   Thesaurus recognises whole as its preferred label, through one helper extracted from
+   the entity indexer. A value with exactly one comma and no match is retried as "Name
+   Surname"; still no match, it is kept as sent. Any connector gets it.
+3. Plugin: `variants: true` on a mapped facet declares that option.
 
-Workaround on the consumer side: none. The consumer's FI206 waits on this.
+Tests: one comma only, no partial match, a locale with no selected microthesaurus.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
