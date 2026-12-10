@@ -27,7 +27,6 @@
 
 ## Block DF — Hybrid search answers about as fast as lexical
 
-- ⏳ **T1453** (deps: —) **On an MLT site in a hybrid mode every search re-embeds each result's text to cluster duplicates, seconds per query** — Duplicate clustering still rides on the site's mlt flag: it needs its own switch, off on new sites and copied from mlt on existing ones, settable from the manifest. → §CXCVI.3
 - 📋 **T1454** (deps: —) **Hybrid fusion reorders only the requested page, so rows changes what comes first, for expressions and vector rank alike** — An upcoming event the expression should lift is first with rows=200 and absent with rows=12, so a ranking rule depends on page size. → §CXCVI.4
 - 📋 **T1458** (deps: —) **On the PgVector, Chroma and Milvus stores a neighbour lookup still embeds every seed, so clustering pays per result** — Only the embedded Lucene store reads a stored vector back (T1453), so a hybrid site on any other store keeps an embed per result on every page. → §CXCVI.5
 
@@ -59,13 +58,6 @@
 - **A hybrid search on the reporting site answers in under a second** Timed with curl as
   in the section, a fresh rows per run, after the stage the [SN-HYBRID] warning names is
   bounded.
-
-## Done when — T1453
-
-- **Duplicate clustering has its own site switch, apart from mlt** A new site starts
-  with clustering off; the migration copies mlt into the switch on existing sites; the
-  manifest, console and exchange set it; turning MLT on leaves clustering off. Checked
-  by a test per path and the Liquibase changeset on a site with mlt = 1.
 
 ## Non-goals (do NOT add as tasks)
 

@@ -193,6 +193,7 @@ export const SNSiteGenAiForm: React.FC<Props> = ({ snSite, baseRoute = ROUTES.BE
             // T1103 — semantic recall; off by default so a hybrid site ranks as before.
             snSemanticRecall: snSite.turSNSiteGenAi?.snSemanticRecall ?? false,
             snHybridRankingExpressions: snSite.turSNSiteGenAi?.snHybridRankingExpressions ?? false,
+            snDuplicateClustering: snSite.turSNSiteGenAi?.snDuplicateClustering ?? false,
             snSemanticRecallMinScore: snSite.turSNSiteGenAi?.snSemanticRecallMinScore ?? null,
             // T1105 — blank keeps plain RRF and the default embedded fields.
             snHybridVectorWeight: snSite.turSNSiteGenAi?.snHybridVectorWeight ?? null,
@@ -1497,6 +1498,39 @@ export const SNSiteGenAiForm: React.FC<Props> = ({ snSite, baseRoute = ROUTES.BE
                                                 </FormItemTwoColumns.Label>
                                                 <FormItemTwoColumns.Description>
                                                     {t("forms.snGenai.snHybridRankingExpressionsDesc")}
+                                                </FormItemTwoColumns.Description>
+                                            </FormItemTwoColumns.Left>
+                                            <FormItemTwoColumns.Right>
+                                                <FormControl>
+                                                    <GradientButton
+                                                        type="button"
+                                                        variant={field.value === true ? "default" : "outline"}
+                                                        disabled={(form.watch("snRankingMode") ?? "LEGACY") === "LEGACY"}
+                                                        onClick={() => field.onChange(field.value !== true)}
+                                                    >
+                                                        {field.value === true
+                                                            ? t("forms.common.enabled")
+                                                            : t("forms.common.disabled")}
+                                                    </GradientButton>
+                                                </FormControl>
+                                            </FormItemTwoColumns.Right>
+                                        </FormItemTwoColumns>
+                                    )}
+                                />
+
+                                {/* T1453 — duplicate clustering, its own switch: before it
+                                    the MoreLikeThis toggle turned it on. */}
+                                <FormField
+                                    control={form.control}
+                                    name="snDuplicateClustering"
+                                    render={({ field }) => (
+                                        <FormItemTwoColumns>
+                                            <FormItemTwoColumns.Left>
+                                                <FormItemTwoColumns.Label>
+                                                    {t("forms.snGenai.snDuplicateClustering")}
+                                                </FormItemTwoColumns.Label>
+                                                <FormItemTwoColumns.Description>
+                                                    {t("forms.snGenai.snDuplicateClusteringDesc")}
                                                 </FormItemTwoColumns.Description>
                                             </FormItemTwoColumns.Left>
                                             <FormItemTwoColumns.Right>

@@ -32,11 +32,20 @@ package com.viglet.turing.client.sn.manifest;
  *                          {@code entity_person}, {@code entity_organization} and
  *                          {@code entity_place} facets; {@code null} keeps the live
  *                          setting, off on a new binding
+ * @param duplicateClustering (T1453) whether a hybrid search attaches to each result
+ *                          its cluster of near-identical documents; {@code null} keeps
+ *                          the live setting, off on a new binding
  *
  * @author Alexandre Oliveira
  * @since 2026.3.6
  */
-public record TurSNManifestGenAi(String agentId, String knowledgeBaseMode, Boolean entityExtraction) {
+public record TurSNManifestGenAi(String agentId, String knowledgeBaseMode, Boolean entityExtraction,
+        Boolean duplicateClustering) {
+
+    /** The binding as it was before {@link #duplicateClustering}, kept for existing callers. */
+    public TurSNManifestGenAi(String agentId, String knowledgeBaseMode, Boolean entityExtraction) {
+        this(agentId, knowledgeBaseMode, entityExtraction, null);
+    }
 
     /** The binding as it was before {@link #entityExtraction}, kept for existing callers. */
     public TurSNManifestGenAi(String agentId, String knowledgeBaseMode) {
@@ -66,11 +75,16 @@ public record TurSNManifestGenAi(String agentId, String knowledgeBaseMode, Boole
 
     /** The same binding with the knowledge-base mode set. */
     public TurSNManifestGenAi withKnowledgeBaseMode(String mode) {
-        return new TurSNManifestGenAi(agentId, mode, entityExtraction);
+        return new TurSNManifestGenAi(agentId, mode, entityExtraction, duplicateClustering);
     }
 
     /** The same binding with entity extraction at import turned on or off (T1228). */
     public TurSNManifestGenAi withEntityExtraction(boolean enabled) {
-        return new TurSNManifestGenAi(agentId, knowledgeBaseMode, enabled);
+        return new TurSNManifestGenAi(agentId, knowledgeBaseMode, enabled, duplicateClustering);
+    }
+
+    /** The same binding with duplicate clustering on a hybrid search turned on or off (T1453). */
+    public TurSNManifestGenAi withDuplicateClustering(boolean enabled) {
+        return new TurSNManifestGenAi(agentId, knowledgeBaseMode, entityExtraction, enabled);
     }
 }

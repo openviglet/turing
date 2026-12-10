@@ -240,6 +240,8 @@ public class TurSNSiteAPI {
                 turSNSiteGenAi.setSnSemanticRecallMinScore(genAi.getSnSemanticRecallMinScore());
                 // T1449 — ranking expressions applied after fusion (opt-in).
                 turSNSiteGenAi.setSnHybridRankingExpressions(genAi.isSnHybridRankingExpressions());
+                // T1453 — duplicate clustering on a hybrid search page (opt-in).
+                turSNSiteGenAi.setSnDuplicateClustering(genAi.isSnDuplicateClustering());
                 // T1105 — hybrid blend weight and the fields embedded for the site.
                 turSNSiteGenAi.setSnHybridVectorWeight(genAi.getSnHybridVectorWeight());
                 turSNSiteGenAi.setSnEmbeddedFields(genAi.getSnEmbeddedFields());

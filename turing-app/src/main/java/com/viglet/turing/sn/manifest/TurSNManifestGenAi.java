@@ -40,12 +40,21 @@ import com.viglet.turing.sn.persistence.model.genai.TurSNKnowledgeBaseMode;
  * @param entityExtraction  (T1228) whether indexing finds the people, organisations
  *                          and places each document names into the entity facets;
  *                          {@code null} keeps the live setting, off on a new binding
+ * @param duplicateClustering (T1453) whether a hybrid search attaches to each result its
+ *                          cluster of near-identical documents; {@code null} keeps the
+ *                          live setting, off on a new binding
  *
  * @author Alexandre Oliveira
  * @since 2026.3.6
  */
 public record TurSNManifestGenAi(String agentId, TurSNKnowledgeBaseMode knowledgeBaseMode,
-        Boolean entityExtraction) {
+        Boolean entityExtraction, Boolean duplicateClustering) {
+
+    /** The binding as it was before {@link #duplicateClustering}, kept for existing callers. */
+    public TurSNManifestGenAi(String agentId, TurSNKnowledgeBaseMode knowledgeBaseMode,
+            Boolean entityExtraction) {
+        this(agentId, knowledgeBaseMode, entityExtraction, null);
+    }
 
     /** The binding as it was before {@link #entityExtraction}, kept for existing callers. */
     public TurSNManifestGenAi(String agentId, TurSNKnowledgeBaseMode knowledgeBaseMode) {

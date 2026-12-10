@@ -1,0 +1,30 @@
+# T1453 - duplicate clustering gets its own switch instead of riding on the site's MLT flag.
+# Off on a new site; an existing site whose MLT was on keeps its clusters, so the column is
+# copied from sn_site.mlt once, here, and the two are independent afterwards.
+databaseChangeLog:
+  - changeSet:
+      id: v2026.3.8.4-sn-site-genai-duplicate-clustering
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: sn_site_genai
+                columnName: snDuplicateClustering
+      changes:
+        - addColumn:
+            tableName: sn_site_genai
+            columns:
+              - column:
+                  name: snDuplicateClustering
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        - update:
+            tableName: sn_site_genai
+            columns:
+              - column:
+                  name: snDuplicateClustering
+                  valueBoolean: true
+            where: id IN (SELECT turSNSiteGenAi_id FROM sn_site WHERE mlt = 1)

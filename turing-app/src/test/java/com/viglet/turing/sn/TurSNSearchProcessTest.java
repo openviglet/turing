@@ -1037,6 +1037,36 @@ class TurSNSearchProcessTest {
                 assertThat(hasMlt).isFalse();
         }
 
+        /** T1453 — a hybrid site's search, with MoreLikeThis and duplicate clustering as given. */
+        private void clusteringSearch(boolean mlt, boolean clustering) {
+                TurSearchEnginePlugin plugin = org.mockito.Mockito.mock(TurSearchEnginePlugin.class);
+                TurSNSite site = site("site-id", "site");
+                site.setMlt(mlt ? 1 : 0);
+                var genAi = new com.viglet.turing.sn.persistence.model.genai.TurSNSiteGenAi();
+                genAi.setSnRankingMode(com.viglet.turing.sn.persistence.model.genai.TurSNRankingMode.HYBRID_RRF);
+                genAi.setSnDuplicateClustering(clustering);
+                site.setTurSNSiteGenAi(genAi);
+                when(snapshotService.getSnapshot("site", Locale.US)).thenReturn(Optional.of(
+                                snapshot(site, Locale.US, List.of(), Map.of(),
+                                                List.of(snLocale("loc-en", Locale.US, 0)))));
+                when(searchEnginePluginFactory.getPlugin("solr")).thenReturn(plugin);
+                when(plugin.retrieveSearchResults(any())).thenReturn(Optional.of(TurSEResults.builder()
+                                .results(List.of(TurSEResult.builder().fields(Map.of("id", "doc-1")).build()))
+                                .numFound(1).currentPage(1).pageCount(1).limit(10).build()));
+                process(false).search(searchContext("course", 1, List.of()));
+        }
+
+        @Test
+        void testDuplicateClustersFollowTheirOwnSwitchNotMoreLikeThis() {
+                clusteringSearch(true, false);
+                verify(duplicateClusteringService, never()).attachClusters(any(), any(), any(), any(),
+                                org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.anyInt());
+
+                clusteringSearch(false, true);
+                verify(duplicateClusteringService).attachClusters(any(), any(), any(), any(),
+                                org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.anyInt());
+        }
+
     private static com.viglet.turing.sn.snapshot.TurSNSiteSearchSiteView view(
             com.viglet.turing.sn.persistence.model.TurSNSite site) {
         return com.viglet.turing.sn.snapshot.TurSNSiteSearchSiteView.from(site, "solr");

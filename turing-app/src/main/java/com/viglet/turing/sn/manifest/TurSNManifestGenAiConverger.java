@@ -104,6 +104,9 @@ public class TurSNManifestGenAiConverger {
         if (genAi.entityExtraction() != null) {
             target.setEntityExtraction(genAi.entityExtraction());
         }
+        if (genAi.duplicateClustering() != null) {
+            target.setSnDuplicateClustering(genAi.duplicateClustering());
+        }
         site.setTurSNSiteGenAi(turSNSiteGenAiRepository.save(target));
         return true;
     }
@@ -117,6 +120,8 @@ public class TurSNManifestGenAiConverger {
                 && (genAi.knowledgeBaseMode() == null
                         || genAi.knowledgeBaseMode() == live.getKnowledgeBaseMode())
                 && (genAi.entityExtraction() == null
-                        || genAi.entityExtraction() == live.isEntityExtraction());
+                        || genAi.entityExtraction() == live.isEntityExtraction())
+                && (genAi.duplicateClustering() == null
+                        || genAi.duplicateClustering() == live.isSnDuplicateClustering());
     }
 }

@@ -123,6 +123,35 @@ class TurSNManifestGenAiConvergerTest {
         assertThat(live.isEntityExtraction()).isTrue();
     }
 
+    /** T1453 — duplicate clustering is written only when declared, and a match is a no-op. */
+    @Test
+    void duplicateClusteringIsSetOnlyWhenDeclared() {
+        TurSNSiteGenAi live = new TurSNSiteGenAi();
+        live.setTurAIAgentId("a1");
+        site.setTurSNSiteGenAi(live);
+        when(turSNSiteGenAiRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(converger.plan(site, new TurSNManifestGenAi(null, null, null, true))).isTrue();
+        assertThat(converger.converge(site, new TurSNManifestGenAi(null, null, null, true))).isTrue();
+        assertThat(live.isSnDuplicateClustering()).isTrue();
+
+        assertThat(converger.converge(site, new TurSNManifestGenAi(null, null, true))).isTrue();
+        assertThat(live.isSnDuplicateClustering()).as("left out, so kept").isTrue();
+        assertThat(converger.converge(site, new TurSNManifestGenAi(null, null, null, true))).isFalse();
+
+        assertThat(converger.converge(site, new TurSNManifestGenAi(null, null, null, false))).isTrue();
+        assertThat(live.isSnDuplicateClustering()).isFalse();
+    }
+
+    @Test
+    void aNewBindingStartsWithDuplicateClusteringOff() {
+        when(turSNSiteGenAiRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(converger.converge(site, new TurSNManifestGenAi(null, null))).isTrue();
+
+        assertThat(site.getTurSNSiteGenAi().isSnDuplicateClustering()).isFalse();
+    }
+
     @Test
     void aMatchingBindingIsANoOp() {
         TurSNSiteGenAi live = new TurSNSiteGenAi();

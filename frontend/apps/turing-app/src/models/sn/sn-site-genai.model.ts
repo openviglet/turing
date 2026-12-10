@@ -116,6 +116,8 @@ export interface TurSNSiteGenAi {
   snSemanticRecall?: boolean;
   /** T1449 — apply the ranking expressions again after hybrid fusion and rerank. */
   snHybridRankingExpressions?: boolean;
+  /** T1453 — attach each result's cluster of near-identical documents on a hybrid search. */
+  snDuplicateClustering?: boolean;
   /** T1103 — similarity floor for a recalled hit; null = server default (0.6). */
   snSemanticRecallMinScore?: number | null;
   /**

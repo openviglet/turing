@@ -38,8 +38,9 @@ import com.viglet.turing.sn.persistence.model.genai.TurSNRankingMode;
  *       eight fields off it ({@code knowledgeBaseMode}, {@code embeddingModelId},
  *       {@code snRankingMode}, T1103's {@code snSemanticRecall} +
  *       {@code snSemanticRecallMinScore}, and T1105's
- *       {@code snHybridVectorWeight} + {@code snEmbeddedFields}, and T1449's
- *       {@code snHybridRankingExpressions}), so those are
+ *       {@code snHybridVectorWeight} + {@code snEmbeddedFields}, T1449's
+ *       {@code snHybridRankingExpressions} and T1453's
+ *       {@code snDuplicateClustering}), so those are
  *       carried and the rest is not.</li>
  *   <li>{@code turSEInstanceId} — a plain id since T1315, carried as is;
  *       {@code TurSearchEnginePluginFactory#getPluginForSeInstance} turns it into the
@@ -79,7 +80,9 @@ public record TurSNSiteSearchSiteView(
         Double snHybridVectorWeight, String snEmbeddedFields,
         String seInstanceId, String pluginType,
         // T1449 — ranking expressions applied after hybrid fusion.
-        boolean snHybridRankingExpressions) implements Serializable {
+        boolean snHybridRankingExpressions,
+        // T1453 — duplicate clustering on a hybrid search page.
+        boolean snDuplicateClustering) implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -112,7 +115,8 @@ public record TurSNSiteSearchSiteView(
                 genAi == null ? null : genAi.getSnEmbeddedFields(),
                 site.getTurSEInstanceId(),
                 pluginType,
-                genAi != null && genAi.isSnHybridRankingExpressions());
+                genAi != null && genAi.isSnHybridRankingExpressions(),
+                genAi != null && genAi.isSnDuplicateClustering());
     }
 
     /**
@@ -179,6 +183,7 @@ public record TurSNSiteSearchSiteView(
         genAi.setSnHybridVectorWeight(snHybridVectorWeight);
         genAi.setSnEmbeddedFields(snEmbeddedFields);
         genAi.setSnHybridRankingExpressions(snHybridRankingExpressions);
+        genAi.setSnDuplicateClustering(snDuplicateClustering);
         return genAi;
     }
 

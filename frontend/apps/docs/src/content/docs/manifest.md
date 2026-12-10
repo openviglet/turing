@@ -209,6 +209,7 @@ POST /api/sn/manifest
 | `agentId` | The [AI agent](/docs/ai-agents/) the site answers through. `default` switches the site to the [Default AI Agent](/docs/ai-agents/#default-ai-agent-global-fallback). Leave it out (`"genAi": {}`) to keep whichever agent the site already uses, for example one an admin picked in the console; a site with no GenAI configuration then starts on the Default AI Agent. An id that names no agent is refused |
 | `knowledgeBaseMode` | `VECTOR`, `VECTORLESS_STRUCTURED` or `HYBRID`. Leave it out to keep the site's current mode (`VECTOR` on a new configuration) |
 | `entityExtraction` | `true` to find the people, organisations and places each document names while it is indexed (see [Entities at import](#entities-at-import)). Leave it out to keep the current setting (off on a new configuration) |
+| `duplicateClustering` | `true` to attach to each result of a hybrid search the documents near-identical to it (see [Duplicate clustering](#duplicate-clustering)). Leave it out to keep the current setting (off on a new configuration) |
 
 Only these settings are compared and written. Ranking, semantic recall and the RAG flags stay as the console left them, and a manifest without `genAi` does not touch the site's configuration. The response says `genAiChanged: true` when the configuration was created or changed, and the [plan](#dry-run-the-diff) says `genAiToChange`. From Java, `.genAi(TurSNManifestGenAi.keepAgent())`, `.genAi(TurSNManifestGenAi.defaultAgent())` or `.genAi(TurSNManifestGenAi.agent("my-agent"))`.
 
@@ -226,6 +227,16 @@ With `"entityExtraction": true`, every document indexed into the site is read by
 - The calls are counted in the site's LLM spend. If the model fails, the document is indexed without entities.
 
 Turn it on before indexing: documents indexed earlier get entities when they are next re-indexed. From Java, `TurSNManifestGenAi.keepAgent().withEntityExtraction(true)`; in the console, **Extract entities** on the site's Generative AI page.
+
+#### Duplicate clustering
+
+On a site in a [hybrid ranking mode](#hybrid-ranking-for-public-search), `"duplicateClustering": true` makes every search attach to each result its `duplicateCluster`: the documents whose vectors are near-identical to it, such as one course that several sources list. A catalog that gathers many sources can then show them as one result. Each search page runs one neighbour search per result; on the embedded Lucene store the neighbours are found from the vectors already stored, without embedding again. The cluster of one document is also available on demand from [`/search/duplicates`](/docs/rest-api/), with or without this setting.
+
+From Java, `TurSNManifestGenAi.keepAgent().withDuplicateClustering(true)`; in the console, **Duplicate clustering** on the site's Generative AI page.
+
+:::note[Changed in 2026.3.8]
+Before this release the site's **MLT** (More Like This) setting turned duplicate clustering on. The upgrade turns it on for every site that had MLT on, and from then on the two are separate: turning MLT on no longer clusters results.
+:::
 
 <a id="facet-behaviour"></a>
 

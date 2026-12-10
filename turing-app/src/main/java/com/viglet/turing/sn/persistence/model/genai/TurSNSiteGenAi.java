@@ -213,6 +213,19 @@ public class TurSNSiteGenAi implements Serializable {
     private boolean snHybridRankingExpressions = false;
 
     /**
+     * T1453 — on a hybrid site, attach to each search result its cluster of
+     * near-identical documents (T390), for aggregators that receive one entity
+     * from many sources. Before it the site's MoreLikeThis flag turned clustering
+     * on; the migration copied that flag here once, so an existing site keeps its
+     * clusters, and turning MoreLikeThis on no longer does. Default {@code false}.
+     * Ignored on {@link TurSNRankingMode#LEGACY}.
+     *
+     * @since 2026.3.8
+     */
+    @Column(name = "snDuplicateClustering", nullable = false)
+    private boolean snDuplicateClustering = false;
+
+    /**
      * T1228 — extract the people, organisations and places each indexed
      * document names into {@code turing_entity_person}, {@code _org} and
      * {@code _place}, with the site's LLM, so they become facets without a

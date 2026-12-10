@@ -67,6 +67,7 @@ import com.viglet.turing.sn.persistence.dto.field.TurSNSiteFieldExtDto;
 import com.viglet.turing.sn.persistence.model.TurSNSite;
 import com.viglet.turing.sn.persistence.model.field.TurSNSiteFieldExt;
 import com.viglet.turing.sn.persistence.model.field.TurSNSiteFieldExtFacet;
+import com.viglet.turing.sn.persistence.model.genai.TurSNSiteGenAi;
 import com.viglet.turing.sn.persistence.model.locale.TurSNSiteLocale;
 import com.viglet.turing.sn.persistence.model.metric.TurSNSearchOrigin;
 import com.viglet.turing.sn.persistence.model.metric.TurSNSiteMetricAccess;
@@ -515,19 +516,21 @@ public class TurSNSearchProcess {
         }
 
         /**
-         * T390 / §XX.10 — when the site has MoreLikeThis enabled and is on a hybrid
-         * ranking mode (so a vector collection exists), attach to each result its
-         * cluster of near-identical documents — the same real-world entity arriving
-         * from many sources — with provenance, so the catalog can collapse the
-         * duplicates. Reuses the existing MLT toggle as the opt-in; the page-level
-         * lexical {@code widget.similar} is left as-is. No-op (and never throws) on
-         * non-hybrid sites, so legacy responses are unchanged.
+         * T390 / §XX.10 — when the site turned duplicate clustering on and is on a
+         * hybrid ranking mode (so a vector collection exists), attach to each result
+         * its cluster of near-identical documents — the same real-world entity
+         * arriving from many sources — with provenance, so the catalog can collapse
+         * the duplicates. T1453 — its own switch ({@code snDuplicateClustering}), no
+         * longer the MoreLikeThis toggle; the page-level lexical {@code widget.similar}
+         * is left as-is. No-op (and never throws) on non-hybrid sites, so legacy
+         * responses are unchanged.
          */
         private void attachDuplicateClusters(TurSNSiteSearchContext context,
                         TurSNSiteSearchSnapshot snap, TurSearchEnginePlugin plugin,
                         TurSEResults turSEResults) {
+                TurSNSiteGenAi genAi = snap.site().getTurSNSiteGenAi();
                 // T1133 — a cluster's members are looked up across the whole site.
-                if (!TurSNUtils.isTrue(snap.site().getMlt())
+                if (genAi == null || !genAi.isSnDuplicateClustering()
                                 || CollectionUtils.isEmpty(turSEResults.getResults())
                                 || isPartitioned(context)) {
                         return;

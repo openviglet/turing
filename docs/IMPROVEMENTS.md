@@ -2543,35 +2543,6 @@ vector store comes first.
 Workaround in the consumer: none. The consumer's FI223 records these numbers and waits
 on this line before setting a latency target.
 
-### CXCVI.3 Duplicate clustering reuses stored vectors and is its own switch (T1453)
-
-Setup: an education site (SN site `educacao`, about 1,100 documents, embedded Lucene,
-`HYBRID_RRF`, `bge-m3` on a CPU Ollama), Turing e14802b, with `mlt = 1`, which a site
-created from a template gets (`TurSNTemplate`) and the manifest cannot set.
-
-Measured on 2026-12-10, six `POST /api/sn/educacao/search/query` with `rows` 10:
-
-- `mlt = 1`: 2.5 to 9.0 s per search;
-- the same site with `mlt = 0`, still `HYBRID_RRF`: 0.10 to 0.15 s.
-
-The cost is `TurSNSearchProcess.attachDuplicateClusters` (T390): on an MLT site in a
-hybrid mode it calls `findScoredNeighbors` for every result on the page, and each call
-re-embeds the result's text (`buildContent`). Ten embeds queue on a single-slot CPU
-embedder, so the T1450 WARN reads `{vector=4107}`. `responseTime` says about 106 ms.
-
-Expected:
-- `findScoredNeighbors` reads the seed's stored vector where the store can look one up by
-  id, a capability on the store SPI (Spring AI's `VectorStore` has none), Lucene done; others T1458.
-  A store without it embeds the page's seeds in one batched call, never one per result.
-  The similar-documents endpoint shares the method and gains the same;
-- duplicate clustering gets its own site switch, settable from the manifest: off on a new
-  site, and the migration copies `mlt` into it on existing ones, so an aggregator relying
-  on T390 keeps its clusters. Turning MLT on later leaves it alone;
-- the clustering time counts in `responseTime`.
-
-Workaround in the consumer: `mlt = 0` after the manifest, which costs related content
-its lexical fallback. The consumer's FI227 removes it.
-
 ### CXCVI.4 Hybrid ranking over a candidate window wider than the page (T1454)
 
 Setup: an education site (SN site `educacao`, embedded Lucene, `HYBRID_RRF`), Turing
