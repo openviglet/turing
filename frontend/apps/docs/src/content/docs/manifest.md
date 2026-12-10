@@ -231,7 +231,7 @@ Turn it on before indexing: documents indexed earlier get entities when they are
 
 #### Duplicate clustering
 
-On a site in a [hybrid ranking mode](#hybrid-ranking-for-public-search), `"duplicateClustering": true` makes every search attach to each result its `duplicateCluster`: the documents whose vectors are near-identical to it, such as one course that several sources list. A catalog that gathers many sources can then show them as one result. Each search page runs one neighbour search per result; on the embedded Lucene store the neighbours are found from the vectors already stored, without embedding again. The cluster of one document is also available on demand from [`/search/duplicates`](/docs/rest-api/), with or without this setting.
+On a site in a [hybrid ranking mode](#hybrid-ranking-for-public-search), `"duplicateClustering": true` makes every search attach to each result its `duplicateCluster`: the documents whose vectors are near-identical to it, such as one course that several sources list. A catalog that gathers many sources can then show them as one result. Each search page runs one neighbour search per result. The neighbours are found from the vectors the store already holds, without embedding again, on every vector store Viglet Turing ships: the embedded Lucene store, PgVector, Chroma and Milvus. The cluster of one document is also available on demand from [`/search/duplicates`](/docs/rest-api/), with or without this setting.
 
 From Java, `TurSNManifestGenAi.keepAgent().withDuplicateClustering(true)`; in the console, **Duplicate clustering** on the site's Generative AI page.
 

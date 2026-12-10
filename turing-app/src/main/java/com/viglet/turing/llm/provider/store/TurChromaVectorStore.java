@@ -23,6 +23,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.ai.chroma.vectorstore.ChromaApi;
 import org.springframework.ai.chroma.vectorstore.ChromaVectorStore;
@@ -62,7 +63,7 @@ import lombok.extern.slf4j.Slf4j;
  * @since 2026.2.4
  */
 @Slf4j
-public class TurChromaVectorStore implements VectorStore, InitializingBean {
+public class TurChromaVectorStore implements VectorStore, InitializingBean, TurStoredVectorSearch {
 
     static final String MARKER_SEPARATOR = "__";
     private static final String MARKER_VALUE = "1";
@@ -163,6 +164,67 @@ public class TurChromaVectorStore implements VectorStore, InitializingBean {
         } catch (Exception e) {
             log.error("[Chroma] Filtered similarity search failed for collection '{}': {}",
                     collectionName, e.getMessage(), e);
+            return List.of();
+        }
+    }
+
+    /**
+     * T1458 — the embedding Chroma holds for the point {@code id}, read with
+     * {@code get ... include=embeddings}; empty when there is no such point or the
+     * read fails, so the caller falls back to the text search.
+     */
+    @Override
+    public Optional<float[]> storedVector(String id) {
+        if (id == null || id.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            ChromaApi.GetEmbeddingResponse resp = chromaApi.getEmbeddings(tenantName, databaseName,
+                    requireCollectionId(), new ChromaApi.GetEmbeddingsRequest(List.of(id), null, 1, 0,
+                            List.of(ChromaApi.QueryRequest.Include.EMBEDDINGS)));
+            if (resp == null || resp.embeddings() == null || resp.embeddings().isEmpty()
+                    || resp.embeddings().getFirst() == null || resp.embeddings().getFirst().length == 0) {
+                return Optional.empty();
+            }
+            return Optional.of(resp.embeddings().getFirst().clone());
+        } catch (Exception e) {
+            log.warn("[Chroma] stored vector of '{}' in collection '{}' not read: {}", id, collectionName,
+                    e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * T1458 — the points nearest {@code vector}, with Chroma's {@code query} by
+     * {@code query_embeddings}: nothing is embedded. The filter is translated as the
+     * text search translates it; one this store cannot express answers nothing rather
+     * than searching outside it.
+     */
+    @Override
+    public List<Document> similaritySearch(float[] vector, int topK, double similarityThreshold,
+            Filter.Expression filter) {
+        if (vector == null || vector.length == 0 || topK <= 0) {
+            return List.of();
+        }
+        Map<String, Object> where = null;
+        if (filter != null) {
+            try {
+                where = translateFilter(filter);
+            } catch (UnsupportedOperationException e) {
+                log.warn("[Chroma] unsupported filter on a vector search in collection '{}': {}",
+                        collectionName, e.getMessage());
+                return List.of();
+            }
+        }
+        try {
+            ChromaApi.QueryRequest request = new ChromaApi.QueryRequest(List.of(vector), topK, where,
+                    List.of(ChromaApi.QueryRequest.Include.METADATAS,
+                            ChromaApi.QueryRequest.Include.DOCUMENTS,
+                            ChromaApi.QueryRequest.Include.DISTANCES));
+            return mapResponse(chromaApi.queryCollection(tenantName, databaseName, requireCollectionId(),
+                    request), similarityThreshold);
+        } catch (Exception e) {
+            log.warn("[Chroma] vector search in collection '{}' failed: {}", collectionName, e.getMessage());
             return List.of();
         }
     }

@@ -131,7 +131,8 @@ public class TurMilvusStoreProvider implements TurGenAiStoreProvider {
             builder.indexType(indexType);
         }
 
-        return builder.build();
+        // T1458 — the store also reads a point's embedding and searches from a vector.
+        return new TurMilvusVectorStore(builder, milvusServiceClient, collectionName, metricType);
     }
 
     @Override
@@ -196,7 +197,8 @@ public class TurMilvusStoreProvider implements TurGenAiStoreProvider {
             builder.indexType(indexType);
         }
 
-        return builder.build();
+        // T1458 — the store also reads a point's embedding and searches from a vector.
+        return new TurMilvusVectorStore(builder, milvusServiceClient, collectionName, metricType);
     }
 
     private MetricType parseMetricType(String value) {

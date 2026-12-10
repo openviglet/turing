@@ -2005,6 +2005,7 @@
 - **T1452** — The Lucene vector store commits every 5 s and on close, not per write: 1,000 writes take 0.3 s, not 190 s, each visible at once.
 - **T1453** — Duplicate clustering is its own hybrid switch (genAi.duplicateClustering, console, Java SDK), copied once from mlt on upgrade and off on new sites; turning MLT on no longer clusters.
 - **T1454** — A hybrid site can set a candidate window (genAi.hybridCandidateWindow, console, Java SDK): fusion, rerank and expressions order the same results whatever rows is, and each page is cut from that order.
+- **T1458** — PgVector, Chroma and Milvus read a stored vector by id and search from a vector, so a neighbour lookup for an indexed seed embeds nothing on every shipped store.
 
 ## Block DG — Lucene search answers any query a visitor types
 

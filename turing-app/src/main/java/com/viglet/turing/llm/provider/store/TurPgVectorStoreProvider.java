@@ -129,7 +129,8 @@ public class TurPgVectorStoreProvider implements TurGenAiStoreProvider {
             builder.indexType(indexType);
         }
 
-        return builder.build();
+        // T1458 — the store also reads a row's embedding and searches from a vector.
+        return new TurPgVectorStore(builder, jdbcTemplate, schemaName, tableName);
     }
 
     private JdbcTemplate buildJdbcTemplate(TurStoreInstance turStoreInstance,

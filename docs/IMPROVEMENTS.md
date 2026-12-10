@@ -2512,33 +2512,6 @@ vector store comes first.
 Workaround in the consumer: none. The consumer's FI223 records these numbers and waits
 on this line before setting a latency target.
 
-### CXCVI.5 Stored-vector neighbour lookups on the other vector stores (T1458)
-
-T1453 added `TurStoredVectorSearch` (`llm.provider.store`): a store that implements it
-returns the vector it holds for a point (`storedVector(id)`) and searches from a vector
-the caller has (`similaritySearch(float[], topK, threshold, filter)`). The hybrid
-ranking service uses it for neighbour lookups (`findScoredNeighbors`, single seed and
-page batch): an indexed seed embeds nothing, and seeds without a vector embed in one
-batched call.
-
-Only `TurLuceneVectorStore` implements it. On the PgVector, Chroma and Milvus stores the
-neighbour lookup still runs Spring AI's text search, one embed per seed, so duplicate
-clustering on a hybrid site there costs one embedding per result on every search page,
-and the similar-documents endpoint one per call.
-
-Expected: each of the three stores implements `TurStoredVectorSearch` with its own read by
-id and its own vector query:
-- PgVector: `SELECT embedding FROM <table> WHERE id = ?` and an `ORDER BY embedding <=> ?`
-  query with the store's filter translated as its text search does;
-- Chroma: `get` with `include=embeddings`, then `query` with `query_embeddings`;
-- Milvus: `query` by primary key with the vector field in the output, then `search` with
-  the vector.
-
-Each with a test against the store's client (or its Testcontainers image where the
-project already runs one), proving the neighbour lookup embeds nothing for an indexed
-seed. A store whose read fails answers empty, and the caller falls back to the text
-search.
-
 ### CXCVI.6 The hybrid vector pass reaches as deep as the candidates (T1459)
 
 `TurRagHybridRankingService.fuseTimed` asks the vector store for `VECTOR_TOP_K` (50)
