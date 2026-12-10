@@ -40,6 +40,7 @@ import com.viglet.turing.sn.persistence.model.genai.TurSNRankingMode;
 import com.viglet.turing.sn.persistence.model.genai.TurSNSiteGenAi;
 import com.viglet.turing.searchengine.result.TurSEResult;
 import com.viglet.turing.llm.TurDefaultChatModelResolver;
+import com.viglet.turing.llm.provider.store.TurStoredVectorSearch;
 import com.viglet.turing.llm.provider.store.lucene.TurLuceneVectorStore;
 import com.viglet.turing.system.TurGlobalSettingsService;
 
@@ -762,15 +763,25 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
             if (infra == null) {
                 return Optional.of(List.of());
             }
-            SearchRequest.Builder request = SearchRequest.builder()
-                    .query(content)
-                    .topK(topK + 1)
-                    .similarityThreshold(Math.max(0.0, minSimilarity));
-            if (partition != null) {
-                request.filterExpression(com.viglet.turing.rag.TurRagFilters.buildFilterExpression(
-                        Map.of(partition.field(), List.of(partition.value()))));
+            org.springframework.ai.vectorstore.filter.Filter.Expression filter = partition == null ? null
+                    : com.viglet.turing.rag.TurRagFilters.buildFilterExpression(
+                            Map.of(partition.field(), List.of(partition.value())));
+            // T1453 — an indexed seed's own stored vector, where the store can read one: no embed.
+            Optional<float[]> stored = storedVector(infra, seedId);
+            List<Document> hits;
+            if (stored.isPresent()) {
+                hits = ((TurStoredVectorSearch) infra.vectorStore()).similaritySearch(stored.get(), topK + 1,
+                        Math.max(0.0, minSimilarity), filter);
+            } else {
+                SearchRequest.Builder request = SearchRequest.builder()
+                        .query(content)
+                        .topK(topK + 1)
+                        .similarityThreshold(Math.max(0.0, minSimilarity));
+                if (filter != null) {
+                    request.filterExpression(filter);
+                }
+                hits = infra.vectorStore().similaritySearch(request.build());
             }
-            List<Document> hits = infra.vectorStore().similaritySearch(request.build());
             if (hits == null || hits.isEmpty()) {
                 return partition != null ? Optional.empty() : Optional.of(List.of());
             }
@@ -779,6 +790,126 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
             log.warn("[SN-HYBRID] neighbors of doc '{}' on site '{}' failed: {} — degrading to lexical",
                     seedId, turSNSite.getName(), e.getMessage());
             return Optional.of(List.of());
+        }
+    }
+
+    /**
+     * T1453 — {@link #findScoredNeighbors(TurSNSite, Map, int, double)} for every
+     * seed of a page at once, keyed by seed id. On a store that reads its own
+     * vectors ({@link TurStoredVectorSearch}) an indexed seed embeds nothing, and
+     * the seeds that have no vector yet are embedded in one batched call; any other
+     * store runs the text search once per seed. Fail-open per seed: a seed whose
+     * lookup failed maps to an empty list or is absent.
+     */
+    @Override
+    public Map<String, List<TurSNScoredNeighbor>> findScoredNeighbors(TurSNSite turSNSite,
+            List<Map<String, Object>> seeds, int topK, double minSimilarity) {
+        Map<String, List<TurSNScoredNeighbor>> bySeed = new LinkedHashMap<>();
+        if (!isEnabled(turSNSite) || seeds == null || seeds.isEmpty() || topK < 1) {
+            return bySeed;
+        }
+        RagInfrastructure infra;
+        try {
+            infra = infraFor(turSNSite);
+        } catch (RuntimeException e) {
+            log.warn("[SN-HYBRID] neighbours on site '{}' failed: {}", turSNSite.getName(), e.getMessage());
+            return bySeed;
+        }
+        if (infra == null) {
+            return bySeed;
+        }
+        if (!(infra.vectorStore() instanceof TurStoredVectorSearch search)) {
+            return neighboursBySeedText(turSNSite, seeds, topK, minSimilarity);
+        }
+        Map<String, float[]> vectors = seedVectors(turSNSite, infra, seeds);
+        double threshold = Math.max(0.0, minSimilarity);
+        vectors.forEach((id, vector) -> {
+            try {
+                bySeed.put(id, collectNeighbors(search.similaritySearch(vector, topK + 1, threshold, null), id,
+                        topK, minSimilarity));
+            } catch (RuntimeException e) {
+                log.warn("[SN-HYBRID] neighbours of doc '{}' on site '{}' failed: {}", id, turSNSite.getName(),
+                        e.getMessage());
+                bySeed.put(id, List.of());
+            }
+        });
+        return bySeed;
+    }
+
+    /** T1453 — the text search once per seed, for a store that cannot read its own vectors. */
+    private Map<String, List<TurSNScoredNeighbor>> neighboursBySeedText(TurSNSite turSNSite,
+            List<Map<String, Object>> seeds, int topK, double minSimilarity) {
+        Map<String, List<TurSNScoredNeighbor>> bySeed = new LinkedHashMap<>();
+        for (Map<String, Object> seed : seeds) {
+            String id = seedId(seed);
+            if (StringUtils.hasText(id) && !bySeed.containsKey(id)) {
+                bySeed.put(id, findScoredNeighbors(turSNSite, seed, topK, minSimilarity));
+            }
+        }
+        return bySeed;
+    }
+
+    private static String seedId(Map<String, Object> seed) {
+        return seed == null ? null : asString(seed.get(TurSNFieldName.ID));
+    }
+
+    /**
+     * T1453 — each seed's vector: the stored one where the collection holds the
+     * seed, else its text embedded, all such texts in one call.
+     */
+    private Map<String, float[]> seedVectors(TurSNSite turSNSite, RagInfrastructure infra,
+            List<Map<String, Object>> seeds) {
+        Map<String, float[]> vectors = new LinkedHashMap<>();
+        Map<String, String> toEmbed = new LinkedHashMap<>();
+        List<String> fields = embeddedFields(turSNSite);
+        for (Map<String, Object> seed : seeds) {
+            String id = seedId(seed);
+            if (!StringUtils.hasText(id) || vectors.containsKey(id) || toEmbed.containsKey(id)) {
+                continue;
+            }
+            Optional<float[]> stored = storedVector(infra, id);
+            String content = stored.isPresent() ? null : buildContent(seed, fields);
+            if (stored.isPresent()) {
+                vectors.put(id, stored.get());
+            } else if (StringUtils.hasText(content)) {
+                toEmbed.put(id, content);
+            }
+        }
+        if (!toEmbed.isEmpty() && infra.embeddingModel() != null) {
+            vectors.putAll(embedBatch(turSNSite, infra, toEmbed));
+        }
+        return vectors;
+    }
+
+    /** T1453 — the texts of {@code toEmbed} embedded in one call, by seed id; empty on failure. */
+    private static Map<String, float[]> embedBatch(TurSNSite turSNSite, RagInfrastructure infra,
+            Map<String, String> toEmbed) {
+        Map<String, float[]> vectors = new LinkedHashMap<>();
+        try {
+            List<float[]> embedded = infra.embeddingModel().embed(new ArrayList<>(toEmbed.values()));
+            List<String> ids = new ArrayList<>(toEmbed.keySet());
+            for (int i = 0; embedded != null && i < Math.min(ids.size(), embedded.size()); i++) {
+                if (embedded.get(i) != null) {
+                    vectors.put(ids.get(i), embedded.get(i));
+                }
+            }
+        } catch (RuntimeException e) {
+            log.warn("[SN-HYBRID] embedding {} seed(s) on site '{}' failed: {}", toEmbed.size(),
+                    turSNSite.getName(), e.getMessage());
+        }
+        return vectors;
+    }
+
+    /** T1453 — the vector the store holds for {@code id}; empty where it cannot read one. */
+    private static Optional<float[]> storedVector(RagInfrastructure infra, String id) {
+        if (!(infra.vectorStore() instanceof TurStoredVectorSearch search) || !StringUtils.hasText(id)) {
+            return Optional.empty();
+        }
+        try {
+            return search.storedVector(id);
+        } catch (RuntimeException e) {
+            log.debug("[SN-HYBRID] stored vector of '{}' not read: {}", id, e.getMessage());
+            return Optional.empty();
         }
     }
 

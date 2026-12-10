@@ -73,6 +73,14 @@ public interface TurSNHybridRankingService {
             Map<String, Object> seedAttributes, int topK, double minSimilarity,
             com.viglet.turing.commons.se.TurSEPartition partition);
 
+    /**
+     * T1453 — the scored neighbours of every seed of a page, keyed by seed id. An
+     * implementation that can should embed nothing for an indexed seed and batch the
+     * rest. A seed whose lookup failed maps to an empty list or is absent.
+     */
+    Map<String, List<TurSNScoredNeighbor>> findScoredNeighbors(TurSNSite turSNSite,
+            List<Map<String, Object>> seeds, int topK, double minSimilarity);
+
     /** Drops the cached vector infrastructure of a site, after its configuration changed. */
     void evict(String siteId);
 }

@@ -13,13 +13,18 @@ import com.viglet.turing.sn.ranking.TurSNScoredNeighbor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -37,6 +42,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.document.Document;
+import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 
@@ -807,6 +813,88 @@ class TurRagHybridRankingServiceTest {
                 Map.of(TurSNFieldName.ID, "seed", TurSNFieldName.TITLE, "Course"), 5, 0.9);
 
         assertThat(neighbors).isEmpty();
+    }
+
+    // ---- stored vectors and the page batch (T1453) ------------------------
+
+    @Test
+    void findScoredNeighborsSearchesFromTheSeedsStoredVectorWithoutEmbedding() {
+        TurLuceneVectorStore lucene = mock(TurLuceneVectorStore.class);
+        EmbeddingModel embeddingModel = mock(EmbeddingModel.class);
+        when(ragContextBuilder.build(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(new RagInfrastructure(lucene, embeddingModel, null, null, null, "sn_site-1")));
+        float[] stored = { 1f, 0f };
+        when(lucene.storedVector("seed")).thenReturn(Optional.of(stored));
+        when(lucene.similaritySearch(eq(stored), eq(6), eq(0.9), isNull()))
+                .thenReturn(List.of(Document.builder().id("seed").text("").score(1.0).build(),
+                        Document.builder().id("dup-1").text("").score(0.97).build()));
+
+        List<TurSNScoredNeighbor> neighbors = service.findScoredNeighbors(
+                siteWithMode(TurSNRankingMode.HYBRID_RRF),
+                Map.of(TurSNFieldName.ID, "seed", TurSNFieldName.TITLE, "Course"), 5, 0.9);
+
+        assertThat(neighbors).extracting(TurSNScoredNeighbor::id).containsExactly("dup-1");
+        verify(lucene, never()).similaritySearch(any(SearchRequest.class));
+        verifyNoInteractions(embeddingModel);
+    }
+
+    @Test
+    void aPageOfSeedsReusesStoredVectorsAndEmbedsTheRestInOneCall() {
+        TurLuceneVectorStore lucene = mock(TurLuceneVectorStore.class);
+        EmbeddingModel embeddingModel = mock(EmbeddingModel.class);
+        when(ragContextBuilder.build(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(new RagInfrastructure(lucene, embeddingModel, null, null, null, "sn_site-1")));
+        float[] storedA = { 1f, 0f };
+        float[] embeddedB = { 0f, 1f };
+        float[] embeddedC = { 0.5f, 0.5f };
+        when(lucene.storedVector("a")).thenReturn(Optional.of(storedA));
+        when(lucene.storedVector("b")).thenReturn(Optional.empty());
+        when(lucene.storedVector("c")).thenReturn(Optional.empty());
+        when(embeddingModel.embed(List.of("Beta", "Gamma"))).thenReturn(List.of(embeddedB, embeddedC));
+        when(lucene.similaritySearch(eq(storedA), anyInt(), anyDouble(), isNull()))
+                .thenReturn(List.of(Document.builder().id("a-twin").text("").score(0.95).build()));
+        when(lucene.similaritySearch(eq(embeddedB), anyInt(), anyDouble(), isNull())).thenReturn(List.of());
+        when(lucene.similaritySearch(eq(embeddedC), anyInt(), anyDouble(), isNull()))
+                .thenThrow(new RuntimeException("store down"));
+
+        Map<String, List<TurSNScoredNeighbor>> bySeed = service.findScoredNeighbors(
+                siteWithMode(TurSNRankingMode.HYBRID_RRF),
+                List.of(Map.of(TurSNFieldName.ID, "a", TurSNFieldName.TITLE, "Alpha"),
+                        Map.of(TurSNFieldName.ID, "b", TurSNFieldName.TITLE, "Beta"),
+                        Map.of(TurSNFieldName.ID, "c", TurSNFieldName.TITLE, "Gamma"),
+                        Map.of(TurSNFieldName.ID, "a", TurSNFieldName.TITLE, "Alpha")),
+                5, 0.9);
+
+        assertThat(bySeed.get("a")).extracting(TurSNScoredNeighbor::id).containsExactly("a-twin");
+        assertThat(bySeed.get("b")).isEmpty();
+        assertThat(bySeed.get("c")).isEmpty();
+        // One embed call for the two seeds the store holds no vector for, none per result.
+        verify(embeddingModel).embed(List.of("Beta", "Gamma"));
+        verify(embeddingModel, never()).embed(anyString());
+        verify(lucene, never()).similaritySearch(any(SearchRequest.class));
+    }
+
+    @Test
+    void aPageOfSeedsOnAStoreThatCannotReadVectorsSearchesByTextPerSeed() {
+        when(ragContextBuilder.build(anyString(), anyString(), anyString())).thenReturn(Optional.of(infra()));
+        when(vectorStore.similaritySearch(any(SearchRequest.class)))
+                .thenReturn(List.of(Document.builder().id("twin").text("").score(0.95).build()));
+
+        Map<String, List<TurSNScoredNeighbor>> bySeed = service.findScoredNeighbors(
+                siteWithMode(TurSNRankingMode.HYBRID_RRF),
+                List.of(Map.of(TurSNFieldName.ID, "a", TurSNFieldName.TITLE, "Alpha"),
+                        Map.of(TurSNFieldName.ID, "b", TurSNFieldName.TITLE, "Beta")),
+                5, 0.9);
+
+        assertThat(bySeed).containsOnlyKeys("a", "b");
+        verify(vectorStore, times(2)).similaritySearch(any(SearchRequest.class));
+    }
+
+    @Test
+    void aPageOfSeedsIsEmptyOnALegacySite() {
+        assertThat(service.findScoredNeighbors(siteWithMode(TurSNRankingMode.LEGACY),
+                List.of(Map.of(TurSNFieldName.ID, "a", TurSNFieldName.TITLE, "Alpha")), 5, 0.9)).isEmpty();
+        verify(ragContextBuilder, never()).build(anyString(), anyString(), anyString());
     }
 
     // ---- content extraction ----------------------------------------------

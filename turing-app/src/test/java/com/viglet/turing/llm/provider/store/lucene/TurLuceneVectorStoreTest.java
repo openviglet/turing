@@ -99,6 +99,32 @@ class TurLuceneVectorStoreTest {
     }
 
     @Test
+    void storedVector_readsTheIndexedVectorBackById() {
+        store.addPrecomputed(
+                List.of(new Document("p1", "banana", Map.of()), new Document("p2", "cherry", Map.of())),
+                List.of(new float[] { 1f, 0f, 0f }, new float[] { 0f, 1f, 0f }));
+
+        assertThat(store.storedVector("p2")).hasValueSatisfying(
+                v -> assertThat(v).containsExactly(0f, 1f, 0f));
+        assertThat(store.storedVector("absent")).isEmpty();
+        assertThat(store.storedVector(" ")).isEmpty();
+    }
+
+    @Test
+    void similaritySearchByVector_findsNeighboursWithoutEmbedding() {
+        store.addPrecomputed(
+                List.of(new Document("p1", "banana", Map.of()), new Document("p2", "cherry", Map.of())),
+                List.of(new float[] { 1f, 0f, 0f }, new float[] { 0f, 1f, 0f }));
+        org.mockito.Mockito.clearInvocations(embeddingModel);
+
+        List<Document> results = store.similaritySearch(new float[] { 0f, 1f, 0f }, 1, 0.5, null);
+
+        assertThat(results).extracting(Document::getId).containsExactly("p2");
+        org.mockito.Mockito.verifyNoInteractions(embeddingModel);
+        assertThat(store.similaritySearch(new float[0], 5, 0.0, null)).isEmpty();
+    }
+
+    @Test
     void addPrecomputed_mismatchedLengths_throws() {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () ->
                 store.addPrecomputed(

@@ -81,7 +81,8 @@ import lombok.extern.slf4j.Slf4j;
  * @since 2026.2.4
  */
 @Slf4j
-public class TurLuceneVectorStore implements VectorStore {
+public class TurLuceneVectorStore implements VectorStore,
+        com.viglet.turing.llm.provider.store.TurStoredVectorSearch {
 
     public static final String FIELD_ID = "id";
     public static final String FIELD_CONTENT = "content";
@@ -264,9 +265,58 @@ public class TurLuceneVectorStore implements VectorStore {
                     "Failed to embed query for Lucene vector store '" + collectionName + "'", e);
         }
         long embedded = System.nanoTime();
-        Query filterQuery = request.getFilterExpression() != null
-                ? toLuceneFilterQuery(request.getFilterExpression())
-                : null;
+        return searchByVector(queryVector, topK, threshold, request.getFilterExpression(), start, embedded);
+    }
+
+    /** T1453 — a neighbour search from a vector the caller already has: nothing is embedded. */
+    @Override
+    public List<Document> similaritySearch(float[] vector, int topK, double similarityThreshold,
+            Filter.Expression filter) {
+        if (vector == null || vector.length == 0) {
+            return List.of();
+        }
+        long start = System.nanoTime();
+        return searchByVector(vector, Math.max(1, topK), similarityThreshold, filter, start, start);
+    }
+
+    /**
+     * T1453 — the vector the collection holds for the point {@code id}, read from
+     * the index rather than embedded again. Empty when there is no such point.
+     */
+    @Override
+    public java.util.Optional<float[]> storedVector(String id) {
+        if (id == null || id.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        try {
+            IndexSearcher searcher = index.getSearcher();
+            TopDocs found = searcher.search(new TermQuery(new Term(FIELD_ID, id)), 1);
+            if (found.scoreDocs.length == 0) {
+                return java.util.Optional.empty();
+            }
+            int doc = found.scoreDocs[0].doc;
+            List<org.apache.lucene.index.LeafReaderContext> leaves = searcher.getIndexReader().leaves();
+            org.apache.lucene.index.LeafReaderContext leaf = leaves.get(
+                    org.apache.lucene.index.ReaderUtil.subIndex(doc, leaves));
+            org.apache.lucene.index.FloatVectorValues values = leaf.reader().getFloatVectorValues(FIELD_EMBEDDING);
+            if (values == null) {
+                return java.util.Optional.empty();
+            }
+            org.apache.lucene.index.KnnVectorValues.DocIndexIterator iterator = values.iterator();
+            int target = doc - leaf.docBase;
+            if (iterator.advance(target) != target) {
+                return java.util.Optional.empty();
+            }
+            return java.util.Optional.of(values.vectorValue(iterator.index()).clone());
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Failed to read the vector of '" + id + "' from Lucene vector store '" + collectionName + "'", e);
+        }
+    }
+
+    private List<Document> searchByVector(float[] queryVector, int topK, double threshold,
+            Filter.Expression filter, long start, long embedded) {
+        Query filterQuery = filter != null ? toLuceneFilterQuery(filter) : null;
         try {
             IndexSearcher searcher = index.getSearcher();
             if (searcher.getIndexReader().numDocs() == 0) {

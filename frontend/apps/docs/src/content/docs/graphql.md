@@ -145,7 +145,7 @@ The top-level response object:
 | `pageCount` | `Int` | Total number of pages |
 | `pageEnd` | `Int` | Last result index on this page |
 | `pageStart` | `Int` | First result index on this page |
-| `responseTime` | `Int` | Query execution time in milliseconds, including the hybrid ranking stage on a hybrid site |
+| `responseTime` | `Int` | Query execution time in milliseconds, including the hybrid ranking stage and duplicate clustering on a hybrid site |
 | `query` | `SearchQuery` | Original query parameters (`q`, `sort`, `p`, `rows`, `group`, `nfpr`) |
 | `defaultFields` | `SearchDefaultFields` | Default field mappings (`title`, `text`, `url`, `date`, `description`, `image`) |
 | `facetType` | `String` | Facet operator type |

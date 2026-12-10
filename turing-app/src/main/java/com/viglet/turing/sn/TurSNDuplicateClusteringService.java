@@ -239,7 +239,12 @@ public class TurSNDuplicateClusteringService {
         double minSimilarity = clampThreshold(threshold);
         int limit = clampMembers(maxMembers);
         try {
-            // Pass 1: one vector pass per result; collect every neighbor id once.
+            // Pass 1: one vector pass per result, from the result's stored vector where the
+            // store can read it (T1453), the rest embedded together; collect every neighbor id once.
+            List<Map<String, Object>> seeds = results.stream().map(TurSEResult::getFields)
+                    .filter(fields -> !CollectionUtils.isEmpty(fields)).toList();
+            Map<String, List<TurSNScoredNeighbor>> bySeed = hybridRankingService.findScoredNeighbors(site, seeds,
+                    limit, minSimilarity);
             Map<TurSEResult, List<TurSNScoredNeighbor>> neighborsByResult = new LinkedHashMap<>();
             Set<String> allNeighborIds = new LinkedHashSet<>();
             for (TurSEResult result : results) {
@@ -247,8 +252,8 @@ public class TurSNDuplicateClusteringService {
                 if (CollectionUtils.isEmpty(seedDoc)) {
                     continue;
                 }
-                List<TurSNScoredNeighbor> neighbors = hybridRankingService
-                        .findScoredNeighbors(site, seedDoc, limit, minSimilarity);
+                List<TurSNScoredNeighbor> neighbors = bySeed.getOrDefault(asString(seedDoc.get(TurSNFieldName.ID)),
+                        List.of());
                 if (!neighbors.isEmpty()) {
                     neighborsByResult.put(result, neighbors);
                     neighbors.forEach(neighbor -> allNeighborIds.add(neighbor.id()));

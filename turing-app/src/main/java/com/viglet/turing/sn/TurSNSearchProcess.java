@@ -532,10 +532,14 @@ public class TurSNSearchProcess {
                                 || isPartitioned(context)) {
                         return;
                 }
+                long start = System.nanoTime();
                 duplicateClusteringService.attachClusters(snap, context.getLocale(), plugin,
                                 turSEResults.getResults(),
                                 TurSNDuplicateClusteringService.DEFAULT_THRESHOLD,
                                 TurSNDuplicateClusteringService.DEFAULT_MAX_MEMBERS);
+                // T1453 — queryContext.responseTime counts the clustering, as it does the hybrid stage.
+                turSEResults.setElapsedTime(turSEResults.getElapsedTime()
+                                + (System.nanoTime() - start) / 1_000_000);
         }
 
         public List<Object> searchList(TurSNSiteSearchContext context) {

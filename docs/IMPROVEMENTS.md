@@ -2561,7 +2561,7 @@ embedder, so the T1450 WARN reads `{vector=4107}`. `responseTime` says about 106
 
 Expected:
 - `findScoredNeighbors` reads the seed's stored vector where the store can look one up by
-  id, a capability on the store SPI (Spring AI's `VectorStore` has none), Lucene first.
+  id, a capability on the store SPI (Spring AI's `VectorStore` has none), Lucene done; others T1458.
   A store without it embeds the page's seeds in one batched call, never one per result.
   The similar-documents endpoint shares the method and gains the same;
 - duplicate clustering gets its own site switch, settable from the manifest: off on a new
@@ -2602,6 +2602,33 @@ document on two pages; a `start` past the window.
 
 Workaround in the consumer: the expression's weight raised from 5 to 20, which lifts the
 event into the BM25 page before fusion, and fails for a weaker lexical match (FI219).
+
+### CXCVI.5 Stored-vector neighbour lookups on the other vector stores (T1458)
+
+T1453 added `TurStoredVectorSearch` (`llm.provider.store`): a store that implements it
+returns the vector it holds for a point (`storedVector(id)`) and searches from a vector
+the caller has (`similaritySearch(float[], topK, threshold, filter)`). The hybrid
+ranking service uses it for neighbour lookups (`findScoredNeighbors`, single seed and
+page batch): an indexed seed embeds nothing, and seeds without a vector embed in one
+batched call.
+
+Only `TurLuceneVectorStore` implements it. On the PgVector, Chroma and Milvus stores the
+neighbour lookup still runs Spring AI's text search, one embed per seed, so duplicate
+clustering on a hybrid site there costs one embedding per result on every search page,
+and the similar-documents endpoint one per call.
+
+Expected: each of the three stores implements `TurStoredVectorSearch` with its own read by
+id and its own vector query:
+- PgVector: `SELECT embedding FROM <table> WHERE id = ?` and an `ORDER BY embedding <=> ?`
+  query with the store's filter translated as its text search does;
+- Chroma: `get` with `include=embeddings`, then `query` with `query_embeddings`;
+- Milvus: `query` by primary key with the vector field in the output, then `search` with
+  the vector.
+
+Each with a test against the store's client (or its Testcontainers image where the
+project already runs one), proving the neighbour lookup embeds nothing for an indexed
+seed. A store whose read fails answers empty, and the caller falls back to the text
+search.
 
 ## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
 

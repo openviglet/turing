@@ -13,6 +13,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -120,7 +122,7 @@ class TurSNDuplicateClusteringServiceTest {
 
         assertThat(cluster.members()).isEmpty();
         assertThat(cluster.canonicalId()).isEqualTo(SEED);
-        verify(hybridRankingService, never()).findScoredNeighbors(any(), any(), anyInt(), anyDouble());
+        verify(hybridRankingService, never()).findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble());
     }
 
     @Test
@@ -135,7 +137,7 @@ class TurSNDuplicateClusteringServiceTest {
         assertThat(cluster.size()).isEqualTo(1);
         assertThat(cluster.duplicate()).isFalse();
         assertThat(cluster.members()).extracting(TurSNDuplicateClusterMember::id).containsExactly(SEED);
-        verify(hybridRankingService, never()).findScoredNeighbors(any(), any(), anyInt(), anyDouble());
+        verify(hybridRankingService, never()).findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble());
     }
 
     @Test
@@ -144,7 +146,7 @@ class TurSNDuplicateClusteringServiceTest {
         when(plugin.getDocumentsByIds(any(), eq(List.of(SEED))))
                 .thenReturn(List.of(doc(SEED, "Data Science", "portal-a")));
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
-        when(hybridRankingService.findScoredNeighbors(any(), any(), anyInt(), anyDouble()))
+        when(hybridRankingService.findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble()))
                 .thenReturn(List.of());
 
         TurSNDuplicateCluster cluster = service.findCluster(SITE, SEED, 0.92, 10, Locale.ENGLISH);
@@ -185,7 +187,7 @@ class TurSNDuplicateClusteringServiceTest {
                 "portal-a")));
         when(plugin.getStoredDocumentsByIds(any(), eq(List.of(SEED)))).thenReturn(List.of(docIn(SEED, "blog-a")));
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
-        when(hybridRankingService.findScoredNeighbors(any(), any(), anyInt(), anyDouble(), eq(PARTITION)))
+        when(hybridRankingService.findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble(), eq(PARTITION)))
                 .thenReturn(Optional.empty());
 
         org.assertj.core.api.Assertions.assertThatThrownBy(
@@ -200,7 +202,7 @@ class TurSNDuplicateClusteringServiceTest {
         when(plugin.getDocumentsByIds(any(), eq(List.of(SEED)))).thenReturn(List.of(docIn(SEED, "blog-a")));
         when(plugin.getStoredDocumentsByIds(any(), eq(List.of(SEED)))).thenReturn(List.of(docIn(SEED, "blog-a")));
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
-        when(hybridRankingService.findScoredNeighbors(any(), any(), anyInt(), anyDouble(), eq(PARTITION)))
+        when(hybridRankingService.findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble(), eq(PARTITION)))
                 .thenReturn(Optional.of(List.of()));
 
         TurSNDuplicateCluster cluster = service.findCluster(SITE, SEED, 0.92, 10, Locale.ENGLISH, PARTITION);
@@ -224,7 +226,7 @@ class TurSNDuplicateClusteringServiceTest {
                 .thenReturn(List.of(doc(SEED, "Data Science", "portal-a")));
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
         when(plugin.supportsIdRestriction()).thenReturn(true);
-        when(hybridRankingService.findScoredNeighbors(any(), any(), eq(TurSNDuplicateClusteringService.MAX_MEMBERS),
+        when(hybridRankingService.findScoredNeighbors(any(), anyMap(), eq(TurSNDuplicateClusteringService.MAX_MEMBERS),
                 anyDouble())).thenReturn(List.of(new TurSNScoredNeighbor("page-1", 0.99),
                         new TurSNScoredNeighbor("post-2", 0.98), new TurSNScoredNeighbor("post-3", 0.97)));
         com.viglet.turing.searchengine.result.TurSEResults admitted = com.viglet.turing.searchengine.result.TurSEResults.builder()
@@ -254,7 +256,7 @@ class TurSNDuplicateClusteringServiceTest {
         TurSNDuplicateCluster cluster = service.findCluster(SITE, SEED, 0.92, 10, Locale.ENGLISH, null, POSTS);
 
         assertThat(cluster.members()).extracting(TurSNDuplicateClusterMember::id).containsExactly(SEED);
-        verify(hybridRankingService, never()).findScoredNeighbors(any(), any(), anyInt(), anyDouble());
+        verify(hybridRankingService, never()).findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble());
     }
 
     // ---- duplicate clustering --------------------------------------------
@@ -265,7 +267,7 @@ class TurSNDuplicateClusteringServiceTest {
         when(plugin.getDocumentsByIds(any(), eq(List.of(SEED))))
                 .thenReturn(List.of(doc(SEED, "Data Science MSc", "portal-a")));
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
-        when(hybridRankingService.findScoredNeighbors(any(), any(), eq(10), eq(0.92)))
+        when(hybridRankingService.findScoredNeighbors(any(), anyMap(), eq(10), eq(0.92)))
                 .thenReturn(List.of(new TurSNScoredNeighbor("doc-2", 0.97),
                         new TurSNScoredNeighbor("doc-3", 0.93)));
         when(plugin.getDocumentsByIds(any(), eq(List.of("doc-2", "doc-3"))))
@@ -291,7 +293,7 @@ class TurSNDuplicateClusteringServiceTest {
         when(plugin.getDocumentsByIds(any(), eq(List.of(SEED))))
                 .thenReturn(List.of(doc(SEED, "Course", "portal-a")));
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
-        when(hybridRankingService.findScoredNeighbors(any(), any(), anyInt(), anyDouble()))
+        when(hybridRankingService.findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble()))
                 .thenReturn(List.of(new TurSNScoredNeighbor("aaa", 0.99)));
         when(plugin.getDocumentsByIds(any(), eq(List.of("aaa"))))
                 .thenReturn(List.of(doc("aaa", "Course", "portal-b")));
@@ -308,7 +310,7 @@ class TurSNDuplicateClusteringServiceTest {
         when(plugin.getDocumentsByIds(any(), eq(List.of(SEED))))
                 .thenReturn(List.of(doc(SEED, "Course", "portal-a")));
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
-        when(hybridRankingService.findScoredNeighbors(any(), any(), anyInt(), anyDouble()))
+        when(hybridRankingService.findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble()))
                 .thenReturn(List.of(new TurSNScoredNeighbor("doc-2", 0.95)));
         // Defensive: even if the seed slips into the hydrated set it must be dropped.
         when(plugin.getDocumentsByIds(any(), eq(List.of("doc-2"))))
@@ -328,12 +330,12 @@ class TurSNDuplicateClusteringServiceTest {
         when(plugin.getDocumentsByIds(any(), eq(List.of(SEED))))
                 .thenReturn(List.of(doc(SEED, "Course", "portal-a")));
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
-        when(hybridRankingService.findScoredNeighbors(any(), any(), anyInt(), anyDouble()))
+        when(hybridRankingService.findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble()))
                 .thenReturn(List.of());
 
         service.findCluster(SITE, SEED, 0.0, 10, Locale.ENGLISH);
 
-        verify(hybridRankingService).findScoredNeighbors(any(), any(), eq(10),
+        verify(hybridRankingService).findScoredNeighbors(any(), anyMap(), eq(10),
                 eq(TurSNDuplicateClusteringService.DEFAULT_THRESHOLD));
     }
 
@@ -343,12 +345,12 @@ class TurSNDuplicateClusteringServiceTest {
         when(plugin.getDocumentsByIds(any(), eq(List.of(SEED))))
                 .thenReturn(List.of(doc(SEED, "Course", "portal-a")));
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
-        when(hybridRankingService.findScoredNeighbors(any(), any(), anyInt(), anyDouble()))
+        when(hybridRankingService.findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble()))
                 .thenReturn(List.of());
 
         service.findCluster(SITE, SEED, 0.92, 999, Locale.ENGLISH);
 
-        verify(hybridRankingService).findScoredNeighbors(any(), any(),
+        verify(hybridRankingService).findScoredNeighbors(any(), anyMap(),
                 eq(TurSNDuplicateClusteringService.MAX_MEMBERS), anyDouble());
     }
 
@@ -367,7 +369,7 @@ class TurSNDuplicateClusteringServiceTest {
         service.attachClusters(snapshot(Locale.ENGLISH), Locale.ENGLISH, plugin, List.of(r), 0.92, 5);
 
         assertThat(r.getDuplicateCluster()).isNull();
-        verify(hybridRankingService, never()).findScoredNeighbors(any(), any(), anyInt(), anyDouble());
+        verify(hybridRankingService, never()).findScoredNeighbors(any(), anyList(), anyInt(), anyDouble());
     }
 
     @Test
@@ -375,10 +377,10 @@ class TurSNDuplicateClusteringServiceTest {
         when(hybridRankingService.isEnabled(any())).thenReturn(true);
         TurSEResult withDup = TurSEResult.builder().fields(doc(SEED, "Course", "portal-a")).build();
         TurSEResult noDup = TurSEResult.builder().fields(doc("solo", "Other", "portal-x")).build();
-        when(hybridRankingService.findScoredNeighbors(any(), eq(withDup.getFields()), eq(5), anyDouble()))
-                .thenReturn(List.of(new TurSNScoredNeighbor("doc-2", 0.96)));
-        when(hybridRankingService.findScoredNeighbors(any(), eq(noDup.getFields()), eq(5), anyDouble()))
-                .thenReturn(List.of());
+        // T1453 — the page's seeds go to the ranking service in one call.
+        when(hybridRankingService.findScoredNeighbors(any(),
+                eq(List.of(withDup.getFields(), noDup.getFields())), eq(5), anyDouble()))
+                .thenReturn(Map.of(SEED, List.of(new TurSNScoredNeighbor("doc-2", 0.96)), "solo", List.of()));
         // A single batched hydration call carries every neighbor id across the page.
         when(plugin.getDocumentsByIds(any(), eq(List.of("doc-2"))))
                 .thenReturn(List.of(doc("doc-2", "Course", "portal-b")));
@@ -393,6 +395,8 @@ class TurSNDuplicateClusteringServiceTest {
                 .extracting(TurSNDuplicateClusterMember::id).containsExactly(SEED, "doc-2");
         // Exactly one hydration call for the whole page (the batch optimization).
         verify(plugin).getDocumentsByIds(any(), eq(List.of("doc-2")));
+        // ...and no per-result neighbour lookup.
+        verify(hybridRankingService, never()).findScoredNeighbors(any(), anyMap(), anyInt(), anyDouble());
     }
 
     private static com.viglet.turing.sn.snapshot.TurSNSiteSearchSiteView view(
