@@ -2414,33 +2414,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.81 The launcher opens the search page's AI mode (T1460)
-
-A site runs the launcher (`assistant_launcher`) and a search page with AI mode, and
-wants one conversation surface: the floating button should open the AI mode, not the
-panel. `Viglet_Turing_Assistant::launcher()` always draws the panel; AI mode is reached
-only through the panel's `continueInAiMode()`, after a question.
-
-`?mode=ai` with no `q` opens the AI tab, but `parts/aimode.php` then reads as a
-conversation under way: the disclaimer over an empty thread, the field captioned "Ask a
-follow-up", and no first questions, where the panel offers `suggestions()`. Any visitor
-who picks the AI tab with no query sees the same.
-
-What the plugin should do:
-
-1. A setting beside `assistant_launcher`, "the launcher opens": the panel (default,
-   today's behaviour) or the AI mode. In the second the launcher is a link to `aiModePage`
-   with `mode=ai` and `from=<page id>`, and the panel's module and style are not loaded.
-   With no AI mode page, or chat off for the site, it falls back to the panel; on the AI
-   mode page itself it is not drawn.
-2. AI mode with no question: the disclaimer only once a turn exists, the field captioned
-   "Ask a question", and the first questions as chips that ask on click.
-3. One public filter, `viglet_turing_assistant_suggestions( $questions, $post )`, run by
-   the panel and by the empty AI mode (with the `from` page), so a site that tailors
-   questions per page writes them once.
-
-Tests: each fallback, a chip asking, the filter receiving the origin post.
-
 ### CLXXXII.82 Mapped author fields split and fold names (T1461)
 
 A site maps a book's authors from post meta as a STRING facet. Editors type one line:
@@ -2465,6 +2438,22 @@ The split belongs to the plugin, the fold to Turing:
 3. Plugin: `variants: true` on a mapped facet declares that option.
 
 Tests: one comma only, no partial match, a locale with no selected microthesaurus.
+
+### CLXXXII.83 The launcher's AI mode link waits for chat to be on (T1462)
+
+T1460 made the Site assistant's corner button a link to the search page's AI mode when
+**The button opens** says so. The panel waits for the SDK to say chat is on before it
+shows; the link is drawn on the server, which never asks. With chat off for the SN site,
+the link still shows and leads to `?mode=ai` with no query: AI mode falls back to the
+results (`readAiUrl()` in `search-block.js`), which with no query show nothing.
+
+What to build: draw the link `hidden` with a tiny module that asks the same chat status
+the panel asks (`createTuringClient` + the chat controller's `enabled`) and shows it
+only when chat is on. Off, the link stays hidden, as the panel does today; no fallback
+to the panel, which would show nothing either.
+
+Tests: an e2e in `tests/e2e/site/assistant.spec.mjs` with chat off sees no button, and
+with it on a link to `mode=ai`.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 

@@ -116,7 +116,7 @@ msgid "Source App Identifier"
 msgstr "Identificador da aplicação de origem"
 
 #: src/admin/views/settings-page.php:197
-#: src/admin/views/settings-page.php:639
+#: src/admin/views/settings-page.php:647
 msgid "Test Connection"
 msgstr "Testar conexão"
 
@@ -240,77 +240,77 @@ msgstr "Com a página do tema, o Viglet Turing ordena os resultados e o tema os 
 msgid "Results Per Page"
 msgstr "Resultados por página"
 
-#: src/admin/views/settings-page.php:617
+#: src/admin/views/settings-page.php:625
 msgid "Save Settings"
 msgstr "Salvar configurações"
 
-#: src/admin/views/settings-page.php:625
+#: src/admin/views/settings-page.php:633
 msgid "Indexing Actions"
 msgstr "Ações de indexação"
 
-#: src/admin/views/settings-page.php:626
+#: src/admin/views/settings-page.php:634
 msgid "Manage your Viglet Turing search index."
 msgstr "Gerencie o seu índice de busca no Viglet Turing."
 
-#: src/admin/views/settings-page.php:634
+#: src/admin/views/settings-page.php:642
 msgid "Connection Status"
 msgstr "Status da conexão"
 
-#: src/admin/views/settings-page.php:635
+#: src/admin/views/settings-page.php:643
 msgid "Test the connection to your Viglet Turing server."
 msgstr "Teste a conexão com o seu servidor Viglet Turing."
 
-#: src/admin/views/settings-page.php:651
+#: src/admin/views/settings-page.php:659
 msgid "Index All Content"
 msgstr "Indexar todo o conteúdo"
 
-#: src/admin/views/settings-page.php:652
+#: src/admin/views/settings-page.php:660
 msgid "Send all published content to the Viglet Turing index. This may take a while for large sites."
 msgstr "Envia todo o conteúdo publicado para o índice do Viglet Turing. Em sites grandes, pode demorar."
 
-#: src/admin/views/settings-page.php:657
+#: src/admin/views/settings-page.php:665
 msgid "All Content"
 msgstr "Todo o conteúdo"
 
-#: src/admin/views/settings-page.php:658
+#: src/admin/views/settings-page.php:666
 msgid "Posts Only"
 msgstr "Só posts"
 
-#: src/admin/views/settings-page.php:659
+#: src/admin/views/settings-page.php:667
 msgid "Pages Only"
 msgstr "Só páginas"
 
-#: src/admin/views/settings-page.php:663
+#: src/admin/views/settings-page.php:671
 msgid "Start Indexing"
 msgstr "Iniciar indexação"
 
-#: src/admin/views/settings-page.php:682
+#: src/admin/views/settings-page.php:690
 msgid "Delete All Indexed Content"
 msgstr "Excluir todo o conteúdo indexado"
 
-#: src/admin/views/settings-page.php:683
+#: src/admin/views/settings-page.php:691
 msgid "Remove all WordPress content from the Viglet Turing index. This does not affect your WordPress content."
 msgstr "Remove do índice do Viglet Turing todo o conteúdo deste WordPress. O conteúdo no WordPress não é afetado."
 
-#: src/admin/views/settings-page.php:687
+#: src/admin/views/settings-page.php:695
 msgid "Delete All"
 msgstr "Excluir tudo"
 
-#: src/admin/views/settings-page.php:698
+#: src/admin/views/settings-page.php:706
 msgid "Content Overview"
 msgstr "Visão geral do conteúdo"
 
-#: src/admin/views/settings-page.php:702
+#: src/admin/views/settings-page.php:710
 msgid "Loading stats..."
 msgstr "Carregando estatísticas..."
 
-#: src/blocks/search/render.php:180
+#: src/blocks/search/render.php:183
 #: src/includes/class-viglet-turing-native-search.php:359
 #: src/templates/search-results.php:113
 msgid "No results found. Try different keywords."
 msgstr "Nenhum resultado. Tente outras palavras."
 
-#: src/blocks/search/render.php:185
+#: src/blocks/search/render.php:188
 #: src/includes/class-viglet-turing-native-search.php:360
 msgid "Search is unavailable right now."
 msgstr "A busca está indisponível no momento."
@@ -372,7 +372,7 @@ msgstr "Campos"
 #: src/includes/class-viglet-turing-admin.php:63
 #: src/includes/class-viglet-turing-admin.php:136
 #: src/includes/class-viglet-turing-admin.php:196
-#: src/includes/class-viglet-turing-admin.php:333
+#: src/includes/class-viglet-turing-admin.php:334
 msgid "Search health"
 msgstr "Saúde da busca"
 
@@ -380,39 +380,39 @@ msgstr "Saúde da busca"
 msgid "Health"
 msgstr "Saúde"
 
-#: src/includes/class-viglet-turing-admin.php:316
+#: src/includes/class-viglet-turing-admin.php:317
 msgid "Indexing..."
 msgstr "Indexando..."
 
-#: src/includes/class-viglet-turing-admin.php:317
+#: src/includes/class-viglet-turing-admin.php:318
 msgid "Complete!"
 msgstr "Concluído!"
 
-#: src/includes/class-viglet-turing-admin.php:318
+#: src/includes/class-viglet-turing-admin.php:319
 msgid "Error"
 msgstr "Erro"
 
-#: src/includes/class-viglet-turing-admin.php:319
+#: src/includes/class-viglet-turing-admin.php:320
 msgid "Are you sure you want to delete all indexed content? This cannot be undone."
 msgstr "Tem certeza de que quer excluir todo o conteúdo indexado? Não é possível desfazer."
 
-#: src/includes/class-viglet-turing-admin.php:320
+#: src/includes/class-viglet-turing-admin.php:321
 msgid "Deleting..."
 msgstr "Excluindo..."
 
-#: src/includes/class-viglet-turing-admin.php:321
+#: src/includes/class-viglet-turing-admin.php:322
 msgid "All indexed content has been deleted."
 msgstr "Todo o conteúdo indexado foi excluído."
 
-#: src/includes/class-viglet-turing-admin.php:322
+#: src/includes/class-viglet-turing-admin.php:323
 msgid "Testing connection..."
 msgstr "Testando a conexão..."
 
-#: src/includes/class-viglet-turing-admin.php:323
+#: src/includes/class-viglet-turing-admin.php:324
 msgid "Total"
 msgstr "Total"
 
-#: src/includes/class-viglet-turing-admin.php:352
+#: src/includes/class-viglet-turing-admin.php:353
 msgid "The plugin's admin scripts are not built. Run npm ci && npm run build in the plugin's source folder, or install a release zip."
 msgstr "Os scripts de administração do plugin não foram gerados. Rode npm ci && npm run build na pasta de código-fonte do plugin, ou instale o zip de uma versão publicada."
 
@@ -652,9 +652,9 @@ msgstr "Indexação concluída. %d documentos indexados."
 msgid "Indexed %1$d of %2$d documents..."
 msgstr "%1$d de %2$d documentos indexados..."
 
-#: src/blocks/search/render.php:158
+#: src/blocks/search/render.php:161
 #: src/includes/class-viglet-turing-mapping.php:469
-#: src/includes/class-viglet-turing-native-search.php:968
+#: src/includes/class-viglet-turing-native-search.php:1004
 msgid "Site"
 msgstr "Site"
 
@@ -931,7 +931,7 @@ msgstr "Origem"
 msgid "Viglet Turing field"
 msgstr "Campo no Viglet Turing"
 
-#: src/blocks/search/render.php:155
+#: src/blocks/search/render.php:158
 #: assets/admin/mapping.js:330
 #: assets/admin/mapping.js:587
 #: assets/admin/mapping.js:924
@@ -1168,7 +1168,7 @@ msgstr "facetas"
 msgid "Suggestions"
 msgstr "Sugestões"
 
-#: src/admin/views/settings-page.php:655
+#: src/admin/views/settings-page.php:663
 msgid "Content to index"
 msgstr "Conteúdo a indexar"
 
@@ -1212,15 +1212,15 @@ msgstr "Mostrar menos"
 msgid "Show results"
 msgstr "Ver resultados"
 
-#: src/includes/class-viglet-turing-search-block.php:326
+#: src/includes/class-viglet-turing-search-block.php:335
 msgid "Relevance"
 msgstr "Relevância"
 
-#: src/includes/class-viglet-turing-search-block.php:327
+#: src/includes/class-viglet-turing-search-block.php:336
 msgid "Newest"
 msgstr "Mais recentes"
 
-#: src/includes/class-viglet-turing-search-block.php:328
+#: src/includes/class-viglet-turing-search-block.php:337
 msgid "Oldest"
 msgstr "Mais antigos"
 
@@ -1431,7 +1431,7 @@ msgstr "Verificar recursos de IA"
 msgid "Answer generated from this site"
 msgstr "Resposta gerada a partir deste site"
 
-#: src/blocks/search/parts/aimode.php:48
+#: src/blocks/search/parts/aimode.php:51
 #: src/blocks/search/parts/answer.php:24
 #: src/blocks/search/parts/answer.php:80
 msgid "Sources"
@@ -1824,12 +1824,12 @@ msgstr[0] "%d sugestão. Use as setas para cima e para baixo para escolhê-la."
 msgstr[1] "%d sugestões. Use as setas para cima e para baixo para escolher uma."
 
 #. translators: %d: how many results Turing found.
-#: src/blocks/search/render.php:176
-#: src/blocks/search/render.php:178
+#: src/blocks/search/render.php:179
+#: src/blocks/search/render.php:181
 #: src/includes/class-viglet-turing-native-search.php:355
 #: src/includes/class-viglet-turing-native-search.php:357
 #: src/includes/class-viglet-turing-native-search.php:848
-#: src/includes/class-viglet-turing-native-search.php:1120
+#: src/includes/class-viglet-turing-native-search.php:1156
 #, php-format
 msgid "%d result"
 msgid_plural "%d results"
@@ -1981,7 +1981,7 @@ msgstr "Filtrar pelo que você pediu:"
 msgid "Apply this filter"
 msgstr "Aplicar este filtro"
 
-#: src/blocks/search/render.php:156
+#: src/blocks/search/render.php:159
 msgid "Published"
 msgstr "Publicado"
 
@@ -2026,7 +2026,7 @@ msgid "Written by Viglet Turing’s language model from the saved post. Nothing 
 msgstr "Escrito pelo modelo de linguagem do Viglet Turing a partir do post salvo. Nada muda até você usá-lo e salvar."
 
 #: src/includes/class-viglet-turing-compare.php:71
-#: src/includes/class-viglet-turing-search-block.php:355
+#: src/includes/class-viglet-turing-search-block.php:364
 #: src/includes/class-viglet-turing-woocommerce.php:106
 #: src/includes/class-viglet-turing-woocommerce.php:138
 msgid "Price"
@@ -2074,18 +2074,18 @@ msgstr "Adicionar ao carrinho"
 
 #. translators: %s: the product's name.
 #: src/blocks/copilot/render.php:104
-#: src/blocks/search/render.php:146
+#: src/blocks/search/render.php:149
 #, php-format
 msgid "Add to cart: %s"
 msgstr "Adicionar ao carrinho: %s"
 
 #: src/blocks/copilot/render.php:110
-#: src/blocks/search/render.php:151
+#: src/blocks/search/render.php:154
 msgid "Added to your cart."
 msgstr "Adicionado ao seu carrinho."
 
 #: src/blocks/copilot/render.php:111
-#: src/blocks/search/render.php:152
+#: src/blocks/search/render.php:155
 msgid "It could not be added to the cart."
 msgstr "Não foi possível adicionar ao carrinho."
 
@@ -2374,7 +2374,7 @@ msgstr "Comparar"
 #. translators: %d: how many products, two to four.
 #: src/blocks/copilot/render.php:109
 #: src/blocks/related/render.php:56
-#: src/blocks/search/render.php:148
+#: src/blocks/search/render.php:151
 #, php-format
 msgid "Compare %d products"
 msgstr "Comparar %d produtos"
@@ -2382,7 +2382,7 @@ msgstr "Comparar %d produtos"
 #. translators: %s: a product's name.
 #: src/blocks/copilot/render.php:107
 #: src/blocks/related/render.php:162
-#: src/blocks/search/render.php:150
+#: src/blocks/search/render.php:153
 #, php-format
 msgid "Compare %s"
 msgstr "Comparar %s"
@@ -2565,6 +2565,7 @@ msgstr "Assistente do site em todas as páginas"
 
 #: src/blocks/assistant/render.php:17
 #: src/blocks/copilot/render.php:26
+#: src/includes/class-viglet-turing-assistant.php:89
 #: src/admin/js/assistant-block-editor.js:42
 #: src/admin/js/assistant-block-editor.js:78
 #: src/admin/js/copilot-block-editor.js:35
@@ -2581,7 +2582,7 @@ msgid "New conversation"
 msgstr "Nova conversa"
 
 #: src/blocks/assistant/render.php:83
-#: src/blocks/search/parts/aimode.php:27
+#: src/blocks/search/parts/aimode.php:30
 msgid "Conversation"
 msgstr "Conversa"
 
@@ -2595,7 +2596,7 @@ msgstr "Sua pergunta"
 
 #: src/blocks/assistant/render.php:44
 #: src/blocks/assistant/render.php:125
-#: src/blocks/search/parts/aimode.php:76
+#: src/blocks/search/parts/aimode.php:90
 msgid "Send"
 msgstr "Enviar"
 
@@ -2701,6 +2702,7 @@ msgid "Mode"
 msgstr "Modo"
 
 #: src/blocks/copilot/render.php:163
+#: src/blocks/search/parts/aimode.php:81
 msgid "Ask a question"
 msgstr "Fazer uma pergunta"
 
@@ -2729,7 +2731,7 @@ msgid "Undo"
 msgstr "Desfazer"
 
 #. translators: %s: the filters read from the visitor's sentence, comma-separated.
-#: src/blocks/search/render.php:139
+#: src/blocks/search/render.php:142
 #, php-format
 msgid "Understood: %s"
 msgstr "Entendido: %s"
@@ -2782,7 +2784,7 @@ msgstr "O site SN %s responde a buscas sem chave."
 msgid "Ask about %s"
 msgstr "Pergunte sobre %s"
 
-#: src/blocks/search/render.php:182
+#: src/blocks/search/render.php:185
 msgid "Reading your search…"
 msgstr "Lendo sua busca…"
 
@@ -3203,25 +3205,25 @@ msgid "Viglet Turing did not take the post."
 msgstr "O Viglet Turing não aceitou o post."
 
 #. translators: 1: posts done, 2: posts to do in all, 3: posts that failed.
-#: src/includes/class-viglet-turing-admin.php:326
+#: src/includes/class-viglet-turing-admin.php:327
 #, php-format
 msgid "Running in the background, so you can leave this page: %1$d of %2$d posts done, %3$d failed."
 msgstr "Rodando em segundo plano, então você pode sair desta página: %1$d de %2$d posts feitos, %3$d com falha."
 
 #. translators: 1: posts sent, 2: posts that failed.
-#: src/includes/class-viglet-turing-admin.php:328
+#: src/includes/class-viglet-turing-admin.php:329
 #, php-format
 msgid "Indexing complete: %1$d posts sent."
 msgstr "Indexação concluída: %1$d posts enviados."
 
 #. translators: 1: posts sent, 2: posts that failed.
-#: src/includes/class-viglet-turing-admin.php:330
+#: src/includes/class-viglet-turing-admin.php:331
 #, php-format
 msgid "The reindex ended with failures: %1$d sent, %2$d failed. Search health shows the errors."
 msgstr "A reindexação terminou com falhas: %1$d enviados, %2$d com falha. A Saúde da busca mostra os erros."
 
 #. translators: 1: posts sent, 2: posts that failed.
-#: src/includes/class-viglet-turing-admin.php:332
+#: src/includes/class-viglet-turing-admin.php:333
 #, php-format
 msgid "The reindex was cancelled after %1$d posts sent."
 msgstr "A reindexação foi cancelada depois de %1$d posts enviados."
@@ -3369,34 +3371,34 @@ msgstr "Outros sites que publicam neste site SN, um por linha: a chave do site e
 msgid "Include the sites this one also searches"
 msgstr "Incluir os sites em que este também busca"
 
-#: src/admin/views/settings-page.php:578
+#: src/admin/views/settings-page.php:586
 msgid "Find people, organisations and places in posts"
 msgstr "Encontrar pessoas, organizações e lugares nos posts"
 
-#: src/admin/views/settings-page.php:579
+#: src/admin/views/settings-page.php:587
 msgid "Viglet Turing's language model reads each post as it is indexed and lists the people, organisations and places it names, which the search block then offers as facets (label them on the Fields screen). Each post indexed is an LLM call. Needs generative AI, above: with it off, nothing is asked. Sent with the fields; posts indexed before get their names when they are reindexed."
 msgstr "O modelo de linguagem do Viglet Turing lê cada post ao indexá-lo e lista as pessoas, organizações e lugares que ele cita, que o bloco de busca então oferece como facetas (dê os rótulos na tela Campos). Cada post indexado é uma chamada ao LLM. Exige a IA generativa, acima: com ela desligada, nada é pedido. Enviado com os campos; os posts indexados antes recebem os nomes quando forem reindexados."
 
-#: src/admin/views/settings-page.php:581
+#: src/admin/views/settings-page.php:589
 msgid "Off until generative AI is turned on."
 msgstr "Desligado até que a IA generativa seja ligada."
 
-#: src/admin/views/settings-page.php:587
+#: src/admin/views/settings-page.php:595
 msgid "Name variants"
 msgstr "Variantes de nomes"
 
-#: src/admin/views/settings-page.php:593
+#: src/admin/views/settings-page.php:601
 msgid "One name per line: the name to show, a |, then the other ways posts write it, separated by ;. A post that writes a variant is listed under the name. Saved to Viglet Turing's Thesaurus for this site; posts already indexed follow once reindexed."
 msgstr "Um nome por linha: o nome a mostrar, uma |, e depois as outras formas como os posts o escrevem, separadas por ;. Um post que escreve uma variante é listado sob o nome. Salvo no Tesauro do Viglet Turing para este site; os posts já indexados acompanham quando forem reindexados."
 
 #. translators: %s: why Turing did not take the name variants.
-#: src/admin/views/settings-page.php:602
+#: src/admin/views/settings-page.php:610
 #, php-format
 msgid "Not saved to Viglet Turing: %s"
 msgstr "Não salvo no Viglet Turing: %s"
 
 #. translators: 1: how many names, 2: when they were saved.
-#: src/admin/views/settings-page.php:605
+#: src/admin/views/settings-page.php:613
 #, php-format
 msgid "%1$d name saved to Viglet Turing %2$s ago."
 msgid_plural "%1$d names saved to Viglet Turing %2$s ago."
@@ -3553,8 +3555,8 @@ msgstr "Lendo o conteúdo deste site…"
 msgid "Sources it used"
 msgstr "Fontes que usou"
 
-#: src/blocks/search/parts/aimode.php:26
-#: src/includes/class-viglet-turing-assistant.php:121
+#: src/blocks/search/parts/aimode.php:29
+#: src/includes/class-viglet-turing-assistant.php:218
 msgid "Answers are generated by AI from this site’s content and may be wrong. Check the sources they cite."
 msgstr "As respostas são geradas por IA a partir do conteúdo deste site e podem estar erradas. Confira as fontes que elas citam."
 
@@ -3575,7 +3577,7 @@ msgctxt "block description"
 msgid "A button that opens a conversation with Viglet Turing's chat: visitors ask in their own words and get an answer generated from this site's content, with the sources it used."
 msgstr "Um botão que abre uma conversa com o chat do Viglet Turing: os visitantes perguntam com suas próprias palavras e recebem uma resposta gerada a partir do conteúdo deste site, com as fontes que ela usou."
 
-#: src/includes/class-viglet-turing-search-block.php:374
+#: src/includes/class-viglet-turing-search-block.php:383
 #: src/admin/js/search-block-editor.js:123
 msgctxt "submit button"
 msgid "Search"
@@ -3598,11 +3600,11 @@ msgstr "Tudo"
 msgid "AI mode"
 msgstr "Modo IA"
 
-#: src/blocks/search/parts/aimode.php:62
+#: src/blocks/search/parts/aimode.php:65
 msgid "Suggested follow-ups"
 msgstr "Perguntas sugeridas"
 
-#: src/blocks/search/parts/aimode.php:68
+#: src/blocks/search/parts/aimode.php:80
 msgid "Ask a follow-up"
 msgstr "Faça outra pergunta"
 
@@ -3614,15 +3616,15 @@ msgstr "Uma aba Modo IA ao lado dos resultados transforma a busca numa conversa 
 msgid "Continue in AI mode"
 msgstr "Continuar no Modo IA"
 
-#: src/blocks/search/parts/aimode.php:32
+#: src/blocks/search/parts/aimode.php:35
 msgid "Filters read from the question:"
 msgstr "Filtros lidos na pergunta:"
 
-#: src/blocks/search/parts/aimode.php:44
+#: src/blocks/search/parts/aimode.php:47
 msgid "See these results"
 msgstr "Ver estes resultados"
 
-#: src/blocks/search/parts/aimode.php:39
+#: src/blocks/search/parts/aimode.php:42
 msgid "Ask again without this filter"
 msgstr "Perguntar de novo sem este filtro"
 
@@ -3753,7 +3755,7 @@ msgid "Apply them anyway"
 msgstr "Aplicar mesmo assim"
 
 #. translators: %s: the filters read from the visitor's sentence, comma-separated.
-#: src/blocks/search/render.php:143
+#: src/blocks/search/render.php:146
 #, php-format
 msgid "Nothing found with %s: showing results without it."
 msgstr "Nada encontrado com %s: mostrando resultados sem esse filtro."
@@ -3777,3 +3779,23 @@ msgstr "Ocultar um filtro com um único valor"
 #: src/admin/js/search-block-editor.js:201
 msgid "A filter whose results all share one value cannot narrow them. It still shows once a visitor has chosen it."
 msgstr "Um filtro em que todos os resultados têm o mesmo valor não os restringe. Ele ainda aparece depois que o visitante o escolhe."
+
+#: src/admin/views/settings-page.php:572
+msgid "The button opens"
+msgstr "O botão abre"
+
+#: src/admin/views/settings-page.php:574
+msgid "The chat panel, over the page"
+msgstr "O painel de conversa, sobre a página"
+
+#: src/admin/views/settings-page.php:575
+msgid "The search page in AI mode"
+msgstr "A página de busca no modo IA"
+
+#: src/admin/views/settings-page.php:577
+msgid "AI mode needs a search page whose Turing search block has AI mode on; without one, the button opens the panel. The search page offers the same first questions the panel would."
+msgstr "O modo IA precisa de uma página de busca cujo bloco de busca do Turing tenha o modo IA ligado; sem ela, o botão abre o painel. A página de busca oferece as mesmas primeiras perguntas que o painel ofereceria."
+
+#: src/blocks/search/parts/aimode.php:73
+msgid "Questions to start with"
+msgstr "Perguntas para começar"

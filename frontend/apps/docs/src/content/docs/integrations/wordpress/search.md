@@ -91,6 +91,9 @@ filters, results and pages parts step aside while AI mode shows. With chat off, 
 tab, and an AI mode link shows the results. Each answer is an LLM call. When the site's search
 page has AI mode on, the **Site assistant** offers **Continue in AI mode**: it opens that page
 in AI mode with the conversation so far, where each answer has room for its sources.
+Opened with no question (`mode=ai` and no query), AI mode asks for one: no AI notice until
+there is an answer, the box labelled **Ask a question**, and the Site assistant's first
+questions as buttons.
 
 **Citation numbers.** In the block's answer, in AI mode, in a research and in the **Site
 assistant**, each `[n]` in the text is a link to its source, and the citations are numbered 1, 2, 3 in the order the text

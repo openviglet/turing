@@ -126,6 +126,9 @@ $viglet_turing_state = array(
 	'aiStatus'          => '',
 	'aiThinking'        => __( 'Reading this site’s content…', 'viglet-turing-search' ),
 	'aiFailed'          => __( 'The assistant could not answer right now. Try again in a moment.', 'viglet-turing-search' ),
+	// AI mode before any question (Turing T1460): the first questions the Site assistant would
+	// offer on the post the visitor came from (`from`, which the launcher's link carries).
+	'aiStarters'        => empty( $attributes['aiMode'] ) ? array() : ( new Viglet_Turing_Assistant() )->ai_mode_suggestions( Viglet_Turing_Search_Block::from_post() ),
 	// The filters a sentence names (D170), and the names of the core fields they may filter.
 	'suggestEnabled'    => ! empty( $attributes['suggestFilters'] ),
 	'suggested'         => array(),

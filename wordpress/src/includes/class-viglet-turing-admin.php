@@ -257,6 +257,7 @@ class Viglet_Turing_Admin {
 		$sanitized['related_after']       = array_values( array_intersect( (array) ( $input['related_after'] ?? array() ), get_post_types( array( 'public' => true ) ) ) );
 		$sanitized['generative_ai']       = ! empty( $input['generative_ai'] ) ? 1 : 0;
 		$sanitized['assistant_launcher']  = ! empty( $input['assistant_launcher'] ) ? 1 : 0;
+		$sanitized['launcher_opens']      = 'ai_mode' === ( $input['launcher_opens'] ?? '' ) ? 'ai_mode' : 'panel';
 		$sanitized['entity_extraction']   = ! empty( $input['entity_extraction'] ) ? 1 : 0;
 		$sanitized['name_variants']       = Viglet_Turing_Entities::variants( (string) ( $input['name_variants'] ?? '' ) );
 		$sanitized['trending_block']      = Viglet_Turing_Trending::lines( (string) ( $input['trending_block'] ?? '' ) );

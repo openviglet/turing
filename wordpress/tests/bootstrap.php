@@ -14,3 +14,4 @@ require_once __DIR__ . '/phpstan-constants.php';
 require_once __DIR__ . '/stubs/class-wp-post.php';
 require_once __DIR__ . '/stubs/class-wp-error.php';
 require_once __DIR__ . '/stubs/class-wp-query.php';
+require_once __DIR__ . '/stubs/class-wp-block-type-registry.php';

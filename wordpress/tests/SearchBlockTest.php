@@ -71,7 +71,13 @@ final class SearchBlockTest extends PluginTestCase {
 		$this->assertMatchesRegularExpression( '/class="viglet-turing-search__modes"[^>]*hidden data-wp-bind--hidden="!state.aiAvailable"/', $html );
 		$this->assertStringContainsString( 'data-wp-on--click="actions.showAi"', $html );
 		$this->assertStringContainsString( 'data-wp-each--turn="state.aiTurns"', $html );
-		$this->assertMatchesRegularExpression( '/<label for="([^"]+)-ai-question">Ask a follow-up<\/label>\s*<input\s+type="text"\s+id="\1-ai-question"/', $html );
+		$this->assertMatchesRegularExpression( '/<label for="([^"]+)-ai-question">.*?<\/label>\s*<input\s+type="text"\s+id="\1-ai-question"/s', $html );
+		// Turing T1460: before any question, a question, not a follow-up, and no AI notice over
+		// an empty thread; the first questions wait for the script, which knows whether any exist.
+		$this->assertMatchesRegularExpression( '/<span hidden data-wp-bind--hidden="!state.aiAsked">Ask a follow-up<\/span>\s*<span data-wp-bind--hidden="state.aiAsked">Ask a question<\/span>/', $html );
+		$this->assertMatchesRegularExpression( '/class="viglet-turing-search__ai-generated" hidden data-wp-bind--hidden="!state.aiAsked"/', $html );
+		$this->assertMatchesRegularExpression( '/class="[^"]*viglet-turing-search__ai-starters"[^>]*hidden data-wp-bind--hidden="!state.aiStarting"/', $html );
+		$this->assertStringContainsString( 'data-wp-on--click="actions.aiStart"', $html );
 	}
 
 	/**

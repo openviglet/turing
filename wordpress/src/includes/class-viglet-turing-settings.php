@@ -98,6 +98,9 @@ class Viglet_Turing_Settings {
 		'name_variants'       => array(),
 		// The Site assistant's launcher on every page (D175); the block works without it.
 		'assistant_launcher'  => 0,
+		// What the launcher opens (Turing T1460): `panel`, the chat in a corner, or `ai_mode`, a
+		// link to the search page's AI mode, which keeps one conversation surface on the site.
+		'launcher_opens'      => 'panel',
 	);
 
 	/**

@@ -317,6 +317,15 @@ class Viglet_Turing_Search_Block {
 	}
 
 	/**
+	 * The post the visitor came from (`?from=`), which the Site assistant's launcher puts in its
+	 * link to AI mode (Turing T1460); 0 for none.
+	 */
+	public static function from_post(): int {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a public, read-only page parameter.
+		return absint( wp_unslash( $_GET['from'] ?? 0 ) );
+	}
+
+	/**
 	 * The orders Turing offers, by value.
 	 *
 	 * @return array<string, string>

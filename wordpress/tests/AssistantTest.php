@@ -17,6 +17,7 @@ final class AssistantTest extends PluginTestCase {
 
 	public function test_the_blocks_own_questions_come_first_one_per_line(): void {
 		Functions\expect( 'get_transient' )->never();
+		Functions\when( 'is_singular' )->justReturn( false );
 
 		$suggestions = ( new Viglet_Turing_Assistant( $this->settings() ) )->suggestions( "When does the grant close?\n\n  Where is the meeting?  \nWhen does the grant close?" );
 
@@ -25,6 +26,7 @@ final class AssistantTest extends PluginTestCase {
 
 	public function test_without_its_own_the_block_suggests_the_weeks_popular_searches(): void {
 		Functions\when( 'get_transient' )->justReturn( array( 'workshop', 'grant', 'meeting', 'tents', 'boots' ) );
+		Functions\when( 'is_singular' )->justReturn( false );
 
 		$suggestions = ( new Viglet_Turing_Assistant( $this->settings() ) )->suggestions( '' );
 
@@ -75,5 +77,141 @@ final class AssistantTest extends PluginTestCase {
 		$assistant->register();
 
 		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * Turing T1460: the search page as search_page() reads it, its block with AI mode on or off.
+	 *
+	 * @param bool $ai_mode Whether the page's search block has AI mode on.
+	 */
+	private function search_page_with( bool $ai_mode ): void {
+		Functions\when( 'get_permalink' )->alias( static fn ( $id ) => "https://example.org/?page_id=$id" );
+		Functions\when( 'get_post_status' )->justReturn( 'publish' );
+		Functions\when( 'get_post_field' )->justReturn( '<!-- the page -->' );
+		Functions\when( 'parse_blocks' )->justReturn(
+			array(
+				array(
+					'blockName'   => 'viglet-turing/search',
+					'attrs'       => $ai_mode ? array( 'aiMode' => true ) : array(),
+					'innerBlocks' => array(),
+				),
+			)
+		);
+		Functions\when( 'url_to_postid' )->justReturn( 12 );
+	}
+
+	/**
+	 * Turing T1460: the visitor is on this post.
+	 *
+	 * @param int $id The post's id.
+	 */
+	private function viewing( int $id ): void {
+		Functions\when( 'is_singular' )->justReturn( true );
+		Functions\when( 'get_queried_object' )->justReturn( new \WP_Post( array( 'ID' => $id ) ) );
+		Functions\when( 'has_block' )->justReturn( false );
+		\WP_Block_Type_Registry::$registered = array( Viglet_Turing_Assistant::BLOCK );
+	}
+
+	private function opens_ai_mode(): Viglet_Turing_Assistant {
+		return new Viglet_Turing_Assistant(
+			$this->settings(
+				array(
+					'assistant_launcher' => 1,
+					'launcher_opens'     => 'ai_mode',
+					'search_page'        => 12,
+				)
+			)
+		);
+	}
+
+	public function test_the_launcher_opens_the_panel_unless_the_site_asks_for_ai_mode(): void {
+		$this->search_page_with( true );
+		$this->viewing( 40 );
+
+		$this->assertSame( '', ( new Viglet_Turing_Assistant( $this->settings( array( 'search_page' => 12 ) ) ) )->ai_mode_link() );
+	}
+
+	public function test_a_launcher_set_to_ai_mode_links_there_naming_the_post_it_is_on(): void {
+		$this->search_page_with( true );
+		$this->viewing( 40 );
+		Functions\when( 'esc_url' )->returnArg();
+		Functions\expect( 'render_block' )->never();
+		Functions\expect( 'wp_enqueue_script_module' )->never();
+		Functions\expect( 'wp_enqueue_style' )->once()->with( 'viglet-turing-assistant-block' );
+
+		$assistant = $this->opens_ai_mode();
+		$this->assertSame( 'https://example.org/?page_id=12?mode=ai&from=40', $assistant->ai_mode_link() );
+
+		$assistant->enqueue();
+		ob_start();
+		$assistant->launcher();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'href="https://example.org/?page_id=12?mode=ai&from=40"', $html );
+		$this->assertStringContainsString( 'is-floating', $html );
+	}
+
+	public function test_a_launcher_set_to_ai_mode_is_the_panel_while_no_search_page_has_ai_mode(): void {
+		$this->search_page_with( false );
+		$this->viewing( 40 );
+		Functions\expect( 'render_block' )->once()->andReturn( '<div>the panel</div>' );
+		Functions\when( 'wp_kses' )->returnArg();
+		Functions\when( 'wp_kses_allowed_html' )->justReturn( array() );
+		Functions\expect( 'wp_enqueue_script_module' )->once()->with( 'viglet-turing/assistant-block' );
+		Functions\when( 'wp_enqueue_style' )->justReturn( null );
+
+		$assistant = $this->opens_ai_mode();
+		$this->assertSame( '', $assistant->ai_mode_link() );
+
+		$assistant->enqueue();
+		ob_start();
+		$assistant->launcher();
+		$this->assertSame( '<div>the panel</div>', ob_get_clean() );
+	}
+
+	public function test_the_ai_mode_page_itself_gets_no_launcher(): void {
+		$this->search_page_with( true );
+		$this->viewing( 12 );
+		Functions\expect( 'render_block' )->never();
+		Functions\expect( 'wp_enqueue_style' )->never();
+
+		$assistant = $this->opens_ai_mode();
+		$assistant->enqueue();
+		ob_start();
+		$assistant->launcher();
+		$this->assertSame( '', ob_get_clean() );
+	}
+
+	public function test_the_filter_has_the_last_word_on_the_questions_given_the_post(): void {
+		$this->viewing( 40 );
+		Functions\when( 'get_transient' )->justReturn( array( 'workshop' ) );
+		Filters\expectApplied( 'viglet_turing_assistant_suggestions' )
+			->once()
+			->with( array( 'workshop' ), \Mockery::on( static fn ( $post ) => $post instanceof \WP_Post && 40 === $post->ID ) )
+			->andReturn( array( ' When does the course start? ', '', 7, 'When does the course start?', 'Who teaches it?' ) );
+
+		$suggestions = ( new Viglet_Turing_Assistant( $this->settings() ) )->suggestions( '' );
+
+		$this->assertSame( array( 'When does the course start?', 'Who teaches it?' ), $suggestions, 'cleaned as the block\'s own lines are' );
+	}
+
+	public function test_ai_mode_offers_the_questions_of_the_post_the_visitor_came_from(): void {
+		$this->viewing( 12 );
+		Functions\when( 'get_transient' )->justReturn( array( 'workshop' ) );
+		Functions\when( 'get_post' )->alias( static fn ( $id ) => new \WP_Post( array( 'ID' => $id ) ) );
+		Functions\when( 'is_post_publicly_viewable' )->alias( static fn ( $post ) => 40 === $post->ID );
+		$seen = array();
+		Filters\expectApplied( 'viglet_turing_assistant_suggestions' )->andReturnUsing(
+			static function ( $questions, $post ) use ( &$seen ) {
+				$seen[] = $post instanceof \WP_Post ? $post->ID : null;
+				return $questions;
+			}
+		);
+		$assistant = new Viglet_Turing_Assistant( $this->settings() );
+
+		$this->assertSame( array( 'workshop' ), $assistant->ai_mode_suggestions( 40 ) );
+		$assistant->ai_mode_suggestions( 41 );
+		$assistant->ai_mode_suggestions( 0 );
+
+		$this->assertSame( array( 40, null, null ), $seen, 'a post nobody may read, or none, is no post: never the search page itself' );
 	}
 }

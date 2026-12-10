@@ -568,6 +568,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<small><?php esc_html_e( 'A button in the corner of every page opens a chat that answers from this site\'s content and lists the sources it used. It shows only while Viglet Turing\'s chat is on for this site. Without it, place the Site assistant block where you want it.', 'viglet-turing-search' ); ?></small>
 								</span>
 							</label>
+							<div class="viglet-turing-field">
+								<label for="launcher_opens"><?php esc_html_e( 'The button opens', 'viglet-turing-search' ); ?></label>
+								<select id="launcher_opens" name="<?php echo esc_attr( VIGLET_TURING_OPTION ); ?>[launcher_opens]" aria-describedby="launcher_opens_help">
+									<option value="panel" <?php selected( $settings['launcher_opens'], 'panel' ); ?>><?php esc_html_e( 'The chat panel, over the page', 'viglet-turing-search' ); ?></option>
+									<option value="ai_mode" <?php selected( $settings['launcher_opens'], 'ai_mode' ); ?>><?php esc_html_e( 'The search page in AI mode', 'viglet-turing-search' ); ?></option>
+								</select>
+								<p class="description" id="launcher_opens_help"><?php esc_html_e( 'AI mode needs a search page whose Turing search block has AI mode on; without one, the button opens the panel. The search page offers the same first questions the panel would.', 'viglet-turing-search' ); ?></p>
+							</div>
 							<label class="viglet-turing-toggle">
 								<input type="checkbox"
 										name="<?php echo esc_attr( VIGLET_TURING_OPTION ); ?>[entity_extraction]"

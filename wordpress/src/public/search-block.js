@@ -218,6 +218,18 @@ const recentMax = 5;
 
 const { state, actions } = store( 'viglet-turing/search', {
 	state: {
+		// Turing T1460: AI mode reads as a conversation only once one is under way.
+		get aiAsked() {
+			return state.aiTurns.length > 0;
+		},
+		// Before the first question, the ones the Site assistant would offer, as chips.
+		get aiStarting() {
+			return (
+				! state.aiAsked &&
+				! state.aiStreaming &&
+				( state.aiStarters || [] ).length > 0
+			);
+		},
 		// Compare on a product's card (D200), over the list every block shares (D212).
 		get canCompare() {
 			return compare.available;
@@ -799,6 +811,10 @@ const { state, actions } = store( 'viglet-turing/search', {
 		},
 		aiFollowup() {
 			aiAsk( getContext().followup );
+		},
+		// Turing T1460: a first question, chosen from the ones AI mode offers before any.
+		aiStart() {
+			aiAsk( getContext().starter );
 		},
 		// A left click, or a middle click opening it in a new tab.
 		resultClicked( event ) {

@@ -48,14 +48,15 @@ const escapers =
 	/^(?:esc_[a-z_]+|wp_kses(?:_post|_data)?|absint|intval|wp_json_encode|wp_nonce_field|get_submit_button)$/;
 // Request input read straight from a superglobal, per file: each is one the reviewers ask a
 // nonce for. The ones below are public, read-only search parameters (q, s, sort, fq, pg,
-// scope, the compare ids, the image id) that a nonce would break on shareable and cached
+// scope, the compare ids, the image id, and `from`, the post AI mode was opened from, whose
+// first questions it offers: Turing T1460) that a nonce would break on shareable and cached
 // URLs, and the reply to the review says so. A new read fails here until it is justified;
 // $_POST and $_REQUEST are never read (writes go through REST routes or the Settings API).
 const getReadsAllowed = {
 	'src/blocks/compare/render.php': 1,
 	'src/blocks/search/render.php': 1,
 	'src/includes/class-viglet-turing-native-search.php': 5,
-	'src/includes/class-viglet-turing-search-block.php': 3,
+	'src/includes/class-viglet-turing-search-block.php': 4,
 	'src/includes/class-viglet-turing-search.php': 3,
 };
 // REST routes open to anyone (`__return_true`), by file: each is a visitor's read, and the
