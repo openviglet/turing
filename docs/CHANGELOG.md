@@ -1992,6 +1992,7 @@
 
 - **T1447** — Lucene and Elasticsearch look a document up by id inside the search's partition, as Solr does, so a spotlight pins the indexed document once, with its indexed fields and title; a conformance row checks all three engines.
 - **T1448** — A new site has spotlights on, from the console or a manifest; the manifest declares spotlightWithResults, and the console marks spotlights not applied while it is off.
+- **T1455** — The WordPress search block draws a pinned document once: a spotlight the results already lead with (elevate, by referenceId or URL) gets no featured card, in the script and the server-drawn page.
 
 ## Block DE — Ranking expressions keep their effect on hybrid sites
 

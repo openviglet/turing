@@ -453,6 +453,12 @@ export interface TurStructuredSearchResponse {
    * declared neither, so only a legacy client could read them.
    */
   similar?: TurSimilarDocument[];
+  /**
+   * The documents the site's spotlights pin for the query. When the site shows
+   * spotlights with the results, a pinned document is also in `results`, first
+   * and marked `elevate`, matched by `referenceId` (its id) or its URL: a client
+   * that draws both should draw it once (T1455).
+   */
   spotlights?: TurSpotlightDocument[];
   /** T857 — present only when the request asked for `includeSortOptions`. */
   sortOptions?: TurSortOption[];

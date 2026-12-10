@@ -862,9 +862,45 @@ class Viglet_Turing_Native_Search {
 						'title'   => '' !== wp_strip_all_tags( (string) ( $spot['title'] ?? '' ) ) ? wp_strip_all_tags( (string) $spot['title'] ) : (string) $spot['url'],
 						'content' => wp_strip_all_tags( (string) ( $spot['content'] ?? '' ) ),
 					),
-					array_filter( (array) ( $response['spotlights'] ?? array() ), static fn ( $spot ) => ! empty( $spot['url'] ) )
+					array_filter(
+						self::featured_spotlights( (array) ( $response['spotlights'] ?? array() ), (array) ( $response['results']['document'] ?? array() ) ),
+						static fn ( $spot ) => ! empty( $spot['url'] )
+					)
 				)
 			),
+		);
+	}
+
+	/**
+	 * The spotlights to draw as featured cards (Turing T1455): not the ones the results already
+	 * lead with. With "spotlight with results" on, Turing puts a pinned document in the results,
+	 * marked `elevate`, and lists it in `spotlights` too. A spotlight is that document when its
+	 * `referenceId` is an elevated result's id, or else its URL is that result's. As
+	 * search.js's featuredSpotlights() does for the pages the script draws.
+	 *
+	 * @param array $spotlights The response's `spotlights`.
+	 * @param array $documents  The response's `results.document`.
+	 */
+	public static function featured_spotlights( array $spotlights, array $documents ): array {
+		$ids  = array();
+		$urls = array();
+		foreach ( $documents as $document ) {
+			if ( empty( $document['elevate'] ) ) {
+				continue;
+			}
+			$fields = (array) ( $document['fields'] ?? array() );
+			if ( '' !== (string) ( $fields['id'] ?? '' ) ) {
+				$ids[ (string) $fields['id'] ] = true;
+			}
+			if ( '' !== (string) ( $fields['url'] ?? '' ) ) {
+				$urls[ (string) $fields['url'] ] = true;
+			}
+		}
+		return array_values(
+			array_filter(
+				$spotlights,
+				static fn ( $spot ) => ! ( isset( $ids[ (string) ( $spot['referenceId'] ?? '' ) ] ) || isset( $urls[ (string) ( $spot['url'] ?? '' ) ] ) )
+			)
 		);
 	}
 

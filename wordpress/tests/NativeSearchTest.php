@@ -727,6 +727,59 @@ final class NativeSearchTest extends PluginTestCase {
 	 * A type whose cards show a mapped date and image draws them on the first page (D305),
 	 * with the card lines, and the card goes through viglet_turing_result_card.
 	 */
+	/**
+	 * Turing T1455: a pinned document the results already lead with (elevate) is drawn there
+	 * alone, matched by id and else by URL; a spotlight the page does not carry stays featured.
+	 */
+	public function test_a_spotlight_the_results_already_lead_with_is_not_drawn_twice(): void {
+		$documents  = array(
+			array(
+				'elevate' => true,
+				'fields'  => array(
+					'id'  => 'wp:post:7',
+					'url' => 'https://example.org/cultural-space/',
+				),
+			),
+			array(
+				'elevate' => true,
+				'fields'  => array(
+					'id'  => 'other',
+					'url' => 'https://example.org/library/',
+				),
+			),
+			array(
+				'elevate' => false,
+				'fields'  => array(
+					'id'  => 'wp:post:9',
+					'url' => 'https://example.org/theatre/',
+				),
+			),
+		);
+		$spotlights = array(
+			array(
+				'referenceId' => 'wp:post:7',
+				'url'         => 'https://example.org/cultural-space/',
+			),
+			array( 'url' => 'https://example.org/library/' ),
+			array(
+				'referenceId' => 'wp:post:9',
+				'url'         => 'https://example.org/theatre/',
+			),
+			array(
+				'referenceId' => 'wp:post:11',
+				'url'         => 'https://example.org/museum/',
+			),
+		);
+
+		$featured = Viglet_Turing_Native_Search::featured_spotlights( $spotlights, $documents );
+
+		$this->assertSame(
+			array( 'https://example.org/theatre/', 'https://example.org/museum/' ),
+			array_column( $featured, 'url' )
+		);
+		$this->assertSame( $spotlights, Viglet_Turing_Native_Search::featured_spotlights( $spotlights, array() ) );
+	}
+
 	public function test_the_first_page_draws_a_types_card_date_image_and_lines(): void {
 		$options = array(
 			'viglet_turing_mapping' => array(

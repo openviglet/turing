@@ -32,8 +32,6 @@
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
-- 📋 **T1455** (deps: —) **The search block draws a spotlit document twice, as the featured card and again as the first result** — The reader sees the same page twice at the top of every spotlit search, though the API returns it once. → §CXCVIII.1
-
 ## Block DG — Lucene search answers any query a visitor types
 
 - 📋 **T1457** (deps: —) **A long sentence on a site with synonyms fails /search/query with 500: the facet drill-down hits Lucene's clause limit** — One sentence a visitor types turns the whole results page into an error, though the main path already falls back without synonyms (T1304). → §CXCIX.1

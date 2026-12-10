@@ -1291,6 +1291,38 @@ export function readingFilters( applied, before ) {
 }
 
 /**
+ * The spotlights to draw as featured cards (Turing T1455): not the ones the results already
+ * lead with. With "spotlight with results" on, Turing puts a pinned document in the results,
+ * first and marked `elevate`, and lists it in `spotlights` too; drawn from both, the reader
+ * saw it twice. A spotlight is the same document when its `referenceId` is an elevated
+ * result's id, or else its URL is that result's. A page that does not carry the pinned
+ * document (page 2, or the setting off) keeps its featured card. The server's
+ * Viglet_Turing_Native_Search does the same for the first page it draws.
+ *
+ * @param {Array<{url?: string, referenceId?: string}>}               spotlights The response's spotlights.
+ * @param {Array<{url?: string, elevate?: boolean, fields?: Object}>} documents  The page's results, as Turing sends them.
+ * @return {Array} The spotlights the results do not already show.
+ */
+export function featuredSpotlights( spotlights, documents ) {
+	const elevated = ( documents || [] ).filter( ( d ) => d?.elevate );
+	const ids = new Set(
+		elevated.map( ( d ) => String( d.fields?.id ?? '' ) ).filter( Boolean )
+	);
+	const urls = new Set(
+		elevated
+			.map( ( d ) => String( d.fields?.url ?? d.url ?? '' ) )
+			.filter( Boolean )
+	);
+	return ( spotlights || [] ).filter(
+		( spot ) =>
+			! (
+				( spot.referenceId && ids.has( String( spot.referenceId ) ) ) ||
+				( spot.url && urls.has( String( spot.url ) ) )
+			)
+	);
+}
+
+/**
  * The facets to show, in the block's order and, when it asks, without one that has a single
  * value and nothing chosen in it (Turing T1443): it cannot narrow anything. The order is
  * stable: a facet the order does not name keeps its place among the rest. The server's

@@ -26,6 +26,7 @@ import {
 	citationParts,
 	citedSources,
 	documentType,
+	featuredSpotlights,
 	formatCardDate,
 	isAiPaused,
 	isRateLimited,
@@ -2498,8 +2499,12 @@ function sync( s ) {
 		( Math.max( 1, Number( s.request?.page ) || 1 ) - 1 ) *
 		( Number( s.request?.rows ) || state.perPage );
 	state.results = s.documents.map( ( d, i ) => card( d, offset + i + 1 ) );
-	// Promoted results (Search tuning, D172): set for the query in Turing, shown first.
-	state.spotlights = ( response?.spotlights || [] )
+	// Promoted results (Search tuning, D172): set for the query in Turing, shown first, unless
+	// the results already lead with them (T1455).
+	state.spotlights = featuredSpotlights(
+		response?.spotlights,
+		s.documents.map( ( d ) => d.raw )
+	)
 		.filter( ( spot ) => spot.url )
 		.map( ( spot ) => ( {
 			url: siteUrl( spot.url, spot.referenceId ),

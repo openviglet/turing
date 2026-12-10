@@ -2597,36 +2597,6 @@ neighbours as before.
 
 ## CXCVIII Spotlights reach search on every engine and every new site
 
-### CXCVIII.1 A pinned document shows once on the search block's page (T1455)
-
-Setup: an education site (SN site `educacao`) on embedded Lucene, Turing e14802b, the
-WordPress plugin from the same checkout, `spotlightWithResults` on, and a spotlight that
-pins the page "Cultural Space" for the term "espaço cultural".
-
-`POST /api/sn/educacao/search/query` with `{"q": "espaço cultural", "rows": 10}` returns
-the pinned page once in the results, first, with `elevate: true` (T1444), and again in
-the `spotlights` array: `TurSNDocumentResponse` adds it to the documents and
-`TurSNSearchProcess.responseSpotlights` lists it. The search block draws both:
-
-- `.viglet-turing-search__spotlights > .viglet-turing-search__result--featured`, built
-  from `spotlights` (`search-block.js` `sync`, and the server-drawn first page in
-  `class-viglet-turing-native-search.php`);
-- `.viglet-turing-search__results > .viglet-turing-search__result`, the same URL as the
-  first hit.
-
-The same holds for every spotlit query checked.
-
-Expected: the block shows a pinned document once. The featured card drops a spotlight
-whose document the results already carry with `elevate: true`, matched by id and then by
-URL, in the script and in the server-drawn page alike. Skipping it in the list instead
-would break the count and the result numbering. The wire keeps both arrays, which other
-clients read; the SDK's `spotlights` type says its documents can also be in the results.
-
-Tests: a spotlit query shows the document once; a page where the pinned document is not
-in the results (page 2, or `spotlightWithResults` off) keeps the featured card.
-
-Workaround in the consumer: none. Its interaction tests read only the first result.
-
 ## CXCIX Lucene search answers any query a visitor types
 
 ### CXCIX.1 The facet drill-down past the clause limit (T1457)

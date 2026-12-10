@@ -566,6 +566,8 @@ If a spotlight references a document by its indexed ID and that document exists 
 
 A document appears once per page. When a query matches several spotlights that pin the same document (the same `referenceId`, or the same link when there is none), it is shown at the best of their positions. When the engine also returns a pinned document as an organic result on the same page, only the pinned copy is kept.
 
+The response also lists the pinned documents in `spotlights`, so a pinned document arrives twice: in the results, marked `elevate: true`, and in `spotlights`. A client that draws both should draw it once, matching a spotlight to an elevated result by `referenceId` (the result's `id`) or by URL. The WordPress search block does this: a pinned document the page already leads with gets no featured card, and on a page that does not carry it (page 2, or **Spotlight with Results** off) the featured card stays.
+
 ```text
 Search request: "annual report"
                     │
