@@ -27,6 +27,7 @@
 ## Block DF — Hybrid search answers about as fast as lexical
 
 - 📋 **T1453** (deps: —) **On an MLT site in a hybrid mode every search re-embeds each result's text to cluster duplicates, seconds per query** — Ten embeds per page on a CPU embedder turn a 0.1 s hybrid search into 2.5 to 9 s, while responseTime still says about 100 ms. → §CXCVI.3
+- 📋 **T1454** (deps: —) **Ranking expressions applied after hybrid fusion reorder only the requested page, so rows changes what comes first** — An upcoming event the expression should lift is first with rows=200 and absent with rows=12, so a ranking rule depends on page size. → §CXCVI.4
 
 ## Done when — T1184
 

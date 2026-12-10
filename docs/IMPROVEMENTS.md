@@ -2538,4 +2538,30 @@ Workaround in the consumer: its lab setup sets `mlt = 0` after the manifest, whi
 it the lexical MoreLikeThis fallback of related content. The consumer's FI227 removes it
 when this ships.
 
+### CXCVI.4 Expressions after fusion see a candidate window wider than the page (T1454)
+
+Setup: the education site of CXCVI.1 (SN site `educacao`, embedded Lucene,
+`HYBRID_RRF`), Turing e14802b, with `snHybridRankingExpressions` on (T1449) and one
+ranking expression, "upcoming first": condition `upcoming` on `evento_ate`, weight 5.
+
+Measured on 2026-12-10 with `GET /api/sn/educacao/search?q=palestra`:
+
+- `rows=12`: twelve news posts, no event at all;
+- `rows=200`: the one upcoming event (ends 2027-01-17) is first.
+
+`TurRagHybridRankingService.fuseTimed` fuses and then applies the expressions over the
+BM25 page only ("fusion can only reorder what BM25 returned"), and that page is `rows`
+long. A document the expression should lift but whose lexical rank falls outside the
+page never reaches page one, however strong the expression is after fusion. The result
+depends on how many rows the client asked for, which a ranking rule should not.
+
+Expected: the hybrid stage fuses over a candidate window wider than the page (the vector
+stage already reads `VECTOR_TOP_K` 50), applies the expressions there, and then cuts the
+page, so `rows=10` and `rows=200` agree on the first ten.
+
+Workaround in the consumer: the expression's weight raised from 5 to 20, which lifts the
+event into the BM25 page before fusion. It works for the queries checked (palestra,
+exposição, seminário) and would fail for an event with a weaker lexical match. The
+consumer's FI219 records it.
+
 ## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
