@@ -87,7 +87,12 @@ import lombok.extern.slf4j.Slf4j;
 public class TurRagHybridRankingService implements TurSNHybridRankingService {
 
     /** Vector candidate depth for the semantic pass before fusion. */
-    private static final int VECTOR_TOP_K = 50;
+    static final int VECTOR_TOP_K = 50;
+    /**
+     * T1459 — the deepest vector pass: the hybrid candidate window's own maximum, so a
+     * window of up to that many candidates gets a semantic rank for each of them.
+     */
+    static final int VECTOR_TOP_K_MAX = 1000;
     /** T1103 — most documents semantic recall adds to one page. */
     static final int RECALL_MAX = 10;
     /** T1103 — the similarity a vector hit must clear to be recalled when the site sets none. */
@@ -400,6 +405,15 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
         }
     }
 
+    /**
+     * T1459 — how many neighbours the vector pass asks for: {@link #VECTOR_TOP_K} for a
+     * page of that size or less, as before, and as many as the candidates past it, up to
+     * {@link #VECTOR_TOP_K_MAX}, so a deep window is not ranked by keywords alone past 50.
+     */
+    static int vectorDepth(int candidates) {
+        return Math.clamp(candidates, VECTOR_TOP_K, VECTOR_TOP_K_MAX);
+    }
+
     private List<TurSEResult> fuseTimed(TurSNSite turSNSite, Locale locale, String query, List<TurSEResult> page,
             Function<List<String>, List<TurSEResult>> recall, Map<String, Long> stages) {
         boolean recallOn = recall != null && isSemanticRecallEnabled(turSNSite);
@@ -425,7 +439,7 @@ public class TurRagHybridRankingService implements TurSNHybridRankingService {
             // (facets/pagination stay BM25-derived). Capture 1-based semantic rank.
             SearchRequest.Builder request = SearchRequest.builder()
                     .query(query)
-                    .topK(VECTOR_TOP_K)
+                    .topK(vectorDepth(page.size()))
                     .similarityThreshold(0.0);
             // T1133 — a partitioned key's vector pass ranks only its partition's points,
             // so neither a recalled document nor the top-K depth comes from another one.

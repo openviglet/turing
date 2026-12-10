@@ -2512,29 +2512,6 @@ vector store comes first.
 Workaround in the consumer: none. The consumer's FI223 records these numbers and waits
 on this line before setting a latency target.
 
-### CXCVI.6 The hybrid vector pass reaches as deep as the candidates (T1459)
-
-`TurRagHybridRankingService.fuseTimed` asks the vector store for `VECTOR_TOP_K` (50)
-neighbours of the query over the whole site collection, then keeps those that are on the
-page. A document on the page but outside those 50 gets no semantic rank, so fusion
-places it by its keyword rank alone.
-
-With a page of ten that is rarely felt: the page's documents are usually among the 50.
-With a hybrid candidate window (T1454) of 100 or more, or `rows` above 50, the documents
-past the vector top 50 are reordered by BM25 only, and the vector weight means less the
-deeper the window goes.
-
-Expected:
-- the vector pass asks for `max(VECTOR_TOP_K, candidates)` neighbours, capped (the window's
-  own maximum, 1000), so every candidate the vector search would rank can get its rank;
-- or, where the store can (`TurStoredVectorSearch`, T1453), score each candidate's stored
-  vector against the query's embedding directly, which costs one embed and no neighbour
-  search depth at all.
-
-Behaviour stays the same for a page of 50 or fewer. Tests: a window of 100 whose 80th
-keyword result is the nearest vector hit is lifted to the top; a page of 10 asks for 50
-neighbours as before.
-
 ## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
 
 ## CXCVIII Spotlights reach search on every engine and every new site

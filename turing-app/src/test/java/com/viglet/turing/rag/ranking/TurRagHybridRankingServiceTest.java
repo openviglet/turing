@@ -220,6 +220,49 @@ class TurRagHybridRankingServiceTest {
         assertThat(searched.getValue().getFilterExpression().toString()).contains("site_key").contains("blog-a");
     }
 
+    /** T1459 — a window deeper than 50 asks the vector pass for every candidate. */
+    @Test
+    void aDeepWindowsVectorPassReachesItsLastCandidate() {
+        when(ragContextBuilder.build(anyString(), anyString(), anyString())).thenReturn(Optional.of(infra()));
+        // The nearest vector hit is the 80th keyword result: only a pass deeper than 50 sees it.
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenAnswer(call -> {
+            SearchRequest asked = call.getArgument(0);
+            return asked.getTopK() >= 80 ? List.of(Document.builder().id("D80").text("").build()) : List.of();
+        });
+        List<TurSEResult> window = new ArrayList<>();
+        for (int i = 1; i <= 100; i++) {
+            window.add(result("D" + i));
+        }
+
+        List<TurSEResult> fused = service.fuse(siteWithMode(TurSNRankingMode.HYBRID_RRF), Locale.ENGLISH,
+                "query", window);
+
+        ArgumentCaptor<SearchRequest> searched = ArgumentCaptor.forClass(SearchRequest.class);
+        verify(vectorStore).similaritySearch(searched.capture());
+        assertThat(searched.getValue().getTopK()).isEqualTo(100);
+        assertThat(fused.getFirst().getFields()).containsEntry(TurSNFieldName.ID, "D80");
+    }
+
+    /** T1459 — a page of 50 or fewer asks for 50 neighbours, as before; the depth is capped. */
+    @Test
+    void aShortPageAsksForTheDefaultDepth() {
+        when(ragContextBuilder.build(anyString(), anyString(), anyString())).thenReturn(Optional.of(infra()));
+        when(vectorStore.similaritySearch(any(SearchRequest.class)))
+                .thenReturn(List.of(Document.builder().id("B").text("").build()));
+        List<TurSEResult> page = new ArrayList<>();
+        for (int i = 1; i <= 10; i++) {
+            page.add(result(i == 2 ? "B" : "D" + i));
+        }
+
+        service.fuse(siteWithMode(TurSNRankingMode.HYBRID_RRF), Locale.ENGLISH, "query", page);
+
+        ArgumentCaptor<SearchRequest> searched = ArgumentCaptor.forClass(SearchRequest.class);
+        verify(vectorStore).similaritySearch(searched.capture());
+        assertThat(searched.getValue().getTopK()).isEqualTo(TurRagHybridRankingService.VECTOR_TOP_K);
+        assertThat(TurRagHybridRankingService.vectorDepth(5000))
+                .isEqualTo(TurRagHybridRankingService.VECTOR_TOP_K_MAX);
+    }
+
     // ---- fuse reordering --------------------------------------------------
 
     @Test

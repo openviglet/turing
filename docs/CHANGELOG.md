@@ -2006,6 +2006,7 @@
 - **T1453** — Duplicate clustering is its own hybrid switch (genAi.duplicateClustering, console, Java SDK), copied once from mlt on upgrade and off on new sites; turning MLT on no longer clusters.
 - **T1454** — A hybrid site can set a candidate window (genAi.hybridCandidateWindow, console, Java SDK): fusion, rerank and expressions order the same results whatever rows is, and each page is cut from that order.
 - **T1458** — PgVector, Chroma and Milvus read a stored vector by id and search from a vector, so a neighbour lookup for an indexed seed embeds nothing on every shipped store.
+- **T1459** — The hybrid vector pass asks for as many neighbours as there are candidates (50 at least, 1,000 at most), so a deep window keeps a vector rank for every document.
 
 ## Block DG — Lucene search answers any query a visitor types
 

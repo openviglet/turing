@@ -26,8 +26,6 @@
 
 ## Block DF — Hybrid search answers about as fast as lexical
 
-- 📋 **T1459** (deps: —) **The hybrid vector pass ranks only its top 50 neighbours, so a page or window past 50 orders the rest by keywords alone** — A candidate window of 100 or more (T1454) loses the vector rank for half its results, so the vector weight fades the deeper the window goes. → §CXCVI.6
-
 ## Block DD — Spotlights reach search on every engine and every new site
 
 ## Block DG — Lucene search answers any query a visitor types

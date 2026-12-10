@@ -388,7 +388,7 @@ By default hybrid ranking reorders the page it is asked for, so the order depend
 - A page that starts past the window keeps the keyword order, and a page that runs over the window's end continues in keyword order after it.
 - `numFound`, facet counts and pagination stay as the engine gave them. [Semantic recall](#semantic-recall) still adds its documents to the first page only.
 
-A larger window ranks more consistently but costs more per search: the engine returns more results and the vector pass and reranker see all of them. Set it in the console (**Hybrid candidate window** on the Generative AI page), with `"hybridCandidateWindow"` in the manifest's [`genAi`](#generative-ai) block, or from Java with `TurSNManifestGenAi.keepAgent().withHybridCandidateWindow(100)`. `0` keeps the page-only ordering.
+A larger window ranks more consistently but costs more per search: the engine returns more results and the vector pass and reranker see all of them. The vector pass asks for at least 50 neighbours, and for as many as there are candidates past that (up to 1,000), so every document in a deep window can get its vector rank, not only the first 50. Set it in the console (**Hybrid candidate window** on the Generative AI page), with `"hybridCandidateWindow"` in the manifest's [`genAi`](#generative-ai) block, or from Java with `TurSNManifestGenAi.keepAgent().withHybridCandidateWindow(100)`. `0` keeps the page-only ordering.
 
 ### Semantic recall
 
