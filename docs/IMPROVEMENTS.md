@@ -39,6 +39,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DF — Hybrid search answers about as fast as lexical
 
+## Block DD — Spotlights reach search on every engine and every new site
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2565,3 +2567,30 @@ exposição, seminário) and would fail for an event with a weaker lexical match
 consumer's FI219 records it.
 
 ## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
+
+## CXCVIII Spotlights reach search on every engine and every new site
+
+### CXCVIII.1 A pinned document shows once on the search block's page (T1455)
+
+Setup: an education site (SN site `educacao`) on embedded Lucene, Turing e14802b, the
+WordPress plugin from the same checkout, `spotlightWithResults` on, and a spotlight that
+pins the page "Cultural Space" for the term "espaço cultural".
+
+`POST /api/sn/educacao/search/query` with `{"q": "espaço cultural", "rows": 10}` returns
+the pinned page once, first, with `elevate: true` (T1444 holds on the API). The search
+block's page draws it twice:
+
+- `.viglet-turing-search__spotlights > .viglet-turing-search__result--featured`, the
+  featured card built from the spotlight widget;
+- `.viglet-turing-search__results > .viglet-turing-search__result`, the same URL as the
+  first hit.
+
+The same holds for every spotlit query checked ("biblioteca", "espaço cultural",
+"exposições no espaço cultural"). The reader sees the same page twice at the top.
+
+Expected: the block shows a pinned document once. Either the featured card drops the hit
+that the results list already carries with `elevate: true`, or the list skips the
+document the featured card shows, keeping the count right.
+
+Workaround in the consumer: none. Its interaction tests read only the first result, so
+they tolerate the copy.
