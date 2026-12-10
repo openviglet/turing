@@ -21,6 +21,7 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1456** (deps: —) **The assistant widget shows the server's [n] rank, so an answer cites [7] with one source listed and no way to match them** — A marker naming no visible source reads as a broken citation, and T1440 fixed this everywhere but the chat widget. → §CLXXXII.80
 
 ## Block CY — Filters from a sentence say what visitors say
 

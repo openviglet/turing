@@ -2412,6 +2412,33 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.80 Assistant widget citation numbering (T1456)
+
+Found on an education site (`educacao`) running the WordPress plugin's assistant block,
+whose AI suite (the consumer's FI222) checks every answer.
+
+T1440 renumbered `[n]` to 1..n in citation order in the SDKs, React TuringAnswer and the
+search block (answer, AI mode, research), but not in the assistant widget.
+`public/assistant.js` renders `message.content` with the server's rank in each marker.
+`sourcesOf()` lists only the cited sources, in an unnumbered `<ul
+class="viglet-turing-assistant__sources">`.
+
+Three real questions:
+
+- library opening hours → "... das 8h às 21h30 [7]." with one source listed;
+- deadline to request a leave of absence → "... trinta dias ... [3]." with one source listed;
+- books the press published → markers up to [27] with 26 sources listed.
+
+A marker that names no visible source reads as a broken citation, and the list gives no
+way to match a marker to its source.
+
+Expected: T1440's rule. Markers are renumbered 1..n in the order the text first cites
+them, each one links to its source, and the list is numbered to match. A marker whose
+source is absent is dropped. The wire keeps the server's rank.
+
+No workaround in the consumer. Its suite now fails any answer whose `[n]` has no source
+n, and FI222 waits on this line.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
