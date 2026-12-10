@@ -298,6 +298,7 @@ public class TurSNSiteFieldExtAPI {
         existing.setRequired(payload.getRequired());
         existing.setDefaultValue(payload.getDefaultValue());
         existing.setSearchWeight(TurSNSearchWeight.valid(payload.getSearchWeight()));
+        existing.setFoldByThesaurus(payload.getFoldByThesaurus());
         existing.setSnType(payload.getSnType());
 
         if (payload.getFacetLocales() != null) {

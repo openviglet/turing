@@ -396,6 +396,28 @@ export const SNSiteFieldForm: React.FC<Props> = ({ snSiteId, snField, isNew, onD
                     </FormItemTwoColumns>
                   )}
                 />
+                {/* Fold by Thesaurus (T1461) */}
+                <FormField
+                  control={form.control}
+                  name="foldByThesaurus"
+                  render={({ field }) => (
+                    <FormItemTwoColumns className="w-full">
+                      <FormItemTwoColumns.Left>
+                        <FormItemTwoColumns.Label>{t("forms.snField.foldByThesaurus")}</FormItemTwoColumns.Label>
+                        <FormItemTwoColumns.Description>
+                          {t("forms.snField.foldByThesaurusDesc")}
+                        </FormItemTwoColumns.Description>
+                      </FormItemTwoColumns.Left>
+                      <FormItemTwoColumns.Right>
+                        <GradientSwitch
+                          checked={field.value === true}
+                          onCheckedChange={(checked) => field.onChange(checked)}
+                        />
+                      </FormItemTwoColumns.Right>
+                      <FormMessage />
+                    </FormItemTwoColumns>
+                  )}
+                />
                 {/* Highlighting Switch */}
                 <FormField
                   control={form.control}

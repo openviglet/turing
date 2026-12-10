@@ -2414,32 +2414,6 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
-### CLXXXII.82 Mapped author fields split and fold names (T1461)
-
-A site maps a book's authors from post meta as a STRING facet. The plugin now splits
-that line into names (`separator`, `strip`: the first half of this task). What is left
-is the fold: archive records write "Lima, Ana" where posts write "Ana Lima", and the
-manifest declares a post's `author` and an OAI-PMH or DSpace record's `author` as one
-facet (D326). The fold to a preferred label (`TurSNEntityIndexer.preferred`) runs only
-on the `entity_*` values the LLM fills: one LLM call per document for a field that is
-already structured.
-
-What is left, in order:
-
-1. Turing: a field option on `TurSNSiteFieldExt`, `foldByThesaurus` (column, Liquibase
-   change in `sn/`, the field DTO and the console's field form), read by an index-time
-   enricher beside `TurSNEntityIndexer` in `TurSNProcessQueue.index(...)`. Each value the
-   site's Thesaurus recognises whole, for the document's locale, is written as its
-   preferred label, through one helper extracted from the entity indexer and used by both.
-   A value with exactly one comma and no match is retried as "Name Surname"; still no
-   match, it is kept as sent. Any connector gets it.
-2. viglet-core: `VigletFieldSpec` declares `foldByThesaurus` (as VC1 did `searchWeight`), a
-   release, and Turing's manifest converges it onto the field ext.
-3. Plugin: `variants: true` on a mapped facet declares that option in the manifest.
-
-Tests: one comma only, no partial match, a locale with no selected microthesaurus, a
-field without the option indexed byte for byte as before.
-
 ### CLXXXII.83 The launcher's AI mode link waits for chat to be on (T1462)
 
 T1460 made the Site assistant's corner button a link to the search page's AI mode when
@@ -2455,6 +2429,29 @@ to the panel, which would show nothing either.
 
 Tests: an e2e in `tests/e2e/site/assistant.spec.mjs` with chat off sees no button, and
 with it on a link to `mode=ai`.
+
+### CLXXXII.84 Declare a field's Thesaurus fold in the manifest (T1463)
+
+T1461 shipped the fold as a field option: a field ext marked `foldByThesaurus` (console
+field form, `TurSNSiteFieldExt`) has each value rewritten at index time to the preferred
+label of the one term it names in full, with a "Surname, Name" retry
+(`TurSNThesaurusFoldIndexer`, `TurThesaurusFold`). The WordPress plugin splits a mapped
+STRING into names (`separator`, `strip`).
+
+What is left is declaring the option from a source instead of the console, so a site
+that provisions its fields through the manifest (`POST /api/sn/manifest`) gets the fold
+with the fields:
+
+1. viglet-core: `VigletFieldSpec` declares `foldByThesaurus` (as VC1 did `searchWeight`),
+   and a release carries it. This is a separate repository published to GitHub Packages,
+   so this line waits on that release.
+2. Turing: `TurSNManifestMapper` converges the key onto the field ext; the planner diff
+   reports it as a non-breaking change.
+3. Plugin: `variants: true` on a mapped facet declares the option in the manifest the
+   plugin sends.
+
+Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
+the console as it is.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 

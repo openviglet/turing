@@ -82,6 +82,7 @@ class TurSNSiteFieldExtDtoTest {
                 1,
                 "default",
                 3f,
+                true,
                 turSNSite);
 
         assertThat(dto.getId()).isEqualTo("id-123");
@@ -105,6 +106,7 @@ class TurSNSiteFieldExtDtoTest {
         assertThat(dto.getEnabled()).isEqualTo(1);
         assertThat(dto.getRequired()).isEqualTo(1);
         assertThat(dto.getDefaultValue()).isEqualTo("default");
+        assertThat(dto.getFoldByThesaurus()).isTrue();
         assertThat(dto.getTurSNSite()).isEqualTo(turSNSite);
     }
 

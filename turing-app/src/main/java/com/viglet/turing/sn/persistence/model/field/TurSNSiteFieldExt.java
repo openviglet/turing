@@ -143,6 +143,13 @@ public class TurSNSiteFieldExt implements Serializable {
      */
     @Column
     private Float searchWeight;
+    /**
+     * T1461 — write each value the site's Thesaurus recognises whole as the term's
+     * preferred label at index time, so a name's variants are one facet value.
+     * {@code null} or {@code false} indexes the values as sent.
+     */
+    @Column
+    private Boolean foldByThesaurus;
 
     // bi-directional many-to-one association to TurSNSite
     // @NotFound(IGNORE): tolerate orphaned rows whose sn_site_id points to a

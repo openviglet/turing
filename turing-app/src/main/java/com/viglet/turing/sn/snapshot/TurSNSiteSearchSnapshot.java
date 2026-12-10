@@ -59,7 +59,7 @@ public record TurSNSiteSearchSnapshot(
      * T898 / §LXXI.1 — an enabled field, as every scalar the entity carries.
      *
      * <p>The other views here project only what is read. This one deliberately
-     * carries <strong>all twenty-one</strong> scalars, because its consumers do
+     * carries <strong>all twenty-two</strong> scalars, because its consumers do
      * not read it — they hand it on. `TurSNFacetDefinition` exposes the entity,
      * `TurSNSiteFieldExtDto` copies twenty properties off it, and three finders
      * take it as a query parameter, so the shape that reaches them has to be the
@@ -83,7 +83,7 @@ public record TurSNSiteSearchSnapshot(
             Integer facetPosition, Boolean secondaryFacet, Boolean showAllFacetItems,
             TurSNFieldType snType, TurSEFieldType type,
             int multiValued, int facet, int hl, int mlt, int enabled, int required,
-            String defaultValue, Float searchWeight) implements Serializable {
+            String defaultValue, Float searchWeight, Boolean foldByThesaurus) implements Serializable {
         @Serial
         private static final long serialVersionUID = 1L;
     }

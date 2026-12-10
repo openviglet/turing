@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- ⏳ **T1461** (deps: —) **A mapped author field cannot be split into names or folded by the name variants without LLM extraction** — Names still fold only through LLM extraction: Turing's foldByThesaurus field option, its viglet-core manifest key, and the plugin's variants. → §CLXXXII.82
 - 📋 **T1462** (deps: T1460 ✅) **The launcher's link to AI mode shows while chat is off and leads to an empty results page** — The panel hides until chat is on; the link is drawn on the server, which never asks. → §CLXXXII.83
 
 ## Block CY — Filters from a sentence say what visitors say
@@ -53,14 +52,12 @@
   in the section, a fresh rows per run, after the stage the [SN-HYBRID] warning names is
   bounded.
 
-## Done when — T1461
+## Done when — T1463
 
-- **A field ext with foldByThesaurus writes recognised values as preferred labels** An
-  index-time test: "Lima, Ana" and a USED_FOR variant land as the term's label, an
-  unmatched value and a field without the option are kept as sent.
-- **The manifest and the plugin's variants: true declare the fold** Needs a viglet-core
-  release whose VigletFieldSpec carries foldByThesaurus; a manifest test then converges
-  it, and the plugin sends it for a mapped facet with variants: true.
+- **The manifest and the plugin's variants: true declare the fold** A manifest field
+  carrying foldByThesaurus marks the field ext after provisioning, and a plugin facet
+  with variants: true sends that key; a manifest without the key leaves a console-marked
+  field as it is.
 
 ## Non-goals (do NOT add as tasks)
 

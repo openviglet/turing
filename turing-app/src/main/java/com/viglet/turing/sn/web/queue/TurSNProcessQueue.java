@@ -87,6 +87,8 @@ public class TurSNProcessQueue {
     private final com.viglet.turing.sn.kb.TurSNThesaurusEnrichment turSNMicrothesaurusIndexer;
     /** T1228 — the people, organisations and places a document names, by the site's LLM. */
     private final com.viglet.turing.sn.entity.TurSNEntityIndexer turSNEntityIndexer;
+    /** T1461 — fields whose values fold to the Thesaurus's preferred labels, with no LLM. */
+    private final com.viglet.turing.sn.kb.TurSNThesaurusFoldIndexer turSNThesaurusFoldIndexer;
     private final com.viglet.turing.sn.checksum.TurSNChecksumIndexer turSNChecksumIndexer;
     private final TurSNSearchCacheEvictor turSNSearchCacheEvictor;
     private final TurSNProcessQueue self;
@@ -108,6 +110,7 @@ public class TurSNProcessQueue {
             TurSNGeminiMediaIndexer turSNGeminiMediaIndexer,
             com.viglet.turing.sn.kb.TurSNThesaurusEnrichment turSNMicrothesaurusIndexer,
             com.viglet.turing.sn.entity.TurSNEntityIndexer turSNEntityIndexer,
+            com.viglet.turing.sn.kb.TurSNThesaurusFoldIndexer turSNThesaurusFoldIndexer,
             com.viglet.turing.sn.checksum.TurSNChecksumIndexer turSNChecksumIndexer,
             TurSNSearchCacheEvictor turSNSearchCacheEvictor,
             @org.springframework.context.annotation.Lazy TurSNProcessQueue self,
@@ -132,6 +135,7 @@ public class TurSNProcessQueue {
         this.turSNGeminiMediaIndexer = turSNGeminiMediaIndexer;
         this.turSNMicrothesaurusIndexer = turSNMicrothesaurusIndexer;
         this.turSNEntityIndexer = turSNEntityIndexer;
+        this.turSNThesaurusFoldIndexer = turSNThesaurusFoldIndexer;
         this.turSNChecksumIndexer = turSNChecksumIndexer;
         this.turSNSearchCacheEvictor = turSNSearchCacheEvictor;
         this.self = self;
@@ -521,6 +525,9 @@ public class TurSNProcessQueue {
         // T1228 — the people, organisations and places the document names, found by the
         // site's LLM into the entity facets (opt-in; no-op otherwise). Never throws.
         turSNEntityIndexer.enrich(turSNSite, turSNJobItem.getLocale(), attributes);
+        // T1461 — a field marked foldByThesaurus is written as the Thesaurus's preferred
+        // labels, so a name's variants are one facet value (opt-in; no-op otherwise).
+        turSNThesaurusFoldIndexer.enrich(turSNSite, turSNJobItem.getLocale(), attributes);
         // T1034 / §XX.19 — carry the source-computed checksum onto the document so
         // the index inventory can report exact content identity, not just a date.
         // No checksum on the job item is byte-for-byte the legacy path.

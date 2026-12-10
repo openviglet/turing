@@ -216,7 +216,7 @@ public class TurSNSiteSearchSnapshotService {
                 field.getShowAllFacetItems(), field.getSnType(), field.getType(),
                 field.getMultiValued(), field.getFacet(), field.getHl(), field.getMlt(),
                 field.getEnabled(), field.getRequired(), field.getDefaultValue(),
-                field.getSearchWeight());
+                field.getSearchWeight(), field.getFoldByThesaurus());
     }
 
     /**
@@ -237,6 +237,7 @@ public class TurSNSiteSearchSnapshotService {
                 .hl(view.hl()).mlt(view.mlt()).enabled(view.enabled())
                 .required(view.required()).defaultValue(view.defaultValue())
                 .searchWeight(view.searchWeight())
+                .foldByThesaurus(view.foldByThesaurus())
                 .turSNSite(site)
                 .build();
     }

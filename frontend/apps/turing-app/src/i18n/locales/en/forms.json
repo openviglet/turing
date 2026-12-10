@@ -889,6 +889,8 @@
       "searchWeight": "Search weight",
       "searchWeightDesc": "How much a query match in this field counts, from 1 to 100. Set Title to 3 so a title match outranks the same word in the body. Empty means 1.",
       "searchWeightRange": "Search weight must be between 1 and 100, or empty.",
+      "foldByThesaurus": "Fold names by the Thesaurus",
+      "foldByThesaurusDesc": "Index each value the site's Thesaurus recognises, a variant or a name written surname first (Lima, Ana), as the term's preferred label, so one person is one facet value. Applies to documents indexed from now on.",
       "multiValue": "Multi Value",
       "multiValueDesc": "Allows this field to store multiple values (e.g., tags).",
       "highlightingLabel": "Highlighting",

@@ -96,6 +96,17 @@ A thesaurus does nothing until a site opts in. Open a **Semantic Navigation Site
 
 Re-index (or index new content) after enabling, so documents pick up the expansion.
 
+### Folding a field's values to preferred labels
+
+A field written by hand, such as an author list, spells one thing several ways: `Machado de Assis`, `Assis, Machado de`, `MACHADO DE ASSIS`. Its facet then shows three entries for one person. Turn on **Fold by Thesaurus** on the field (Semantic Navigation site → **Fields** → the field) and Viglet Turing rewrites each of its values to the preferred label of the term it names before the document is indexed:
+
+- A value folds only when the **whole value** is one term's surface form: its preferred label or a variation, or, with **Include synonyms** on, a non-preferred term that points at it with `use`. A value that only contains a term is kept as it was.
+- A value written as `Surname, Name` is tried again as `Name Surname` when it does not match as written.
+- A value that matches no term, or matches more than one, is kept with its spaces collapsed.
+- On a multi-valued field, two values that fold to the same label are written once.
+
+The fold uses the microthesauri the site selected for the document's locale, whether or not **Enable expansion** is on. Add the variant spellings to a term as variations, then re-index. When the site has no microthesaurus for that locale, the values are indexed unchanged.
+
 ---
 
 ## Related-concept suggestions

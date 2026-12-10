@@ -50,8 +50,8 @@ import com.viglet.turing.sn.persistence.repository.genai.TurSNSiteGenAiRepositor
 import com.viglet.turing.sn.field.TurSNFieldProvisioner;
 import com.viglet.turing.sn.kb.TurSNRecognitionDictionaries;
 import com.viglet.turing.sn.kb.TurRecognitionDictionary;
-import com.viglet.turing.sn.kb.TurRecognizedTerm;
 import com.viglet.turing.sn.kb.TurTextNormalizer;
+import com.viglet.turing.sn.kb.TurThesaurusFold;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -186,7 +186,7 @@ public class TurSNEntityIndexer {
             if (StringUtils.isBlank(trimmed) || !occursIn(foldedText, trimmed)) {
                 continue;
             }
-            kept.add(preferred(trimmed, dictionary));
+            kept.add(TurThesaurusFold.fold(trimmed, dictionary));
             if (kept.size() >= MAX_VALUES_PER_KIND) {
                 break;
             }
@@ -211,15 +211,6 @@ public class TurSNEntityIndexer {
             }
             from = at + 1;
         }
-    }
-
-    /** The Thesaurus term's label when the dictionary recognises {@code value} as exactly one term. */
-    private static String preferred(String value, TurRecognitionDictionary dictionary) {
-        if (dictionary == null || dictionary.isEmpty()) {
-            return value;
-        }
-        Collection<TurRecognizedTerm> terms = dictionary.recognize(value);
-        return terms.size() == 1 ? terms.iterator().next().label() : value;
     }
 
     /** The site agent's LLM (lowest id, as agent chat picks it), else the Default AI Agent's. */

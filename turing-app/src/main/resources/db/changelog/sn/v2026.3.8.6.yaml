@@ -1,0 +1,19 @@
+# T1461 - a field whose values are written as the Thesaurus's preferred labels at index
+# time. Null, as on every existing field, indexes the values as sent.
+databaseChangeLog:
+  - changeSet:
+      id: v2026.3.8.6-sn-site-field-ext-fold-by-thesaurus
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: sn_site_field_ext
+                columnName: foldByThesaurus
+      changes:
+        - addColumn:
+            tableName: sn_site_field_ext
+            columns:
+              - column:
+                  name: foldByThesaurus
+                  type: boolean

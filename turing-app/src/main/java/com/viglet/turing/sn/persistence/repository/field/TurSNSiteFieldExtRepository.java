@@ -60,6 +60,9 @@ public interface TurSNSiteFieldExtRepository extends JpaRepository<TurSNSiteFiel
 
 	List<TurSNSiteFieldExt> findByTurSNSiteAndHlAndEnabled(TurSNSite turSNSite, int hl, int enabled);
 
+	/** T1461 — the enabled fields whose values fold to the Thesaurus's preferred labels. */
+	List<TurSNSiteFieldExt> findByTurSNSiteAndFoldByThesaurusTrueAndEnabled(TurSNSite turSNSite, int enabled);
+
 	List<TurSNSiteFieldExt> findByTurSNSiteAndMltAndEnabled(TurSNSite turSNSite, int mlt, int enabled);
 
 	List<TurSNSiteFieldExt> findByTurSNSiteAndRequiredAndEnabled(TurSNSite turSNSite, int required, int enabled);

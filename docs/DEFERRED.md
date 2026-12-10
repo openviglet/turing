@@ -26,6 +26,7 @@
 - ⏸ **T1257** (deps: T1251 ✅, T1254 ✅, T1255 ✅) **The plugin video is not on the plugin docs, the README or the release, and no page carries its transcript** — set aside (Needs GitHub's web editor.): Left: the README player, via GitHub's editor, and the videos and captions on the release. → §CLXXXII.7
 - ⏸ **T1259** (deps: T1252 ✅) **The plugin's Site assistant renders only text and citations, so chat flow choices, forms and slots cannot run in it** — set aside (Needs a chat flow in the demo's Turing.): A Playwright flow case against the demo store, once its Turing has a chat flow. → §CLXXXII.9
 - ⏸ **T1400** (deps: —) **A site in Portuguese gets the directory's plugin in English: its pt_BR strings are not on translate.wordpress.org** — set aside (Needs the owner's WordPress.org account: PTE role, .po import.): The --wporg zip drops the bundled pt_BR. → §CLXXXII.42
+- ⏸ **T1463** (deps: T1461 ✅) **A field's Thesaurus fold cannot be declared in the manifest, only set in the console** — set aside (Waits on a viglet-core release declaring foldByThesaurus.): A site provisioning fields from a source still marks each folding field by hand. → §CLXXXII.84
 
 ## Block CY — Filters from a sentence say what visitors say
 

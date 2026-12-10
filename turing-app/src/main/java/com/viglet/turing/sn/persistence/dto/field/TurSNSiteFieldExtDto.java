@@ -62,6 +62,7 @@ public class TurSNSiteFieldExtDto {
     private int required;
     private String defaultValue;
     private Float searchWeight;
+    private Boolean foldByThesaurus;
     private TurSNSite turSNSite;
 
     @Tolerate
@@ -91,6 +92,7 @@ public class TurSNSiteFieldExtDto {
         this.required = turSNSiteFieldExt.getRequired();
         this.defaultValue = turSNSiteFieldExt.getDefaultValue();
         this.searchWeight = turSNSiteFieldExt.getSearchWeight();
+        this.foldByThesaurus = turSNSiteFieldExt.getFoldByThesaurus();
         this.turSNSite = turSNSiteFieldExt.getTurSNSite();
     }
 

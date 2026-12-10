@@ -21,6 +21,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * T671 / §XL (Block AQ) — an immutable, compiled recognition dictionary for one
@@ -84,6 +85,27 @@ public final class TurRecognitionDictionary {
             }
         }
         return byId.values();
+    }
+
+    /**
+     * T1461 — the one term whose surface form is the whole of {@code value}, its
+     * spaces collapsed; empty when none is, or when two terms share that form. A
+     * term found inside a longer value ("Ana Lima" in "Ana Lima e Rui Costa") is not
+     * the value, so it is never answered here.
+     */
+    public Optional<TurRecognizedTerm> recognizeWhole(String value) {
+        if (value == null || value.isBlank() || surfaceFormCount == 0) {
+            return Optional.empty();
+        }
+        String text = value.strip().replaceAll("\\s+", " ");
+        String folded = TurTextNormalizer.fold(text);
+        Map<String, TurRecognizedTerm> byId = new LinkedHashMap<>();
+        for (TurAhoCorasick.Hit<SurfacePattern> hit : automaton.search(folded)) {
+            if (hit.start() == 0 && hit.end() == folded.length() && matchesFlags(text, hit.payload())) {
+                byId.putIfAbsent(hit.payload().term().termId(), hit.payload().term());
+            }
+        }
+        return byId.size() == 1 ? Optional.of(byId.values().iterator().next()) : Optional.empty();
     }
 
     /** True when the [start, end) span is not glued to an adjacent word character. */

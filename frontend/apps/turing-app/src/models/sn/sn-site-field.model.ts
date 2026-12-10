@@ -28,4 +28,6 @@ export type TurSNSiteField = {
   hl: number;
   /** T1065 — query-match multiplier for this field, 1–100; null means 1. */
   searchWeight?: number | null;
+  /** T1461: index each value the site's Thesaurus recognises as its preferred label. */
+  foldByThesaurus?: boolean | null;
 };

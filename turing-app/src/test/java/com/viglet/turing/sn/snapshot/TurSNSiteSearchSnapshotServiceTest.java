@@ -309,7 +309,7 @@ class TurSNSiteSearchSnapshotServiceTest {
             declared.set(original, sampleFor(declared.getType(), declared.getName(), nth));
             scalars.add(declared);
         }
-        assertThat(scalars).as("the entity must still have scalars to copy").hasSize(22);
+        assertThat(scalars).as("the entity must still have scalars to copy").hasSize(23);
 
         TurSNSiteFieldExt rebuilt = TurSNSiteSearchSnapshotService.toEntity(
                 TurSNSiteSearchSnapshotService.toView(original), site());
