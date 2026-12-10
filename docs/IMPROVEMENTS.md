@@ -41,6 +41,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
+## Block DG — Lucene search answers any query a visitor types
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2621,3 +2623,38 @@ document the featured card shows, keeping the count right.
 
 Workaround in the consumer: none. Its interaction tests read only the first result, so
 they tolerate the copy.
+
+## CXCIX Lucene search answers any query a visitor types
+
+### CXCIX.1 The facet drill-down past the clause limit (T1457)
+
+Found on an education site (`educacao`) on embedded Lucene with HYBRID_RRF, about 20
+synonym groups and the WordPress search block. The consumer's FI224 is a request from
+the site's library: the sentence "preciso do documento para criar normas da abnt" has to
+find the ABNT formatting manual.
+
+`GET /api/sn/educacao/search?q=<that sentence>` answers 200, with the manual first. The
+search block's `POST /api/sn/educacao/search/query` for the same sentence answers 500,
+and the page reads "A busca está indisponível no momento". The log:
+
+```
+IndexSearcher$TooManyNestedClauses: Query contains too many nested clauses; maxClauseCount is set to 1024
+  at TurLuceneResultProcessor.getResults(TurLuceneResultProcessor.java:108)
+  at TurLucene.lambda$retrieveFacetLuceneFromSN$1(TurLucene.java:161)
+  at TurLuceneSearchEnginePlugin.retrieveFacetResults(TurLuceneSearchEnginePlugin.java:207)
+```
+
+T1304 made the main path (`TurLucene` around line 96) catch `TooManyClauses` and search
+again without the site's synonyms. `retrieveFacetLuceneFromSN`, the per-facet
+drill-down, builds the same query with no such fallback. One long sentence through it
+fails the whole response, so the visitor gets an error page instead of the results the
+main path already found.
+
+Expected: every path that builds the site query (the facet drill-down, custom facets,
+the wildcard retry, autocomplete) falls back the way T1304 does, and a single facet that
+still fails is dropped with a warning rather than failing the response. A test with a
+synonym set and a sentence past 1024 clauses, through `/search/query` with facets on,
+answers 200.
+
+No workaround in the consumer. Its interaction gate holds the sentence and fails until
+this ships.
