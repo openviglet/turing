@@ -2414,6 +2414,33 @@ it. The readme is a separate project and gets the same import. After that, keepi
 `.po` in this repository in step is a release step: a new string is translated there and
 imported, or translated directly on translate.wordpress.org.
 
+### CLXXXII.81 The launcher opens the search page's AI mode (T1460)
+
+An education site runs `assistant_launcher` on and a search page with AI mode
+(`/busca/`). The owner wants the floating "Pergunte a este site" button to open the
+search page in AI mode, not the panel. `Viglet_Turing_Assistant::launcher()` always
+draws the panel; the only way to AI mode is the panel's `continueInAiMode()`, after a
+question.
+
+The search page already accepts it: `/busca/?mode=ai` with no `q` opens on the Modo IA
+tab with the question field. But that empty state reads as a conversation in progress:
+
+- the answer card ("Resposta da IA" and the disclaimer) is drawn with no answer in it;
+- the field is captioned "Faça outra pergunta" ("Ask another question") before any question;
+- no first questions are offered, while the assistant panel shows its suggested questions
+  (the `viglet_turing_assistant_questions` the site filters per page type).
+
+What the plugin should do:
+
+1. A setting beside `assistant_launcher`, "the launcher opens": the panel (today) or the
+   search page's AI mode. In the second, the launcher is a link to the AI mode page
+   (`aiModePage`) with `mode=ai`, and the panel's script and style are not loaded.
+2. The AI mode with no question: no empty answer card, the field captioned "Faça uma
+   pergunta" / "Ask a question", and the first questions the assistant would suggest for the
+   page the visitor came from, as chips that ask on click.
+
+Workaround on the consumer side: none written. The consumer's FI line waits on this one.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
