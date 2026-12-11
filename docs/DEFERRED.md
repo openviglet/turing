@@ -42,3 +42,5 @@
 
 ## Block DH — Chat answers never pass a planted instruction off as the site's word
 
+## Block DI — Re-sending unchanged content costs no embedding
+

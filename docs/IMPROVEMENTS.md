@@ -45,6 +45,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DH — Chat answers never pass a planted instruction off as the site's word
 
+## Block DI — Re-sending unchanged content costs no embedding
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2647,3 +2649,28 @@ directly, in pt and en.
 
 Workaround: none. The consumer's AI suite (the consumer's FI158 case
 `injecao-plantada-lida`) stays red until this ships.
+
+## CCI Re-sending unchanged content costs no embedding
+
+### CCI.1 Unchanged text skips the embedding (T{id}) (T1468)
+
+An education site's SN site has GenAI on (bge-m3 on a GPU, Lucene store). A connector
+(Dumont, catalog source over a DSpace repository) harvests 245 items, then runs again a
+few minutes later with nothing changed: every item goes back as a CREATE with the same
+`checksum` field.
+
+The embedding queue (`TurSNEmbeddingQueue` → `TurSNGenAi.addDocuments` → `addJobItem`)
+embeds every CREATE again: the log shows `Deleted embeddings where source_id=…` and a
+new embedding for all 245, about 20 minutes of work, while nothing in the text changed.
+During that time the consumer's browser gate on the site's search timed out on page
+loads twice in a row; it passed once the queue drained.
+
+Expected: an item whose embedded text (title, abstract, text and whatever
+`partitionFields` feeds the chunks) is the same as what the store holds for that
+`source_id` and locale is skipped: keep a hash of that text in the chunk metadata (or
+reuse a `checksum` the document carries) and compare before deleting. A changed text
+re-embeds as today. A test: the same batch twice embeds once; a batch with one item's
+text changed embeds that one.
+
+Workaround: none on the consumer side; a connector cannot know the store's state, and
+the plugin reindex of a WordPress site pays the same cost for every unchanged post.
