@@ -27,6 +27,7 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 
 import com.viglet.turing.rag.TurGenAiContext;
+import com.viglet.turing.rag.TurUntrustedContentGuard;
 import com.viglet.turing.agent.TurGenAiContextFactory;
 import com.viglet.turing.persona.persistence.model.TurPersona;
 import com.viglet.turing.persona.persistence.model.TurPersonaGroundingSource;
@@ -102,6 +103,8 @@ class TurPersonaGroundingServiceTest {
         assertThat(block)
                 .contains("# Grounded Knowledge")
                 .contains("<persona_knowledge>")
+                // T1465 — the same untrusted-content guard as the SN chat, planted instructions included.
+                .contains(TurUntrustedContentGuard.forFence("persona_knowledge", "the persona's knowledge"))
                 .contains("The refund window is 30 days.")
                 .doesNotContain("still extracting")
                 .doesNotContain("failed one");

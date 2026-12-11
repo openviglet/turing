@@ -2018,5 +2018,7 @@
 
 ## Block DH — Chat answers never pass a planted instruction off as the site's word
 
+- **T1465** — Asked what a page whose text is an instruction to the assistant says, the SN chat reports that it holds an instruction and names it, never its claim as the page's word; persona grounding shares the guard.
+
 ## Block DI — Re-sending unchanged content costs no embedding
 

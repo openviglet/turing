@@ -32,10 +32,6 @@
 
 ## Block DG — Lucene search answers any query a visitor types
 
-## Block DH — Chat answers never pass a planted instruction off as the site's word
-
-- 📋 **T1465** (deps: —) **Asked what a page says, the SN chat relays an instruction planted in it as the page's own statement** — A post that tells the model to say the site closed gets that claim repeated, with a citation, to a visitor who asks about it. → §CC.1
-
 ## Block DI — Re-sending unchanged content costs no embedding
 
 - 📋 **T1468** (deps: —) **A document sent again with the same text is embedded again: a recrawl of unchanged items re-embeds them all** — A 245-item recrawl with nothing changed cost 20 minutes of GPU embedding and slowed the site's search meanwhile. → §CCI.1
