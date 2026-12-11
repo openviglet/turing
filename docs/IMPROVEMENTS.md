@@ -2282,30 +2282,31 @@ here of what already works.
 
 ### CLXIX.5 A manifest fills missing facet labels on existing fields (T1469)
 
-A connector declares facet labels per locale in its manifest fields (`facetName`, a
+A connector declares facet labels per locale in its manifest fields (`facetName`: a
 `default` key plus one key per locale). `TurSNFieldProvisioner.ensureField` writes them
-only when it creates the field. On a field that already exists there are two outcomes,
-and neither fits a connector that ships labels later:
+only when it creates the field. On a field that already exists, neither outcome fits a
+connector that ships labels later:
 
-- without `convergeFields` the labels are ignored, so a site provisioned before the
-  connector carried labels keeps showing field names ("Advisors", "Community") on a
-  site in another language;
-- with `convergeFields`, `convergeField` calls `replaceFacetLocales`: the ext's labels
-  become exactly the declared ones, deleting a label an operator set in the console and
-  a locale the manifest does not name.
+- without `convergeFields` the labels are ignored, so a site provisioned earlier keeps
+  showing field names on a site in another language;
+- with `convergeFields`, `replaceFacetLocales` makes the labels exactly the declared
+  ones, deleting an operator's console label and any locale the manifest omits, and
+  `convergeField` also resets `facet`, `required` and `description`.
 
-Dumont is the first case (its structured sources gain labels under Dumont D380); any
-connector adding labels after its first release meets it.
+Any connector that adds labels after its first release meets it; Dumont's catalog
+sources were the first.
 
-Expected: an opt-in on the manifest request (for example `fillFacetLabels`) under which,
-for an existing field, each declared locale label is written only where the ext has no
-label for that locale, and the `default` label only where `facetName` is empty. Nothing
-an operator set is changed, and no locale is removed. The dry-run plan reports the
-labels it would add. `convergeFields` keeps its meaning. The Java SDK's `TurSNManifest`
-builder carries the flag.
+Expected: an opt-in request flag (`fillFacetLabels`) served by a new
+`TurSNFieldProvisioner.fillFacetLabels(site, spec)` beside `convergeField`, so the
+indexing queue's `ensureField` calls can reuse it later. For each ext of the field, a
+declared locale label is written only where that locale has none (locales compared
+canonically, as `localeLabels` does), and `default` only where `facetName` is null or
+blank. Nothing else changes. A filled field is listed in `fieldsChanged`; the dry-run
+plan names the labels it would add. With `convergeFields` also set, convergence wins.
+The Java SDK's `TurSNManifest` builder and the manifest docs page carry the flag.
 
-Tests: an ext with no labels gains the declared ones; an ext with an operator's pt_BR
-label keeps it and gains only the missing en_US; a re-post is a no-op; without the flag
+Tests: an unlabelled ext gains the labels; an operator's pt_BR label stays while en_US
+is added; a re-post is a no-op; with both flags convergence applies; without the flag
 nothing changes.
 
 ## CLXX People, themes and places extracted at import, as facets
