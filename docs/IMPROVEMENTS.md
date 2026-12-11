@@ -2487,6 +2487,33 @@ AI mode markup carries the filtered text.
 
 Workaround: none; the consumer's FI230 ships with the generic note in AI mode.
 
+### CLXXXII.87 Synonym names stay within the column (T{id}) (T1467)
+
+An education site keeps its synonyms in a versioned file and converges them through the
+plugin's tuning class (`Viglet_Turing_Tuning::add_synonym( $terms )`), from WP-CLI. A
+group of four names for the same school:
+
+`["elsp", "escola livre de sociologia e política", "escola", "fundação escola de
+sociologia e política"]`
+
+The plugin names the synonym `Viglet_Turing_Tuning::PREFIX` ("WordPress: ") plus the
+terms joined by commas, 104 characters here. Turing answers HTTP 500, and its log shows
+`DataIntegrityViolationException: Value too long for column "name CHARACTER
+VARYING(100)"` on `insert into sn_site_synonym`. The plugin reports only "O Viglet
+Turing respondeu HTTP 500".
+
+Two faults: Turing turns an over-long name into an unhandled 500 instead of a 400 that
+says which field and its limit, and the plugin builds a name from the terms with no
+bound, so a group of long phrases can never be saved.
+
+Expected: the synonym API validates `name` (and `input`) length and answers 400 with the
+limit; the plugin bounds the name it derives (the prefix plus terms cut at a word
+boundary, with an ellipsis, under the limit) while the terms go whole in `input`, and
+still recognizes its own rows by the prefix. A test on each side: a 120-character group
+saves, and a direct API call with a 101-character name gets a 400.
+
+Workaround: the consumer's group dropped its fourth term to fit (the consumer's FI160).
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
