@@ -35,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.viglet.turing.commons.se.TurSEPartition;
+import com.viglet.turing.shared.utils.TurColumnLengthGuard;
 import com.viglet.turing.sn.persistence.dto.spotlight.TurSNSiteSpotlightDto;
 import com.viglet.turing.sn.persistence.mapper.spotlight.TurSNSiteSpotlightMapper;
 import com.viglet.turing.sn.persistence.model.TurSNSite;
@@ -213,6 +214,10 @@ public class TurSNSiteSpotlightAPI {
                 .forEach(term -> term.setTurSNSiteSpotlight(turSNSiteSpotlightEdit));
         turSNSiteSpotlight.getTurSNSiteSpotlightDocuments()
                 .forEach(document -> document.setTurSNSiteSpotlight(turSNSiteSpotlightEdit));
+        // T1467 — a name or term past its column is a 400 naming it, not the database's 500.
+        TurColumnLengthGuard.check("Spotlight", turSNSiteSpotlightEdit);
+        turSNSiteSpotlightEdit.getTurSNSiteSpotlightTerms()
+                .forEach(term -> TurColumnLengthGuard.check("Spotlight term", term));
         turSNSiteSpotlightRepository.save(turSNSiteSpotlightEdit);
         return turSNSiteSpotlightEdit;
     }

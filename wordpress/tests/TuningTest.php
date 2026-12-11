@@ -90,6 +90,39 @@ final class TuningTest extends PluginTestCase {
 	}
 
 	/**
+	 * Turing T1467: a group of long phrases is saved whole in its terms, under a name cut at a
+	 * word to fit Turing's 100-character column, still the plugin's by its prefix.
+	 */
+	public function test_a_group_of_long_phrases_gets_a_name_that_fits_and_keeps_every_term(): void {
+		$terms = array(
+			'acronym',
+			'the full name of the institution in many words',
+			'the institution',
+			'the foundation the institution was before its name changed',
+		);
+
+		$this->assertTrue( ( new Viglet_Turing_Tuning( $this->settings() ) )->add_synonym( $terms ) );
+
+		$body = $this->body( 1 );
+		$this->assertSame( $terms, $body['terms'] );
+		$this->assertLessThanOrEqual( 100, mb_strlen( $body['name'] ) );
+		$this->assertStringStartsWith( Viglet_Turing_Tuning::PREFIX . 'acronym, the full name', $body['name'] );
+		$this->assertStringEndsWith( '…', $body['name'] );
+		// Cut between words: what the name keeps of the joined terms is followed there by a space or a comma.
+		$kept = mb_substr( $body['name'], mb_strlen( Viglet_Turing_Tuning::PREFIX ), -1 );
+		$this->assertContains( mb_substr( implode( ', ', $terms ), mb_strlen( $kept ), 1 ), array( ' ', ',' ) );
+	}
+
+	public function test_a_derived_name_fits_each_kinds_column(): void {
+		$query = 'where can I find the opening hours of the library on weekends';
+
+		$this->assertSame( 'WordPress: short', Viglet_Turing_Tuning::name( 'short', 'spotlight' ) );
+		$this->assertSame( 'WordPress: where can I find the opening hours of…', Viglet_Turing_Tuning::name( $query, 'spotlight' ) );
+		$this->assertLessThanOrEqual( 50, mb_strlen( Viglet_Turing_Tuning::name( $query, 'spotlight' ) ) );
+		$this->assertLessThanOrEqual( 50, mb_strlen( Viglet_Turing_Tuning::name( str_repeat( 'x', 80 ), 'ranking-expression' ) ) );
+	}
+
+	/**
 	 * The posts a spotlight may name: 1 public, 2 a draft, 3 behind a password, 4 a shortcut
 	 * (a non-public type the site indexes) whose document points outside the site (T1372),
 	 * 5 a shortcut whose document holds no web address.

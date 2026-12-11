@@ -98,6 +98,10 @@ searches with their clicks and click-through, the searches that found nothing (w
 they were last made), and the ones that found results nobody opened. Each of those last
 two offers **Write about this**, a new draft titled with the search, and a search that
 found nothing also offers **Add a synonym**, which opens **Tuning** with it typed in.
+**Tuning** names each synonym and promoted result it makes `WordPress: ` and its words,
+which is how it tells its own from those made in the Viglet Turing console. Where that would
+pass Viglet Turing's limit for a name (100 characters for a synonym, 50 for a promoted
+result) the name is cut between words with an ellipsis; the words themselves are kept whole.
 Searches the block makes while the visitor is still typing are left out. The dashboard's
 **Site search this week** widget shows the week's five top searches and five that found
 nothing.

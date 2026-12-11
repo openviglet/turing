@@ -2439,34 +2439,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.87 Derived tuning names stay within their columns (T1467)
-
-An education site converges its synonyms from a versioned file through
-`Viglet_Turing_Tuning::add_synonym( $terms )`. A group of four names for one institution
-(an acronym, its full name, a short form and a former name) joins, with the plugin's
-`PREFIX` ("WordPress: "), to 104 characters. Turing answers HTTP 500, its log showing
-`Value too long for column "name CHARACTER VARYING(100)"` on `sn_site_synonym`, and the
-plugin reports only "HTTP 500".
-
-Every name the plugin derives from user text has the same fault: a spotlight is named
-`PREFIX` plus its query (`add_spotlight`) and `TurSNSiteSpotlight.name` holds 50
-characters, so any query past 39 fails; a ranking expression's name holds 50 too.
-
-Turing side: the synonym, spotlight and ranking-expression APIs bind their DTOs without
-`@Valid`, so the global handler's `MethodArgumentNotValidException` → 400 never runs.
-Add `@Size` matching each column to the DTOs' bounded strings and `@Valid` on the
-bodies, the synonym bulk list included, so an over-long value gets a 400 naming the
-field and limit. No parsing of database-specific integrity messages.
-
-Plugin side: one helper bounds every derived name (the prefix plus the text cut at a
-word boundary, with an ellipsis, under that entity's limit); terms and query go whole in
-their own fields, and the plugin still recognizes its rows by the prefix.
-
-Tests: a 120-character synonym group and a 60-character spotlight query save; a direct
-call with a 101-character synonym name gets a 400.
-
-Workaround: the consumer dropped a term to fit.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

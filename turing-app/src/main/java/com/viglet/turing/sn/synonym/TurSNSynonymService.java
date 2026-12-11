@@ -25,6 +25,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.viglet.turing.shared.utils.TurColumnLengthGuard;
 import com.viglet.turing.sn.persistence.dto.synonym.TurSNSynonymDto;
 import com.viglet.turing.sn.persistence.model.TurSNSite;
 import com.viglet.turing.sn.persistence.model.synonym.TurSNSynonym;
@@ -169,6 +170,8 @@ public class TurSNSynonymService {
         entity.setTerms(normalized.terms());
         entity.setEnabled(dto.enabled());
         entity.setModificationDate(LocalDateTime.now());
+        // T1467 — a name or term past its column is a 400 naming it, not the database's 500.
+        TurColumnLengthGuard.check("Synonym", entity);
     }
 
     private static boolean matches(TurSNSynonym synonym, String needle) {

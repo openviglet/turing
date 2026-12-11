@@ -70,3 +70,8 @@ All actions are available under a Semantic Navigation Site's synonym endpoint (`
 | `POST /api/sn/{siteId}/synonym/import/algolia` | Import an Algolia index's synonyms |
 | `POST /api/sn/{siteId}/synonym/mine` | Mine candidate synonym sets from the search log (never auto-applied) |
 
+A rule's `name` holds up to 100 characters, and its `input` and each of its `terms` up to
+2,000. A longer value is refused with HTTP 400 naming the field, its length and the limit,
+and nothing is saved. Spotlight and ranking-expression names hold up to 50 characters and are
+refused the same way.
+

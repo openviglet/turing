@@ -35,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.viglet.turing.shared.utils.TurColumnLengthGuard;
 import com.viglet.turing.sn.persistence.dto.ranking.TurSNRankingExpressionDto;
 import com.viglet.turing.sn.persistence.mapper.ranking.TurSNRankingExpressionMapper;
 import com.viglet.turing.sn.persistence.model.ranking.TurSNRankingCondition;
@@ -123,6 +124,8 @@ public class TurSNRankingExpressionAPI {
             set.add(condition);
         }
         turSNRankingExpressionEdit.setTurSNRankingConditions(set);
+        // T1467 — a name past its column is a 400 naming it, not the database's 500.
+        TurColumnLengthGuard.check("Ranking expression", turSNRankingExpressionEdit);
         turSNRankingExpressionRepository.save(turSNRankingExpressionEdit);
         return turSNRankingExpressionEdit;
     }

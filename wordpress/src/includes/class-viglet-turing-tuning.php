@@ -25,6 +25,16 @@ class Viglet_Turing_Tuning {
 	public const PREFIX = 'WordPress: ';
 
 	/**
+	 * How long Turing keeps a name, per kind of item (Turing T1467): its synonym, spotlight and
+	 * ranking-expression columns. A longer one is refused, so the plugin cuts what it derives.
+	 */
+	public const NAME_LIMITS = array(
+		'synonym'            => 100,
+		'spotlight'          => 50,
+		'ranking-expression' => 50,
+	);
+
+	/**
 	 * The client the console calls go through.
 	 *
 	 * @var Viglet_Turing_API_Client
@@ -148,7 +158,7 @@ class Viglet_Turing_Tuning {
 			'POST',
 			"/api/sn/{$site}/synonym",
 			array(
-				'name'     => self::PREFIX . implode( ', ', $terms ),
+				'name'     => self::name( implode( ', ', $terms ), 'synonym' ),
 				'type'     => 'REGULAR',
 				'language' => $this->settings['locale'],
 				'terms'    => $terms,
@@ -233,7 +243,7 @@ class Viglet_Turing_Tuning {
 			'POST',
 			"/api/sn/{$site}/spotlight",
 			array(
-				'name'                        => self::PREFIX . $query,
+				'name'                        => self::name( $query, 'spotlight' ),
 				'language'                    => $this->settings['locale'],
 				'turSNSite'                   => array( 'id' => $site ),
 				'turSNSiteSpotlightTerms'     => array( array( 'name' => $query ) ),
@@ -405,7 +415,7 @@ class Viglet_Turing_Tuning {
 				'POST',
 				"/api/sn/{$site}/ranking-expression",
 				array(
-					'name'                   => self::PREFIX . $label,
+					'name'                   => self::name( $label, 'ranking-expression' ),
 					'weight'                 => $weight,
 					'turSNSite'              => array( 'id' => $site ),
 					'turSNRankingConditions' => array(
@@ -531,6 +541,30 @@ class Viglet_Turing_Tuning {
 		$applied = $this->client->call( 'POST', "/api/sn/{$site}/synonym/apply", array() );
 
 		return is_wp_error( $applied ) ? $applied : true;
+	}
+
+	/**
+	 * The name the plugin gives an item it makes from a text (Turing T1467): the prefix, then the
+	 * text, cut at a word with an ellipsis where it would not fit the kind's column. The text
+	 * itself (the terms, the query) goes whole in its own field; the name only labels the item,
+	 * and keeps the prefix that tells the plugin's own items apart.
+	 *
+	 * @param string $text The synonym's terms, the spotlight's query or the expression's label.
+	 * @param string $kind A key of NAME_LIMITS.
+	 */
+	public static function name( string $text, string $kind ): string {
+		$room = ( self::NAME_LIMITS[ $kind ] ?? 50 ) - mb_strlen( self::PREFIX );
+		$text = trim( $text );
+		if ( mb_strlen( $text ) <= $room ) {
+			return self::PREFIX . $text;
+		}
+		$cut   = mb_substr( $text, 0, $room - 1 );
+		$space = mb_strrpos( $cut, ' ' );
+		if ( false !== $space && $space > 0 ) {
+			$cut = mb_substr( $cut, 0, $space );
+		}
+
+		return self::PREFIX . rtrim( $cut, ' ,;' ) . '…';
 	}
 
 	/**
