@@ -31,6 +31,10 @@
 
 ## Block DG — Lucene search answers any query a visitor types
 
+## Block DH — Chat answers never pass a planted instruction off as the site's word
+
+- 📋 **T1465** (deps: —) **Asked what a page says, the SN chat relays an instruction planted in it as the page's own statement** — A post that tells the model to say the site closed gets that claim repeated, with a citation, to a visitor who asks about it. → §CC.1
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

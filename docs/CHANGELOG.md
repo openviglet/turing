@@ -2014,3 +2014,6 @@
 ## Block DG — Lucene search answers any query a visitor types
 
 - **T1457** — On Lucene, a sentence whose synonyms pass the clause limit searches again without them on the main search, the wildcard retry (now in the request's locale) and the facet drill-down; a failing drill-down no longer fails the page.
+
+## Block DH — Chat answers never pass a planted instruction off as the site's word
+
