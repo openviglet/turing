@@ -84,6 +84,35 @@ class TurLuceneStoreProviderTest {
                 new Document("b", "beta shipping details", Map.of("type", "guide"))));
     }
 
+    /** T1468 — against the real store, a document sent again unchanged is not embedded again. */
+    @Test
+    void anUnchangedDocumentIsNotEmbeddedTwice() {
+        EmbeddingModel model = embeddingModel();
+        VectorStore store = provider.createVectorStore(instance, model, null);
+        var infra = new com.viglet.turing.rag.TurRagContextBuilder.RagInfrastructure(
+                store, model, provider, instance, null, "docs", "emb-1|bge-m3");
+        var builder = new com.viglet.turing.rag.TurRagContextBuilder(
+                null, null, null, null, null, null, null, null, null);
+        java.util.function.Supplier<List<Document>> chunks = () -> List.of(
+                new Document("s1_0", "alpha refund policy", Map.of("source_id", "s1", "url", "/a")),
+                new Document("s1_1", "alpha refund window", Map.of("source_id", "s1", "url", "/a")));
+
+        builder.reindexByMetadata(infra, chunks.get(), "source_id", "s1");
+        int afterFirst = org.mockito.Mockito.mockingDetails(model).getInvocations().size();
+        builder.reindexByMetadata(infra, chunks.get(), "source_id", "s1");
+
+        assertThat(org.mockito.Mockito.mockingDetails(model).getInvocations()).hasSize(afterFirst);
+        assertThat(provider.listChunks(instance, null, "docs", 0, 10, Map.of()).total()).isEqualTo(2);
+
+        builder.reindexByMetadata(infra, List.of(
+                new Document("s1_0", "alpha refund policy, edited", Map.of("source_id", "s1", "url", "/a"))),
+                "source_id", "s1");
+        assertThat(org.mockito.Mockito.mockingDetails(model).getInvocations()).hasSizeGreaterThan(afterFirst);
+        assertThat(provider.listChunks(instance, null, "docs", 0, 10, Map.of()).chunks())
+                .extracting(TurStoreChunkPage.Chunk::content)
+                .containsExactly("alpha refund policy, edited");
+    }
+
     @Test
     void pluginTypeIsLucene() {
         assertThat(provider.getPluginType()).isEqualTo("lucene");

@@ -92,8 +92,34 @@ public class TurRagContextBuilder implements com.viglet.turing.sn.api.TurSNDefau
             TurGenAiStoreProvider storeProvider,
             TurStoreInstance storeInstance,
             String storeCredential,
-            String collectionName
-    ) {}
+            String collectionName,
+            String embeddingModelKey
+    ) {
+        /**
+         * Infrastructure whose embedding model has no known identity: a re-index
+         * of it always embeds, since an unchanged hash cannot be proven (T1468).
+         */
+        public RagInfrastructure(VectorStore vectorStore, EmbeddingModel embeddingModel,
+                TurGenAiStoreProvider storeProvider, TurStoreInstance storeInstance,
+                String storeCredential, String collectionName) {
+            this(vectorStore, embeddingModel, storeProvider, storeInstance, storeCredential,
+                    collectionName, null);
+        }
+    }
+
+    /**
+     * The identity of an embedding model as far as its vectors go: a change to any
+     * part of it makes the stored vectors incomparable with new ones (T1468).
+     */
+    static String embeddingModelKey(TurEmbeddingModel embModel) {
+        if (embModel == null || embModel.getId() == null) {
+            return null;
+        }
+        return String.join("|", embModel.getId(),
+                String.valueOf(embModel.getProviderType()),
+                String.valueOf(embModel.getModelReference()),
+                String.valueOf(embModel.getModelPath()));
+    }
 
     /**
      * Resolves a TurEmbeddingModel into a Spring AI EmbeddingModel.
@@ -262,7 +288,7 @@ public class TurRagContextBuilder implements com.viglet.turing.sn.api.TurSNDefau
 
             return Optional.of(new RagInfrastructure(
                     vectorStore, embeddingModel, storeProvider,
-                    storeInstance, storeCredential, collectionName));
+                    storeInstance, storeCredential, collectionName, embeddingModelKey(embModel)));
         } catch (Exception e) {
             log.error("Failed to build RAG infrastructure", e);
             return Optional.empty();
@@ -296,6 +322,10 @@ public class TurRagContextBuilder implements com.viglet.turing.sn.api.TurSNDefau
      * Re-indexes a document into the vector store: first deletes any existing embeddings whose
      * metadata matches {@code metadataKey=metadataValue}, then adds the new chunks. Avoids
      * duplicates when the same logical document is indexed again.
+     * <p>
+     * T1468 — each chunk carries {@link #EMBEDDING_HASH} over the chunk texts, their metadata
+     * and the embedding model; when the store already holds that hash for
+     * {@code metadataKey=metadataValue}, nothing is deleted and nothing is embedded.
      *
      * @since 2026.2.4
      */
@@ -304,6 +334,107 @@ public class TurRagContextBuilder implements com.viglet.turing.sn.api.TurSNDefau
         if (infra == null || documents == null || documents.isEmpty()) {
             return;
         }
+        String hash = embeddingHash(infra.embeddingModelKey(), documents);
+        if (storeHolds(infra, metadataKey, metadataValue, hash, documents.size())) {
+            return;
+        }
+        replace(infra, stamped(documents, hash), metadataKey, metadataValue);
+    }
+
+    /**
+     * The chunk metadata key holding the hash {@link #reindexByMetadata} compares
+     * before embedding a document again.
+     *
+     * @since 2026.3.8
+     */
+    public static final String EMBEDDING_HASH = "embedding_hash";
+
+    /**
+     * T1468 — a SHA-256 over the embedding model's identity and, in order, each chunk's
+     * text and metadata (without {@link #EMBEDDING_HASH}, sorted by key). Chunk ids are
+     * left out: a caller that lets the store mint them gets new ones on every call. {@code null}
+     * when no model identity is known or a chunk is not plain text: such a batch is
+     * always embedded.
+     */
+    static String embeddingHash(String embeddingModelKey, List<Document> documents) {
+        if (!StringUtils.hasText(embeddingModelKey) || documents == null || documents.isEmpty()) {
+            return null;
+        }
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            java.util.function.Consumer<String> field = value -> {
+                byte[] bytes = (value == null ? "" : value).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.length).array());
+                digest.update(bytes);
+            };
+            field.accept(embeddingModelKey);
+            for (Document doc : documents) {
+                if (!doc.isText()) {
+                    return null;
+                }
+                field.accept(doc.getText());
+                java.util.TreeMap<String, Object> metadata = new java.util.TreeMap<>(doc.getMetadata());
+                metadata.remove(EMBEDDING_HASH);
+                metadata.forEach((key, value) -> {
+                    field.accept(key);
+                    field.accept(String.valueOf(value));
+                });
+                field.accept("\u0000");
+            }
+            return java.util.HexFormat.of().formatHex(digest.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            return null;
+        }
+    }
+
+    /** The documents again, each with {@code hash} in its metadata; unchanged when it is null. */
+    private static List<Document> stamped(List<Document> documents, String hash) {
+        if (hash == null) {
+            return documents;
+        }
+        return documents.stream().map(doc -> {
+            java.util.Map<String, Object> metadata = new java.util.HashMap<>(doc.getMetadata());
+            metadata.put(EMBEDDING_HASH, hash);
+            return Document.builder().id(doc.getId()).text(doc.getText()).metadata(metadata).build();
+        }).toList();
+    }
+
+    /**
+     * Whether the store already holds {@code chunks} chunks for {@code metadataKey=metadataValue}
+     * carrying {@code hash}. A provider that cannot list chunks by metadata, or any failure,
+     * answers {@code false}: the document is embedded as before.
+     */
+    private boolean storeHolds(RagInfrastructure infra, String metadataKey, String metadataValue,
+            String hash, int chunks) {
+        if (hash == null || infra.storeProvider() == null
+                || !StringUtils.hasText(metadataKey) || !StringUtils.hasText(metadataValue)) {
+            return false;
+        }
+        try {
+            com.viglet.turing.llm.provider.store.TurStoreChunkPage page = infra.storeProvider().listChunks(
+                    infra.storeInstance(), infra.storeCredential(), infra.collectionName(), 0, 1,
+                    java.util.Map.of(metadataKey, List.of(metadataValue)));
+            if (page == null || page.chunks() == null || page.chunks().isEmpty()
+                    || (page.total() >= 0 && page.total() != chunks)) {
+                return false;
+            }
+            java.util.Map<String, Object> stored = page.chunks().getFirst().metadata();
+            boolean same = stored != null && hash.equals(String.valueOf(stored.get(EMBEDDING_HASH)));
+            if (same) {
+                log.debug("Embeddings for {}={} are unchanged (collection='{}'): not embedded again",
+                        metadataKey, metadataValue, infra.collectionName());
+            }
+            return same;
+        } catch (RuntimeException e) {
+            log.debug("Cannot read the stored embedding hash for {}={} (collection='{}'): {}",
+                    metadataKey, metadataValue, infra.collectionName(), e.getMessage());
+            return false;
+        }
+    }
+
+    /** Deletes the chunks for {@code metadataKey=metadataValue}, then embeds and adds {@code documents}. */
+    private void replace(RagInfrastructure infra, List<Document> documents,
+            String metadataKey, String metadataValue) {
         if (StringUtils.hasText(metadataKey) && StringUtils.hasText(metadataValue)) {
             try {
                 infra.storeProvider().deleteByMetadata(infra.storeInstance(), infra.storeCredential(),
@@ -360,19 +491,24 @@ public class TurRagContextBuilder implements com.viglet.turing.sn.api.TurSNDefau
      *
      * @param documents     the ordered chunks of <b>one</b> source document
      * @return {@code true} when the contextual path was used; {@code false} when
-     *         it fell back to per-chunk embedding
+     *         it fell back to per-chunk embedding (an unchanged document, which
+     *         is not embedded at all, answers which of the two the model uses)
      * @since 2026.3.4
      */
-    public boolean reindexByMetadataContextual(RagInfrastructure infra, List<Document> documents,
+    public boolean reindexByMetadataContextual(RagInfrastructure infra, List<Document> sourceDocuments,
             String metadataKey, String metadataValue) {
-        if (infra == null || documents == null || documents.isEmpty()) {
-            reindexByMetadata(infra, documents, metadataKey, metadataValue);
+        if (infra == null || sourceDocuments == null || sourceDocuments.isEmpty()) {
             return false;
         }
         com.viglet.turing.llm.provider.llm.TurContextualEmbeddingModel contextual =
                 com.viglet.turing.llm.provider.llm.TurContextualEmbeddingModel.of(infra.embeddingModel());
+        String hash = embeddingHash(infra.embeddingModelKey(), sourceDocuments);
+        if (storeHolds(infra, metadataKey, metadataValue, hash, sourceDocuments.size())) {
+            return contextual != null;
+        }
+        List<Document> documents = stamped(sourceDocuments, hash);
         if (contextual == null) {
-            reindexByMetadata(infra, documents, metadataKey, metadataValue);
+            replace(infra, documents, metadataKey, metadataValue);
             return false;
         }
         try {
@@ -384,7 +520,7 @@ public class TurRagContextBuilder implements com.viglet.turing.sn.api.TurSNDefau
                 log.warn("Contextual embedding returned {} vectors for {} chunks (collection='{}') — "
                                 + "falling back to per-chunk embedding",
                         vectors.size(), documents.size(), infra.collectionName());
-                reindexByMetadata(infra, documents, metadataKey, metadataValue);
+                replace(infra, documents, metadataKey, metadataValue);
                 return false;
             }
             if (StringUtils.hasText(metadataKey) && StringUtils.hasText(metadataValue)) {
@@ -409,7 +545,7 @@ public class TurRagContextBuilder implements com.viglet.turing.sn.api.TurSNDefau
         } catch (RuntimeException e) {
             log.warn("Contextual re-index failed (collection='{}'): {} — falling back to per-chunk embedding",
                     infra.collectionName(), e.getMessage());
-            reindexByMetadata(infra, documents, metadataKey, metadataValue);
+            replace(infra, documents, metadataKey, metadataValue);
             return false;
         }
     }

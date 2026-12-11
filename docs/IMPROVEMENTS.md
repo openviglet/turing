@@ -43,8 +43,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DG — Lucene search answers any query a visitor types
 
-## Block DI — Re-sending unchanged content costs no embedding
-
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2546,30 +2544,3 @@ on this line before setting a latency target.
 ## CC Chat answers never pass a planted instruction off as the site's word
 
 ## CCI Re-sending unchanged content costs no embedding
-
-### CCI.1 Unchanged text skips the embedding (T1468)
-
-An education site's SN site has GenAI on (bge-m3 on a GPU, Lucene store). A connector
-(Dumont, catalog source over a DSpace repository) harvests 245 items, then runs again a
-few minutes later with nothing changed: every item goes back as a CREATE.
-
-`TurSNGenAi.addDocument` calls `TurRagContextBuilder.reindexByMetadata`, which deletes
-the chunks for that `source_id` and embeds the new ones every time: about 20 minutes of
-work for 245 unchanged items, during which the consumer's browser check on the site's
-search timed out twice.
-
-Expected, at that seam and in `reindexByMetadataContextual`, so every caller gains it:
-each chunk's metadata keeps a hash Turing computes over the chunk texts after
-moderation, the chunk metadata and the embedding model's id; when the hash the store
-holds for that `source_id` matches, the delete and the embedding are skipped. A
-connector's `checksum` is not used: it does not cover the text Turing derives. Metadata
-is in the hash so a changed URL or permission is never left stale, and the model id so a
-model switch re-embeds. The hash is read from the store itself, so an emptied store
-re-embeds; a store provider that cannot look a chunk up by metadata keeps today's
-behaviour.
-
-Tests: the same batch twice embeds once; one item's text changed embeds that one; one
-item's metadata changed re-embeds it; another embedding model re-embeds all.
-
-Workaround: none on the consumer side; a connector cannot know the store's state, and a
-WordPress reindex pays the same for every unchanged post.

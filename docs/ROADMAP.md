@@ -30,10 +30,6 @@
 
 ## Block DG — Lucene search answers any query a visitor types
 
-## Block DI — Re-sending unchanged content costs no embedding
-
-- 📋 **T1468** (deps: —) **A document sent again with the same text is embedded again: a recrawl of unchanged items re-embeds them all** — A 245-item recrawl with nothing changed cost 20 minutes of GPU embedding and slowed the site's search meanwhile. → §CCI.1
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

@@ -55,6 +55,14 @@ sequenceDiagram
 4. **Embedding**: Each chunk is passed through the **Embedding Model**, which converts text into a high-dimensional numerical vector (e.g., a 1,536-dimension array of floats)
 5. **Storage**: The vectors are stored in the **Embedding Store** alongside metadata (source file, chunk position, original text)
 
+A document sent again is embedded again only when something changed. Each chunk keeps a
+hash of the document's chunk texts, their metadata and the embedding model. When the store
+already holds that hash for the document, Viglet Turing keeps its vectors and skips the
+embedding, so a recrawl of unchanged content costs no embedding calls. A changed text, a
+changed metadata value (a URL, a permission) or another embedding model embeds the document
+again, and so does a document missing from the store. A store that cannot list chunks by
+metadata embeds every document it is sent.
+
 ### Phase 2: Retrieval (on every user question)
 
 1. **Query embedding**: The user's question is converted into a vector using the **same Embedding Model**
