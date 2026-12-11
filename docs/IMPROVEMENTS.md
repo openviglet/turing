@@ -31,8 +31,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CL — SN sites for research and memory archives
 
-## Block CF — What the SN site manifest cannot declare
-
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 ## Block CY — Filters from a sentence say what visitors say
@@ -2279,35 +2277,6 @@ here of what already works.
 ## CLXVIII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
 
 ## CLXIX What the SN site manifest cannot declare
-
-### CLXIX.5 A manifest fills missing facet labels on existing fields (T1469)
-
-A connector declares facet labels per locale in its manifest fields (`facetName`: a
-`default` key plus one key per locale). `TurSNFieldProvisioner.ensureField` writes them
-only when it creates the field. On a field that already exists, neither outcome fits a
-connector that ships labels later:
-
-- without `convergeFields` the labels are ignored, so a site provisioned earlier keeps
-  showing field names on a site in another language;
-- with `convergeFields`, `replaceFacetLocales` makes the labels exactly the declared
-  ones, deleting an operator's console label and any locale the manifest omits, and
-  `convergeField` also resets `facet`, `required` and `description`.
-
-Any connector that adds labels after its first release meets it; Dumont's catalog
-sources were the first.
-
-Expected: an opt-in request flag (`fillFacetLabels`) served by a new
-`TurSNFieldProvisioner.fillFacetLabels(site, spec)` beside `convergeField`, so the
-indexing queue's `ensureField` calls can reuse it later. For each ext of the field, a
-declared locale label is written only where that locale has none (locales compared
-canonically, as `localeLabels` does), and `default` only where `facetName` is null or
-blank. Nothing else changes. A filled field is listed in `fieldsChanged`; the dry-run
-plan names the labels it would add. With `convergeFields` also set, convergence wins.
-The Java SDK's `TurSNManifest` builder and the manifest docs page carry the flag.
-
-Tests: an unlabelled ext gains the labels; an operator's pt_BR label stays while en_US
-is added; a re-post is a no-op; with both flags convergence applies; without the flag
-nothing changes.
 
 ## CLXX People, themes and places extracted at import, as facets
 

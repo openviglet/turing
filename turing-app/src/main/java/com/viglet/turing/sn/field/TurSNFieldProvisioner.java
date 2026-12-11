@@ -150,6 +150,90 @@ public class TurSNFieldProvisioner {
         return changed;
     }
 
+    /**
+     * T1469 — the facet labels {@link #fillFacetLabels} would add to an existing field:
+     * {@code facetName} when the default label is missing, and
+     * {@code facetLocale:<locale>} for each declared locale the field has no label for.
+     * Read-only, for the dry-run plan. Empty when the field does not exist.
+     */
+    public List<String> missingFacetLabels(TurSNSite turSNSite, TurSNJobAttributeSpec spec) {
+        Set<String> missing = new java.util.LinkedHashSet<>();
+        turSNSiteFieldExtRepository.findByTurSNSiteAndName(turSNSite, spec.getName())
+                .forEach(ext -> missingLabels(ext, spec).keySet().forEach(key -> missing
+                        .add(DEFAULT.equals(key) ? "facetName" : "facetLocale:" + key)));
+        return List.copyOf(missing);
+    }
+
+    /**
+     * T1469 — writes the facet labels {@code spec} declares onto an existing field only
+     * where the field has none: the default label where {@code facetName} is blank, and
+     * each locale label where that locale has no label (locales compared in their
+     * canonical spelling, so {@code pt-BR} and {@code pt_BR} are one). A label someone
+     * set is never changed, no locale is removed, and nothing else on the field moves,
+     * which is what sets this apart from {@link #convergeField}.
+     *
+     * @return whether any label was written
+     */
+    public boolean fillFacetLabels(TurSNSite turSNSite, TurSNJobAttributeSpec spec) {
+        boolean changed = false;
+        for (TurSNSiteFieldExt ext : turSNSiteFieldExtRepository.findByTurSNSiteAndName(turSNSite, spec.getName())) {
+            Map<String, String> missing = missingLabels(ext, spec);
+            if (missing.isEmpty()) {
+                continue;
+            }
+            if (missing.containsKey(DEFAULT)) {
+                ext.setFacetName(missing.remove(DEFAULT));
+                turSNSiteFieldExtRepository.save(ext);
+            }
+            Map<String, TurSNSiteFieldExtFacet> blankRows = new java.util.HashMap<>();
+            turSNSiteFieldExtFacetRepository.findByTurSNSiteFieldExt(ext).stream()
+                    .filter(row -> row.getLocale() != null && isBlank(row.getLabel()))
+                    .forEach(row -> blankRows.put(row.getLocale().toString(), row));
+            Set<TurSNSiteFieldExtFacet> rows = new HashSet<>();
+            missing.forEach((locale, label) -> {
+                TurSNSiteFieldExtFacet row = blankRows.get(locale);
+                if (row == null) {
+                    row = new TurSNSiteFieldExtFacet();
+                    row.setLocale(LocaleUtils.toLocale(locale));
+                    row.setTurSNSiteFieldExt(ext);
+                    ext.getFacetLocales().add(row);
+                }
+                row.setLabel(label);
+                rows.add(row);
+            });
+            turSNSiteFieldExtFacetRepository.saveAll(rows);
+            changed = true;
+        }
+        return changed;
+    }
+
+    /**
+     * The declared labels the ext lacks, keyed {@code default} or by canonical locale.
+     * A declared blank label is no label, so it fills nothing.
+     */
+    private Map<String, String> missingLabels(TurSNSiteFieldExt ext, TurSNJobAttributeSpec spec) {
+        Map<String, String> missing = new java.util.LinkedHashMap<>();
+        Map<String, String> facetName = spec.getFacetName();
+        if (facetName == null) {
+            return missing;
+        }
+        String declaredDefault = facetName.get(DEFAULT);
+        if (!isBlank(declaredDefault) && isBlank(ext.getFacetName())) {
+            missing.put(DEFAULT, declaredDefault);
+        }
+        Map<String, String> live = liveLocaleLabels(ext);
+        localeLabels(facetName).forEach((locale, label) -> {
+            if (!isBlank(label) && isBlank(live.get(locale))) {
+                missing.put(locale, label);
+            }
+        });
+        return missing;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
     private List<String> differences(TurSNSiteFieldExt ext, TurSNJobAttributeSpec spec) {
         List<String> differences = new java.util.ArrayList<>();
         if (ext.getFacet() != (spec.isFacet() ? 1 : 0)) {

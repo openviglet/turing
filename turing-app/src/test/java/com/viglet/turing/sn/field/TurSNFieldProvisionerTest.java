@@ -208,6 +208,91 @@ class TurSNFieldProvisionerTest {
                 com.viglet.turing.sn.persistence.model.field.TurSNSiteFieldExtFacet::getLabel).toList());
     }
 
+    private static com.viglet.turing.sn.persistence.model.field.TurSNSiteFieldExtFacet label(
+            TurSNSiteFieldExt ext, java.util.Locale locale, String text) {
+        var row = new com.viglet.turing.sn.persistence.model.field.TurSNSiteFieldExtFacet();
+        row.setLocale(locale);
+        row.setLabel(text);
+        row.setTurSNSiteFieldExt(ext);
+        ext.getFacetLocales().add(row);
+        return row;
+    }
+
+    private java.util.Map<String, String> labelsOf(TurSNSiteFieldExt ext) {
+        java.util.Map<String, String> labels = new java.util.TreeMap<>();
+        ext.getFacetLocales().forEach(row -> labels.put(row.getLocale().toString(), row.getLabel()));
+        return labels;
+    }
+
+    /** T1469 — a field provisioned before its connector carried labels gains them all. */
+    @Test
+    void fillFacetLabelsGivesAnUnlabelledFieldTheDeclaredLabels() {
+        TurSNSite site = site();
+        TurSNSiteFieldExt ext = TurSNSiteFieldExt.builder().name("advisors").facet(1).required(0).build();
+        when(turSNSiteFieldExtRepository.findByTurSNSiteAndName(site, "advisors")).thenReturn(List.of(ext));
+        when(turSNSiteFieldExtFacetRepository.findByTurSNSiteFieldExt(ext))
+                .thenAnswer(inv -> new java.util.HashSet<>(ext.getFacetLocales()));
+        TurSNJobAttributeSpec spec = TurSNJobAttributeSpec.builder().name("advisors").type(TurSEFieldType.STRING)
+                .facetName(Map.of("default", "Advisors", "pt_BR", "Orientadores", "en_US", "Advisors")).build();
+
+        assertEquals(List.of("facetName", "facetLocale:en_US", "facetLocale:pt_BR"),
+                provisioner.missingFacetLabels(site, spec));
+        assertTrue(provisioner.fillFacetLabels(site, spec));
+
+        assertEquals("Advisors", ext.getFacetName());
+        assertEquals(Map.of("en_US", "Advisors", "pt_BR", "Orientadores"), labelsOf(ext));
+        assertEquals(1, ext.getFacet(), "nothing but labels moves");
+        assertEquals(List.of(), provisioner.missingFacetLabels(site, spec));
+        assertFalse(provisioner.fillFacetLabels(site, spec), "a re-post is a no-op");
+    }
+
+    /** T1469 — an operator's label stays, and only the locale nobody labelled is added. */
+    @Test
+    void fillFacetLabelsKeepsAnOperatorsLabelAndAddsOnlyTheMissingLocale() {
+        TurSNSite site = site();
+        TurSNSiteFieldExt ext = TurSNSiteFieldExt.builder().name("community").facet(1).required(1)
+                .description("Kept").facetName("Grupo").build();
+        label(ext, java.util.Locale.of("pt", "BR"), "Comunidade escolar");
+        label(ext, java.util.Locale.of("es"), "Comunidad");
+        when(turSNSiteFieldExtRepository.findByTurSNSiteAndName(site, "community")).thenReturn(List.of(ext));
+        when(turSNSiteFieldExtFacetRepository.findByTurSNSiteFieldExt(ext))
+                .thenAnswer(inv -> new java.util.HashSet<>(ext.getFacetLocales()));
+        TurSNJobAttributeSpec spec = TurSNJobAttributeSpec.builder().name("community").type(TurSEFieldType.STRING)
+                .facet(false).description("Changed")
+                .facetName(Map.of("default", "Community", "pt-BR", "Comunidade", "en_US", "Community")).build();
+
+        assertEquals(List.of("facetLocale:en_US"), provisioner.missingFacetLabels(site, spec));
+        assertTrue(provisioner.fillFacetLabels(site, spec));
+
+        assertEquals("Grupo", ext.getFacetName());
+        assertEquals(Map.of("en_US", "Community", "es", "Comunidad", "pt_BR", "Comunidade escolar"),
+                labelsOf(ext));
+        assertEquals(1, ext.getFacet());
+        assertEquals(1, ext.getRequired());
+        assertEquals("Kept", ext.getDescription());
+        verify(turSNSiteFieldExtFacetRepository, never()).deleteAll(any());
+        verify(turSNSiteFieldExtRepository, never()).save(any());
+    }
+
+    /** T1469 — a blank label row counts as no label and is filled in place. */
+    @Test
+    void fillFacetLabelsFillsABlankLabelRowInPlace() {
+        TurSNSite site = site();
+        TurSNSiteFieldExt ext = TurSNSiteFieldExt.builder().name("area").facetName(" ").build();
+        var blank = label(ext, java.util.Locale.of("pt", "BR"), "");
+        when(turSNSiteFieldExtRepository.findByTurSNSiteAndName(site, "area")).thenReturn(List.of(ext));
+        when(turSNSiteFieldExtFacetRepository.findByTurSNSiteFieldExt(ext))
+                .thenAnswer(inv -> new java.util.HashSet<>(ext.getFacetLocales()));
+        TurSNJobAttributeSpec spec = TurSNJobAttributeSpec.builder().name("area").type(TurSEFieldType.STRING)
+                .facetName(Map.of("default", "Area", "pt_BR", "Área", "en_US", " ")).build();
+
+        assertTrue(provisioner.fillFacetLabels(site, spec));
+
+        assertEquals("Area", ext.getFacetName());
+        assertEquals("Área", blank.getLabel());
+        assertEquals(Map.of("pt_BR", "Área"), labelsOf(ext), "a declared blank label fills nothing");
+    }
+
     /** T1296 — a field that already matches changes nothing and is saved by nobody. */
     @Test
     void convergeFieldLeavesAMatchingFieldAlone() {

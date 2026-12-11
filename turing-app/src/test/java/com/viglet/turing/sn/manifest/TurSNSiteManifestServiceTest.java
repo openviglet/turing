@@ -404,6 +404,40 @@ class TurSNSiteManifestServiceTest {
         assertEquals(java.util.Map.of(), service.planRequest(keep).fieldsToChange());
     }
 
+    /**
+     * T1469 — fillFacetLabels fills an existing field's missing labels, reported as a
+     * changed field and planned label by label; convergeFields wins when both are set.
+     */
+    @Test
+    void fillFacetLabelsFillsAnExistingFieldUnlessConvergenceIsAsked() {
+        TurSNSite existing = new TurSNSite();
+        existing.setName("jobs");
+        TurSNManifestRequest fill = new TurSNManifestRequest("jobs", null, null, null, null,
+                List.of(field("expiresAt")), null, null, null, null, null, null, null, null, null, true);
+        TurSNManifestRequest both = new TurSNManifestRequest("jobs", null, null, null, null,
+                List.of(field("expiresAt")), null, null, null, null, null, true, null, null, null, true);
+        when(turSNSiteRepository.findByNameIgnoreCase("jobs")).thenReturn(Optional.of(existing));
+        when(turSNSiteRepository.findByIdWithGenAi(any())).thenReturn(Optional.of(existing));
+        when(turSNManifestPlanner.diff(any(VigletFieldManifest.class), eq(existing))).thenReturn(cleanDiff());
+        when(turSNFieldProvisioner.ensureField(eq(existing), named("expiresAt"))).thenReturn(false);
+        when(turSNFieldProvisioner.fillFacetLabels(eq(existing), named("expiresAt"))).thenReturn(true);
+
+        TurSNManifestProvisionResult filled = service.provisionRequest(fill);
+        assertEquals(List.of("expiresAt"), filled.fieldsChanged());
+        verify(turSNFieldProvisioner, never()).convergeField(any(), any());
+
+        when(turSNFieldProvisioner.convergeField(eq(existing), named("expiresAt"))).thenReturn(false);
+        TurSNManifestProvisionResult converged = service.provisionRequest(both);
+        assertEquals(List.of("expiresAt"), converged.result().fieldsSkipped());
+        verify(turSNFieldProvisioner, org.mockito.Mockito.times(1)).fillFacetLabels(any(), any());
+
+        when(turSNManifestPlanner.diff(any(VigletFieldManifest.class))).thenReturn(cleanDiff());
+        when(turSNFieldProvisioner.missingFacetLabels(eq(existing), named("expiresAt")))
+                .thenReturn(List.of("facetLocale:en_US"));
+        assertEquals(java.util.Map.of("expiresAt", List.of("facetLocale:en_US")),
+                service.planRequest(fill).fieldsToChange());
+    }
+
     /** T1330 — a declared time zone converges; an unknown one is refused before anything changes. */
     @Test
     void aDeclaredTimeZoneConvergesAndAnUnknownOneIsRefused() {

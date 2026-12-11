@@ -17,8 +17,6 @@
 
 - ⏸ **T1221** (deps: —) **Turing was never read end to end as an education and memory site uses it: pt_BR, OCR, images, audio, flows** — set aside (Needs the client's lab and cloud tenant.): A school client uses nearly every visitor feature at once; one analysis finds its gaps cheaper than production. → §CLXVII.2
 
-## Block CF — What the SN site manifest cannot declare
-
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - ⏸ **T1255** (deps: T1252 ✅) **No workflow in this repository checks, tests or releases the WordPress plugin** — set aside (Needs a push and one dispatch on GitHub.): Dispatch wordpress-plugin.yml once on GitHub with every job on, and fix what a real runner finds. → §CLXXXII.4

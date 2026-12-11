@@ -169,4 +169,18 @@ class TurSNManifestTest {
         var migration = (Map<String, Object>) ((List<Object>) json.get("migrations")).get(0);
         assertThat(migration).containsEntry("field", "brand").containsEntry("action", "RECREATE");
     }
+
+    @Test
+    @DisplayName("fillFacetLabels is sent as the server's flag, and left out is null rather than false")
+    void fillFacetLabelsTravelsUnderTheServersName() {
+        var filling = TurSNManifest.builder().name("Catalog").fillFacetLabels(true).build();
+        var plain = TurSNManifest.builder().name("Catalog").fillFacetLabels(false).build();
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> json = MAPPER.readValue(MAPPER.writeValueAsString(filling), Map.class);
+
+        assertThat(json).containsEntry("fillFacetLabels", true);
+        assertThat(filling.convergeFields()).isNull();
+        assertThat(plain.fillFacetLabels()).isNull();
+    }
 }

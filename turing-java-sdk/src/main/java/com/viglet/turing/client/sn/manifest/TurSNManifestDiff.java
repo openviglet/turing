@@ -44,8 +44,11 @@ import java.util.Map;
  *                        predates it
  * @param fieldsToChange  existing fields a {@link TurSNManifest#convergeFields()
  *                        convergeFields} manifest would change in place, each with
- *                        the attributes that differ (T1296); {@code null} from a
- *                        server that predates it
+ *                        the attributes that differ (T1296), or under
+ *                        {@link TurSNManifest#fillFacetLabels() fillFacetLabels}
+ *                        alone each with the labels it would gain, as
+ *                        {@code facetName} and {@code facetLocale:<locale>}
+ *                        (T1469); {@code null} from a server that predates it
  *
  * @author Alexandre Oliveira
  * @since 2026.3.4

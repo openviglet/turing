@@ -51,6 +51,13 @@ import com.viglet.core.manifest.VigletFieldSpec;
  * <p>T1448 — {@code spotlightWithResults}: whether search applies the site's
  * spotlights. Absent, a new site applies them and an existing one keeps its setting.
  *
+ * <p>T1469 — {@code fillFacetLabels}: {@code true} writes the facet labels the manifest
+ * declares onto an existing field only where the field has none (the default label
+ * where it is blank, a locale label where that locale has none), so a connector that
+ * ships labels after its first release reaches the sites it provisioned before without
+ * erasing a label set in the console. Nothing else on the field changes. With
+ * {@code convergeFields} also set, convergence applies and this is moot.
+ *
  * @author Alexandre Oliveira
  * @since 2026.3.4
  */
@@ -59,7 +66,24 @@ public record TurSNManifestRequest(String name, String description, String seIns
         List<VigletFieldMigration> migrations, List<TurSNManifestCustomFacet> customFacets,
         List<TurSNManifestCustomSort> customSorts, TurSNManifestGenAi genAi, TurSNManifestFacets facets,
         Boolean convergeFields, String timeZone, List<TurSNManifestRetiredCustomFacet> retiredCustomFacets,
-        Boolean spotlightWithResults) {
+        Boolean spotlightWithResults, Boolean fillFacetLabels) {
+
+    /** The request as it was before {@link #fillFacetLabels}, kept for existing callers. */
+    public TurSNManifestRequest(String name, String description, String seInstanceId,
+            String schemaVersion, List<String> locales, List<VigletFieldSpec> fields,
+            List<VigletFieldMigration> migrations, List<TurSNManifestCustomFacet> customFacets,
+            List<TurSNManifestCustomSort> customSorts, TurSNManifestGenAi genAi, TurSNManifestFacets facets,
+            Boolean convergeFields, String timeZone, List<TurSNManifestRetiredCustomFacet> retiredCustomFacets,
+            Boolean spotlightWithResults) {
+        this(name, description, seInstanceId, schemaVersion, locales, fields, migrations,
+                customFacets, customSorts, genAi, facets, convergeFields, timeZone, retiredCustomFacets,
+                spotlightWithResults, null);
+    }
+
+    /** T1469 — whether an existing field gains the declared labels it lacks. */
+    public boolean fillsFacetLabels() {
+        return Boolean.TRUE.equals(fillFacetLabels);
+    }
 
     /** The request as it was before {@link #spotlightWithResults}, kept for existing callers. */
     public TurSNManifestRequest(String name, String description, String seInstanceId,

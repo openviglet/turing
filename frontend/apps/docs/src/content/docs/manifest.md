@@ -295,7 +295,7 @@ Additive changes (new field, new locale) are safe and silent. But changing an **
 | `fieldsUnchanged` | Already match the manifest |
 | `breakingChanges` | A `type` or `multiValued` change on an existing field, requires a declared migration |
 | `customFacetsToChange` | [Custom facets](#custom-facets) that provisioning would create or rewrite |
-| `fieldsToChange` | With `convergeFields`, each existing field whose facet, mandatory, description or facet labels would change, with the attributes that differ |
+| `fieldsToChange` | With `convergeFields`, each existing field whose facet, mandatory, description or facet labels would change, with the attributes that differ. With `fillFacetLabels` alone, each existing field with the labels it would gain: `facetName` for the default label, `facetLocale:<locale>` for each locale |
 
 Facet / mandatory / description tweaks are **not** breaking: they don't require a reindex. Neither is a `searchWeight` or `facetItemType` change: each acts at query time, not on the schema. Whether provisioning applies them to a field that already exists depends on `convergeFields`, below.
 
@@ -304,6 +304,15 @@ Facet / mandatory / description tweaks are **not** breaking: they don't require 
 By default a field that already exists keeps its `facet`, `mandatory`, `description` and facet labels: only its `searchWeight` and `facetItemType` follow the manifest. That protects a facet someone switched on in the console, since a manifest cannot leave `facet` unsaid (an omitted `facet` reads as `false`).
 
 Send `"convergeFields": true` when the manifest is the whole truth for the fields it declares, as a connector's mapping usually is. Each provision then applies those attributes in place: a field turned from facet on to off stops being a facet, and a relabelled facet shows its new name, with no reindex. A `description` or a `facetName` the manifest leaves out is kept; a `facetName` it carries replaces the field's per-locale labels. Fields the manifest does not declare are never touched. The provision result lists the fields it changed in `fieldsChanged`, and they no longer appear in `fieldsSkipped`.
+
+### Adding facet labels to existing fields
+
+A connector that starts declaring facet labels after its first release cannot use `convergeFields` just for them: convergence also resets `facet`, `mandatory` and `description`, and it replaces the per-locale labels, removing one an operator set in the console. Send `"fillFacetLabels": true` instead. For each field that already exists, provisioning then writes only the labels the field lacks:
+
+- the `default` label, where the field's facet name is empty;
+- each locale label, where the field has no label for that locale (`pt-BR` and `pt_BR` are the same locale).
+
+A label that already exists is never changed, no locale is removed, and nothing else on the field moves. A field that gained a label is listed in `fieldsChanged`; a second provision with the same manifest changes nothing. With `convergeFields` also set, convergence applies. In the Java SDK, call `TurSNManifest.builder().fillFacetLabels(true)`.
 
 ### Declaring a migration
 

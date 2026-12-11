@@ -64,6 +64,10 @@ import com.viglet.turing.client.sn.job.TurSNJobAttributeSpec;
  * @param timeZone      the site's IANA time zone ({@code America/Sao_Paulo}), which
  *                      "today" and "tomorrow" in filters read from a sentence are
  *                      resolved in (T1330); {@code null} keeps the site's
+ * @param fillFacetLabels {@code true} writes the declared facet labels onto an
+ *                      existing field only where it has none, keeping every label set
+ *                      in the console (T1469); {@code null} leaves existing fields'
+ *                      labels alone. {@code convergeFields} wins when both are set
  *
  * @author Alexandre Oliveira
  * @since 2026.3.4
@@ -72,7 +76,16 @@ public record TurSNManifest(String name, String description, String seInstanceId
         String schemaVersion, List<String> locales, List<TurSNJobAttributeSpec> fields,
         List<TurSNManifestMigration> migrations, List<TurSNManifestCustomFacet> customFacets,
         List<TurSNManifestCustomSort> customSorts, TurSNManifestGenAi genAi, TurSNManifestFacets facets,
-        Boolean convergeFields, String timeZone) {
+        Boolean convergeFields, String timeZone, Boolean fillFacetLabels) {
+
+    /** The constructor this record had before {@link #fillFacetLabels}, kept for existing callers. */
+    public TurSNManifest(String name, String description, String seInstanceId, String schemaVersion,
+            List<String> locales, List<TurSNJobAttributeSpec> fields, List<TurSNManifestMigration> migrations,
+            List<TurSNManifestCustomFacet> customFacets, List<TurSNManifestCustomSort> customSorts,
+            TurSNManifestGenAi genAi, TurSNManifestFacets facets, Boolean convergeFields, String timeZone) {
+        this(name, description, seInstanceId, schemaVersion, locales, fields, migrations, customFacets,
+                customSorts, genAi, facets, convergeFields, timeZone, null);
+    }
 
     /** The constructor this record had before {@link #timeZone}, kept for existing callers. */
     public TurSNManifest(String name, String description, String seInstanceId, String schemaVersion,
@@ -163,6 +176,7 @@ public record TurSNManifest(String name, String description, String seInstanceId
         private TurSNManifestFacets facets;
         private Boolean convergeFields;
         private String timeZone;
+        private Boolean fillFacetLabels;
 
         public Builder name(String name) {
             this.name = name;
@@ -274,6 +288,15 @@ public record TurSNManifest(String name, String description, String seInstanceId
             return this;
         }
 
+        /**
+         * Adds the declared facet labels to existing fields that lack them (T1469),
+         * without changing a label set in the console or anything else on the field.
+         */
+        public Builder fillFacetLabels(boolean fillFacetLabels) {
+            this.fillFacetLabels = fillFacetLabels ? Boolean.TRUE : null;
+            return this;
+        }
+
         public TurSNManifest build() {
             // An empty migrations list and a null one mean the same thing to the
             // server ("nothing is authorised"); null keeps the payload honest
@@ -284,7 +307,7 @@ public record TurSNManifest(String name, String description, String seInstanceId
                     migrations.isEmpty() ? null : List.copyOf(migrations),
                     customFacets.isEmpty() ? null : List.copyOf(customFacets),
                     customSorts.isEmpty() ? null : List.copyOf(customSorts), genAi, facets, convergeFields,
-                    timeZone);
+                    timeZone, fillFacetLabels);
         }
     }
 }

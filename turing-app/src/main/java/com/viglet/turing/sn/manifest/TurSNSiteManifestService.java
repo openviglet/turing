@@ -134,22 +134,27 @@ public class TurSNSiteManifestService {
                 turSNManifestCustomSortConverger.plan(site, request.customSortsOrEmpty()),
                 turSNManifestGenAiConverger.plan(site, request.genAi()),
                 turSNManifestFacetsConverger.plan(site, request.facets()),
-                request.convergesFields() ? fieldsToChange(site, manifest) : Map.of());
+                fieldsToChange(site, manifest, request));
     }
 
     /**
      * T1296 — each existing field whose non-breaking attributes differ from what the
      * manifest declares, with the attributes that would change. Fields to add or
-     * migrate are the diff's, not these.
+     * migrate are the diff's, not these. T1469 — under {@code fillFacetLabels} alone,
+     * each existing field with the labels it would gain.
      */
-    private Map<String, List<String>> fieldsToChange(TurSNSite site, VigletFieldManifest manifest) {
+    private Map<String, List<String>> fieldsToChange(TurSNSite site, VigletFieldManifest manifest,
+            TurSNManifestRequest request) {
         Map<String, List<String>> changes = new java.util.LinkedHashMap<>();
-        if (site == null || manifest.fields() == null) {
+        if (site == null || manifest.fields() == null
+                || (!request.convergesFields() && !request.fillsFacetLabels())) {
             return changes;
         }
         for (VigletFieldSpec field : manifest.fields()) {
-            List<String> differences = turSNFieldProvisioner.fieldDifferences(site,
-                    TurSNManifestMapper.toJobSpec(field));
+            TurSNJobAttributeSpec spec = TurSNManifestMapper.toJobSpec(field);
+            List<String> differences = request.convergesFields()
+                    ? turSNFieldProvisioner.fieldDifferences(site, spec)
+                    : turSNFieldProvisioner.missingFacetLabels(site, spec);
             if (!differences.isEmpty()) {
                 changes.put(field.name(), differences);
             }
@@ -214,8 +219,8 @@ public class TurSNSiteManifestService {
         List<String> fieldsCreated = new ArrayList<>();
         List<String> fieldsSkipped = new ArrayList<>();
         List<String> fieldsChanged = new ArrayList<>();
-        applyFieldChanges(site, manifest, fieldsMigrated, fieldsCreated,
-                request.convergesFields() ? fieldsChanged : null, fieldsSkipped);
+        applyFieldChanges(site, manifest, request, fieldsMigrated, fieldsCreated, fieldsChanged,
+                fieldsSkipped);
         applySearchWeights(site, manifest);
         List<String> customFacetsChanged = new ArrayList<>(
                 turSNManifestCustomFacetConverger.converge(site, customFacets));
@@ -286,11 +291,12 @@ public class TurSNSiteManifestService {
     /**
      * Converges every manifest field not already handled by a migration,
      * partitioning the outcomes into {@code fieldsCreated} / {@code fieldsChanged} /
-     * {@code fieldsSkipped}. T1296 — with {@code fieldsChanged} given (the request's
-     * {@code convergeFields}), an existing field's non-breaking attributes converge
-     * in place; {@code null} keeps the field as it is.
+     * {@code fieldsSkipped}. T1296 — under the request's {@code convergeFields}, an
+     * existing field's non-breaking attributes converge in place; T1469 — under
+     * {@code fillFacetLabels} alone, it gains only the labels it lacks; with neither,
+     * the field stays as it is.
      */
-    private void applyFieldChanges(TurSNSite site, VigletFieldManifest manifest,
+    private void applyFieldChanges(TurSNSite site, VigletFieldManifest manifest, TurSNManifestRequest request,
             List<String> fieldsMigrated, List<String> fieldsCreated, List<String> fieldsChanged,
             List<String> fieldsSkipped) {
         if (manifest.fields() == null) {
@@ -303,7 +309,8 @@ public class TurSNSiteManifestService {
             TurSNJobAttributeSpec spec = TurSNManifestMapper.toJobSpec(field);
             if (turSNFieldProvisioner.ensureField(site, spec)) {
                 fieldsCreated.add(field.name());
-            } else if (fieldsChanged != null && turSNFieldProvisioner.convergeField(site, spec)) {
+            } else if (request.convergesFields() ? turSNFieldProvisioner.convergeField(site, spec)
+                    : request.fillsFacetLabels() && turSNFieldProvisioner.fillFacetLabels(site, spec)) {
                 fieldsChanged.add(field.name());
             } else {
                 fieldsSkipped.add(field.name());

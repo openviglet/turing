@@ -42,8 +42,10 @@ import java.util.List;
  *                       (T1135); {@code null} from a server that predates it
  * @param fieldsChanged  existing fields whose facet, mandatory, description or facet
  *                       labels a {@link TurSNManifest#convergeFields() convergeFields}
- *                       manifest changed in place (T1296); {@code null} from a server
- *                       that predates it
+ *                       manifest changed in place (T1296), or that gained missing
+ *                       labels under {@link TurSNManifest#fillFacetLabels()
+ *                       fillFacetLabels} (T1469); {@code null} from a server that
+ *                       predates it
  *
  * @author Alexandre Oliveira
  * @since 2026.3.4
