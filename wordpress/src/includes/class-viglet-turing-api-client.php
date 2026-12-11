@@ -382,7 +382,7 @@ class Viglet_Turing_API_Client {
 	 * call stays one request.
 	 *
 	 * @param array $manifest `{name, locales, fields}` as Turing's manifest binds it.
-	 * @return array{success: bool, message: string, note: string|array, code: int} `code` is 0 when no response arrived.
+	 * @return array{success: bool, message: string, note: string|array, code: int, migrated?: string[]} `code` is 0 when no response arrived; `migrated` names the fields Turing recreated.
 	 */
 	public function provision( array $manifest ): array {
 		if ( Viglet_Turing_Settings::demo() ) {
@@ -412,7 +412,10 @@ class Viglet_Turing_API_Client {
 			$note = Viglet_Turing_Events::note( 'provision_failed', array( $code, is_array( $body ) && isset( $body['error'] ) ? $body['error'] : '' ) );
 		}
 
-		return $this->outcome( $code >= 200 && $code < 300, $note, $code );
+		// The fields Turing dropped and recreated (T1464): empty until their documents come again.
+		return $this->outcome( $code >= 200 && $code < 300, $note, $code ) + array(
+			'migrated' => is_array( $body ) && is_array( $body['fieldsMigrated'] ?? null ) ? array_map( 'strval', $body['fieldsMigrated'] ) : array(),
+		);
 	}
 
 	/**

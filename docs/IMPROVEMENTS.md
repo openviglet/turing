@@ -2441,31 +2441,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.85 Mapped fields turned multi-valued are recreated (T1464)
-
-An education site already indexed a book field `livro_autores` as a single-valued STRING
-facet. Its mapping then gains `separator` (T1461), which makes the field multi-valued.
-On the next `wp turing reindex` provisioning is refused: Turing reports a `multiValued`
-change on `livro_autores` with `migrationDeclared: false`. The manifest declares a
-`RECREATE` migration only for `author` (D326, `Viglet_Turing_Mapping::manifest()`), so
-any other mapped field whose `type` or `multiValued` changes (both breaking for
-`TurSNManifestPlanner`) is stuck until the admin renames it by hand.
-
-What the plugin should do: remember the field specs it last provisioned successfully,
-and declare `{field, action: RECREATE}` for a mapped field whose own `type` or
-`multiValued` changed since then, in either direction. Never for a field the mapping did
-not change: on an SN site shared with other sources (D326) a live field that differs
-from the mapping may be another source's, and recreating it on every provisioning would
-wipe that source's values. Turing returns the recreated fields as `fieldsMigrated`; the
-plugin reindexes the posts that carry them. The Fields screen (its plan call) says which
-fields the next provisioning recreates.
-
-Tests: a field turned multi-valued by `separator`, and one changed in type, are
-recreated and reindexed; a field whose live spec differs but whose mapping did not
-change is left alone; a second provisioning declares nothing.
-
-Workaround on the consumer side: the field is renamed so it is created new.
-
 ### CLXXXII.86 AI mode's note follows the assistant's disclaimer (T1466)
 
 An education site sets the Site assistant's note through the

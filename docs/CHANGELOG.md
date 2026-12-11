@@ -1827,6 +1827,7 @@
 - **T1460** — The launcher can open the search page's AI mode (The button opens), and AI mode with no question asks for one and offers the assistant's first questions, set per page by one filter.
 - **T1461** — A field marked Fold by Thesaurus has each value rewritten at index time to the preferred label of the one term it names in full, with a Surname, Name retry; T1463 declares it in the manifest.
 - **T1462** — The launcher's link to AI mode is drawn hidden and a small module shows it once Turing's chat probe says chat is on, so a site with chat off shows no button, as with the panel.
+- **T1464** — A mapped field whose type or cardinality the mapping changed, Split at included, is recreated on the next provisioning and its posts are queued again; a field the mapping did not change is never recreated.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

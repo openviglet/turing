@@ -76,6 +76,11 @@ final class MappingTest extends PluginTestCase {
 		);
 	}
 
+	protected function tearDown(): void {
+		\WP_Query::$ids = array();
+		parent::tearDown();
+	}
+
 	private function store( array $fields, bool $exclude = false ): void {
 		$this->options[ Viglet_Turing_Mapping::OPTION ] = array(
 			'evento' => array(
@@ -1106,6 +1111,149 @@ final class MappingTest extends PluginTestCase {
 		$this->assertTrue( $author[0]['multiValued'] );
 		$this->assertTrue( $author[0]['facet'] );
 		$this->assertSame( array( 'author' ), array_column( $manifest['migrations'], 'field' ) );
+	}
+
+	/**
+	 * Turing's answer to a manifest, naming the fields it recreated (T1464).
+	 *
+	 * @param string[] $migrated The fields recreated.
+	 */
+	private function answer_migrated( array $migrated ): void {
+		Functions\when( 'wp_remote_request' )->alias(
+			function ( string $url, array $args ) use ( $migrated ) {
+				$this->requests[] = array( $url, $args );
+				return array(
+					'response' => array( 'code' => 200 ),
+					'body'     => json_encode( array( 'fieldsMigrated' => $migrated ) ),
+				);
+			}
+		);
+		Functions\stubs(
+			array(
+				'wp_cache_delete'          => true,
+				'delete_option'            => true,
+				'wp_next_scheduled'        => false,
+				'wp_schedule_single_event' => true,
+			)
+		);
+	}
+
+	public function test_a_field_the_mapping_splits_or_retypes_is_recreated_and_its_posts_sent_again(): void {
+		$authors = array(
+			'source' => 'meta:autores',
+			'field'  => 'livro_autores',
+			'type'   => 'STRING',
+			'facet'  => true,
+		);
+		$seats   = array(
+			'source' => 'meta:seats',
+			'field'  => 'seats',
+			'type'   => 'INT',
+		);
+		$client  = new Viglet_Turing_API_Client( $this->settings() );
+		$this->store( array( $authors, $seats ) );
+		$this->mapping()->provision( $client );
+		$this->assertSame( array( 'author' ), array_column( $this->body( 0 )['migrations'], 'field' ) );
+
+		// The mapping splits the names into several values and widens the number.
+		$this->store(
+			array(
+				$authors + array( 'separator' => array( ';' ) ),
+				array( 'type' => 'LONG' ) + $seats,
+			)
+		);
+		$this->answer_migrated( array( 'livro_autores', 'seats' ) );
+		\WP_Query::$ids = array( 42, 43 );
+		$this->mapping()->provision( $client );
+
+		$this->assertSame( array( 'author', 'livro_autores', 'seats' ), array_column( $this->body( 1 )['migrations'], 'field' ) );
+		$this->assertSame( array( 'RECREATE' ), array_unique( array_column( $this->body( 1 )['migrations'], 'action' ) ) );
+		$this->assertSame( array( 'evento' ), \WP_Query::$last_args['post_type'], 'only the type that maps the fields' );
+		$this->assertSame( array( 42, 43 ), array_keys( $this->options[ \Viglet_Turing_Queue::OPTION ] ) );
+		$this->assertSame( 'index', $this->options[ \Viglet_Turing_Queue::OPTION ][42]['action'] );
+
+		// Once Turing took them, the same mapping is the site as it is: nothing to send or migrate.
+		$this->mapping()->provision( $client );
+		$this->assertCount( 2, $this->requests );
+		$this->assertSame( array( 'author' ), array_column( $this->mapping()->manifest()['migrations'], 'field' ) );
+	}
+
+	public function test_a_field_the_mapping_did_not_change_is_never_recreated(): void {
+		// On an SN site shared with other sources (D326) a live field that differs from the mapping
+		// may be another source's: neither a field the plugin never provisioned nor one it sends
+		// as before is migrated, whatever Turing holds.
+		$this->options[ Viglet_Turing_Mapping::PROVISIONED_OPTION ] = array(
+			'hash'   => 'older',
+			'error'  => 'refused',
+			'fields' => array(
+				'seats' => array(
+					'type'        => 'INT',
+					'multiValued' => false,
+				),
+			),
+		);
+		$this->store(
+			array(
+				array(
+					'source' => 'meta:seats',
+					'field'  => 'seats',
+					'type'   => 'INT',
+				),
+				array(
+					'source' => 'meta:autores',
+					'field'  => 'livro_autores',
+					'type'   => 'STRING',
+					'multi'  => true,
+				),
+			)
+		);
+
+		$this->assertSame( array( 'author' ), array_column( $this->mapping()->manifest()['migrations'], 'field' ) );
+	}
+
+	public function test_a_refused_migration_is_declared_again(): void {
+		$seats  = array(
+			'source' => 'meta:seats',
+			'field'  => 'seats',
+			'type'   => 'INT',
+		);
+		$client = new Viglet_Turing_API_Client( $this->settings() );
+		$this->store( array( $seats ) );
+		$this->mapping()->provision( $client );
+
+		$this->status = 409;
+		$this->store( array( array( 'type' => 'DOUBLE' ) + $seats ) );
+		$this->mapping()->provision( $client );
+		$this->mapping()->provision( $client );
+
+		$this->assertCount( 3, $this->requests );
+		$this->assertSame( array( 'author', 'seats' ), array_column( $this->body( 2 )['migrations'], 'field' ) );
+		$this->assertSame( 'INT', $this->options[ Viglet_Turing_Mapping::PROVISIONED_OPTION ]['fields']['seats']['type'] );
+	}
+
+	public function test_the_plan_says_which_field_the_next_send_recreates(): void {
+		Functions\when( 'wp_remote_request' )->justReturn(
+			array(
+				'response' => array( 'code' => 200 ),
+				'body'     => json_encode(
+					array(
+						'breakingChanges' => array(
+							array(
+								'field'             => 'livro_autores',
+								'attribute'         => 'multiValued',
+								'liveValue'         => 'false',
+								'manifestValue'     => 'true',
+								'migrationDeclared' => true,
+							),
+						),
+					)
+				),
+			)
+		);
+
+		$status = $this->mapping()->field_status( new Viglet_Turing_API_Client( $this->settings() ) );
+
+		$this->assertSame( 'recreate', $status['livro_autores']['status'] );
 	}
 
 	public function test_the_plan_says_where_each_field_stands(): void {

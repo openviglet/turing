@@ -32,6 +32,10 @@ import { __, sprintf } from '@wordpress/i18n';
 const STATUS_LABEL = {
 	provisioned: __( 'In Viglet Turing', 'viglet-turing-search' ),
 	pending: __( 'Added on the next save', 'viglet-turing-search' ),
+	recreate: __(
+		'Recreated on the next save, then its posts are sent again',
+		'viglet-turing-search'
+	),
 	conflict: __( 'Conflict', 'viglet-turing-search' ),
 };
 

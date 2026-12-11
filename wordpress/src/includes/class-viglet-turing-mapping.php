@@ -510,6 +510,8 @@ class Viglet_Turing_Mapping {
 		$custom = array();
 		// Mapped fields that could carry a range facet and do not (T1357).
 		$unranged = array();
+		// Each mapped field's schema as this manifest declares it (T1464).
+		$mapped = array();
 
 		foreach ( $this->all() as $type_mapping ) {
 			if ( $type_mapping['exclude'] ) {
@@ -539,6 +541,7 @@ class Viglet_Turing_Mapping {
 					$spec['searchWeight'] = $field['weight'];
 				}
 				$fields[ $field['field'] ] = $spec;
+				$mapped[ $field['field'] ] = self::schema( $spec );
 			}//end foreach
 		}//end foreach
 
@@ -549,11 +552,13 @@ class Viglet_Turing_Mapping {
 			// A site whose `author` an older plugin left single-valued takes it to several
 			// values once (D326); Turing recreates the field only while it differs, so on every
 			// later provisioning this changes nothing.
-			'migrations'     => array(
-				array(
-					'field'  => 'author',
+			// T1464: so does a mapped field whose type or cardinality the mapping changed since.
+			'migrations'     => array_map(
+				static fn ( $field ) => array(
+					'field'  => $field,
 					'action' => 'RECREATE',
 				),
+				array_merge( array( 'author' ), self::changed_fields( $mapped ) )
 			),
 			// The mapping is the whole truth for the fields it declares (Turing T1296): a field
 			// turned from facet on to off, or relabelled, changes on Turing too, not only when
@@ -597,6 +602,43 @@ class Viglet_Turing_Mapping {
 	 */
 	public static function declares_generative_ai( array $settings ): bool {
 		return ! empty( $settings['generative_ai'] );
+	}
+
+	/**
+	 * The part of a field's spec Turing treats as its schema: a change to either is breaking.
+	 *
+	 * @param array $spec A field as the manifest declares it.
+	 * @return array{type: string, multiValued: bool}
+	 */
+	private static function schema( array $spec ): array {
+		return array(
+			'type'        => (string) $spec['type'],
+			'multiValued' => (bool) $spec['multiValued'],
+		);
+	}
+
+	/**
+	 * The mapped fields whose type or cardinality the mapping changed since the last provisioning
+	 * that went through (T1464), for Turing to recreate: a field whose live schema differs while the
+	 * mapping did not change may be another source's on a shared SN site (D326), and recreating it
+	 * would wipe that source's values, so only the mapping's own change is a migration. A field
+	 * that record never held (new, or provisioned before the plugin kept it) is not one either.
+	 *
+	 * @param array<string, array{type: string, multiValued: bool}> $mapped The mapped fields' schema now.
+	 * @return string[]
+	 */
+	private static function changed_fields( array $mapped ): array {
+		$last     = get_option( self::PROVISIONED_OPTION, array() );
+		$recorded = is_array( $last ) && is_array( $last['fields'] ?? null ) ? $last['fields'] : array();
+		$changed  = array();
+		foreach ( $mapped as $name => $schema ) {
+			$before = $recorded[ $name ] ?? null;
+			if ( is_array( $before ) && $before !== $schema ) {
+				$changed[] = (string) $name;
+			}
+		}
+
+		return $changed;
 	}
 
 	/**
@@ -789,7 +831,9 @@ class Viglet_Turing_Mapping {
 			);
 		}
 
-		$hash = md5( (string) wp_json_encode( array( $manifest, $client->get_server_url() ) ) );
+		// The migrations are left out: once one went through, the same fields without it are the
+		// same site, not a manifest to send again.
+		$hash = md5( (string) wp_json_encode( array( array_diff_key( $manifest, array( 'migrations' => true ) ), $client->get_server_url() ) ) );
 		$last = get_option( self::PROVISIONED_OPTION, array() );
 		if ( ! $force && is_array( $last ) && ( $last['hash'] ?? '' ) === $hash && '' === ( $last['error'] ?? '' ) ) {
 			return array(
@@ -806,6 +850,13 @@ class Viglet_Turing_Mapping {
 		// declared once it went through, else what it held before, so the retirement is retried.
 		$held   = is_array( $last ) && is_array( $last['range_facets'] ?? null ) ? $last['range_facets'] : array();
 		$ranges = $result['success'] ? array_column( $manifest['customFacets'] ?? array(), 'field' ) : $held;
+		// Each field's schema as Turing last accepted it (T1464): what a later mapping change is
+		// measured against. A refusal keeps the old record, so the migration is declared again.
+		$schemas = array();
+		foreach ( $manifest['fields'] as $spec ) {
+			$schemas[ $spec['name'] ] = self::schema( $spec );
+		}
+		$recorded = is_array( $last ) && is_array( $last['fields'] ?? null ) ? $last['fields'] : array();
 		update_option(
 			self::PROVISIONED_OPTION,
 			array(
@@ -815,9 +866,13 @@ class Viglet_Turing_Mapping {
 				// Whether Turing was last told to find entities (D310), until it hears otherwise.
 				'entities'     => null === $sent || ! $result['success'] ? is_array( $last ) && ! empty( $last['entities'] ) : $sent,
 				'range_facets' => $ranges,
+				'fields'       => $result['success'] ? $schemas : $recorded,
 			),
 			false
 		);
+		if ( $result['success'] ) {
+			$this->requeue( $result['migrated'] ?? array() );
+		}
 
 		return array(
 			'sent'    => true,
@@ -827,9 +882,49 @@ class Viglet_Turing_Mapping {
 	}
 
 	/**
+	 * Put back in the queue the posts that carry a field Turing just recreated (T1464): a recreate
+	 * empties the field, and only a post sent again fills it. A mapped field is carried by the
+	 * types that map it, a built-in one (`author`) by every indexed type.
+	 *
+	 * @param mixed $migrated The fields Turing's answer names as recreated.
+	 */
+	private function requeue( $migrated ): void {
+		$migrated = array_map( 'strval', (array) $migrated );
+		if ( empty( $migrated ) ) {
+			return;
+		}
+		$types = array();
+		foreach ( $migrated as $field ) {
+			$mappers = array();
+			foreach ( $this->all() as $type => $type_mapping ) {
+				if ( ! $type_mapping['exclude'] && in_array( $field, array_column( $type_mapping['fields'], 'field' ), true ) ) {
+					$mappers[] = $type;
+				}
+			}
+			$types = array_merge( $types, $mappers ? $mappers : viglet_turing_get_indexable_types() );
+		}
+		$types = array_values( array_unique( $types ) );
+		if ( empty( $types ) ) {
+			return;
+		}
+		$query = new WP_Query(
+			array(
+				'post_type'      => $types,
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+			)
+		);
+		( new Viglet_Turing_Queue( $this->settings ) )->enqueue_all( array_map( 'intval', $query->posts ) );
+	}
+
+	/**
 	 * Where each manifest field stands in Turing, from the manifest's plan: `provisioned`
-	 * (Turing has it as declared), `pending` (the next send adds it) or `conflict` (Turing
-	 * holds it with another type or cardinality, so it is refused until renamed or migrated).
+	 * (Turing has it as declared), `pending` (the next send adds it), `recreate` (the mapping
+	 * changed its type or cardinality, so the next send recreates it and reindexes its posts) or
+	 * `conflict` (Turing holds it with another type or cardinality the mapping did not change, so
+	 * it is refused until renamed).
 	 *
 	 * @param Viglet_Turing_API_Client $client The client to plan through.
 	 * @return array<string, array{status: string, detail: string}>|WP_Error
@@ -867,8 +962,10 @@ class Viglet_Turing_Mapping {
 			);
 		}
 		foreach ( (array) ( $plan['breakingChanges'] ?? array() ) as $change ) {
+			// A change the mapping made declares its migration (T1464): the next send recreates the
+			// field and sends its posts again. One it did not make stays a conflict.
 			$status[ (string) ( $change['field'] ?? '' ) ] = array(
-				'status' => 'conflict',
+				'status' => ! empty( $change['migrationDeclared'] ) ? 'recreate' : 'conflict',
 				'detail' => sprintf(
 					/* translators: 1: the attribute, e.g. type, 2: what Turing holds, 3: what the mapping declares. */
 					__( '%1$s is %2$s in Viglet Turing, %3$s here', 'viglet-turing-search' ),

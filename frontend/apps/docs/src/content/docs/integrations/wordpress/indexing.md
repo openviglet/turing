@@ -92,8 +92,14 @@ an earlier version have no `crumb` and show their address's path until the next 
   honours a negative filter (2026.3.9 or later); an earlier one also returns the posts,
   which the screen skips.
 
-**In Viglet Turing** says where each field stands: *In Viglet Turing*, *Added on the next save*, or
-*Conflict* when Viglet Turing already holds the field with another type. **Preview document**
+**In Viglet Turing** says where each field stands: *In Viglet Turing*, *Added on the next save*,
+*Recreated on the next save* or *Conflict*. A field whose type or **Multiple** you changed
+since the plugin last provisioned it, **Split at** included, is recreated: the next save drops
+it in Viglet Turing, creates it with the new type, and sends the posts of the types that map it
+again, so the field's values are empty until they arrive. *Conflict* means Viglet Turing holds
+the field with another type that this mapping did not change, often a field another source on
+the same SN site created; the plugin leaves it alone, so rename the field to provision it.
+**Preview document**
 shows the JSON the newest post of the type sends. **Save and send to Viglet Turing** stores the
 mapping and provisions the fields through Viglet Turing's manifest API, so facets need no console
 step. Run a reindex afterwards so existing posts carry the new fields.

@@ -96,6 +96,32 @@ class Viglet_Turing_Queue {
 	}
 
 	/**
+	 * Record that every one of these posts must be indexed, in one write of the queue: what a
+	 * recreated field needs (T1464), where enqueue() per post would rewrite the option each time.
+	 *
+	 * @param int[] $post_ids The posts.
+	 */
+	public function enqueue_all( array $post_ids ): void {
+		if ( Viglet_Turing_Settings::demo() || empty( $post_ids ) ) {
+			return;
+		}
+		$jobs = $this->jobs();
+		$now  = microtime( true );
+		foreach ( $post_ids as $post_id ) {
+			$jobs[ (int) $post_id ] = array(
+				'action'    => 'index',
+				'queued_at' => $now,
+				'attempts'  => 0,
+				'next_at'   => 0,
+				'error'     => '',
+				'failed'    => false,
+			);
+		}
+		$this->save( $jobs );
+		$this->schedule( time() );
+	}
+
+	/**
 	 * Every job, keyed by post id.
 	 *
 	 * @return array<int, array>
