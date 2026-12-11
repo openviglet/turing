@@ -2437,6 +2437,32 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
+### CLXXXII.85 Mapped fields turned multi-valued are recreated (T1464)
+
+An education site already indexed a book field `livro_autores` as a single-valued STRING
+facet. Its mapping then gains `separator` and `strip` (T1461), which make the field
+multi-valued (`'multi' => ! empty( $field['multi'] ) || array() !== $separator`). On the
+next `wp turing reindex` every document is sent, but provisioning is refused:
+
+```
+Warning: Campos não enviados ao Turing: O Viglet Turing manteve o esquema do site: um campo
+mapeado mudaria o tipo de um campo existente ([{"field":"livro_autores","attribute":
+"multiValued","liveValue":"false","manifestValue":"true","migrationDeclared":false}]).
+```
+
+The plugin's manifest declares a `RECREATE` migration only for `author` (D326). Any
+other field the mapping turns multi-valued (by `multi` or by `separator`) is stuck: the
+site keeps the old schema, and the split values land in a single-valued field.
+
+What the plugin should do: when a mapped field is multi-valued and the site's live field
+is not (the planner's diff already names it), declare `{field, action: RECREATE}` for it
+in the manifest, as it does for `author`, and reindex what the recreate emptied. The
+same for a field turned back to single-valued. The Fields screen says the next
+provisioning recreates the field.
+
+Workaround on the consumer side: the field is renamed (`livro_autoria`) so it is created
+new; the consumer's FI206 notes it.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
