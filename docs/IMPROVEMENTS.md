@@ -2439,31 +2439,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.86 AI mode's note follows the assistant's disclaimer (T1466)
-
-An education site sets the Site assistant's note through the
-`viglet_turing_assistant_disclaimer` filter (T1369): its answers come from three sites
-in one SN site (D287/D303), so the plugin's wording, "from this site's content", is
-wrong for it.
-
-With `launcher_opens = ai_mode` (T1460) the launcher leads to the search page's AI mode,
-and there the note is the fixed string in `blocks/search/parts/aimode.php:29`. The
-filter does not reach it, so the same site shows one note in the panel and another in AI
-mode, and the one in AI mode cannot be corrected.
-
-Expected: AI mode's note is `Viglet_Turing_Assistant::disclaimer( '' )`, the plugin's
-text passed through the filter, as the panel's is when its block sets no attribute. The
-search block already builds an assistant (`blocks/search/render.php`, `aiStarters`), so
-this adds no dependency. The filter gains a second argument naming where the note shows
-(`'panel'` or `'ai_mode'`), so a site that wants different wording in each can have it;
-a callback declared with one argument keeps working.
-
-Tests: with the filter set, the AI mode markup carries the filtered text; the filter
-receives `'ai_mode'` there and `'panel'` in the assistant block; an empty filter answer
-falls back to the plugin's text in both.
-
-Workaround: none; the consumer ships with the generic note in AI mode.
-
 ### CLXXXII.87 Derived tuning names stay within their columns (T1467)
 
 An education site converges its synonyms from a versioned file through

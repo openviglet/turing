@@ -128,7 +128,8 @@ take on the page is opening one of this site's pages. The block suggests first q
 its own or else the week's popular searches, and stays hidden while Turing reports chat off.
 The note saying the answers are generated names "this site's content"; the block's **AI
 notice** or the `viglet_turing_assistant_disclaimer` filter words it for the site, and an
-empty value from either keeps the plugin's.
+empty value from either keeps the plugin's. The search page's AI mode shows the same note;
+the filter's second argument, `panel` or `ai_mode`, says which one it is wording.
 Settings → Search → Generative AI → "Site assistant on every page" puts it in a corner of
 every page instead.
 

@@ -21,7 +21,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **A release tag publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1466** (deps: —) **The search page's AI mode shows a fixed AI note, ignoring the viglet_turing_assistant_disclaimer filter the panel uses** — A site whose answers come from several sites cannot correct the note in AI mode, and its launcher leads there. → §CLXXXII.86
 - 📋 **T1467** (deps: —) **Tuning names the plugin derives fail with HTTP 500 past their column: synonyms past 100 characters, spotlights past 50** — A site cannot save long synonym groups or promote a long query, and the 500 never says a name is too long. → §CLXXXII.87
 
 ## Block CY — Filters from a sentence say what visitors say

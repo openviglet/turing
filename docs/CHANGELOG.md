@@ -1828,6 +1828,7 @@
 - **T1461** — A field marked Fold by Thesaurus has each value rewritten at index time to the preferred label of the one term it names in full, with a Surname, Name retry; T1463 declares it in the manifest.
 - **T1462** — The launcher's link to AI mode is drawn hidden and a small module shows it once Turing's chat probe says chat is on, so a site with chat off shows no button, as with the panel.
 - **T1464** — A mapped field whose type or cardinality the mapping changed, Split at included, is recreated on the next provisioning and its posts are queued again; a field the mapping did not change is never recreated.
+- **T1466** — The search page's AI mode shows the Site assistant's note through the viglet_turing_assistant_disclaimer filter, whose new second argument says panel or ai_mode, so a site words its note once.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 
