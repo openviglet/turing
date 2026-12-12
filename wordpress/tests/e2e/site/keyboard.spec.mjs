@@ -135,6 +135,12 @@ test( 'an empty box offers the recent searches, and Shift+Delete forgets one', a
 	await page.keyboard.press( 'Enter' );
 	await expect( input ).toBeFocused();
 	await expect( input ).toHaveValue( '' );
+	// Turing T1473: and clears the search it drove, out of the page and the address bar.
+	await expect( summary( page ) ).toHaveText( '' );
+	await expect(
+		block( page ).locator( '.viglet-turing-search__results li' )
+	).toHaveCount( 0 );
+	await expect( page ).not.toHaveURL( /[?&]q=/ );
 
 	await page.keyboard.press( 'ArrowDown' );
 	const recent = block( page ).locator( '[role="option"]' );

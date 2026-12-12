@@ -71,6 +71,9 @@ $viglet_turing_state = array(
 	'open'                 => false,
 	'active'               => -1,
 	'recent'               => array(),
+	// Turing T1473: what the box says after it cleared the search, for a screen reader.
+	'boxNote'              => '',
+	'clearedLabel'         => __( 'Search cleared.', 'viglet-turing-search' ),
 	'inputId'              => $viglet_turing_id,
 	'listId'               => $viglet_turing_id . '-suggestions',
 	// A count's forms for one and for more, which search-block.js picks between (D184).

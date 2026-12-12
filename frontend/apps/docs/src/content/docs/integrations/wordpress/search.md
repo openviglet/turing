@@ -103,6 +103,15 @@ Opened with no question (`mode=ai` and no query), AI mode asks for one: no AI no
 there is an answer, the box labelled **Ask a question**, and the Site assistant's first
 questions as buttons.
 
+**Clearing the search.** The box's clear button empties the whole search, not only the box:
+the results, the filters, the sort and the page come off the screen and out of the address,
+and a screen reader hears "Search cleared." In AI mode it also starts a new conversation and
+stays in AI mode. A theme's own control can do the same by dispatching
+`viglet-turing:reset` on `window`; with `detail.block` set to a block's input id, only that
+block clears. Each time a block enters or leaves AI mode it dispatches `viglet-turing:mode`
+on `window`, with `detail.mode` (`ai` or `all`) and `detail.block`, so a theme can hide its
+own chrome while AI mode shows.
+
 **Citation numbers.** In the block's answer, in AI mode, in a research and in the **Site
 assistant**, each `[n]` in the text is a link to its source, and the citations are numbered 1, 2, 3 in the order the text
 first cites them, the same numbers as the source list beside it. An answer that uses a single

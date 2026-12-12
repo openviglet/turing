@@ -1833,6 +1833,7 @@
 - **T1467** — A synonym, spotlight or ranking-expression value past its column is a 400 naming the field and limit, and the plugin cuts the names it derives at a word to fit, keeping the terms whole (design §CLXXXII.87 superseded: its @Valid/@Size plan needed Bean Validation, which turing-app lacks; a guard reading @Column lengths throws the existing TurValidationException).
 - **T1471** — AI mode has a New conversation button that empties the thread, drops q and from under a new token, and starts over on Turing (flow state, session cookie); a new search in AI mode does the same.
 - **T1472** — With Keep a history on, AI mode saves each conversation after every answer to a History list in localStorage only; an entry reopens to go on from, and deletes one by one or all (design §CLXXXII.89 superseded: opening an entry restores it to go on from, not a read-only view with a Continue step).
+- **T1473** — The box's clear button now clears results, filters, sort, page and URL, restarts AI mode in place; themes get viglet-turing:reset and viglet-turing:mode events on window (design §CLXXXII.90 recorded in `frontend/apps/docs/src/content/docs/integrations/wordpress/search.md`)
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

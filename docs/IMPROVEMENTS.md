@@ -2435,33 +2435,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.90 Clearing the box clears the search and AI mode (T1473)
-
-**Setup.** An education site whose results page is the search block with AI mode on.
-
-**What happens.** The box's clear button runs `actions.clear` in
-`src/public/search-block.js`, which only empties `state.query`, closes the autocomplete
-and focuses the field. The results, facets, chips, pagination and the `q` in the URL
-stay, and in AI mode the thread and the conversation id stay too, so the next question
-is folded into the old subject.
-
-**Expected.** Clearing the box clears the search it drives:
-
-1. results, facets, filters, chips and pagination go back to the empty state;
-2. `q`, `p` and the filter parameters leave the URL (`history.replaceState`);
-3. in AI mode it calls T1471's `aiRestart()`, and the panel stays in AI mode;
-4. focus stays in the field, and the live region announces it.
-
-Recent searches are kept: they have their own control.
-
-**A theme box.** The consumer hides the block box and drives the block from a search box
-in its header (a GET form to the results page). Its clear button can only empty its own
-field: the theme cannot reset the block store from outside. So the block also needs a
-public reset, a `viglet-turing:reset` event that does steps 1 to 3, plus a
-`viglet-turing:mode` event when AI mode opens or closes, on `window` like the plugin's
-other `viglet-turing:*` events, with the block's id in `detail` for a page with two. The
-consumer FI237 waits on this id.
-
 ### CLXXXII.91 AI mode without the search box (T1474)
 
 **Setup.** An education site whose results page is the search block with AI mode on

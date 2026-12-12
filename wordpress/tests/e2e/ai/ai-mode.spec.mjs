@@ -161,6 +161,24 @@ test( 'the AI mode tab turns the results into a cited conversation that survives
 		)
 	).toEqual( [] );
 
+	// Turing T1473: a theme's own box clears the block from outside with `viglet-turing:reset`;
+	// the thread empties and the tab stays on AI mode. The block says when AI mode closes.
+	const modes = page.evaluate(
+		() =>
+			new Promise( ( resolve ) =>
+				window.addEventListener(
+					'viglet-turing:mode',
+					( event ) => resolve( event.detail.mode ),
+					{ once: true }
+				)
+			)
+	);
+	await page.evaluate( () =>
+		window.dispatchEvent( new window.CustomEvent( 'viglet-turing:reset' ) )
+	);
+	await expect( turns( page ) ).toHaveCount( 0 );
+	await expect( aiTab( page ) ).toHaveAttribute( 'aria-selected', 'true' );
+
 	// All goes back to the results, and the address bar drops AI mode.
 	await block( page ).getByRole( 'tab', { name: 'All' } ).click();
 	await expect(
@@ -168,6 +186,7 @@ test( 'the AI mode tab turns the results into a cited conversation that survives
 	).toBeHidden();
 	await expect( page ).not.toHaveURL( /[?&]mode=ai/ );
 	await expect( page ).not.toHaveURL( /[?&]c=/ );
+	expect( await modes ).toBe( 'all' );
 } );
 
 test( 'an AI mode address opened with no stored thread asks its query again', async ( {

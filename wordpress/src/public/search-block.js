@@ -77,6 +77,10 @@ let researchId = '';
 const researchParam = 'research';
 // Whether the results on the page are the server's (D209), not yet answered by the script.
 let prerendered = false;
+// Turing T1473: the box was cleared, so the page shows no search until the next one is sent.
+let cleared = false;
+// Turing T1473: the mode the page last told the theme about (`viglet-turing:mode`).
+let toldAiMode = null;
 // The query last sent, so a late spell-check answer for an older one is dropped.
 let lastQuery = '';
 // The pending instant search, restarted by every keystroke.
@@ -309,9 +313,10 @@ const { state, actions } = store( 'viglet-turing/search', {
 			return state.isExpanded && state.query.trim().length < 2;
 		},
 		get optionsAnnouncement() {
+			// Turing T1473: with no list open, what the box last did (cleared the search).
 			return state.isExpanded
 				? counted( state.optionsLabels, state.options.length )
-				: '';
+				: state.boxNote;
 		},
 		get hasQuery() {
 			return '' !== state.query;
@@ -500,6 +505,7 @@ const { state, actions } = store( 'viglet-turing/search', {
 	actions: {
 		type( event ) {
 			state.query = event.target.value;
+			state.boxNote = '';
 			state.open = true;
 			state.active = -1;
 			// A reading of the previous sentence is not one of this one.
@@ -590,10 +596,9 @@ const { state, actions } = store( 'viglet-turing/search', {
 				choose( option.text );
 			}
 		},
+		// Turing T1473: clearing the box clears the search it drives, and AI mode's thread.
 		clear() {
-			window.clearTimeout( instant );
-			state.query = '';
-			autocomplete.clear();
+			clearSearch();
 			focusInput();
 		},
 		clearRecent() {
@@ -1040,6 +1045,14 @@ const { state, actions } = store( 'viglet-turing/search', {
 				ask( state.query );
 			}
 			window.addEventListener( 'popstate', readUrl );
+			// Turing T1473: a theme whose own box drives this block clears it from outside; an
+			// event naming another block is that block's.
+			window.addEventListener( 'viglet-turing:reset', ( event ) => {
+				const named = event.detail?.block;
+				if ( ! named || named === state.inputId ) {
+					clearSearch();
+				}
+			} );
 			if ( state.aiEnabled ) {
 				showAiHistory( loadAiHistory() );
 				readAiUrl();
@@ -2040,9 +2053,12 @@ function provisional( query ) {
 function send( changes ) {
 	// The controller keeps a provisional search's `populateMetrics: false` on its own copy of the
 	// request (Turing never echoes it, T1200): a search built from that copy is counted unless it
-	// asks not to be (D267).
-	const { populateMetrics, origin, relaxNoResults, ...request } =
-		search.getState().request || {};
+	// asks not to be (D267). After a clear (Turing T1473) the next search starts from the
+	// block's scope alone: no filter, page or sort the cleared one had.
+	const { populateMetrics, origin, relaxNoResults, ...request } = cleared
+		? { fq: [ ...blockScope() ] }
+		: search.getState().request || {};
+	cleared = false;
 	const next = {
 		locale: config.locale,
 		...request,
@@ -2540,6 +2556,11 @@ function learnFacets() {
  * @param {Object} s The SearchControllerState.
  */
 function sync( s ) {
+	// Turing T1473: a search still on its way when the box was cleared does not bring its
+	// results back.
+	if ( cleared ) {
+		return;
+	}
 	// The page's first results came drawn by the server (D209): keep them, undimmed, until the
 	// script's own answer replaces them, so nothing moves meanwhile.
 	if ( prerendered ) {
@@ -2900,6 +2921,78 @@ function saveAiHistory( s ) {
 }
 
 /**
+ * Clear the search the box drives (Turing T1473): the query, the results and all that goes with
+ * them back to the empty page, the search out of the address bar, and in AI mode a new
+ * conversation, the tab staying on AI mode. Recent searches stay; they have their own control.
+ */
+function clearSearch() {
+	window.clearTimeout( instant );
+	cleared = true;
+	prerendered = false;
+	lastQuery = '';
+	reading = '';
+	keepAsTyped = '';
+	addressAsked = null;
+	state.query = '';
+	state.sort = 'relevance';
+	autocomplete?.clear();
+	close();
+	clearCorrection();
+	Object.assign( state, {
+		status: 'idle',
+		error: '',
+		total: 0,
+		results: [],
+		spotlights: [],
+		facets: [],
+		applied: [],
+		pages: [],
+		closeMatches: false,
+		typingSentence: false,
+		suggested: [],
+		understood: '',
+		withoutReading: '',
+		drawerOpen: false,
+	} );
+	if ( answerer ) {
+		answeredQuestion = '';
+		answerer.reset();
+	}
+	const url = new URL( window.location.href );
+	[ 'q', 's', 'fq[]', 'pg', 'sort', 'asked' ].forEach( ( key ) =>
+		url.searchParams.delete( key )
+	);
+	if ( url.href !== window.location.href ) {
+		window.history.replaceState( null, '', url );
+	}
+	retitle();
+	if ( state.aiActive ) {
+		aiRestart( { keepQuery: false } );
+	}
+	state.boxNote = state.clearedLabel;
+}
+
+/**
+ * Tell the theme when AI mode opens or closes (Turing T1473): a `viglet-turing:mode` event on
+ * `window`, as the plugin's other `viglet-turing:*` events, naming the mode and the block, so a
+ * theme whose own box drives the block can make room for the conversation.
+ */
+function tellAiMode() {
+	if ( toldAiMode === state.aiActive ) {
+		return;
+	}
+	toldAiMode = state.aiActive;
+	window.dispatchEvent(
+		new window.CustomEvent( 'viglet-turing:mode', {
+			detail: {
+				mode: state.aiActive ? 'ai' : 'all',
+				block: state.inputId,
+			},
+		} )
+	);
+}
+
+/**
  * Start AI mode over (Turing T1471), the way the Site assistant's "New conversation" does: the
  * chat-flow state on Turing dropped, the stored thread emptied, the session cookie that names
  * the conversation on Turing's side forgotten (the panel shares it), and a new token in the
@@ -3243,6 +3336,7 @@ function writeAiUrl( push ) {
 	if ( url.href !== window.location.href ) {
 		window.history[ push ? 'pushState' : 'replaceState' ]( null, '', url );
 	}
+	tellAiMode();
 }
 
 /**
@@ -3257,6 +3351,7 @@ function readAiUrl() {
 	}
 	state.aiActive =
 		'ai' === params.get( 'mode' ) && false !== aiChat.getState().enabled;
+	tellAiMode();
 	if (
 		state.aiActive &&
 		! aiChat.getState().messages.length &&
