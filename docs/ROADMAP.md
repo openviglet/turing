@@ -8,8 +8,6 @@
 
 ## Block CD — turing.viglet.org relevance pass (2026-10)
 
-- 📋 **T1095** (deps: —) **Compare, migrate, persona and the four features pages had no impression in 90 days** — Re-read Search Console for the seven pages a month after the deploy and merge any feature page still without impressions. → §CXV.3
-
 ## Block BV — The quality gate stops at the package boundary
 
 ## Block CJ — Releases ship from the repository the README names
