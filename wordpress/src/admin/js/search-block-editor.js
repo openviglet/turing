@@ -237,6 +237,21 @@
 						checked: attributes.aiMode,
 						onChange: ( aiMode ) => setAttributes( { aiMode } ),
 					} ),
+					// Turing T1472: past conversations, kept in the visitor's browser only.
+					attributes.aiMode &&
+						el( ToggleControl, {
+							label: __(
+								'Keep a history',
+								'viglet-turing-search'
+							),
+							help: __(
+								'A History list in AI mode reopens a visitor’s past conversations. They are kept in that visitor’s browser only, never on the server; say so in the site’s privacy text.',
+								'viglet-turing-search'
+							),
+							checked: attributes.aiHistory,
+							onChange: ( aiHistory ) =>
+								setAttributes( { aiHistory } ),
+						} ),
 					el( ToggleControl, {
 						label: __(
 							'Suggest the filters a sentence names',

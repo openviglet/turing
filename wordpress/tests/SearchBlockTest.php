@@ -114,6 +114,111 @@ final class SearchBlockTest extends PluginTestCase {
 	}
 
 	/**
+	 * Turing T1471, T1472: AI mode draws New conversation once there is a turn, and the
+	 * history list only once the script has entries to show.
+	 */
+	public function test_ai_mode_draws_new_conversation_and_a_history_that_waits_for_entries(): void {
+		Functions\stubEscapeFunctions();
+		Functions\stubTranslationFunctions();
+		Functions\stubs(
+			array(
+				'wp_unique_id'               => 'viglet-turing-search-1',
+				'viglet_turing_get_settings' => $this->settings(),
+			)
+		);
+
+		ob_start();
+		Viglet_Turing_Search_Block::render( array( 'aimode' ), array( 'aiMode' => true ) );
+		$html = (string) ob_get_clean();
+		Viglet_Turing_Search_Block::done();
+
+		$this->assertMatchesRegularExpression( '/class="viglet-turing-search__ai-restart" hidden data-wp-bind--hidden="!state.aiAsked"[^>]*data-wp-on--click="actions.aiRestart">New conversation</', $html );
+		$this->assertMatchesRegularExpression( '/class="viglet-turing-search__ai-history" hidden data-wp-bind--hidden="!state.aiHistory.length"/', $html );
+		$this->assertMatchesRegularExpression( '/aria-controls="viglet-turing-search-1-ai-history"[^>]*data-wp-bind--aria-expanded="state.aiHistoryOpen"/', $html );
+		$this->assertStringContainsString( 'data-wp-each--entry="state.aiHistory"', $html );
+		$this->assertStringContainsString( 'data-wp-on--click="actions.aiHistoryOpenEntry"', $html );
+		$this->assertStringContainsString( 'data-wp-on--click="actions.aiHistoryDelete"', $html );
+		$this->assertStringContainsString( 'data-wp-on--click="actions.aiHistoryClear"', $html );
+		$this->assertStringContainsString( 'Nothing is stored on the server.', $html );
+	}
+
+	/**
+	 * Turing T1472: the history is off unless the block has AI mode and keeps one; the
+	 * viglet_turing_ai_history filter turns it on or off and caps it, never without AI mode.
+	 */
+	public function test_ai_history_needs_ai_mode_and_the_filter_has_the_last_word(): void {
+		$this->assertSame(
+			array(
+				'enabled' => false,
+				'max'     => 30,
+			),
+			Viglet_Turing_Search_Block::ai_history( array( 'aiMode' => true ) )
+		);
+		$this->assertSame(
+			array(
+				'enabled' => false,
+				'max'     => 30,
+			),
+			Viglet_Turing_Search_Block::ai_history( array( 'aiHistory' => true ) )
+		);
+		$this->assertSame(
+			array(
+				'enabled' => true,
+				'max'     => 30,
+			),
+			Viglet_Turing_Search_Block::ai_history(
+				array(
+					'aiMode'    => true,
+					'aiHistory' => true,
+				)
+			)
+		);
+
+		Filters\expectApplied( 'viglet_turing_ai_history' )
+			->once()
+			->with(
+				array(
+					'enabled' => false,
+					'max'     => 30,
+				),
+				array( 'aiMode' => true )
+			)
+			->andReturn(
+				array(
+					'enabled' => true,
+					'max'     => 500,
+				)
+			);
+		$this->assertSame(
+			array(
+				'enabled' => true,
+				'max'     => 200,
+			),
+			Viglet_Turing_Search_Block::ai_history( array( 'aiMode' => true ) )
+		);
+	}
+
+	/**
+	 * Turing T1472: without AI mode a filter cannot turn the history on, and one that turns it
+	 * off on a block that keeps one wins.
+	 */
+	public function test_ai_history_filter_cannot_turn_it_on_without_ai_mode_and_can_turn_it_off(): void {
+		Filters\expectApplied( 'viglet_turing_ai_history' )
+			->twice()
+			->andReturnUsing( static fn ( $history, $attributes ) => array( 'enabled' => empty( $attributes['aiHistory'] ) ) + $history );
+
+		$this->assertFalse( Viglet_Turing_Search_Block::ai_history( array() )['enabled'] );
+		$this->assertFalse(
+			Viglet_Turing_Search_Block::ai_history(
+				array(
+					'aiMode'    => true,
+					'aiHistory' => true,
+				)
+			)['enabled']
+		);
+	}
+
+	/**
 	 * T1375: a block built from its parts draws AI mode in its box part, which reads the
 	 * parent's aiMode through its context.
 	 */

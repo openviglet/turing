@@ -97,6 +97,10 @@
 			"type": "boolean",
 			"default": false
 		},
+		"aiHistory": {
+			"type": "boolean",
+			"default": false
+		},
 		"showTrending": {
 			"type": "boolean",
 			"default": false

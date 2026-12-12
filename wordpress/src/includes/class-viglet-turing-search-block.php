@@ -325,6 +325,33 @@ class Viglet_Turing_Search_Block {
 		return absint( wp_unslash( $_GET['from'] ?? 0 ) );
 	}
 
+	/** Turing T1472: how many conversations AI mode's history keeps by default. */
+	public const AI_HISTORY_MAX = 30;
+
+	/**
+	 * AI mode's history (Turing T1472): on when the block has both AI mode and **Keep a
+	 * history**, and at most this many conversations, kept in the visitor's browser only. The
+	 * `viglet_turing_ai_history` filter has the last word, since a site's privacy text has to
+	 * describe what the browser keeps.
+	 *
+	 * @param array $attributes The search block's attributes.
+	 * @return array{enabled: bool, max: int}
+	 */
+	public static function ai_history( array $attributes ): array {
+		$history  = array(
+			'enabled' => ! empty( $attributes['aiMode'] ) && ! empty( $attributes['aiHistory'] ),
+			'max'     => self::AI_HISTORY_MAX,
+		);
+		$filtered = apply_filters( 'viglet_turing_ai_history', $history, $attributes );
+		if ( is_array( $filtered ) ) {
+			// A history needs AI mode; the filter can turn it on or off on a block that has it.
+			$history['enabled'] = ! empty( $attributes['aiMode'] ) && ! empty( $filtered['enabled'] );
+			$history['max']     = max( 1, min( 200, (int) ( $filtered['max'] ?? $history['max'] ) ) );
+		}
+
+		return $history;
+	}
+
 	/**
 	 * The orders Turing offers, by value.
 	 *

@@ -87,7 +87,13 @@ browser tab keeps, so reloading and Back find it again. Opened in another tab, t
 the query again, since Viglet Turing keeps no transcript of an anonymous visitor. A new search
 in the box starts a new conversation, and so does **New conversation**, shown once there is an
 answer: it empties the thread, takes the question out of the address, and starts over on
-Viglet Turing's side too, as the Site assistant's button of the same name does. A block with **Always filter by** answers only from what
+Viglet Turing's side too, as the Site assistant's button of the same name does. With **Keep a
+history** on as well, each conversation is saved after every answer to a **History** list in
+AI mode, newest first, up to 30 (the `viglet_turing_ai_history` filter turns it on or off and
+sets the number). Opening one brings its turns back to go on from; each can be deleted, and
+**Clear history** deletes them all. The list lives in the visitor's browser only, in
+`localStorage`, never on the server, so it stays on that device; say so in the site's privacy
+text. A block with **Always filter by** answers only from what
 it scopes to. In a block built from its parts, the tab sits under the search box and the
 filters, results and pages parts step aside while AI mode shows. With chat off, there is no
 tab, and an AI mode link shows the results. Each answer is an LLM call. When the site's search

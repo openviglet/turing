@@ -112,6 +112,13 @@ let aiToken = '';
 let aiPending = '';
 // A conversation the Site assistant handed over (T1375), waiting under its token.
 const AI_HANDOFF = 'viglet-turing-aimode-handoff';
+// Turing T1472: past conversations, in this browser's localStorage only, one list per site;
+// the history entry the conversation under a token saves to, in this tab; and how many of its
+// messages are saved already, so restoring a thread does not save it again.
+const AI_HISTORY = 'viglet-turing-ai-history';
+const AI_HISTORY_ID = 'viglet-turing-ai-history-id';
+let aiHistoryId = '';
+let aiSavedCount = 0;
 
 /**
  * Every filter this block's searches stay inside: the site's scope (scopeFilters, or the
@@ -806,6 +813,36 @@ const { state, actions } = store( 'viglet-turing/search', {
 			state.aiStatus = state.aiRestarted;
 			focusAiQuestion();
 		},
+		// Turing T1472: AI mode's history, kept in this browser only.
+		aiHistoryToggle() {
+			state.aiHistoryOpen = ! state.aiHistoryOpen;
+		},
+		aiHistoryOpenEntry() {
+			const { entry } = getContext();
+			const stored = loadAiHistory().find( ( e ) => e.id === entry.id );
+			if ( ! stored || state.aiStreaming ) {
+				return;
+			}
+			state.aiHistoryOpen = false;
+			aiRestart( {
+				push: true,
+				messages: stored.messages,
+				historyId: stored.id,
+			} );
+			state.aiStatus = state.aiHistoryOpened;
+			focusAiQuestion();
+		},
+		aiHistoryDelete() {
+			const { entry } = getContext();
+			writeAiHistory(
+				loadAiHistory().filter( ( e ) => e.id !== entry.id )
+			);
+		},
+		aiHistoryClear() {
+			writeAiHistory( [] );
+			state.aiHistoryOpen = false;
+			state.aiStatus = state.aiHistoryCleared;
+		},
 		aiType( event ) {
 			state.aiQuestion = event.target.value;
 		},
@@ -1004,6 +1041,7 @@ const { state, actions } = store( 'viglet-turing/search', {
 			}
 			window.addEventListener( 'popstate', readUrl );
 			if ( state.aiEnabled ) {
+				showAiHistory( loadAiHistory() );
 				readAiUrl();
 				window.addEventListener( 'popstate', readAiUrl );
 			}
@@ -2735,8 +2773,130 @@ function startAi( token ) {
 			onFilters: aiReadFilters,
 		}
 	);
+	// Turing T1472: a thread reopened from the history saves to its entry; one this tab
+	// restored is saved already.
+	try {
+		aiHistoryId =
+			window.sessionStorage.getItem( `${ AI_HISTORY_ID }-${ token }` ) ||
+			token;
+	} catch {
+		aiHistoryId = token;
+	}
+	aiSavedCount = aiChat.getState().messages.length;
 	aiChat.subscribe( aiSync );
 	aiSync( aiChat.getState() );
+}
+
+/**
+ * The history's key in localStorage (Turing T1472): one list per site.
+ *
+ * @return {string} The key.
+ */
+function aiHistoryKey() {
+	return `${ AI_HISTORY }-${ config.site }`;
+}
+
+/**
+ * The past conversations this browser keeps for this site (Turing T1472), newest first; none
+ * while the block keeps no history.
+ *
+ * @return {Array} Each entry's id, title, date and messages.
+ */
+function loadAiHistory() {
+	if ( ! state.aiHistoryOn ) {
+		return [];
+	}
+	try {
+		const list = JSON.parse(
+			window.localStorage.getItem( aiHistoryKey() ) || '[]'
+		);
+		return Array.isArray( list )
+			? list.filter( ( e ) => e?.id && Array.isArray( e.messages ) )
+			: [];
+	} catch {
+		return [];
+	}
+}
+
+/**
+ * Keep the history (Turing T1472), capped at the block's maximum, and show it.
+ *
+ * @param {Array} list The entries, newest first.
+ */
+function writeAiHistory( list ) {
+	const kept = list.slice( 0, Math.max( 1, state.aiHistoryMax || 30 ) );
+	try {
+		if ( kept.length ) {
+			window.localStorage.setItem(
+				aiHistoryKey(),
+				JSON.stringify( kept )
+			);
+		} else {
+			window.localStorage.removeItem( aiHistoryKey() );
+		}
+	} catch {}
+	showAiHistory( kept );
+}
+
+/**
+ * The history as the template lists it (Turing T1472): a title, a date in the page's language,
+ * and what the delete button says.
+ *
+ * @param {Array} list The entries, newest first.
+ */
+function showAiHistory( list ) {
+	const when = new Intl.DateTimeFormat(
+		document.documentElement.lang || undefined,
+		{ dateStyle: 'medium', timeStyle: 'short' }
+	);
+	state.aiHistory = list.map( ( e ) => ( {
+		id: e.id,
+		title: e.title,
+		when: when.format( new Date( e.date ) ),
+		deleteLabel: state.aiHistoryDeleteLabel.replace( '%s', e.title ),
+	} ) );
+}
+
+/**
+ * Save the conversation to the history once an answer has finished (Turing T1472), so closing
+ * the tab loses nothing: one entry per conversation, moved to the top, titled by its first
+ * question. Only what the thread shows is kept.
+ *
+ * @param {Object} s ChatControllerState.
+ */
+function saveAiHistory( s ) {
+	const last = s.messages[ s.messages.length - 1 ];
+	if (
+		! state.aiHistoryOn ||
+		s.isStreaming ||
+		'error' === s.status ||
+		'assistant' !== last?.role ||
+		s.messages.length <= aiSavedCount
+	) {
+		return;
+	}
+	const first = s.messages.find( ( m ) => 'user' === m.role );
+	if ( ! first ) {
+		return;
+	}
+	aiSavedCount = s.messages.length;
+	const entry = {
+		id: aiHistoryId || aiToken,
+		title: String( first.content || '' ).slice( 0, 120 ),
+		date: Date.now(),
+		messages: s.messages.map( ( m ) => ( {
+			id: m.id,
+			role: m.role,
+			content: m.content,
+			timestamp: m.timestamp,
+			sources: m.sources,
+			citations: m.citations,
+		} ) ),
+	};
+	writeAiHistory( [
+		entry,
+		...loadAiHistory().filter( ( e ) => e.id !== entry.id ),
+	] );
 }
 
 /**
@@ -2745,12 +2905,22 @@ function startAi( token ) {
  * the conversation on Turing's side forgotten (the panel shares it), and a new token in the
  * address bar, so a reload opens the empty thread.
  *
- * @param {Object}  options           How the address bar changes.
+ * Turing T1472: with `messages`, the new conversation opens with a past one's turns, which go
+ * on saving to that past conversation's history entry.
+ *
+ * @param {Object}  options           How the address bar changes, and what the thread opens with.
  * @param {boolean} options.keepQuery The search's `q` stays (a new search); else `q` and `from`
  *                                    leave, so a reload does not ask the old question again.
  * @param {boolean} options.push      A new history entry rather than a replacement.
+ * @param {Array}   options.messages  The turns the new thread opens with; none by default.
+ * @param {string}  options.historyId The history entry those turns came from.
  */
-function aiRestart( { keepQuery = false, push = false } = {} ) {
+function aiRestart( {
+	keepQuery = false,
+	push = false,
+	messages = null,
+	historyId = '',
+} = {} ) {
 	if ( aiChat ) {
 		// Before reset(), which forgets the messages but not the id resetFlow() names.
 		void aiChat.resetFlow();
@@ -2758,7 +2928,22 @@ function aiRestart( { keepQuery = false, push = false } = {} ) {
 	}
 	aiPending = '';
 	clearTurSession();
-	startAi( newAiToken() );
+	const token = newAiToken();
+	try {
+		if ( messages?.length ) {
+			window.sessionStorage.setItem(
+				AI_HANDOFF,
+				JSON.stringify( { token, messages } )
+			);
+		}
+		if ( historyId ) {
+			window.sessionStorage.setItem(
+				`${ AI_HISTORY_ID }-${ token }`,
+				historyId
+			);
+		}
+	} catch {}
+	startAi( token );
 	if ( ! keepQuery ) {
 		state.aiQuestion = '';
 		const url = new URL( window.location.href );
@@ -2985,6 +3170,7 @@ function aiSync( s ) {
 		last && 'assistant' === last.role && ! s.isStreaming
 			? ( last.options || [] ).slice( 0, 4 )
 			: [];
+	saveAiHistory( s );
 }
 
 /**

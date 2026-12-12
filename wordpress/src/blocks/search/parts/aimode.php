@@ -33,6 +33,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 		// Turing T1471: start over, as the Site assistant's panel does, once there is a turn.
 		?>
 		<button type="button" class="viglet-turing-search__ai-restart" hidden data-wp-bind--hidden="!state.aiAsked" data-wp-bind--disabled="state.aiStreaming" data-wp-on--click="actions.aiRestart"><?php esc_html_e( 'New conversation', 'viglet-turing-search' ); ?></button>
+		<?php
+		// Turing T1472: past conversations, kept in this browser only, when the block keeps them.
+		?>
+		<div class="viglet-turing-search__ai-history" hidden data-wp-bind--hidden="!state.aiHistory.length">
+			<button type="button" class="viglet-turing-search__ai-history-toggle" aria-expanded="false" aria-controls="<?php echo esc_attr( $viglet_turing_id ); ?>-ai-history" data-wp-bind--aria-expanded="state.aiHistoryOpen" data-wp-bind--disabled="state.aiStreaming" data-wp-on--click="actions.aiHistoryToggle"><?php esc_html_e( 'History', 'viglet-turing-search' ); ?></button>
+			<div class="viglet-turing-search__ai-history-panel" id="<?php echo esc_attr( $viglet_turing_id ); ?>-ai-history" hidden data-wp-bind--hidden="!state.aiHistoryOpen">
+				<p class="viglet-turing-search__ai-history-note"><?php esc_html_e( 'Kept in this browser, on this device only. Nothing is stored on the server.', 'viglet-turing-search' ); ?></p>
+				<ul class="viglet-turing-search__ai-history-list" aria-label="<?php esc_attr_e( 'Past conversations', 'viglet-turing-search' ); ?>">
+					<template data-wp-each--entry="state.aiHistory" data-wp-each-key="context.entry.id">
+						<li class="viglet-turing-search__ai-history-entry">
+							<button type="button" class="viglet-turing-search__ai-history-open" data-wp-on--click="actions.aiHistoryOpenEntry">
+								<span class="viglet-turing-search__ai-history-title" data-wp-text="context.entry.title"></span>
+								<span class="viglet-turing-search__ai-history-when" data-wp-text="context.entry.when"></span>
+							</button>
+							<button type="button" class="viglet-turing-search__ai-history-delete" data-wp-bind--aria-label="context.entry.deleteLabel" data-wp-on--click="actions.aiHistoryDelete"><span aria-hidden="true">×</span></button>
+						</li>
+					</template>
+				</ul>
+				<button type="button" class="viglet-turing-search__ai-history-clear" data-wp-on--click="actions.aiHistoryClear"><?php esc_html_e( 'Clear history', 'viglet-turing-search' ); ?></button>
+			</div>
+		</div>
 		<ol class="viglet-turing-search__ai-thread" role="log" aria-label="<?php esc_attr_e( 'Conversation', 'viglet-turing-search' ); ?>" data-wp-bind--aria-busy="state.aiStreaming">
 			<template data-wp-each--turn="state.aiTurns" data-wp-each-key="context.turn.id">
 				<li class="viglet-turing-search__ai-turn">

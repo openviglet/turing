@@ -2435,36 +2435,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.89 Conversation history kept in the visitor's browser (T1472)
-
-**Setup.** The same education site, AI mode of the search block (T1375). The owner asked
-for a history of past conversations like the ones in general-purpose chat assistants,
-kept only in the visitor's own browser.
-
-**What happens.** Only the current conversation is kept, in the tab's storage. Closing
-the tab loses it, and a visitor who asked about enrolment yesterday cannot find that
-answer again without asking again.
-
-**Expected.** An opt-in block attribute (`aiHistory`, off by default) that keeps
-finished conversations in `localStorage`, never on the server:
-
-1. each entry holds the turns as shown (question, answer, sources), a title (the first
-   question), the date and the site key; a cap (default 30 conversations) drops the
-   oldest;
-2. a "History" control in the AI mode panel lists them, newest first; opening one shows it
-   read-only, with "Continue" asking the next question in a new Turing conversation that
-   carries the stored turns as context;
-3. each entry can be deleted, and "Clear history" deletes all;
-4. a short note says the history stays on this device and browser only;
-5. a filter (`viglet_turing_ai_history`) lets the site turn it off or change the cap, since
-   the privacy text of a site has to describe it.
-
-It works with the New conversation reset of the sibling line: resetting saves the
-conversation to history (when on) before clearing it.
-
-**Consumer workaround.** None. The consumer's FI line waits on this id, and its privacy
-text will need a line about local storage.
-
 ### CLXXXII.90 Clearing the box clears the search and AI mode (T1473)
 
 **Setup.** An education site whose results page is the search block with AI mode on.

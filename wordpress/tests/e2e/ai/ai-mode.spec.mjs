@@ -129,6 +129,38 @@ test( 'the AI mode tab turns the results into a cited conversation that survives
 	await expect( aiTab( page ) ).toHaveAttribute( 'aria-selected', 'true' );
 	await expect( turns( page ) ).toHaveCount( 0 );
 
+	// Turing T1472: the conversation was saved to this browser's history as it went; opening it
+	// brings both turns back, to go on from; deleting it empties the history.
+	const history = block( page ).getByRole( 'button', { name: 'History' } );
+	await history.click();
+	await expect( history ).toHaveAttribute( 'aria-expanded', 'true' );
+	const entries = block( page ).locator(
+		'.viglet-turing-search__ai-history-entry'
+	);
+	await expect( entries ).toHaveCount( 1 );
+	await expect(
+		entries.first().locator( '.viglet-turing-search__ai-history-title' )
+	).toHaveText( question );
+	await entries
+		.first()
+		.locator( '.viglet-turing-search__ai-history-open' )
+		.click();
+	await expect( turns( page ) ).toHaveCount( 2 );
+	await expect( block( page ).getByLabel( 'Ask a follow-up' ) ).toBeFocused();
+	await history.click();
+	await entries
+		.first()
+		.getByRole( 'button', { name: /^Delete/ } )
+		.click();
+	await expect( history ).toBeHidden();
+	expect(
+		await page.evaluate( () =>
+			Object.keys( window.localStorage ).filter( ( k ) =>
+				k.startsWith( 'viglet-turing-ai-history-' )
+			)
+		)
+	).toEqual( [] );
+
 	// All goes back to the results, and the address bar drops AI mode.
 	await block( page ).getByRole( 'tab', { name: 'All' } ).click();
 	await expect(

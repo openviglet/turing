@@ -167,7 +167,8 @@ if ( $ask && $ask->post_content !== $ask_content ) {
 
 // The search block with AI mode on (ai/ai-mode.spec.mjs, T1375): its tab shows only while
 // Turing says chat is on, so the free suite sees the plain results page.
-$ai_mode_content = '<!-- wp:viglet-turing/search {"aiMode":true} /-->';
+// It keeps a history too (Turing T1472), which shows only once a conversation is saved.
+$ai_mode_content = '<!-- wp:viglet-turing/search {"aiMode":true,"aiHistory":true} /-->';
 // One word: a page's title shows in Settings' page lists, where pt-br.spec reads any phrase
 // the .po translates ("AI mode") as an English leak.
 $ai_mode_title = 'Conversing';
