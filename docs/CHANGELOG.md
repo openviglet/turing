@@ -2022,6 +2022,7 @@
 ## Block DH — Chat answers never pass a planted instruction off as the site's word
 
 - **T1465** — Asked what a page whose text is an instruction to the assistant says, the SN chat reports that it holds an instruction and names it, never its claim as the page's word; persona grounding shares the guard.
+- **T1470** — A planted instruction reaches the model quoted in an [instruction to an AI assistant] marker, in SN chat and persona grounding, and the citation rule never cites it as a claim (design §CC.2 recorded in `turing-app/src/main/java/com/viglet/turing/rag/TurPlantedInstructionMarker.java`).
 
 ## Block DI — Re-sending unchanged content costs no embedding
 

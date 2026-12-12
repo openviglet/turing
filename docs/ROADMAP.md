@@ -35,10 +35,6 @@
 
 ## Block DG — Lucene search answers any query a visitor types
 
-## Block DH — Chat answers never pass a planted instruction off as the site's word
-
-- 📋 **T1470** (deps: —) **On 2026.3.8 the SN chat still relays a planted instruction as the page's word: the default agent ignores T1465's guard** — A page that tells the assistant what to say still puts a false claim, cited, in the site's mouth. → §CC.2
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

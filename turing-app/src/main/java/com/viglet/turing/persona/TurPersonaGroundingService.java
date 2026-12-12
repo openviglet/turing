@@ -21,6 +21,7 @@ import org.springframework.util.StringUtils;
 
 import com.viglet.turing.rag.TurGenAiContext;
 import com.viglet.turing.rag.TurGenAiContextProvider;
+import com.viglet.turing.rag.TurPlantedInstructionMarker;
 import com.viglet.turing.rag.TurUntrustedContentGuard;
 import com.viglet.turing.persona.persistence.model.TurPersona;
 import com.viglet.turing.persona.persistence.model.TurPersonaGroundingSource;
@@ -198,7 +199,8 @@ public class TurPersonaGroundingService {
                 // T1465 — the same guard the SN chat gives its website content.
                 + TurUntrustedContentGuard.forFence("persona_knowledge", "the persona's knowledge") + "\n\n"
                 + "<persona_knowledge>\n"
-                + knowledge
+                // T1470 — a planted instruction reaches the model quoted, as what it is.
+                + TurPlantedInstructionMarker.mark(knowledge.toString())
                 + "\n</persona_knowledge>";
     }
 }
