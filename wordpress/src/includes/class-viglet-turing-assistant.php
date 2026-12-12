@@ -37,6 +37,13 @@ class Viglet_Turing_Assistant {
 	private ?array $results = null;
 
 	/**
+	 * Whether this page gets the launcher, once worked out (Turing T1477).
+	 *
+	 * @var bool|null
+	 */
+	private ?bool $wanted = null;
+
+	/**
 	 * Build over the given settings, or over the stored ones.
 	 *
 	 * @param array|null $settings The plugin settings; null reads them from the options table.
@@ -103,18 +110,46 @@ class Viglet_Turing_Assistant {
 	}
 
 	/**
-	 * Whether this page gets the launcher: a registered block, none already in the page, and,
-	 * when the launcher leads to AI mode (Turing T1460), not that page itself.
+	 * Whether this page gets the launcher, then the `viglet_turing_assistant_launcher` filter
+	 * (Turing T1477), so a site decides per page: keep it where a page has its own questions,
+	 * drop it where the header search already answers. Asked by `enqueue()` and `launcher()`,
+	 * so it is worked out, and filtered, once per request.
 	 */
 	private function wanted(): bool {
+		if ( null !== $this->wanted ) {
+			return $this->wanted;
+		}
 		if ( ! WP_Block_Type_Registry::get_instance()->is_registered( self::BLOCK ) ) {
+			$this->wanted = false;
 			return false;
 		}
 		$post = is_singular() ? get_queried_object() : null;
-		if ( $post instanceof WP_Post && has_block( self::BLOCK, $post ) ) {
+		$post = $post instanceof WP_Post ? $post : null;
+
+		/**
+		 * Filters whether the floating assistant launcher shows on this page (Turing T1477).
+		 *
+		 * @param bool         $wanted Whether it shows: false on a page that holds the assistant
+		 *                             block, and on the search page the launcher opens in AI mode.
+		 * @param WP_Post|null $post   The post being viewed, or null on an archive, the home
+		 *                             page of posts or a search.
+		 */
+		$this->wanted = (bool) apply_filters( 'viglet_turing_assistant_launcher', $this->placed( $post ), $post );
+
+		return $this->wanted;
+	}
+
+	/**
+	 * Where the launcher goes by itself: not into a page that already holds the block and, when
+	 * the launcher leads to AI mode (Turing T1460), not that page itself.
+	 *
+	 * @param WP_Post|null $post The post being viewed, if any.
+	 */
+	private function placed( ?WP_Post $post ): bool {
+		if ( null !== $post && has_block( self::BLOCK, $post ) ) {
 			return false;
 		}
-		if ( '' === $this->ai_mode_link() || ! $post instanceof WP_Post ) {
+		if ( '' === $this->ai_mode_link() || null === $post ) {
 			return true;
 		}
 

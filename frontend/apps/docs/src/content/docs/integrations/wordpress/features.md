@@ -80,6 +80,9 @@ through to that page. A period or comma right after a plain address is not part 
 
 Place the **Site assistant** block where you want it, or turn on **Settings → Search →
 Generative AI → Site assistant on every page** for a button in the corner of every page.
+To keep the button only on some pages, such as the ones with their own suggested questions,
+return `false` from the `viglet_turing_assistant_launcher` filter on the others (see the
+[filters reference](/docs/integrations/wordpress/reference/#filters)).
 
 To keep one conversation on the site, set **The button opens** to **The search page in AI
 mode**: the corner button then leads to the [search page's AI mode](/docs/integrations/wordpress/search/)

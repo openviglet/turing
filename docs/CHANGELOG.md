@@ -1837,6 +1837,7 @@
 - **T1474** — In AI mode the search block hides its own search box so the thread gets the top of the page; All brings it back, and aiModeHidesBox (on by default) lets a site keep it (design §CLXXXII.91 recorded in `frontend/apps/docs/src/content/docs/integrations/wordpress/search.md`)
 - **T1475** — A site with fillFacetLabelsOnImport on lets each import and structured feed fill the facet labels an existing field lacks, never overwriting one; off by default, toggled on the Behavior page (design §CLXXXII.92 recorded in `frontend/apps/docs/src/content/docs/manifest.md`)
 - **T1476** — AI mode's composer sticks to the foot of the screen on one row with an icon Send, note and New conversation above it; new turns scroll into view; an offset property clears floating buttons (design §CLXXXII.93 recorded in `frontend/apps/docs/src/content/docs/integrations/wordpress/search.md`)
+- **T1477** — The viglet_turing_assistant_launcher filter lets a site keep or drop the floating launcher per page, given the post, worked out once per request for both enqueue and footer (design §CLXXXII.94 recorded in `frontend/apps/docs/src/content/docs/integrations/wordpress/reference.md`)
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

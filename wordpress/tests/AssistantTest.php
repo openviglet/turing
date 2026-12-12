@@ -174,6 +174,43 @@ final class AssistantTest extends PluginTestCase {
 		$this->assertSame( '<div>the panel</div>', ob_get_clean() );
 	}
 
+	/**
+	 * Turing T1477: the filter drops the launcher from a page, once per request though both the
+	 * enqueue and the footer ask, and is given the post the visitor is on.
+	 */
+	public function test_the_launcher_filter_drops_the_launcher_from_a_page_asked_once(): void {
+		$this->search_page_with( true );
+		$this->viewing( 40 );
+		Filters\expectApplied( 'viglet_turing_assistant_launcher' )
+			->once()
+			->with( true, \Mockery::on( static fn ( $post ) => $post instanceof \WP_Post && 40 === $post->ID ) )
+			->andReturn( false );
+		Functions\expect( 'wp_enqueue_script_module' )->never();
+		Functions\expect( 'render_block' )->never();
+
+		$assistant = $this->opens_ai_mode();
+		$assistant->enqueue();
+		ob_start();
+		$assistant->launcher();
+		$this->assertSame( '', ob_get_clean() );
+	}
+
+	/**
+	 * Turing T1477: and puts it back where the plugin would leave it out, the AI mode page
+	 * itself included, with what the plugin decided as the value it filters.
+	 */
+	public function test_the_launcher_filter_can_keep_the_launcher_where_the_plugin_would_not(): void {
+		$this->search_page_with( true );
+		$this->viewing( 12 );
+		Functions\when( 'esc_url' )->returnArg();
+		Filters\expectApplied( 'viglet_turing_assistant_launcher' )->once()->with( false, \Mockery::any() )->andReturn( true );
+
+		$assistant = $this->opens_ai_mode();
+		ob_start();
+		$assistant->launcher();
+		$this->assertStringContainsString( 'is-link', (string) ob_get_clean() );
+	}
+
 	public function test_the_ai_mode_page_itself_gets_no_launcher(): void {
 		$this->search_page_with( true );
 		$this->viewing( 12 );
