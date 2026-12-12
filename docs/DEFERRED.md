@@ -9,6 +9,8 @@
 
 ## Block CJ — Releases ship from the repository the README names
 
+- ⏸ **T1184** (deps: —) **An evaluator cannot see the admin console without installing** — set aside (Needs a login on the demo host.): Turn turing.guest-console on at the demo host. → §CLXI.5
+
 ## Block AR — Live-demo search & chat quality (Lucene parity gaps, §XLI)
 
 ## Block CL — SN sites for research and memory archives
