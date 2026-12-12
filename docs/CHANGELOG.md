@@ -1831,6 +1831,7 @@
 - **T1464** — A mapped field whose type or cardinality the mapping changed, Split at included, is recreated on the next provisioning and its posts are queued again; a field the mapping did not change is never recreated.
 - **T1466** — The search page's AI mode shows the Site assistant's note through the viglet_turing_assistant_disclaimer filter, whose new second argument says panel or ai_mode, so a site words its note once.
 - **T1467** — A synonym, spotlight or ranking-expression value past its column is a 400 naming the field and limit, and the plugin cuts the names it derives at a word to fit, keeping the terms whole (design §CLXXXII.87 superseded: its @Valid/@Size plan needed Bean Validation, which turing-app lacks; a guard reading @Column lengths throws the existing TurValidationException).
+- **T1471** — AI mode has a New conversation button that empties the thread, drops q and from under a new token, and starts over on Turing (flow state, session cookie); a new search in AI mode does the same.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

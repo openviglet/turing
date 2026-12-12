@@ -1036,6 +1036,25 @@
 	opacity: 0.8;
 }
 
+/* Turing T1471: start over, a quiet control beside the conversation rather than a second button. */
+.viglet-turing-search__ai-restart {
+	background: none;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	margin: 0 0 1rem;
+	min-height: 2.75rem;
+	padding: 0.25rem 1rem;
+}
+
+.viglet-turing-search__ai-restart:disabled {
+	cursor: default;
+	opacity: 0.5;
+}
+
 .viglet-turing-search__ai-thread {
 	display: grid;
 	gap: 1.75rem;

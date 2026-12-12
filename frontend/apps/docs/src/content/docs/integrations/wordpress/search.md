@@ -85,7 +85,9 @@ This needs Viglet Turing 2026.3.8 or later, which reads a question's filters ins
 site's scope. The address carries `mode=ai` and a token for the conversation, which this
 browser tab keeps, so reloading and Back find it again. Opened in another tab, the link asks
 the query again, since Viglet Turing keeps no transcript of an anonymous visitor. A new search
-in the box starts a new conversation. A block with **Always filter by** answers only from what
+in the box starts a new conversation, and so does **New conversation**, shown once there is an
+answer: it empties the thread, takes the question out of the address, and starts over on
+Viglet Turing's side too, as the Site assistant's button of the same name does. A block with **Always filter by** answers only from what
 it scopes to. In a block built from its parts, the tab sits under the search box and the
 filters, results and pages parts step aside while AI mode shows. With chat off, there is no
 tab, and an AI mode link shows the results. Each answer is an LLM call. When the site's search

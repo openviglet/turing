@@ -2435,34 +2435,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.88 A New conversation button that resets AI mode (T1471)
-
-**Setup.** An education site with the search block's AI mode (`aiMode`), opened from the
-assistant's launcher (`launcher_opens = ai_mode`, T1460) at `/busca/?mode=ai`.
-
-**What happens.** `blocks/search/parts/aimode.php` draws the thread, follow-ups,
-starters and form, with no control that ends the conversation. A reload brings the turns
-back from the tab's storage (`persist: aimode-<token>`, T1375), and the next question
-sends them again, so Turing answers it as a follow-up to the old subject.
-
-**Expected.** A "New conversation" button ("Nova conversa" in pt_BR), shown once there
-is a turn and disabled while an answer streams. The assistant panel already has one
-(`restart()` in `src/public/assistant.js`); AI mode does the same, in one `aiRestart()`:
-
-1. `chat.resetFlow()` (drops the chat-flow state on Turing), `chat.reset()` and
-   `clearTurSession()`: the conversation id is the `TUR_SESSION` cookie, shared with the
-   panel, so a new token alone keeps it;
-2. a new token (`startAi( newAiToken() )`) written to `c`, with `q` and `from` removed
-   (`history.replaceState`), so a reload opens the empty thread;
-3. the starters again (T1460), focus in the question field, and the reset announced.
-
-**Also.** `choose()` already starts a new token on each search in AI mode but keeps the
-session and the flow state; it calls `aiRestart()` too, as T1473's clear does. Test that
-the panel on the same page starts clean after an AI mode reset.
-
-**Consumer workaround.** None: the theme cannot reset the block's store or storage
-without copying the plugin's keys. The consumer's FI line waits on this id.
-
 ### CLXXXII.89 Conversation history kept in the visitor's browser (T1472)
 
 **Setup.** The same education site, AI mode of the search block (T1375). The owner asked

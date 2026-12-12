@@ -29,6 +29,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 		// reaches it too.
 		?>
 		<p class="viglet-turing-search__ai-generated" hidden data-wp-bind--hidden="!state.aiAsked"><?php echo esc_html( ( new Viglet_Turing_Assistant() )->disclaimer( '', 'ai_mode' ) ); ?></p>
+		<?php
+		// Turing T1471: start over, as the Site assistant's panel does, once there is a turn.
+		?>
+		<button type="button" class="viglet-turing-search__ai-restart" hidden data-wp-bind--hidden="!state.aiAsked" data-wp-bind--disabled="state.aiStreaming" data-wp-on--click="actions.aiRestart"><?php esc_html_e( 'New conversation', 'viglet-turing-search' ); ?></button>
 		<ol class="viglet-turing-search__ai-thread" role="log" aria-label="<?php esc_attr_e( 'Conversation', 'viglet-turing-search' ); ?>" data-wp-bind--aria-busy="state.aiStreaming">
 			<template data-wp-each--turn="state.aiTurns" data-wp-each-key="context.turn.id">
 				<li class="viglet-turing-search__ai-turn">

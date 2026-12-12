@@ -102,6 +102,33 @@ test( 'the AI mode tab turns the results into a cited conversation that survives
 	).toHaveText( followUp );
 	expect( new URL( page.url() ).searchParams.get( 'c' ) ).toBe( token );
 
+	// Turing T1471: New conversation empties the thread, gives it a new token and a new session
+	// on Turing's side, drops the question from the address, and a reload keeps it empty.
+	const session = async () =>
+		( await page.context().cookies() ).find(
+			( c ) => 'TUR_SESSION' === c.name
+		)?.value;
+	const before = await session();
+	await block( page )
+		.getByRole( 'button', { name: 'New conversation' } )
+		.click();
+	await expect( turns( page ) ).toHaveCount( 0 );
+	await expect(
+		block( page ).locator( '.viglet-turing-search__ai-status' )
+	).toHaveText( 'New conversation started.' );
+	await expect( block( page ).getByLabel( 'Ask a question' ) ).toBeFocused();
+	await expect( page ).toHaveURL( /[?&]mode=ai(&|$)/ );
+	const restarted = new URL( page.url() ).searchParams;
+	expect( restarted.get( 'c' ) ).not.toBe( token );
+	expect( restarted.has( 'q' ) ).toBe( false );
+	expect( await session() ).not.toBe( before );
+	await expect(
+		block( page ).getByRole( 'button', { name: 'New conversation' } )
+	).toBeHidden();
+	await page.reload();
+	await expect( aiTab( page ) ).toHaveAttribute( 'aria-selected', 'true' );
+	await expect( turns( page ) ).toHaveCount( 0 );
+
 	// All goes back to the results, and the address bar drops AI mode.
 	await block( page ).getByRole( 'tab', { name: 'All' } ).click();
 	await expect(

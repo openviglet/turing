@@ -25,6 +25,7 @@ import {
 	citationNumbers,
 	citationParts,
 	citedSources,
+	clearTurSession,
 	documentType,
 	featuredSpotlights,
 	formatCardDate,
@@ -795,6 +796,15 @@ const { state, actions } = store( 'viglet-turing/search', {
 			}
 			state.aiActive = false;
 			writeAiUrl( true );
+		},
+		// Turing T1471: start over with an empty thread, as the Site assistant's panel does.
+		aiRestart() {
+			if ( state.aiStreaming ) {
+				return;
+			}
+			aiRestart( { keepQuery: false } );
+			state.aiStatus = state.aiRestarted;
+			focusAiQuestion();
 		},
 		aiType( event ) {
 			state.aiQuestion = event.target.value;
@@ -1824,10 +1834,10 @@ function choose( query ) {
 		saveRecent( state.recent );
 	}
 	run( query );
-	// In AI mode a new search is a new conversation (T1375), with an address of its own.
+	// In AI mode a new search is a new conversation (T1375), with an address of its own, and
+	// one on Turing's side too (T1471).
 	if ( state.aiActive && query.trim() ) {
-		startAi( newAiToken() );
-		writeAiUrl( true );
+		aiRestart( { keepQuery: true, push: true } );
 		aiAsk( query );
 	}
 }
@@ -2727,6 +2737,36 @@ function startAi( token ) {
 	);
 	aiChat.subscribe( aiSync );
 	aiSync( aiChat.getState() );
+}
+
+/**
+ * Start AI mode over (Turing T1471), the way the Site assistant's "New conversation" does: the
+ * chat-flow state on Turing dropped, the stored thread emptied, the session cookie that names
+ * the conversation on Turing's side forgotten (the panel shares it), and a new token in the
+ * address bar, so a reload opens the empty thread.
+ *
+ * @param {Object}  options           How the address bar changes.
+ * @param {boolean} options.keepQuery The search's `q` stays (a new search); else `q` and `from`
+ *                                    leave, so a reload does not ask the old question again.
+ * @param {boolean} options.push      A new history entry rather than a replacement.
+ */
+function aiRestart( { keepQuery = false, push = false } = {} ) {
+	if ( aiChat ) {
+		// Before reset(), which forgets the messages but not the id resetFlow() names.
+		void aiChat.resetFlow();
+		aiChat.reset();
+	}
+	aiPending = '';
+	clearTurSession();
+	startAi( newAiToken() );
+	if ( ! keepQuery ) {
+		state.aiQuestion = '';
+		const url = new URL( window.location.href );
+		url.searchParams.delete( 'q' );
+		url.searchParams.delete( fromParam );
+		window.history.replaceState( null, '', url );
+	}
+	writeAiUrl( push );
 }
 
 /**
