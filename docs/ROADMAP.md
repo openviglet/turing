@@ -22,6 +22,8 @@
 
 ## Block CY — Filters from a sentence say what visitors say
 
+- 📋 **T1478** (deps: —) **A topic word that matches a facet value becomes a chat filter, and the pages without that field drop out of the answer** — A question about a published notice is declined because a repository subject with the same words fences retrieval to one unrelated item. → §CXCII.15
+
 ## Block DF — Hybrid search answers about as fast as lexical
 
 ## Block DD — Spotlights reach search on every engine and every new site
