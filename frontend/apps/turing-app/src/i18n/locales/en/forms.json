@@ -465,6 +465,8 @@
       "relaxNoResultsDesc": "When a search finds nothing with every word required, search again without the language's stop words, matching at least half of the remaining words. Helps visitors who type a question.",
       "autocompleteTopTerms": "Suggest the most searched terms",
       "autocompleteTopTermsDesc": "Autocomplete also offers what visitors searched most in the last 90 days, after the suggestions from the content. Only searches that found results are offered. Needs search metrics on.",
+      "fillFacetLabelsOnImport": "Fill missing facet titles from imports",
+      "fillFacetLabelsOnImportDesc": "When a connector sends facet titles for a field that already exists, the titles the field lacks are added. A title already set is never changed. Off: titles from an import reach only new fields.",
       "maskPersonalData": "Hide personal data in search metrics",
       "maskPersonalDataDesc": "Replace e-mail addresses, CPF/CNPJ numbers and runs of seven or more digits with *** before a search is stored. Turn it off for a site whose visitors search by codes you want to see, such as ISBNs or SKUs.",
       "maskPersonalDataDefault": "As the server is configured",

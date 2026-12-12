@@ -40,6 +40,8 @@ export type TurSNSite = {
   relaxNoResults?: number;
   /** T1246 — 1 adds the most searched terms (that found results) to autocomplete. */
   autocompleteTopTerms?: number;
+  /** T1475 — 1 lets an import fill the facet labels an existing field lacks. */
+  fillFacetLabelsOnImport?: number;
   /** T1329 — 1 masks personal data in stored search terms, 0 keeps it, null follows the deployment. */
   metricsMaskPersonalData?: number | null;
   /** T1330 — IANA time zone that "today" and "tomorrow" in sentence filters mean; null is the server's. */

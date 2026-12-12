@@ -319,7 +319,8 @@ public class TurSNProcessQueue {
                 }
             }
         }
-        union.values().forEach(spec -> turSNFieldProvisioner.ensureField(turSNSite, spec));
+        // T1475 — an existing field also gains the facet labels it lacks, where the site opts in.
+        union.values().forEach(spec -> turSNFieldProvisioner.ensureImportedField(turSNSite, spec));
     }
 
     /** Composite key for the T803 per-(site, locale) CREATE batching. */
@@ -589,7 +590,7 @@ public class TurSNProcessQueue {
         // T382 — field creation now lives in the shared TurSNFieldProvisioner so
         // the indexing-time auto-create path and declarative manifest provisioning
         // converge on one idempotent implementation.
-        turSNAttributeSpecs.forEach(spec -> turSNFieldProvisioner.ensureField(turSNSite, spec));
+        turSNAttributeSpecs.forEach(spec -> turSNFieldProvisioner.ensureImportedField(turSNSite, spec));
     }
 
     private Map<String, Object> getConsolidateResults(TurSNJobItem turSNJobItem) {

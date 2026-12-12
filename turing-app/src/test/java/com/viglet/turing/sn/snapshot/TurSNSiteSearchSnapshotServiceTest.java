@@ -413,8 +413,8 @@ class TurSNSiteSearchSnapshotServiceTest {
         }
         // T1329 — metricsMaskPersonalData is the 35th; T1330 — timeZone the 36th;
         // T1315 — turSEInstanceId, an id since the association went, the 37th;
-        // T1353 — version (T1319) the 38th.
-        assertThat(scalars).as("the site must still have scalars to copy").hasSize(38);
+        // T1353 — version (T1319) the 38th; T1475 — fillFacetLabelsOnImport the 39th.
+        assertThat(scalars).as("the site must still have scalars to copy").hasSize(39);
 
         TurSNSite rebuilt = TurSNSiteSearchSiteView.from(original, "solr").toEntity();
 

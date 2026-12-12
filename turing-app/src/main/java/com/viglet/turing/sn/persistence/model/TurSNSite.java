@@ -179,6 +179,14 @@ public class TurSNSite extends TurAuditable<String> implements Serializable {
 	private Integer autocompleteTopTerms = 0;
 
 	/**
+	 * T1475 — when 1, an import's attribute spec fills the facet labels an existing
+	 * field lacks (never one already set), so a connector's titles learned after the
+	 * first run reach the site. Off by default.
+	 */
+	@Column(name = "fillFacetLabelsOnImport")
+	private Integer fillFacetLabelsOnImport = 0;
+
+	/**
 	 * T1329 — whether personal data (an e-mail, a CPF or CNPJ, a long digit run) is
 	 * masked in this site's stored search terms: {@code 1} masks, {@code 0} keeps the
 	 * term as typed (a bookstore's ISBN searches), {@code null} follows

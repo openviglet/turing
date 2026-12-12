@@ -277,13 +277,13 @@ class TurStructuredFeedIngestServiceTest {
                         + "{\"name\":\"price\",\"type\":\"DOUBLE\"}]}");
         when(urlFetchService.fetchRaw("https://example.com/catalog.json"))
                 .thenReturn("[{\"id\":\"a\",\"kind\":\"CHAT\",\"price\":1.0}]");
-        when(fieldProvisioner.ensureField(eq(site), any())).thenReturn(true);
+        when(fieldProvisioner.ensureImportedField(eq(site), any())).thenReturn(true);
 
         var result = service.ingestSource(s);
 
         assertThat(result.success()).isTrue();
         assertThat(result.fieldsDeclared()).isEqualTo(2);
-        verify(fieldProvisioner, times(2)).ensureField(eq(site), any());
+        verify(fieldProvisioner, times(2)).ensureImportedField(eq(site), any());
     }
 
     /**
@@ -308,13 +308,13 @@ class TurStructuredFeedIngestServiceTest {
                         + "{\"name\":\"price\",\"type\":\"DOUBLE\"}]}");
         when(urlFetchService.fetchRaw("https://example.com/catalog.json"))
                 .thenReturn("[{\"id\":\"a\",\"kind\":\"CHAT\",\"price\":1.0}]");
-        when(fieldProvisioner.ensureField(eq(site), any())).thenReturn(true);
+        when(fieldProvisioner.ensureImportedField(eq(site), any())).thenReturn(true);
 
         service.ingestSource(s);
 
         ArgumentCaptor<TurSNJobAttributeSpec> specs =
                 ArgumentCaptor.forClass(TurSNJobAttributeSpec.class);
-        verify(fieldProvisioner, times(3)).ensureField(eq(site), specs.capture());
+        verify(fieldProvisioner, times(3)).ensureImportedField(eq(site), specs.capture());
         Map<String, Map<String, String>> labelsByField = specs.getAllValues().stream()
                 .collect(Collectors.toMap(TurSNJobAttributeSpec::getName,
                         TurSNJobAttributeSpec::getFacetName));

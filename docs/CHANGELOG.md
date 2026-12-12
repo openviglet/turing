@@ -1835,6 +1835,7 @@
 - **T1472** — With Keep a history on, AI mode saves each conversation after every answer to a History list in localStorage only; an entry reopens to go on from, and deletes one by one or all (design §CLXXXII.89 superseded: opening an entry restores it to go on from, not a read-only view with a Continue step).
 - **T1473** — The box's clear button now clears results, filters, sort, page and URL, restarts AI mode in place; themes get viglet-turing:reset and viglet-turing:mode events on window (design §CLXXXII.90 recorded in `frontend/apps/docs/src/content/docs/integrations/wordpress/search.md`)
 - **T1474** — In AI mode the search block hides its own search box so the thread gets the top of the page; All brings it back, and aiModeHidesBox (on by default) lets a site keep it (design §CLXXXII.91 recorded in `frontend/apps/docs/src/content/docs/integrations/wordpress/search.md`)
+- **T1475** — A site with fillFacetLabelsOnImport on lets each import and structured feed fill the facet labels an existing field lacks, never overwriting one; off by default, toggled on the Behavior page (design §CLXXXII.92 recorded in `frontend/apps/docs/src/content/docs/manifest.md`)
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

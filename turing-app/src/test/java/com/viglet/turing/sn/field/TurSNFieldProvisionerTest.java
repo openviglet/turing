@@ -293,6 +293,52 @@ class TurSNFieldProvisionerTest {
         assertEquals(Map.of("pt_BR", "Área"), labelsOf(ext), "a declared blank label fills nothing");
     }
 
+    /** T1475 — on a site that opts in, an import fills the labels an existing field lacks. */
+    @Test
+    void ensureImportedFieldFillsTheMissingLabelsOfAnExistingFieldWhenTheSiteOptsIn() {
+        TurSNSite site = site();
+        site.setFillFacetLabelsOnImport(1);
+        TurSNSiteFieldExt ext = TurSNSiteFieldExt.builder().name("advisors").facetName("Advisors").build();
+        when(turSNSiteFieldExtRepository.existsByTurSNSiteAndName(site, "advisors")).thenReturn(true);
+        when(turSNSiteFieldExtRepository.findByTurSNSiteAndName(site, "advisors")).thenReturn(List.of(ext));
+        when(turSNSiteFieldExtFacetRepository.findByTurSNSiteFieldExt(ext))
+                .thenAnswer(inv -> new java.util.HashSet<>(ext.getFacetLocales()));
+        TurSNJobAttributeSpec spec = TurSNJobAttributeSpec.builder().name("advisors").type(TurSEFieldType.STRING)
+                .facetName(Map.of("default", "Advisors", "pt_BR", "Orientação")).build();
+
+        assertFalse(provisioner.ensureImportedField(site, spec), "the field already existed");
+
+        assertEquals(Map.of("pt_BR", "Orientação"), labelsOf(ext));
+        assertEquals("Advisors", ext.getFacetName());
+    }
+
+    /** T1475 — off by default: an emptied label stays empty, and no label is even read. */
+    @Test
+    void ensureImportedFieldLeavesAnExistingFieldAloneByDefault() {
+        TurSNSite site = site();
+        when(turSNSiteFieldExtRepository.existsByTurSNSiteAndName(site, "advisors")).thenReturn(true);
+        TurSNJobAttributeSpec spec = TurSNJobAttributeSpec.builder().name("advisors").type(TurSEFieldType.STRING)
+                .facetName(Map.of("pt_BR", "Orientação")).build();
+
+        assertFalse(provisioner.ensureImportedField(site, spec));
+
+        verify(turSNSiteFieldExtRepository, never()).findByTurSNSiteAndName(any(), any());
+        verify(turSNSiteFieldExtFacetRepository, never()).saveAll(any());
+    }
+
+    /** T1475 — a spec without labels reads nothing more than ensureField, even opted in. */
+    @Test
+    void ensureImportedFieldSkipsASpecWithoutLabels() {
+        TurSNSite site = site();
+        site.setFillFacetLabelsOnImport(1);
+        when(turSNSiteFieldExtRepository.existsByTurSNSiteAndName(site, "title")).thenReturn(true);
+        TurSNJobAttributeSpec spec = TurSNJobAttributeSpec.builder().name("title").type(TurSEFieldType.TEXT).build();
+
+        assertFalse(provisioner.ensureImportedField(site, spec));
+
+        verify(turSNSiteFieldExtRepository, never()).findByTurSNSiteAndName(any(), any());
+    }
+
     /** T1296 — a field that already matches changes nothing and is saved by nobody. */
     @Test
     void convergeFieldLeavesAMatchingFieldAlone() {

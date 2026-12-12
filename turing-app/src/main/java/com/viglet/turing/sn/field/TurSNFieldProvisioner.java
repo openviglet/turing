@@ -103,6 +103,32 @@ public class TurSNFieldProvisioner {
     }
 
     /**
+     * T1475 — the import path's {@link #ensureField}: creates the field when it is
+     * missing and, on a site with {@code fillFacetLabelsOnImport} on, gives a field that
+     * already exists the facet labels the spec carries and the field lacks
+     * ({@link #fillFacetLabels}). Opt-in, because an operator who emptied a label on
+     * purpose would otherwise see each import restore it. A spec without labels reads
+     * nothing more than {@link #ensureField} does.
+     *
+     * @return {@code true} when the field was created
+     */
+    public boolean ensureImportedField(TurSNSite turSNSite, TurSNJobAttributeSpec spec) {
+        if (ensureField(turSNSite, spec)) {
+            return true;
+        }
+        if (fillsFacetLabelsOnImport(turSNSite) && spec.getFacetName() != null
+                && !spec.getFacetName().isEmpty() && fillFacetLabels(turSNSite, spec)) {
+            log.info("[T1475] Filled the missing facet labels of field '{}' on site '{}' from an import",
+                    spec.getName(), turSNSite.getName());
+        }
+        return false;
+    }
+
+    private static boolean fillsFacetLabelsOnImport(TurSNSite turSNSite) {
+        return Integer.valueOf(1).equals(turSNSite.getFillFacetLabelsOnImport());
+    }
+
+    /**
      * T1296 — the non-breaking attributes of an existing field that differ from
      * {@code spec}: {@code facet}, {@code required}, {@code description} and the facet
      * labels. Read-only, for the dry-run plan. The booleans are compared as declared

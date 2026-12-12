@@ -293,7 +293,7 @@ class TurSNProcessQueueTest {
 
         processQueue.processIndexingQueue(jobItems);
 
-        verify(turSNFieldProvisioner, times(1)).ensureField(site, spec);
+        verify(turSNFieldProvisioner, times(1)).ensureImportedField(site, spec);
     }
 
     @Test
@@ -640,7 +640,7 @@ class TurSNProcessQueueTest {
 
         processQueue.processIndexingQueue(jobItems);
 
-        verify(turSNFieldProvisioner).ensureField(site, spec);
+        verify(turSNFieldProvisioner).ensureImportedField(site, spec);
         verify(plugin).indexDocument(eq(TurSNSiteRefs.toSE(site)), eq(Locale.US), anyMap());
     }
 

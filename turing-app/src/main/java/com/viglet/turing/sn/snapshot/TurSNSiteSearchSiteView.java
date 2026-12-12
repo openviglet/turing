@@ -72,6 +72,8 @@ public record TurSNSiteSearchSiteView(
         Integer spellCheck, Integer spellCheckFixes, Integer spotlightWithResults,
         String searchTemplate, TurSNSiteApiAuthMode apiAuthMode, Integer relaxNoResults,
         Integer autocompleteTopTerms, Integer metricsMaskPersonalData, String timeZone,
+        // T1475 — whether an import fills the facet labels an existing field lacks.
+        Integer fillFacetLabelsOnImport,
         // T1353 — the T1319 lock version: without it the rebuilt site reads as unsaved,
         // and Hibernate refuses it as a query parameter (every search answered 500).
         Long version,
@@ -107,6 +109,7 @@ public record TurSNSiteSearchSiteView(
                 site.getSpotlightWithResults(), site.getSearchTemplate(),
                 site.getApiAuthMode(), site.getRelaxNoResults(), site.getAutocompleteTopTerms(),
                 site.getMetricsMaskPersonalData(), site.getTimeZone(),
+                site.getFillFacetLabelsOnImport(),
                 site.getVersion(),
                 genAi == null ? null : genAi.getId(),
                 genAi == null ? null : genAi.getKnowledgeBaseMode(),
@@ -165,6 +168,7 @@ public record TurSNSiteSearchSiteView(
         site.setRelaxNoResults(relaxNoResults);
         site.setAutocompleteTopTerms(autocompleteTopTerms);
         site.setMetricsMaskPersonalData(metricsMaskPersonalData);
+        site.setFillFacetLabelsOnImport(fillFacetLabelsOnImport);
         site.setTimeZone(timeZone);
         site.setVersion(version);
         site.setTurSNSiteGenAi(genAiOrNull());

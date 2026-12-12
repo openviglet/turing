@@ -189,6 +189,7 @@ public class TurSNSiteAPI {
             turSNSiteEdit.setWildcardAlways(turSNSite.getWildcardAlways());
             turSNSiteEdit.setRelaxNoResults(turSNSite.getRelaxNoResults());
             turSNSiteEdit.setAutocompleteTopTerms(turSNSite.getAutocompleteTopTerms());
+            turSNSiteEdit.setFillFacetLabelsOnImport(turSNSite.getFillFacetLabelsOnImport());
             turSNSiteEdit.setMetricsMaskPersonalData(turSNSite.getMetricsMaskPersonalData());
             turSNSiteEdit.setTimeZone(com.viglet.turing.sn.nl.TurSiteTimeZone.validated(turSNSite.getTimeZone()));
             turSNSiteEdit.setExactMatchField(turSNSite.getExactMatchField());

@@ -2435,35 +2435,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.92 Facet titles from an import fill the labels a field lacks (T1475)
-
-**Setup.** An education site (`educacao`) fed by a Dumont catalog source (DSpace
-profile, Dumont 7be763f), whose `oaiPmhLabels` sets `{"advisors": {"pt_BR":
-"Orientação"}}` (Dumont D380). Dumont sends the titles on every document's attribute
-spec as `facetName` (`DumStructuredField` → `TurSNAttributeSpec.facetName`).
-
-**What happens.** The field `advisors` already existed on the SN site, created by an
-earlier run, and its `facetLocales` had been emptied. A full run (`indexAll`, 245
-documents, each carrying `facetName {default: Advisors, en_US: Advisors, pt_BR:
-Orientação}`) finished, and `GET /api/sn/{site}/field/ext/{id}` still answered
-`"facetLocales": []`. The titles are only read when the import creates the field.
-
-T1469 fills missing facet labels from a manifest; an import's attribute spec gets no
-such treatment, so a connector that learns its titles after the field exists (a new D380
-label, a locale added later) cannot get them onto the site.
-
-**Expected.** When an import's attribute spec carries `facetName` for a field that
-exists, call T1469's `TurSNFieldProvisioner.fillFacetLabels` (fills only labels the
-field lacks, never overwrites, and already reads `pt_BR` and `pt-BR` as one locale)
-wherever an import creates fields: `TurSNProcessQueue` (`convergeFields` and
-`createMissingFields`) and `TurStructuredFeedIngestService`. Opt-in per site, like
-T1469's `fillsFacetLabels`: an operator who emptied a label on purpose would otherwise
-see each import restore it. Read labels only for specs that carry `facetName`, since the
-per-document path runs once per document.
-
-**Consumer workaround.** The consumer's lab setup script writes the pt-BR labels on the
-fields itself (its FI160 loop); it stays until this ships.
-
 ### CLXXXII.93 AI mode's question field fixed at the bottom (T1476)
 
 **Setup.** An education site, search block with AI mode (T1375), on a phone (390 x 844).

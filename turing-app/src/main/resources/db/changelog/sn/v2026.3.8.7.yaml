@@ -1,0 +1,20 @@
+# T1475 - an import's attribute spec fills the facet labels an existing field lacks, on a
+# site that opts in. 0, as on every existing site, leaves the labels as they are.
+databaseChangeLog:
+  - changeSet:
+      id: v2026.3.8.7-sn-site-fill-facet-labels-on-import
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: sn_site
+                columnName: fillFacetLabelsOnImport
+      changes:
+        - addColumn:
+            tableName: sn_site
+            columns:
+              - column:
+                  name: fillFacetLabelsOnImport
+                  type: int
+                  defaultValueNumeric: '0'

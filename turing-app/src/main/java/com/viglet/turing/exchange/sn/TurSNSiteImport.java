@@ -342,6 +342,9 @@ public class TurSNSiteImport {
 		if (turSNSiteExchange.getAutocompleteTopTerms() != null) {
 			turSNSite.setAutocompleteTopTerms(turSNSiteExchange.getAutocompleteTopTerms());
 		}
+		if (turSNSiteExchange.getFillFacetLabelsOnImport() != null) {
+			turSNSite.setFillFacetLabelsOnImport(turSNSiteExchange.getFillFacetLabelsOnImport());
+		}
 		// T1329 — null on purpose means "follow the deployment", so it is copied as is.
 		turSNSite.setMetricsMaskPersonalData(turSNSiteExchange.getMetricsMaskPersonalData());
 		// T1330 — an unknown zone in an export is left out rather than failing the import.

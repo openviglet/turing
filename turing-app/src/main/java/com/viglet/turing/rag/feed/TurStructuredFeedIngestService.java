@@ -305,7 +305,8 @@ public class TurStructuredFeedIngestService {
                     .facetName(facetLabels(field))
                     .build();
             try {
-                if (fieldProvisioner.ensureField(site, spec)) {
+                // T1475 — an existing field also gains the labels it lacks, where the site opts in.
+                if (fieldProvisioner.ensureImportedField(site, spec)) {
                     declared++;
                 }
             } catch (RuntimeException e) {

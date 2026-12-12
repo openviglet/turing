@@ -56,6 +56,7 @@ public class TurSNSiteExchange {
 	private Integer wildcardAlways;
 	private Integer relaxNoResults;
 	private Integer autocompleteTopTerms;
+	private Integer fillFacetLabelsOnImport;
 	private Integer metricsMaskPersonalData;
 	private String timeZone;
 	private Integer exactMatch;
@@ -119,6 +120,7 @@ public class TurSNSiteExchange {
 		this.setWildcardAlways(turSNSite.getWildcardAlways());
 		this.setRelaxNoResults(turSNSite.getRelaxNoResults());
 		this.setAutocompleteTopTerms(turSNSite.getAutocompleteTopTerms());
+		this.setFillFacetLabelsOnImport(turSNSite.getFillFacetLabelsOnImport());
 		this.setMetricsMaskPersonalData(turSNSite.getMetricsMaskPersonalData());
 		this.setTimeZone(turSNSite.getTimeZone());
 		this.setExactMatch(turSNSite.getExactMatch());

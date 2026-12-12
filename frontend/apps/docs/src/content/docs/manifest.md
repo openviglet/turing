@@ -314,6 +314,8 @@ A connector that starts declaring facet labels after its first release cannot us
 
 A label that already exists is never changed, no locale is removed, and nothing else on the field moves. A field that gained a label is listed in `fieldsChanged`; a second provision with the same manifest changes nothing. With `convergeFields` also set, convergence applies. In the Java SDK, call `TurSNManifest.builder().fillFacetLabels(true)`.
 
+A connector that sends its labels on each document instead (the attribute spec's `facetName`, as Dumont does) gets the same rule from the site setting **Fill missing facet titles from imports**, on the site's **Behavior** page (`fillFacetLabelsOnImport` on the site). With it on, each import, and each structured feed ingest, fills the labels an existing field lacks; with it off, the default, a document's labels reach only the fields it creates. It is off by default because an operator who emptied a label on purpose would otherwise see the next import put it back.
+
 ### Declaring a migration
 
 If `plan` reports a breaking change and you provision anyway, `POST /api/sn/manifest` returns **HTTP 409** and mutates nothing. To apply the change, declare it explicitly in the manifest's `migrations` list as a `RECREATE` action for that field. On provision, Viglet Turing then drops the field across every locale core, deletes its rows, and recreates it from the new spec.
