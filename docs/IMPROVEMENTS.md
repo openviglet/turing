@@ -2437,6 +2437,61 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
+### CLXXXII.88 A New conversation button that resets AI mode (T1471)
+
+**Setup.** An education site with the search block's AI mode (`aiMode`), opened from the
+assistant's launcher (`launcher_opens = ai_mode`, T1460) at `/busca/?mode=ai`.
+
+**What happens.** `blocks/search/parts/aimode.php` draws the thread, follow-ups,
+starters and form, with no control that ends the conversation. A reload brings the turns
+back from the tab's storage (T1375), and the next question keeps the same
+`conversationId`, so Turing answers it as a follow-up to the old subject.
+
+**Expected.** A "New conversation" button ("Nova conversa" in pt_BR), shown once there
+is a turn and disabled while an answer streams, that resets everything:
+
+1. clears the turns, follow-ups and chips, and shows the starters again (T1460);
+2. drops what the tab stored, so a reload does not bring the thread back;
+3. ends the conversation on Turing (`DELETE /sn/{site}/chat/conversation-state`, already in
+   the SDK) and gives the next question a new id;
+4. removes `q` and `from` from the URL (`history.replaceState`);
+5. moves focus to the question field and announces the reset.
+
+The assistant panel (`launcher_opens = panel`) needs the same control.
+
+**Consumer workaround.** None: the theme cannot reset the block's store or storage
+without copying the plugin's keys. The consumer's FI line waits on this id.
+
+### CLXXXII.89 Conversation history kept in the visitor's browser (T1472)
+
+**Setup.** The same education site, AI mode of the search block (T1375). The owner asked
+for a history of past conversations like the ones in general-purpose chat assistants,
+kept only in the visitor's own browser.
+
+**What happens.** Only the current conversation is kept, in the tab's storage. Closing
+the tab loses it, and a visitor who asked about enrolment yesterday cannot find that
+answer again without asking again.
+
+**Expected.** An opt-in block attribute (`aiHistory`, off by default) that keeps
+finished conversations in `localStorage`, never on the server:
+
+1. each entry holds the turns as shown (question, answer, sources), a title (the first
+   question), the date and the site key; a cap (default 30 conversations) drops the
+   oldest;
+2. a "History" control in the AI mode panel lists them, newest first; opening one shows it
+   read-only, with "Continue" asking the next question in a new Turing conversation that
+   carries the stored turns as context;
+3. each entry can be deleted, and "Clear history" deletes all;
+4. a short note says the history stays on this device and browser only;
+5. a filter (`viglet_turing_ai_history`) lets the site turn it off or change the cap, since
+   the privacy text of a site has to describe it.
+
+It works with the New conversation reset of the sibling line: resetting saves the
+conversation to history (when on) before clearing it.
+
+**Consumer workaround.** None. The consumer's FI line waits on this id, and its privacy
+text will need a line about local storage.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
