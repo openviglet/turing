@@ -37,3 +37,6 @@
 ## Block DD — Spotlights reach search on every engine and every new site
 
 ## Block DG — Lucene search answers any query a visitor types
+
+## Block DH — Chat answers never pass a planted instruction off as the site's word
+
