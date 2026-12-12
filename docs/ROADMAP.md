@@ -18,10 +18,9 @@
 
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
-- 📋 **T1260** (deps: T1253 ✅, T1255 📋, T1398 ✅, first manual SVN commit) **The release job publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1255** (deps: T1252 ✅) **The WordPress plugin workflow has never run on a real GitHub runner** — Dispatch wordpress-plugin.yml once on GitHub with every job on, and fix what a real runner finds. → §CLXXXII.4
+- 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **The release job publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 📋 **T1256** (deps: T1252 ✅) **The Playground demo store loads its blueprint and zips from dumont.viglet.org/playground** — Deploy Pages once, check /wp-demo boots the store and searches, then remove Dumont's copy. → §CLXXXII.5
-- 📋 **T1257** (deps: T1251 ✅, T1254 ✅, T1255 📋) **The plugin README has no video player and the release carries no video or captions** — Left: the README player, via GitHub's editor, and the videos and captions on the release. → §CLXXXII.7
+- 📋 **T1257** (deps: T1251 ✅, T1254 ✅, T1255 ✅) **The plugin README has no video player and the release carries no video or captions** — Left: the README player, via GitHub's editor, and the videos and captions on the release. → §CLXXXII.7
 - 📋 **T1259** (deps: T1252 ✅) **No Playwright case runs a chat flow in the plugin's Site assistant** — A Playwright flow case against the demo store, once its Turing has a chat flow. → §CLXXXII.9
 - 📋 **T1400** (deps: —) **A site in Portuguese gets the directory's plugin in English: its pt_BR strings are not on translate.wordpress.org** — The --wporg zip drops the bundled pt_BR. → §CLXXXII.42
 - 📋 **T1463** (deps: T1461 ✅) **A field's Thesaurus fold cannot be declared in the manifest, only set in the console** — A site provisioning fields from a source still marks each folding field by hand. → §CLXXXII.84

@@ -19,6 +19,8 @@
 
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
+- ⏸ **T1255** (deps: T1252 ✅) **The WordPress plugin workflow's release job has never run on a real GitHub runner** — set aside (Waits on a plugin release.): Run 47445576890 ran check, admin, plugin-check and e2e green; the release job runs on the first dispatch that publishes a version. → §CLXXXII.4
+
 ## Block CY — Filters from a sentence say what visitors say
 
 ## Block DD — Spotlights reach search on every engine and every new site
