@@ -2492,6 +2492,57 @@ conversation to history (when on) before clearing it.
 **Consumer workaround.** None. The consumer's FI line waits on this id, and its privacy
 text will need a line about local storage.
 
+### CLXXXII.90 Clearing the box clears the search and AI mode (T1473)
+
+**Setup.** An education site whose results page is the search block with AI mode on
+(`aiMode`), at `/busca/?q=…` and `/busca/?q=…&mode=ai`.
+
+**What happens.** The box's clear button (`parts/box.php`, "Clear the search" / "Limpar
+a busca") runs `actions.clear` in `src/public/search-block.js`, which only empties
+`state.query`, closes the autocomplete and focuses the field. The results, facets,
+chips, page count and the `q` in the URL stay, and in AI mode the thread, the follow-ups
+and the conversation id stay too. The visitor sees an empty box over results for the old
+query, and the next question in AI mode is answered as a follow-up to the old subject.
+
+**Expected.** Clearing the box clears the search the box drives:
+
+1. results, facets, selected filters, chips, pagination and the "did you mean" line go
+   back to the empty state the block shows with no query;
+2. `q`, `p`, the filter parameters and `mode`'s question parameters leave the URL
+   (`history.replaceState`), so a reload or a shared link does not bring the old search
+   back;
+3. in AI mode it does what the New conversation reset of the sibling line does (turns,
+   follow-ups, stored conversation, Turing conversation ended, starters shown again), and
+   the panel stays in AI mode;
+4. focus stays in the field, and the live region announces that the search was cleared.
+
+Recent searches are kept: "Clear recent searches" is its own control.
+
+**Consumer workaround.** None: the theme cannot reset the block's store from outside.
+The consumer's FI237 waits on this id.
+
+### CLXXXII.91 AI mode without the search box (T1474)
+
+**Setup.** An education site whose results page is the search block with AI mode on
+(`aiMode`), opened at `/busca/?mode=ai` from the assistant's launcher (T1460).
+
+**What happens.** With AI mode active the block keeps drawing the search box
+(`parts/box.php`: the field, its clear button, the submit button and the autocomplete)
+at the top, above the mode tabs, while the AI panel (`parts/aimode.php`) draws its own
+question form. The page has two text fields for one task, and the box takes the space at
+the top of the viewport that the thread, its sources and the starters need, most of all
+on a phone, where the first answer starts below the fold.
+
+**Expected.** While `state.aiActive` is true, the box is not drawn (`hidden`, not only
+visually hidden, so it leaves the tab order and the accessibility tree), and its space
+goes to the AI panel. The mode tabs stay, so "All" brings the box back with the query of
+the last question in it. The block root already carries `is-ai-mode`; the box can bind
+`hidden` to the same state. An attribute (`aiModeHidesBox`, on by default) lets a site
+keep the old layout.
+
+**Consumer workaround.** None, although a theme could hide `.is-ai-mode` boxes with CSS:
+the consumer prefers the product's default. Its FI237 waits on this id.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

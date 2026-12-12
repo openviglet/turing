@@ -21,6 +21,8 @@
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **The release job publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 - 📋 **T1471** (deps: —) **The search block's AI mode has no New conversation control: the old thread stays, and survives a reload** — A visitor who changes subject gets answers folded into the old thread and has no way to start clean. → §CLXXXII.88
 - 📋 **T1472** (deps: —) **AI mode keeps no history: a past conversation is lost when the tab closes** — A visitor cannot reopen yesterday's answer without asking again; a history kept only in their browser would serve without storing anything on the server. → §CLXXXII.89
+- 📋 **T1473** (deps: —) **The search box's clear button empties only the field: the results, the URL and the AI mode thread stay** — The visitor sees an empty box over the old results, and the next AI question is folded into the old subject. → §CLXXXII.90
+- 📋 **T1474** (deps: —) **In AI mode the search block still draws its search box above the thread, beside AI mode's own question field** — Two fields for one task, and the box takes the top of the screen the answer and its sources need, worst on a phone. → §CLXXXII.91
 
 ## Block CY — Filters from a sentence say what visitors say
 
