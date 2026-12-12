@@ -95,7 +95,9 @@ sets the number). Opening one brings its turns back to go on from; each can be d
 `localStorage`, never on the server, so it stays on that device; say so in the site's privacy
 text. A block with **Always filter by** answers only from what
 it scopes to. In a block built from its parts, the tab sits under the search box and the
-filters, results and pages parts step aside while AI mode shows. With chat off, there is no
+filters, results and pages parts step aside while AI mode shows. The search box steps aside
+too, since AI mode asks in its own field, and **All** brings it back with the query; turn
+off **Hide the search box in AI mode** (`aiModeHidesBox`) to keep it. With chat off, there is no
 tab, and an AI mode link shows the results. Each answer is an LLM call. When the site's search
 page has AI mode on, the **Site assistant** offers **Continue in AI mode**: it opens that page
 in AI mode with the conversation so far, where each answer has room for its sources.

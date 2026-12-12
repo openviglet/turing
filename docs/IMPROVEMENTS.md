@@ -2435,30 +2435,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.91 AI mode without the search box (T1474)
-
-**Setup.** An education site whose results page is the search block with AI mode on
-(`aiMode`), opened at `/busca/?mode=ai` from the assistant's launcher (T1460).
-
-**What happens.** With AI mode active the block keeps drawing the search box
-(`parts/box.php`: the field, its clear button, the submit button and the autocomplete)
-at the top, above the mode tabs, while the AI panel (`parts/aimode.php`) draws its own
-question form. The page has two text fields for one task, and the box takes the space at
-the top of the viewport that the thread, its sources and the starters need, most of all
-on a phone, where the first answer starts below the fold.
-
-**Expected.** While AI mode is active the box's form (`.viglet-turing-search__form`)
-joins the list `style.css` already hides under `.is-ai-mode` (`display: none`, so it
-leaves the tab order and the accessibility tree too), and its space goes to the AI
-panel. Not the whole box part: `viglet-turing/search-box` draws `box` and `aimode`
-together, so hiding the part would hide the panel. The mode tabs stay, and "All" brings
-the box back with the query its results are for. An attribute (`aiModeHidesBox`, on by
-default: a layout fix, as hiding the results was in T1375) lets a site keep the old
-layout.
-
-**Consumer.** Its visible box is its own header box, which it collapses itself when the
-block root carries `is-ai-mode`; this line is for sites that keep the block's box.
-
 ### CLXXXII.92 Facet titles from an import fill the labels a field lacks (T1475)
 
 **Setup.** An education site (`educacao`) fed by a Dumont catalog source (DSpace

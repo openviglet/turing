@@ -256,6 +256,8 @@ $viglet_turing_classes = implode(
 			'viglet-turing-search--facets-' . sanitize_html_class( $attributes['facetsPosition'] ?? 'left' ),
 			'viglet-turing-search--' . sanitize_html_class( $attributes['resultsLayout'] ?? 'list' ),
 			$viglet_turing_parts ? 'viglet-turing-search--parts' : '',
+			// T1474: AI mode hides the search box unless the block keeps it.
+			false === ( $attributes['aiModeHidesBox'] ?? true ) ? 'viglet-turing-search--ai-keeps-box' : '',
 		)
 	)
 );

@@ -101,6 +101,10 @@
 			"type": "boolean",
 			"default": false
 		},
+		"aiModeHidesBox": {
+			"type": "boolean",
+			"default": true
+		},
 		"showTrending": {
 			"type": "boolean",
 			"default": false

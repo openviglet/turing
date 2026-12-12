@@ -46,6 +46,9 @@ test( 'the AI mode tab turns the results into a cited conversation that survives
 	await expect( page ).toHaveURL( /[?&]mode=ai(&|$)/ );
 	await expect( page ).toHaveURL( /[?&]c=[^&]+/ );
 	const token = new URL( page.url() ).searchParams.get( 'c' );
+	// T1474: one field for one task, so the block's own search box steps aside.
+	const searchForm = block( page ).locator( '.viglet-turing-search__form' );
+	await expect( searchForm ).toBeHidden();
 
 	// The first turn: the question, the answer, and the post that holds the fact as its source.
 	const first = turns( page ).first();
@@ -184,6 +187,9 @@ test( 'the AI mode tab turns the results into a cited conversation that survives
 	await expect(
 		block( page ).locator( '.viglet-turing-search__ai' )
 	).toBeHidden();
+	await expect(
+		block( page ).locator( '.viglet-turing-search__form' )
+	).toBeVisible();
 	await expect( page ).not.toHaveURL( /[?&]mode=ai/ );
 	await expect( page ).not.toHaveURL( /[?&]c=/ );
 	expect( await modes ).toBe( 'all' );

@@ -1003,6 +1003,12 @@
 	display: none;
 }
 
+/* T1474: AI mode asks in its own field, so the search box gives the top of the page to the
+   thread. "All" brings it back with the query. The aiModeHidesBox attribute keeps it. */
+.viglet-turing-search.is-ai-mode:not(.viglet-turing-search--ai-keeps-box) .viglet-turing-search__form {
+	display: none;
+}
+
 .viglet-turing-search__modes {
 	border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
 	display: flex;

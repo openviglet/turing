@@ -252,6 +252,21 @@
 							onChange: ( aiHistory ) =>
 								setAttributes( { aiHistory } ),
 						} ),
+					// Turing T1474: AI mode asks in its own field, so the box steps aside.
+					attributes.aiMode &&
+						el( ToggleControl, {
+							label: __(
+								'Hide the search box in AI mode',
+								'viglet-turing-search'
+							),
+							help: __(
+								'AI mode has its own question field, so the search box gives its place to the conversation. All brings it back.',
+								'viglet-turing-search'
+							),
+							checked: attributes.aiModeHidesBox,
+							onChange: ( aiModeHidesBox ) =>
+								setAttributes( { aiModeHidesBox } ),
+						} ),
 					el( ToggleControl, {
 						label: __(
 							'Suggest the filters a sentence names',
