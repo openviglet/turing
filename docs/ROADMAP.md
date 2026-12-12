@@ -25,6 +25,7 @@
 - 📋 **T1474** (deps: —) **In AI mode the search block still draws its search box above the thread, beside AI mode's own question field** — Two fields for one task, and the box takes the top of the screen the answer and its sources need, worst on a phone. → §CLXXXII.91
 - 📋 **T1475** (deps: —) **An import's attribute spec never fills a facet label an existing field lacks: connector titles reach only new fields** — A connector that learns its facet titles after the first run cannot get them onto the site; someone writes them by hand. → §CLXXXII.92
 - 📋 **T1476** (deps: —) **AI mode's question field sits after the thread and drifts below the fold with every answer, three rows tall on a phone** — To ask again the visitor scrolls after each answer, and a site's floating buttons cover Send. → §CLXXXII.93
+- 📋 **T1477** (deps: —) **The assistant launcher shows on every page with no per-page filter, even where the header search already answers** — A site cannot keep the launcher where a page has its own questions and drop it where it is a second door over other floating buttons. → §CLXXXII.94
 
 ## Block CY — Filters from a sentence say what visitors say
 

@@ -2590,6 +2590,31 @@ end up over the Send button.
 
 **Consumer workaround.** None. The consumer's FI line waits on this id.
 
+### CLXXXII.94 A filter that decides the launcher per page (T1477)
+
+**Setup.** An education site with the assistant launcher on (`assistant_launcher = 1`,
+`launcher_opens = ai_mode`, T1460), whose header search box already answers questions in
+the immersive overlay (`overlay_answers`).
+
+**What happens.** `Viglet_Turing_Assistant::wanted()` draws the floating launcher on
+every page except the search page and pages that hold the block. On most pages it is a
+second door to the same answers the header box gives, and it stacks over the site's own
+floating button (an accessibility widget) at the bottom right. Where it earns its place
+is a page with its own questions (an event: "Where is it?", "Is it free?"), which the
+site already supplies through `viglet_turing_assistant_suggestions`. There is no way to
+keep it there and drop it elsewhere: `wanted()` has no filter, and the hook is an
+instance method added in the constructor.
+
+**Expected.** `apply_filters( 'viglet_turing_assistant_launcher', $wanted, $post )` at
+the end of `wanted()`, so a site decides per page. A setting "Show the launcher only
+where the page has its own suggestions" (`launcher_where = suggestions`) covers the
+common case without code: it shows the launcher when the suggestions filter returns a
+list for the page.
+
+**Consumer workaround.** The consumer's theme marks the body of pages without
+suggestions and hides `.viglet-turing-assistant` there with CSS, naming this id; its FI
+line removes that once this ships.
+
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report
