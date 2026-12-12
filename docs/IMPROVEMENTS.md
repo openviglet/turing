@@ -2494,32 +2494,29 @@ text will need a line about local storage.
 
 ### CLXXXII.90 Clearing the box clears the search and AI mode (T1473)
 
-**Setup.** An education site whose results page is the search block with AI mode on
-(`aiMode`), at `/busca/?q=…` and `/busca/?q=…&mode=ai`.
+**Setup.** An education site whose results page is the search block with AI mode on.
 
-**What happens.** The box's clear button (`parts/box.php`, "Clear the search" / "Limpar
-a busca") runs `actions.clear` in `src/public/search-block.js`, which only empties
-`state.query`, closes the autocomplete and focuses the field. The results, facets,
-chips, page count and the `q` in the URL stay, and in AI mode the thread, the follow-ups
-and the conversation id stay too. The visitor sees an empty box over results for the old
-query, and the next question in AI mode is answered as a follow-up to the old subject.
+**What happens.** The box's clear button runs `actions.clear` in
+`src/public/search-block.js`, which only empties `state.query`, closes the autocomplete
+and focuses the field. The results, facets, chips, pagination and the `q` in the URL
+stay, and in AI mode the thread and the conversation id stay too, so the next question
+is folded into the old subject.
 
-**Expected.** Clearing the box clears the search the box drives:
+**Expected.** Clearing the box clears the search it drives:
 
-1. results, facets, selected filters, chips, pagination and the "did you mean" line go
-   back to the empty state the block shows with no query;
-2. `q`, `p`, the filter parameters and `mode`'s question parameters leave the URL
-   (`history.replaceState`), so a reload or a shared link does not bring the old search
-   back;
-3. in AI mode it does what the New conversation reset of the sibling line does (turns,
-   follow-ups, stored conversation, Turing conversation ended, starters shown again), and
-   the panel stays in AI mode;
-4. focus stays in the field, and the live region announces that the search was cleared.
+1. results, facets, filters, chips and pagination go back to the empty state;
+2. `q`, `p` and the filter parameters leave the URL (`history.replaceState`);
+3. in AI mode it does the New conversation reset of T1471, and the panel stays in AI mode;
+4. focus stays in the field, and the live region announces it.
 
-Recent searches are kept: "Clear recent searches" is its own control.
+Recent searches are kept: they have their own control.
 
-**Consumer workaround.** None: the theme cannot reset the block's store from outside.
-The consumer's FI237 waits on this id.
+**A theme box.** The consumer hides the block box and drives the block from a search box
+in its header (a GET form to the results page). Its clear button can only empty its own
+field: the theme cannot reset the block store from outside. So the block also needs a
+public reset, a `viglet-turing:reset` event on the block root (or an exported store
+action) that does steps 1 to 3, plus a `viglet-turing:mode` event when AI mode opens or
+closes. The consumer FI237 waits on this id.
 
 ### CLXXXII.91 AI mode without the search box (T1474)
 
@@ -2540,8 +2537,58 @@ the last question in it. The block root already carries `is-ai-mode`; the box ca
 `hidden` to the same state. An attribute (`aiModeHidesBox`, on by default) lets a site
 keep the old layout.
 
-**Consumer workaround.** None, although a theme could hide `.is-ai-mode` boxes with CSS:
-the consumer prefers the product's default. Its FI237 waits on this id.
+**Consumer.** Its visible box is its own header box, which it collapses itself when the
+block root carries `is-ai-mode`; this line is for sites that keep the block's box.
+
+### CLXXXII.92 Facet titles from an import fill the labels a field lacks (T1475)
+
+**Setup.** An education site (`educacao`) fed by a Dumont catalog source (DSpace
+profile, Dumont 7be763f), whose `oaiPmhLabels` sets `{"advisors": {"pt_BR":
+"Orientação"}}` (Dumont D380). Dumont sends the titles on every document's attribute
+spec as `facetName` (`DumStructuredField` → `TurSNAttributeSpec.facetName`).
+
+**What happens.** The field `advisors` already existed on the SN site, created by an
+earlier run, and its `facetLocales` had been emptied. A full run (`indexAll`, 245
+documents, each carrying `facetName {default: Advisors, en_US: Advisors, pt_BR:
+Orientação}`) finished, and `GET /api/sn/{site}/field/ext/{id}` still answered
+`"facetLocales": []`. The titles are only read when the import creates the field.
+
+T1469 fills missing facet labels from a manifest; an import's attribute spec gets no
+such treatment, so a connector that learns its titles after the field exists (a new D380
+label, a locale added later) cannot get them onto the site.
+
+**Expected.** When an import's attribute spec carries `facetName` for a field that
+exists, Turing fills each locale the field has no label for (the same rule T1469 applies
+to a manifest: never overwrite a label an operator wrote). Also normalise the locale:
+Dumont sends `pt_BR`, and the facet labels the console writes use `pt-BR`.
+
+**Consumer workaround.** The consumer's lab setup script writes the pt-BR labels on the
+fields itself (its FI160 loop); it stays until this ships.
+
+### CLXXXII.93 AI mode's question field fixed at the bottom (T1476)
+
+**Setup.** An education site, search block with AI mode (T1375), on a phone (390 x 844).
+
+**What happens.** The AI mode form (`.viglet-turing-search__ai-form`) is drawn after the
+thread, so it moves down with every answer: after the second answer it is below the
+fold, and the visitor scrolls to ask again. On the phone the form also stacks its label
+("Ask another question"), the field and a full-width Send button, about 180px for one
+field. A site's floating buttons (an accessibility widget at the bottom right is common)
+end up over the Send button.
+
+**Expected.** The pattern visitors know from chat assistants:
+
+1. the form sticks to the bottom of the viewport while AI mode is active
+   (`position: sticky; bottom: 0` inside the panel, with the panel's background), and the
+   thread scrolls above it, the newest answer brought into view;
+2. one row: the field, with the label as placeholder and kept for screen readers, and an
+   icon Send button inside the field's end (44px target);
+3. a CSS custom property (`--viglet-turing-ai-composer-offset`, default 0) that a site sets
+   to keep its floating buttons clear of the form;
+4. the AI note and the New conversation control (T1471) sit in one small line above the
+   field, instead of a badge above the thread.
+
+**Consumer workaround.** None. The consumer's FI line waits on this id.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
