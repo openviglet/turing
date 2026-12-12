@@ -2435,32 +2435,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.93 AI mode's question field fixed at the bottom (T1476)
-
-**Setup.** An education site, search block with AI mode (T1375), on a phone (390 x 844).
-
-**What happens.** The AI mode form (`.viglet-turing-search__ai-form`) is drawn after the
-thread, so it moves down with every answer: after the second answer it is below the
-fold, and the visitor scrolls to ask again. On the phone the form also stacks its label
-("Ask another question"), the field and a full-width Send button, about 180px for one
-field. A site's floating buttons (an accessibility widget at the bottom right is common)
-end up over the Send button.
-
-**Expected.** The pattern visitors know from chat assistants:
-
-1. the form sticks to the bottom of the viewport while AI mode is active
-   (`position: sticky; bottom: 0` inside the panel, with the panel's background), and the
-      thread scrolls above it, the newest answer brought into view; tested inside a theme
-   wrapper with `overflow: hidden`, which silently defeats `sticky`;
-2. one row: the field, with the label as placeholder and kept for screen readers, and an
-   icon Send button inside the field's end (44px target);
-3. a CSS custom property (`--viglet-turing-ai-composer-offset`, default 0) that a site sets
-   to keep its floating buttons clear of the form;
-4. the AI note and the New conversation control (T1471) sit in one small line above the
-   field, instead of a badge above the thread.
-
-**Consumer workaround.** None. The consumer's FI line waits on this id.
-
 ### CLXXXII.94 A filter that decides the launcher per page (T1477)
 
 **Setup.** An education site with the assistant launcher on (`assistant_launcher = 1`,

@@ -24,16 +24,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</div>
 	<section class="viglet-turing-search__ai" id="<?php echo esc_attr( $viglet_turing_id ); ?>-ai" role="tabpanel" aria-labelledby="<?php echo esc_attr( $viglet_turing_id ); ?>-ai-tab" hidden data-wp-bind--hidden="!state.aiActive">
 		<?php
-		// Turing T1460: before any question there is no answer yet to say anything about.
-		// Turing T1466: the Site assistant's note, so the viglet_turing_assistant_disclaimer filter
-		// reaches it too.
-		?>
-		<p class="viglet-turing-search__ai-generated" hidden data-wp-bind--hidden="!state.aiAsked"><?php echo esc_html( ( new Viglet_Turing_Assistant() )->disclaimer( '', 'ai_mode' ) ); ?></p>
-		<?php
-		// Turing T1471: start over, as the Site assistant's panel does, once there is a turn.
-		?>
-		<button type="button" class="viglet-turing-search__ai-restart" hidden data-wp-bind--hidden="!state.aiAsked" data-wp-bind--disabled="state.aiStreaming" data-wp-on--click="actions.aiRestart"><?php esc_html_e( 'New conversation', 'viglet-turing-search' ); ?></button>
-		<?php
 		// Turing T1472: past conversations, kept in this browser only, when the block keeps them.
 		?>
 		<div class="viglet-turing-search__ai-history" hidden data-wp-bind--hidden="!state.aiHistory.length">
@@ -102,20 +92,41 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<li><button type="button" class="viglet-turing-search__ai-followup" data-wp-on--click="actions.aiStart" data-wp-bind--disabled="state.aiStreaming" data-wp-text="context.starter"></button></li>
 			</template>
 		</ul>
-		<form class="viglet-turing-search__ai-form" data-wp-on--submit="actions.aiAsk">
-			<label for="<?php echo esc_attr( $viglet_turing_id ); ?>-ai-question">
-				<span hidden data-wp-bind--hidden="!state.aiAsked"><?php esc_html_e( 'Ask a follow-up', 'viglet-turing-search' ); ?></span>
-				<span data-wp-bind--hidden="state.aiAsked"><?php esc_html_e( 'Ask a question', 'viglet-turing-search' ); ?></span>
-			</label>
-			<input
-				type="text"
-				id="<?php echo esc_attr( $viglet_turing_id ); ?>-ai-question"
-				autocomplete="off"
-				data-wp-bind--value="state.aiQuestion"
-				data-wp-on--input="actions.aiType"
-			/>
-			<button type="submit" class="wp-element-button" data-wp-bind--disabled="state.aiStreaming"><?php esc_html_e( 'Send', 'viglet-turing-search' ); ?></button>
-		</form>
-		<p class="viglet-turing-search__ai-status" role="status" data-wp-text="state.aiStatus"></p>
+		<?php
+		// Turing T1476: the composer stays at the foot of the screen while the thread scrolls
+		// above it, as in a chat: the AI note and New conversation on one small line, then one
+		// field with its Send button inside.
+		?>
+		<div class="viglet-turing-search__ai-composer">
+			<div class="viglet-turing-search__ai-meta">
+				<?php
+				// Turing T1460: before any question there is no answer yet to say anything about.
+				// Turing T1466: the Site assistant's note, so the viglet_turing_assistant_disclaimer
+				// filter reaches it too.
+				?>
+				<p class="viglet-turing-search__ai-generated" hidden data-wp-bind--hidden="!state.aiAsked"><?php echo esc_html( ( new Viglet_Turing_Assistant() )->disclaimer( '', 'ai_mode' ) ); ?></p>
+				<?php
+				// Turing T1471: start over, as the Site assistant's panel does, once there is a turn.
+				?>
+				<button type="button" class="viglet-turing-search__ai-restart" hidden data-wp-bind--hidden="!state.aiAsked" data-wp-bind--disabled="state.aiStreaming" data-wp-on--click="actions.aiRestart"><?php esc_html_e( 'New conversation', 'viglet-turing-search' ); ?></button>
+			</div>
+			<form class="viglet-turing-search__ai-form" data-wp-on--submit="actions.aiAsk">
+				<label class="screen-reader-text" for="<?php echo esc_attr( $viglet_turing_id ); ?>-ai-question">
+					<span hidden data-wp-bind--hidden="!state.aiAsked"><?php esc_html_e( 'Ask a follow-up', 'viglet-turing-search' ); ?></span>
+					<span data-wp-bind--hidden="state.aiAsked"><?php esc_html_e( 'Ask a question', 'viglet-turing-search' ); ?></span>
+				</label>
+				<input
+					type="text"
+					id="<?php echo esc_attr( $viglet_turing_id ); ?>-ai-question"
+					autocomplete="off"
+					placeholder="<?php esc_attr_e( 'Ask a question', 'viglet-turing-search' ); ?>"
+					data-wp-bind--placeholder="state.aiPlaceholder"
+					data-wp-bind--value="state.aiQuestion"
+					data-wp-on--input="actions.aiType"
+				/>
+				<button type="submit" class="viglet-turing-search__ai-send" aria-label="<?php esc_attr_e( 'Send', 'viglet-turing-search' ); ?>" data-wp-bind--disabled="state.aiStreaming"></button>
+			</form>
+			<p class="viglet-turing-search__ai-status" role="status" data-wp-text="state.aiStatus"></p>
+		</div>
 	</section>
 <?php endif; ?>

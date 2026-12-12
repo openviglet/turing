@@ -133,6 +133,8 @@ $viglet_turing_state = array(
 	'aiFailed'             => __( 'The assistant could not answer right now. Try again in a moment.', 'viglet-turing-search' ),
 	// Turing T1471: what the status line says when the visitor starts over.
 	'aiRestarted'          => __( 'New conversation started.', 'viglet-turing-search' ),
+	'aiAskLabel'           => __( 'Ask a question', 'viglet-turing-search' ),
+	'aiFollowUpLabel'      => __( 'Ask a follow-up', 'viglet-turing-search' ),
 	// Turing T1472: past conversations, in this browser only; the script reads and writes them.
 	'aiHistoryOn'          => $viglet_turing_ai_history['enabled'],
 	'aiHistoryMax'         => $viglet_turing_ai_history['max'],

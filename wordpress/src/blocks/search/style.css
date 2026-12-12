@@ -1064,12 +1064,8 @@
 /* Turing T1472: past conversations, in this browser only. */
 .viglet-turing-search__ai-history {
 	display: inline-block;
-	margin: 0 0 1rem 0.5rem;
+	margin: 0 0 1rem;
 	vertical-align: top;
-}
-
-.viglet-turing-search__ai-restart[hidden] + .viglet-turing-search__ai-history {
-	margin-left: 0;
 }
 
 .viglet-turing-search__ai-history-toggle,
@@ -1253,28 +1249,104 @@
 	background: color-mix(in srgb, currentColor 16%, transparent);
 }
 
-.viglet-turing-search__ai-form {
-	align-items: end;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
+/* Turing T1476: the composer stays at the foot of the screen while AI mode shows, as in a chat,
+   with the panel's background so the thread scrolls under it. A site with floating buttons at
+   the bottom sets --viglet-turing-ai-composer-offset to keep them clear of it. */
+.viglet-turing-search__ai-composer {
+	background: var(--viglet-turing-ai-composer-background, var(--wp--preset--color--base, Canvas));
+	bottom: var(--viglet-turing-ai-composer-offset, 0px);
+	margin-top: 1rem;
+	padding: 0.5rem 0 0.25rem;
+	position: sticky;
+	z-index: 2;
 }
 
-.viglet-turing-search__ai-form label {
-	flex-basis: 100%;
+/* A theme wrapper that clips its overflow defeats sticky: the script pins the composer instead. */
+.viglet-turing-search__ai.is-composer-fixed {
+	padding-bottom: var(--viglet-turing-ai-composer-height, 7rem);
+}
+
+.viglet-turing-search__ai.is-composer-fixed .viglet-turing-search__ai-composer {
+	left: var(--viglet-turing-ai-composer-left, 0px);
+	position: fixed;
+	width: var(--viglet-turing-ai-composer-width, 100%);
+}
+
+.viglet-turing-search__ai-meta {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
 	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	gap: 0.25rem 0.75rem;
+}
+
+.viglet-turing-search__ai-meta:has(> [hidden] + [hidden]) {
+	display: none;
+}
+
+.viglet-turing-search__ai-meta .viglet-turing-search__ai-generated {
+	flex: 1 1 12rem;
+	margin: 0;
+}
+
+.viglet-turing-search__ai-meta .viglet-turing-search__ai-restart {
+	border: 0;
+	margin: 0;
+	padding: 0.25rem 0.5rem;
+	text-decoration: underline;
+}
+
+.viglet-turing-search__ai-form {
+	margin-top: 0.25rem;
+	position: relative;
 }
 
 .viglet-turing-search__ai-form input {
-	flex: 1 1 12rem;
+	box-sizing: border-box;
 	font: inherit;
 	min-height: 2.75rem;
-	padding: 0.4rem 0.75rem;
+	padding: 0.4rem 3.25rem 0.4rem 0.75rem;
+	width: 100%;
+}
+
+/* One row: the Send button sits inside the field's end, a 44px target. */
+.viglet-turing-search .viglet-turing-search__ai-send {
+	align-items: center;
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	display: flex;
+	height: 2.75rem;
+	justify-content: center;
+	padding: 0;
+	position: absolute;
+	right: 0;
+	top: 0;
+	width: 2.75rem;
+}
+
+.viglet-turing-search__ai-send::before {
+	background: currentColor;
+	content: "";
+	height: 1.25rem;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.4 20.4 21 12 3.4 3.6v6.4l12.6 2-12.6 2z'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.4 20.4 21 12 3.4 3.6v6.4l12.6 2-12.6 2z'/%3E%3C/svg%3E") center / contain no-repeat;
+	width: 1.25rem;
+}
+
+.viglet-turing-search .viglet-turing-search__ai-send:disabled {
+	cursor: default;
+	opacity: 0.4;
 }
 
 .viglet-turing-search__ai-status {
 	font-size: var(--wp--preset--font-size--small, 0.875rem);
-	margin: 0.5rem 0 0;
+	margin: 0.25rem 0 0;
 	min-height: 1.25em;
 	opacity: 0.8;
+}
+
+.viglet-turing-search__ai-status:empty {
+	min-height: 0;
 }

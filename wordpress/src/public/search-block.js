@@ -234,6 +234,10 @@ const { state, actions } = store( 'viglet-turing/search', {
 		get aiAsked() {
 			return state.aiTurns.length > 0;
 		},
+		// Turing T1476: the composer's field says what it asks, its label kept for screen readers.
+		get aiPlaceholder() {
+			return state.aiAsked ? state.aiFollowUpLabel : state.aiAskLabel;
+		},
 		// Before the first question, the ones the Site assistant would offer, as chips.
 		get aiStarting() {
 			return (
@@ -2982,6 +2986,9 @@ function tellAiMode() {
 		return;
 	}
 	toldAiMode = state.aiActive;
+	if ( state.aiActive ) {
+		window.requestAnimationFrame( placeComposer );
+	}
 	window.dispatchEvent(
 		new window.CustomEvent( 'viglet-turing:mode', {
 			detail: {
@@ -2990,6 +2997,83 @@ function tellAiMode() {
 			},
 		} )
 	);
+}
+
+/**
+ * Turing T1476: AI mode's composer sticks to the foot of the screen with `position: sticky`,
+ * which a theme wrapper with `overflow: hidden` silently defeats. Under one, the composer is
+ * pinned with `position: fixed` over the panel's column instead, and the panel keeps room for
+ * it at its foot.
+ */
+function placeComposer() {
+	const panel = document.getElementById( `${ state.inputId }-ai` );
+	if ( ! panel || ! state.aiActive ) {
+		return;
+	}
+	let clipped = false;
+	for (
+		let el = panel.parentElement;
+		el && el !== document.body;
+		el = el.parentElement
+	) {
+		const style = window.getComputedStyle( el );
+		if ( 'hidden' === style.overflowY || 'hidden' === style.overflowX ) {
+			clipped = true;
+			break;
+		}
+	}
+	panel.classList.toggle( 'is-composer-fixed', clipped );
+	if ( ! clipped ) {
+		return;
+	}
+	const box = panel.getBoundingClientRect();
+	const composer = panel.querySelector(
+		'.viglet-turing-search__ai-composer'
+	);
+	panel.style.setProperty(
+		'--viglet-turing-ai-composer-left',
+		`${ box.left }px`
+	);
+	panel.style.setProperty(
+		'--viglet-turing-ai-composer-width',
+		`${ box.width }px`
+	);
+	if ( composer ) {
+		panel.style.setProperty(
+			'--viglet-turing-ai-composer-height',
+			`${ composer.offsetHeight }px`
+		);
+	}
+	if ( ! placeComposer.listening ) {
+		placeComposer.listening = true;
+		window.addEventListener( 'resize', () =>
+			window.requestAnimationFrame( placeComposer )
+		);
+	}
+}
+
+/**
+ * Turing T1476: the newest turn, scrolled to the top of the view, so its answer streams in the
+ * room above the composer. Smooth unless the visitor asked for reduced motion.
+ */
+function showNewestTurn() {
+	window.requestAnimationFrame( () => {
+		const panel = document.getElementById( `${ state.inputId }-ai` );
+		const turns = panel?.querySelectorAll(
+			'.viglet-turing-search__ai-turn'
+		);
+		const newest = turns?.[ turns.length - 1 ];
+		if ( ! newest || 'function' !== typeof newest.scrollIntoView ) {
+			return;
+		}
+		const reduced = window.matchMedia?.(
+			'(prefers-reduced-motion: reduce)'
+		)?.matches;
+		newest.scrollIntoView( {
+			behavior: reduced ? 'auto' : 'smooth',
+			block: 'start',
+		} );
+	} );
 }
 
 /**
@@ -3257,7 +3341,13 @@ function aiSync( s ) {
 		turn.citable = aiCitable( message );
 		turn.sources = aiSources( message, turn.citable );
 	} );
+	// Turing T1476: a new question brings its turn into view above the composer.
+	const asked =
+		turns.length > state.aiTurns.length && state.aiTurns.length > 0;
 	state.aiTurns = turns;
+	if ( asked ) {
+		showNewestTurn();
+	}
 	const last = s.messages[ s.messages.length - 1 ];
 	state.aiFollowups =
 		last && 'assistant' === last.role && ! s.isStreaming

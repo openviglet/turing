@@ -95,6 +95,12 @@ test( 'the AI mode tab turns the results into a cited conversation that survives
 		await secondAnswer.textContent(),
 		Date.now() - asked
 	);
+	// T1476: after two answers the composer is still on screen, on one row, without scrolling.
+	await expect( box ).toBeInViewport();
+	await expect( box ).toHaveAttribute( 'placeholder', 'Ask a follow-up' );
+	await expect(
+		block( page ).getByRole( 'button', { name: 'Send' } )
+	).toBeInViewport();
 
 	// A reload finds the same conversation in the tab's storage, under the same token.
 	await page.reload();

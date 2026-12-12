@@ -7,7 +7,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-12T18:46:50+00:00\n"
+"POT-Creation-Date: 2026-12-12T19:05:49+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: viglet-turing-search\n"
@@ -543,12 +543,12 @@ msgstr ""
 
 #: src/blocks/assistant/render.php:44
 #: src/blocks/assistant/render.php:125
-#: src/blocks/search/parts/aimode.php:117
+#: src/blocks/search/parts/aimode.php:127
 msgid "Send"
 msgstr ""
 
 #: src/blocks/assistant/render.php:79
-#: src/blocks/search/parts/aimode.php:35
+#: src/blocks/search/parts/aimode.php:111
 msgid "New conversation"
 msgstr ""
 
@@ -558,7 +558,7 @@ msgid "Close"
 msgstr ""
 
 #: src/blocks/assistant/render.php:83
-#: src/blocks/search/parts/aimode.php:57
+#: src/blocks/search/parts/aimode.php:47
 msgid "Conversation"
 msgstr ""
 
@@ -744,7 +744,7 @@ msgstr ""
 
 #. translators: %s: the product's name.
 #: src/blocks/copilot/render.php:104
-#: src/blocks/search/render.php:165
+#: src/blocks/search/render.php:167
 #, php-format
 msgid "Add to cart: %s"
 msgstr ""
@@ -752,7 +752,7 @@ msgstr ""
 #. translators: %s: a product's name.
 #: src/blocks/copilot/render.php:107
 #: src/blocks/related/render.php:162
-#: src/blocks/search/render.php:169
+#: src/blocks/search/render.php:171
 #, php-format
 msgid "Compare %s"
 msgstr ""
@@ -760,18 +760,18 @@ msgstr ""
 #. translators: %d: how many products, two to four.
 #: src/blocks/copilot/render.php:109
 #: src/blocks/related/render.php:56
-#: src/blocks/search/render.php:167
+#: src/blocks/search/render.php:169
 #, php-format
 msgid "Compare %d products"
 msgstr ""
 
 #: src/blocks/copilot/render.php:110
-#: src/blocks/search/render.php:170
+#: src/blocks/search/render.php:172
 msgid "Added to your cart."
 msgstr ""
 
 #: src/blocks/copilot/render.php:111
-#: src/blocks/search/render.php:171
+#: src/blocks/search/render.php:173
 msgid "It could not be added to the cart."
 msgstr ""
 
@@ -811,7 +811,9 @@ msgid "Mode"
 msgstr ""
 
 #: src/blocks/copilot/render.php:163
-#: src/blocks/search/parts/aimode.php:108
+#: src/blocks/search/parts/aimode.php:116
+#: src/blocks/search/parts/aimode.php:122
+#: src/blocks/search/render.php:136
 msgid "Ask a question"
 msgstr ""
 
@@ -857,49 +859,50 @@ msgstr ""
 msgid "AI mode"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:40
+#: src/blocks/search/parts/aimode.php:30
 msgid "History"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:42
+#: src/blocks/search/parts/aimode.php:32
 msgid "Kept in this browser, on this device only. Nothing is stored on the server."
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:43
+#: src/blocks/search/parts/aimode.php:33
 msgid "Past conversations"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:54
+#: src/blocks/search/parts/aimode.php:44
 msgid "Clear history"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:62
+#: src/blocks/search/parts/aimode.php:52
 msgid "Filters read from the question:"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:69
+#: src/blocks/search/parts/aimode.php:59
 msgid "Ask again without this filter"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:74
+#: src/blocks/search/parts/aimode.php:64
 msgid "See these results"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:78
+#: src/blocks/search/parts/aimode.php:68
 #: src/blocks/search/parts/answer.php:24
 #: src/blocks/search/parts/answer.php:80
 msgid "Sources"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:92
+#: src/blocks/search/parts/aimode.php:82
 msgid "Suggested follow-ups"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:100
+#: src/blocks/search/parts/aimode.php:90
 msgid "Questions to start with"
 msgstr ""
 
-#: src/blocks/search/parts/aimode.php:107
+#: src/blocks/search/parts/aimode.php:115
+#: src/blocks/search/render.php:137
 msgid "Ask a follow-up"
 msgstr ""
 
@@ -1091,52 +1094,52 @@ msgstr ""
 msgid "New conversation started."
 msgstr ""
 
-#: src/blocks/search/render.php:141
+#: src/blocks/search/render.php:143
 msgid "Past conversation opened. Ask a question to go on."
 msgstr ""
 
-#: src/blocks/search/render.php:142
+#: src/blocks/search/render.php:144
 msgid "History cleared."
 msgstr ""
 
 #. translators: %s: a past conversation's first question.
-#: src/blocks/search/render.php:144
+#: src/blocks/search/render.php:146
 #, php-format
 msgid "Delete “%s” from the history"
 msgstr ""
 
 #. translators: %s: the filters read from the visitor's sentence, comma-separated.
-#: src/blocks/search/render.php:158
+#: src/blocks/search/render.php:160
 #, php-format
 msgid "Understood: %s"
 msgstr ""
 
 #. translators: %s: the filters read from the visitor's sentence, comma-separated.
-#: src/blocks/search/render.php:162
+#: src/blocks/search/render.php:164
 #, php-format
 msgid "Nothing found with %s: showing results without it."
 msgstr ""
 
-#: src/blocks/search/render.php:174
+#: src/blocks/search/render.php:176
 #: assets/admin/mapping.js:337
 #: assets/admin/mapping.js:630
 #: assets/admin/mapping.js:967
 msgid "Type"
 msgstr ""
 
-#: src/blocks/search/render.php:175
+#: src/blocks/search/render.php:177
 msgid "Published"
 msgstr ""
 
-#: src/blocks/search/render.php:177
+#: src/blocks/search/render.php:179
 #: src/includes/class-viglet-turing-mapping.php:476
 #: src/includes/class-viglet-turing-native-search.php:1011
 msgid "Site"
 msgstr ""
 
 #. translators: %d: how many results Turing found.
-#: src/blocks/search/render.php:195
 #: src/blocks/search/render.php:197
+#: src/blocks/search/render.php:199
 #: src/includes/class-viglet-turing-native-search.php:362
 #: src/includes/class-viglet-turing-native-search.php:364
 #: src/includes/class-viglet-turing-native-search.php:855
@@ -1147,17 +1150,17 @@ msgid_plural "%d results"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/blocks/search/render.php:199
+#: src/blocks/search/render.php:201
 #: src/includes/class-viglet-turing-native-search.php:366
 #: src/templates/search-results.php:113
 msgid "No results found. Try different keywords."
 msgstr ""
 
-#: src/blocks/search/render.php:201
+#: src/blocks/search/render.php:203
 msgid "Reading your search…"
 msgstr ""
 
-#: src/blocks/search/render.php:204
+#: src/blocks/search/render.php:206
 #: src/includes/class-viglet-turing-native-search.php:367
 msgid "Search is unavailable right now."
 msgstr ""

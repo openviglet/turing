@@ -105,6 +105,17 @@ Opened with no question (`mode=ai` and no query), AI mode asks for one: no AI no
 there is an answer, the box labelled **Ask a question**, and the Site assistant's first
 questions as buttons.
 
+**The question field.** In AI mode the field for the next question stays at the foot of the
+screen while the conversation scrolls above it, as in a chat app: one row, with **Send** as an
+icon at the end of the field, and the AI note and **New conversation** on a small line above
+it. Each new question scrolls its turn to the top, so the answer has the room in between. A
+site with floating buttons at the bottom of the screen (an accessibility widget, a chat
+bubble) sets `--viglet-turing-ai-composer-offset` on `.viglet-turing-search` (for example
+`4.5rem`) to keep them clear of the field; `--viglet-turing-ai-composer-background` sets its
+background, the theme's base colour by default. Inside a theme wrapper with
+`overflow: hidden`, where a sticky element cannot stick, the field is pinned over the block's
+column instead.
+
 **Clearing the search.** The box's clear button empties the whole search, not only the box:
 the results, the filters, the sort and the page come off the screen and out of the address,
 and a screen reader hears "Search cleared." In AI mode it also starts a new conversation and

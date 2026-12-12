@@ -19,7 +19,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **The release job publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1476** (deps: T1471 ✅) **AI mode's question field sits after the thread and drifts below the fold with every answer, three rows tall on a phone** — To ask again the visitor scrolls after each answer, and a site's floating buttons cover Send. → §CLXXXII.93
 - 📋 **T1477** (deps: —) **The assistant launcher shows on every page with no per-page filter, even where the header search already answers** — A site cannot keep the launcher where a page has its own questions and drop it where it is a second door over other floating buttons. → §CLXXXII.94
 
 ## Block CY — Filters from a sentence say what visitors say
