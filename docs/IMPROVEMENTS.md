@@ -2331,25 +2331,6 @@ builds the zip with bin/build-zip.sh, checks the three version strings, tags
 wordpress-v<version> and attaches the zip to a GitHub release. Done when a dispatch runs
 every job green.
 
-### CLXXXII.5 The Playground demo publishes with Turing's site (T1256)
-
-Dumont's publish-github-pages.yml runs bin/build-playground.sh into _site/playground/:
-blueprint.json, viglet-turing-search.zip, tarnfell.zip and tarnfell-demo.zip. The same
-step joins Turing's site publish, so the files land on turing.viglet.org/playground/,
-and demo/playground/blueprint.json points at those URLs. The blueprint keeps
-turing-demo.viglet.org and the tarnfell site as its backend. The WordPress page's "Try
-the demo store" button opens playground.wordpress.net with the new blueprint-url. Done
-when that link boots the Tarnfell store and its search answers.
-
-**Then Dumont lets go of its copy (from T1252).** T1252 moved wordpress/ here with its
-history but left Dumont's directory in place: Dumont's Pages publish builds the
-Playground from it, so deleting it first would fail the whole dumont.viglet.org deploy
-and freeze the public demo. Once turing.viglet.org/playground/ serves the demo, remove
-from Dumont, in one commit there: wordpress/, .github/workflows/wordpress-plugin.yml,
-the Playground step of publish-github-pages.yml, and point its README and site pages
-(dumont-site wordpress page, connector docs) at turing.viglet.org/wordpress/. Until then
-the plugin's changes land here only; Dumont's copy is frozen.
-
 ### CLXXXII.7 The video beyond the WordPress page, with its transcript (T1257)
 
 T1251 embeds the YouTube video UVoQXGcd-aI on the site's WordPress page. The rest of

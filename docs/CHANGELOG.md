@@ -1745,7 +1745,7 @@
 - **T1253** — The plugin's classes, constants, options, hooks, REST namespace, blocks and `wp turing` command use the Viglet_Turing prefix; a one-time upgrade moves an old site's data.
 - **T1254** — The WordPress plugin's docs live at turing.viglet.org/docs/integrations/wordpress/ under the plugin's new names, linked from the sidebar, six Turing pages, the WordPress page and the demo tours.
 - **T1255 (all jobs but release green on a dispatch)** — wordpress-plugin.yml checks, tests and releases the plugin on manual dispatch, the e2e job against a Turing built from the branch; build-zip.sh checks all three version strings.
-- **T1256 (built with Turing's site)** — Turing's Pages workflow builds the Playground demo into /playground/, and the blueprint, /wp-demo, the docs and the README point at turing.viglet.org/playground/.
+- **T1256** — turing.viglet.org/playground/ serves the blueprint and its three zips, /wp-demo opens Playground on that blueprint, the demo store's search answers, and Dumont dropped its copy (D347, D354).
 - **T1257 (transcript, docs and readme)** — The video's transcript, generated from the narration script, is on the site and docs pages; the docs page and readme.txt link the video and the demo store.
 - **T1258** — The search answer opens the Site assistant with that exchange as its first turns, and an assistant answer citing over three posts links to the results page (design §CLXXXII.8 superseded: the type filter needs chat sources to carry a type, filed as T1264).
 - **T1259 (assistant renders flows)** — The Site assistant shows a chat flow's choices as buttons and its forms as native labelled fields sent on submit, and New conversation resets the flow.
