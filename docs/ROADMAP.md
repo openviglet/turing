@@ -16,8 +16,6 @@
 
 ## Block CL — SN sites for research and memory archives
 
-- 📋 **T1221** (deps: —) **Turing was never read end to end as an education and memory site uses it: pt_BR, OCR, images, audio, flows** — A school client uses nearly every visitor feature at once; one analysis finds its gaps cheaper than production. → §CLXVII.2
-
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 📋, T1398 ✅, first manual SVN commit) **The release job publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
