@@ -2015,7 +2015,7 @@
 
 ## Block DF — Hybrid search answers about as fast as lexical
 
-- **T1450 (accounting half)** — responseTime counts the hybrid stage, and a stage of 1 s or more logs each part's ms (vector, recall, rerank, expressions; Lucene splits embedding from search).
+- **T1450** — Hybrid search counts its stage in responseTime and WARNs a slow one; the 10 s itself was MoreLikeThis re-embedding hits, fixed by T1453 (consumer p50 138 ms) (design §CXCVI.1 superseded: the 10 s it put in the hybrid fusion was the site's MoreLikeThis, which T1453 fixed).
 - **T1452** — The Lucene vector store commits every 5 s and on close, not per write: 1,000 writes take 0.3 s, not 190 s, each visible at once.
 - **T1453** — Duplicate clustering is its own hybrid switch (genAi.duplicateClustering, console, Java SDK), copied once from mlt on upgrade and off on new sites; turning MLT on no longer clusters.
 - **T1454** — A hybrid site can set a candidate window (genAi.hybridCandidateWindow, console, Java SDK): fusion, rerank and expressions order the same results whatever rows is, and each page is cut from that order.

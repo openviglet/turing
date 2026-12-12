@@ -35,8 +35,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CY — Filters from a sentence say what visitors say
 
-## Block DF — Hybrid search answers about as fast as lexical
-
 ## Block DD — Spotlights reach search on every engine and every new site
 
 ## Block DG — Lucene search answers any query a visitor types
@@ -2490,12 +2488,12 @@ the page has no chunks in the collection (embedding failed or `filterModeratedCh
 dropped them); the free-text query for the whole question misses the page in the top 5
 (the probe was `q=19h`); a confinement filter empties the set.
 
-**What it should do.** The answer's metadata says what each pass returned (vector
-documents, lexical ids, lexical chunks), so a report names the failing pass. An IT with
-a 5,500-character page and a question about one sentence expects it as a source. Then
-fix the cause the metadata shows.
+**What shipped.** The judge reads a long page's chunks whole (7425d93dfd) and the trace
+reports what each pass returned (8b21481b4d). **Left:** an IT with a 5,500-character
+page and a question about one sentence expects it as a source. A re-run showing
+`lexicalHits > 0` with `lexicalDocuments 0` is T1478's fence.
 
-**Workaround.** None; FI148 waits on this.
+**Consumer.** FI148 shipped with the long page answering; this IT keeps it so.
 
 ### CXCII.15 A topic word is not a fence on a field most documents lack (T1478)
 
@@ -2517,9 +2515,12 @@ chunks are fetched under the same filters, so a `subjects` filter none of them c
 empties them. Without the topic words ("edital do processo seletivo 2026.2") no filter
 is read and the notice answers.
 
-Expected, any of:
-- a field-level opt-out of sentence filters (`nlFilter: false` on the field and in the manifest), for free-vocabulary facets;
-- an extracted filter on a field the lexical hits lack never removes them from the chat's recall, or is dropped when the judge declines what is left.
+Fix at the seam: `withLexicalRecall` fetches the lexical hits' chunks under the resolved
+filters, extracted values included (`TurSNGenAi`), and T707 widens only an empty vector
+pass. An extracted value filter narrows ranking and never fences lexical recall: fetch
+those chunks under the caller's fence and the period's ids only. Tests: an extracted
+filter on a field the hits lack keeps them; a caller filter still fences. A per-field
+`nlFilter: false` is a later opt-in (needs viglet-core).
 
 Workaround: none; taking `subjects` out of the facets would cost search its subject
 filter. The consumer's FI242 waits on this.
@@ -2529,36 +2530,6 @@ filter. The consumer's FI242 waits on this.
 ## CXCIV Spotlights reach search on every engine and every new site
 
 ## CXCV Ranking expressions keep their effect on hybrid sites
-
-## CXCVI Hybrid search answers about as fast as lexical
-
-### CXCVI.1 Profile and bound the hybrid stage (T1450)
-
-Setup: an education site (SN site `educacao`, about 1,100 documents) on the embedded
-Lucene engine, `snRankingMode` `HYBRID_RRF`, embeddings from `bge-m3` on an Ollama in
-the same compose (CPU), Turing image of 2026-12-09.
-
-Measured with `GET /api/sn/educacao/search?q=<query>&rows=<n>`, timed by curl on the
-same network, six queries ("biblioteca", "palestra", "horário da biblioteca", ...), a
-fresh `rows` per run so the search cache misses:
-
-- `HYBRID_RRF`: 5.5 to 13 s per search, p50 about 11 s.
-- the same site switched to `LEGACY` (`PUT /api/sn/{id}`): 47 to 133 ms, p50 about 60 ms.
-- the query's embedding alone (`POST /api/embed`): about 70 ms warm, 2 s cold.
-- `queryContext.responseTime` reports 11 to 95 ms in every case, hybrid included.
-
-So about 10 s per search is spent in the hybrid stage
-(`TurRagHybridRankingService.fuse`: vector `similaritySearch` at `VECTOR_TOP_K`, recall
-hydration, fusion), not in the engine nor in embedding the query, while the response
-claims under 100 ms.
-
-Expected: a hybrid search costs the lexical search plus one embedding plus a bounded
-vector search, well under a second at this size; and `responseTime` (or a
-`Server-Timing` header) accounts for the hybrid stage. Profiling `fuse` on the Lucene
-vector store comes first.
-
-Workaround in the consumer: none. The consumer's FI223 records these numbers and waits
-on this line before setting a latency target.
 
 ## CXCVII Search-engine plugin parity (Solr, Lucene, Elasticsearch)
 
