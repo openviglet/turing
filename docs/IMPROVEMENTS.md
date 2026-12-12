@@ -2342,22 +2342,6 @@ uploaded through GitHub's editor. The release job attaches story.mp4, story-30s.
 the caption files to the plugin release, for anyone who wants the file. readme.txt links
 the video in its description, and its FAQ answers where the demo store is.
 
-### CLXXXII.9 Turing chat flows in the Site assistant (T1259)
-
-A client wants its site assistant to run guided conversations built as Turing chat
-flows. One is a tour through the school's history with choices. Another is an
-orientation flow ("I want to study / research / work here") that routes to the right
-pages. Turing already runs flows (genai/flow: forms with select fields, slots,
-flow-select; the /form-submit, /flow-select and /slots endpoints in TurSNSiteGenAiAPI).
-@viglet/turing-sdk exports postSiteFlowSelect, postSiteFormSubmit, fetchSiteChatSlots
-and the TurChat response types, and the chat controller has submitForm and resetFlow.
-The plugin's assistant (public/assistant.js) renders only streamed text, citations and
-the navigate tool. It should render what a flow sends: choices as buttons, with typed
-answers still accepted; forms as native labelled fields with validation, sent through
-submitForm only when the visitor submits; slot prompts with their label and allowed
-values; and a restart that calls resetFlow. The Playwright suite gains a flow case
-against the demo store.
-
 ### CLXXXII.6 Releases deployed to the plugin directory (T1260)
 
 WordPress.org never reads GitHub. An approved plugin gets its own SVN repository at

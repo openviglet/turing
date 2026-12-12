@@ -1748,7 +1748,7 @@
 - **T1256** — turing.viglet.org/playground/ serves the blueprint and its three zips, /wp-demo opens Playground on that blueprint, the demo store's search answers, and Dumont dropped its copy (D347, D354).
 - **T1257 (transcript, docs and readme)** — The video's transcript, generated from the narration script, is on the site and docs pages; the docs page and readme.txt link the video and the demo store.
 - **T1258** — The search answer opens the Site assistant with that exchange as its first turns, and an assistant answer citing over three posts links to the results page (design §CLXXXII.8 superseded: the type filter needs chat sources to carry a type, filed as T1264).
-- **T1259 (assistant renders flows)** — The Site assistant shows a chat flow's choices as buttons and its forms as native labelled fields sent on submit, and New conversation resets the flow.
+- **T1259** — A Playwright case runs a chat flow in the Site assistant from fixed streams: choices answer, the form holds back an empty field and submits, and a new conversation drops the flow state (design §CLXXXII.9 superseded: the case needs no demo store: the site suite answers Turing's chat with fixed streams).
 - **T1261** — The search answer lists only the sources its text cites by [n], with e2e cases for none and some cited; the pt-BR story's chapter 2 was recorded again showing one cited source.
 - **T1264** — Chat and answer sources carry the document's type, and the assistant's link to all results filters to it when every listed post shares one.
 - **T1265** — Measured on a T1301 build: the demo's tent question cites [1] in 3 of 3 runs, citations name only that tent, and trace.cited tells a cited answer from the fallback.

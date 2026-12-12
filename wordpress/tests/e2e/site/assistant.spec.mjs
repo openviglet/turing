@@ -343,6 +343,104 @@ test( 'with the setting on, every page has the assistant in a corner, and keeps 
 	).toContainText( 'Applications close on 14 March 2026' );
 } );
 
+test( 'a chat flow’s choices and form are answered in the assistant, and a new conversation drops the flow', async ( {
+	page,
+} ) => {
+	// Turing T1259: a flow sends its next step as `options` (choices) and `form` events.
+	const sent = await turing( page, [
+		[
+			{ content: 'What brings you here?' },
+			{
+				type: 'options',
+				content: JSON.stringify( [ 'Study', 'Research' ] ),
+			},
+		],
+		[
+			{ content: 'Tell us who you are.' },
+			{
+				type: 'form',
+				content: JSON.stringify( {
+					title: 'About you',
+					fields: [
+						{ name: 'name', label: 'Your name', type: 'text' },
+						{
+							name: 'area',
+							label: 'Area',
+							type: 'select',
+							options: [ 'History', 'Law' ],
+						},
+					],
+				} ),
+			},
+		],
+		[ { content: 'Thank you, Ana.' } ],
+	] );
+	const submitted = [];
+	await page.route( '**/chat/form-submit', ( route ) => {
+		submitted.push( route.request().postDataJSON() );
+		return route.fulfill( { json: { success: true } } );
+	} );
+	const dropped = [];
+	await page.route( '**/chat/conversation-state?*', ( route ) => {
+		dropped.push( new URL( route.request().url() ).searchParams );
+		return route.fulfill( { json: 1 } );
+	} );
+
+	await page.goto( `/?page_id=${ pageId }` );
+	await page.getByRole( 'button', { name: 'Ask this site' } ).click();
+	const dialog = page.getByRole( 'dialog', { name: 'Ask this site' } );
+	const log = dialog.getByRole( 'log', { name: 'Conversation' } );
+	await dialog.getByLabel( 'Your question' ).fill( 'Hello' );
+	await dialog.getByRole( 'button', { name: 'Send' } ).click();
+
+	// A choice is a button, and tapping it is the visitor's answer.
+	const choices = log.getByRole( 'list', { name: 'Choices' } );
+	await expect( choices.getByRole( 'button' ) ).toHaveText( [
+		'Study',
+		'Research',
+	] );
+	await choices.getByRole( 'button', { name: 'Research' } ).click();
+	await expect.poll( () => sent.asked.length ).toBe( 2 );
+	expect( sent.asked[ 1 ].messages.at( -1 ) ).toEqual( {
+		role: 'user',
+		content: 'Research',
+	} );
+
+	// Only the latest turn offers its step: the earlier choices are gone, the form is here.
+	await expect( log.getByRole( 'button', { name: 'Study' } ) ).toBeHidden();
+	const form = log.locator( '.viglet-turing-assistant__flow-form:visible' );
+	await expect( form.getByText( 'About you' ) ).toBeVisible();
+	const name = form.getByLabel( 'Your name' );
+	await expect( name ).toBeVisible();
+
+	// The browser holds back an empty required field; nothing reaches Turing.
+	await form.getByRole( 'button', { name: 'Send' } ).click();
+	expect(
+		await name.evaluate( ( input ) => input.validity.valueMissing )
+	).toBe( true );
+	expect( submitted ).toHaveLength( 0 );
+
+	await name.fill( 'Ana' );
+	await form.getByLabel( 'Area' ).selectOption( 'Law' );
+	await form.getByRole( 'button', { name: 'Send' } ).click();
+	await expect( log ).toContainText( 'Thank you, Ana.' );
+	expect( submitted ).toHaveLength( 1 );
+	expect( submitted[ 0 ] ).toMatchObject( {
+		conversationId: sent.asked[ 0 ].conversationId,
+		values: { name: 'Ana', area: 'Law' },
+	} );
+	await expect(
+		log.locator( '.viglet-turing-assistant__flow-form:visible' )
+	).toHaveCount( 0 );
+
+	// A new conversation drops the flow's place on Turing's side too.
+	await dialog.getByRole( 'button', { name: 'New conversation' } ).click();
+	await expect.poll( () => dropped.length ).toBe( 1 );
+	expect( dropped[ 0 ].get( 'conversationId' ) ).toBe(
+		sent.asked[ 0 ].conversationId
+	);
+} );
+
 test( 'a launcher set to AI mode shows its link only while Turing’s chat is on', async ( {
 	page,
 	seed,
