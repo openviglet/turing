@@ -37,6 +37,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DG — Lucene search answers any query a visitor types
 
+## Block DJ — One work from several sources is one search result
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2445,3 +2447,32 @@ module boundaries files here.
 ## CC Chat answers never pass a planted instruction off as the site's word
 
 ## CCI Re-sending unchanged content costs no embedding
+
+## CCII One work from several sources is one search result
+
+### CCII.1 One work, one result: folding by a declared key (T1479)
+
+**Where it happened.** An education site federates its WordPress sites and its DSpace
+repository in one SN site (`educacao`), each source under its own site key. A report can
+live twice: as a page on the projects site (`projetos`, with its context and PDF) and as
+a repository item (`repositorio`, with a permanent, citable handle). Searching its title
+returns both, and they split the click without saying which is the reference.
+
+**The key is already indexed.** The repository item carries the handle URL in `url`
+(from `dc.identifier.uri`). The projects page now carries the same URL in a STRING field
+`obra_id` (plugin mapping `meta:<handle> -> obra_id`), so
+`fq[]=obra_id:"https://repo.example.org/handle/123456789/147"` finds it. Nothing in the
+search API folds the two.
+
+**Why what exists does not fit:**
+- duplicate clustering (T390, T1453) is by vectors; identity here is declared, not inferred;
+- `group=<field>` regroups the whole response, changes pagination, and puts each document
+  without the field in a group of its own.
+
+**What Turing should do:** a per-site fold key (one field, or an ordered list such as
+`obra_id`, `url`) and a preferred source order by site key. In search, chat retrieval
+and autocomplete, documents sharing a key value fold into the preferred one, the others
+travel with it as `alsoIn` (site key, title, url), facets count the work once, and
+documents without the key are untouched. The WordPress search block and overlay render
+`alsoIn` as "also on <site label>" under the card. No workaround: the consumer's FP114
+waits on this.

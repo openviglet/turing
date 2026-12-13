@@ -2035,3 +2035,6 @@
 ## Block DI — Re-sending unchanged content costs no embedding
 
 - **T1468** — A document sent again with the same chunk texts, metadata and embedding model keeps its vectors: the hash in its chunks' metadata is read from the store and the embedding is skipped
+
+## Block DJ — One work from several sources is one search result
+

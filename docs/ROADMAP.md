@@ -24,6 +24,10 @@
 
 ## Block DG — Lucene search answers any query a visitor types
 
+## Block DJ — One work from several sources is one search result
+
+- 📋 **T1479** (deps: —) **The same work indexed from two sources comes back as two results, though both carry the same key field** — Two results for one work split the click and never say which one is the citable reference. → §CCII.1
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console

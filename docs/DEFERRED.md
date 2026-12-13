@@ -27,3 +27,6 @@
 ## Block DD — Spotlights reach search on every engine and every new site
 
 ## Block DG — Lucene search answers any query a visitor types
+
+## Block DJ — One work from several sources is one search result
+
