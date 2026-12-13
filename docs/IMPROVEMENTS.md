@@ -2402,27 +2402,23 @@ the console as it is.
 
 ### CLXXXII.95 A scope and a browse start a visitor can read (T1480)
 
-**Where it happened.** An education site (the consumer's FI165) has a history page
-browsed by decade. With `?decada=1950` the theme adds a fixed filter to the page's
-search block through `render_block_data` (D306 scope):
-`publication_date:[1950-01-01T00:00:00Z TO 1959-12-31T23:59:59Z]`, which Lucene answers
-correctly. To show the decade's documents with nothing typed, the theme returns `*` from
-`viglet_turing_search_initial_query` (T1368).
+**Where it happened.** An education site (the consumer's FI165) scopes a history page's
+search block to a decade through `render_block_data` (D306 scope):
+`publication_date:[1950-01-01T00:00:00Z TO 1959-12-31T23:59:59Z]`. To list the decade
+with nothing typed, the theme returns `*` from `viglet_turing_search_initial_query`
+(T1368): with no query and no `fq[]`, `init()` in search-block.js never searches on
+load.
 
-**What the visitor saw.**
-- The scope line read `In [1950-01-01T00:00:00Z TO 1959-12-31T23:59:59Z]`: `Viglet_Turing_Search_Block::scope_label()` prints a non-type filter's value raw, and has no filter hook.
-- The box held `*`: the initial query is bound to `state.query`, so a "show everything" start reads as typed text, with the clear button.
-
-**Workaround.** In the consumer's theme: a `render_block_viglet-turing/search` filter
-that rewrites the range into "anos 1950", and CSS that hides the block's form and scope
-line on that page (the header box carries the scope). Both go when this ships.
+**What the visitor saw.** The scope line read the raw range: `scope_label()` prints a
+non-type filter's value as is and has no hook. The box held `*`, with the clear button.
+The theme rewrites the markup and hides the line; both go when this ships.
 
 **What the plugin should do.**
-- A `viglet_turing_search_scope_label` filter (per filter, with field and value), and a readable default for a range: dates as years or a span (`1950–1959`), numbers as `a–b`.
-- A way to start with every document of the scope without a query in the box: an attribute or filter (`browse`) that searches `*` and leaves the box empty and the placeholder showing; typing replaces it, clearing returns to it.
+- Scope label: the rules the script's `readable()` already applies to filter chips (type and site names, quotes stripped, a range as `from – to` in the page's date format), in PHP, with whole-year date spans as `1950–1959`. A `viglet_turing_search_scope_label` filter per filter (field, value, attributes).
+- Browse start: an opt-in `browse` attribute; off keeps today's behaviour. On, a block with no query searches `*` on load with the box empty and the placeholder showing, the server-drawn results (D209) included. Clearing returns to browse rather than blank (T1473), and `*` is never written to `?q=`. A theme that returns `*` from the initial-query hook gets the same, since the script already maps `*` to an empty box elsewhere.
 
-**Test.** A block with a date-range fixed filter renders a readable scope; a browse
-start shows results with an empty box.
+**Test.** A date-range scope renders `1950–1959`, and the filter overrides it; browse
+shows results with an empty box, server and script alike; clearing returns to browse.
 
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
@@ -2478,26 +2474,46 @@ module boundaries files here.
 
 ## CCIII Date facets a visitor reads
 
-### CCIII.1 Decades as a date range facet (T1481)
+### CCIII.1 Decades as a generated custom facet (T1481)
 
 **Where it happened.** An education site (the consumer's FI165) indexes nearly a century
-of documents from several sources, all with `publication_date`. Its search page should
-offer "Decade" as a facet next to type and author, so a visitor narrows "1950s" in one
-click.
+of documents with `publication_date` and wants "Decade" as a search facet, so a visitor
+narrows to the 1950s in one click.
 
-**What Turing has.** A date field facets by range with `TurSNSiteFacetRangeEnum` `DAY`,
-`MONTH` or `YEAR` (`TurSolrQueryBuilder` builds the date range facet with a one-unit
-gap). There is no ten-year gap and no custom span, so a decade facet is either
-ninety-odd year buckets or a field each source's mapping has to derive, which every
-connector would do differently.
+**What Turing has.** Custom facets (T1310, T1232, T1224): a field's labelled range items
+with translated labels, counted, filtered as `<name>:<label>` and drilled down on Solr,
+Elasticsearch and Lucene alike, and declarable in the field manifest. A decade facet
+works today as one item per decade. What it lacks is generation: every item is typed by
+hand, and a new decade gets no item until someone adds it.
 
-**Workaround.** None in the search page; the consumer's history page navigates by decade
-with its own links and a `publication_date:[1950-… TO 1959-…]` fixed filter, which
-Lucene answers.
+The date range facet (`TurSNSiteFacetRangeEnum` DAY/MONTH/YEAR) is not the seam for
+this: only `TurSolrQueryBuilder.addFacetRange` reads it, so a `DECADE` value there would
+count on Solr alone (T1482).
 
 **What Turing should do.**
-- `DECADE` in the range enum (gap `+10YEARS`, start rounded down to the decade), on Solr, Elasticsearch and Lucene alike, labelled `1950s` / locale-aware ("anos 1950" in pt-BR).
-- The selected bucket goes back as a filter query the SDK and the WordPress block already understand, and the facet sorts chronologically.
+- A custom facet may declare a generated span: a step in years (10 for decades), a start year and a label pattern per locale (`{start}s`, pt-BR `anos {start}`), expanded into ordinary items up to the current year, so the existing custom facet path serves all three engines.
+- Items sort chronologically; a declared item with the same label wins. The manifest and the console accept the span.
 
-**Test.** A site with documents in three decades returns three buckets with the right
-counts on each engine; selecting one filters to that span.
+**Test.** A site with documents in three decades returns those three items with the
+right counts on each engine; selecting one filters to that span; a year past the last
+item's decade gains an item without a config change.
+
+### CCIII.2 A date range facet on every engine (T1482)
+
+**What happens.** A date field's facet range (`TurSNSiteFacetRangeEnum` DAY, MONTH or
+YEAR, set per field in the console) is read by `TurSolrQueryBuilder.addFacetRange` and
+`setFilterQueryByRangeType` only. Nothing under `searchengine/elasticsearch` or
+`searchengine/lucene` reads `facetRange()`, so the same site configuration buckets a
+date facet by year on Solr and ignores the setting on the other two: no range buckets,
+and no selected bucket widened to its period.
+
+**What Turing should do.** The range facet as a shared seam over `TurSESearchField`,
+with the Solr behaviour as the contract: buckets from the gap over the field's span,
+labelled by the bucket start, and a selected bucket widened to its whole day, month or
+year as a filter query. Elasticsearch through a `date_histogram` aggregation with
+`calendar_interval`; Lucene through `LongPoint` range counts over the epoch-millis field
+(T1354). The Solr bounds (a century either side of today) stay a Solr detail; the other
+engines bucket the values present.
+
+**Test.** One site, the same documents, on each engine: a YEAR facet returns the same
+buckets and counts, and selecting one returns the same documents.

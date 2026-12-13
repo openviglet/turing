@@ -29,7 +29,8 @@
 
 ## Block DK — Date facets a visitor reads
 
-- 📋 **T1481** (deps: —) **A date field facets only by day, month or year, so a search over a century of documents cannot offer decades** — A site with a long archive gets ninety year buckets or a decade field every connector derives differently. → §CCIII.1
+- 📋 **T1481** (deps: —) **A decade facet has to be declared one custom facet item per decade, and gains no item when a new decade starts** — A site with a long archive hand-keeps one facet item per decade and adds one each new decade. → §CCIII.1
+- 📋 **T1482** (deps: —) **A date field's day, month or year facet range is read by Solr only; Elasticsearch and Lucene ignore it** — One site configuration facets dates by period on Solr and not on the other two engines, with no warning in the console. → §CCIII.2
 
 ## Done when — T1184
 
