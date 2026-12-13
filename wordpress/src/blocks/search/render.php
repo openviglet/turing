@@ -55,6 +55,9 @@ $viglet_turing_state = array(
 	// Where that query's search comes from (T1388), `404` say: sent with it, never with one the
 	// visitor types.
 	'origin'               => Viglet_Turing_Search_Block::address_query() !== $viglet_turing_query ? Viglet_Turing_Search_Block::origin( $attributes ) : '',
+	// Turing T1480: with no query, the block lists every document of its scope, the box empty;
+	// clearing the box comes back to that list rather than to an empty page.
+	'browse'               => Viglet_Turing_Search_Block::browses( $attributes ),
 	'status'               => 'idle',
 	'results'              => array(),
 	'spotlights'           => array(),
@@ -216,7 +219,7 @@ if ( Viglet_Turing_Native_Search::is_editor_preview() ) {
 } elseif (
 	// A page opened with a search draws its first page here, so nothing moves once the script
 	// answers (D209); a block with no results of its own sends its query elsewhere (D208).
-	( '' !== $viglet_turing_state['query'] || isset( $_GET['fq'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only.
+	( '' !== $viglet_turing_state['query'] || $viglet_turing_state['browse'] || isset( $_GET['fq'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only.
 	&& ( '' === trim( (string) $content ) || str_contains( (string) $content, 'viglet-turing-search__results' ) )
 ) {
 	$viglet_turing_state = array_merge(

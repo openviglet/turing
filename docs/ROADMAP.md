@@ -19,7 +19,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **The release job publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1480** (deps: —) **A search block scoped by a date range shows the raw range as its scope, and a theme's browse start puts * in the box** — A page that lists a period's documents shows query syntax to visitors unless the theme rewrites the block's markup. → §CLXXXII.95
 
 ## Block DD — Spotlights reach search on every engine and every new site
 

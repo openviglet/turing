@@ -308,6 +308,33 @@ test( 'a query the theme gives the server is kept by the script, and Back return
 	await expect( box ).toHaveValue( 'seminar' );
 } );
 
+test( 'a theme that gives * lists every document with an empty box, and clearing comes back to that list', async ( {
+	page,
+	seed,
+} ) => {
+	// T1480: `*` from viglet_turing_search_initial_query is a browse start, as the block's
+	// "List everything before a search" setting is: results, and no query in the box.
+	await page.goto( `/?page_id=${ seed.searchPageId }&e2e_initial=*` );
+	const box = block( page ).getByRole( 'combobox', { name: 'Search' } );
+	await expect( box ).toHaveValue( '' );
+	await expect( summary( page ) ).toHaveText( /\d+ results/ );
+	await page.waitForLoadState( 'networkidle' );
+	const all = await summary( page ).textContent();
+	await expect( box ).toHaveValue( '' );
+	expect( new URL( page.url() ).searchParams.has( 'q' ) ).toBe( false );
+
+	await box.fill( 'workshop' );
+	await box.press( 'Enter' );
+	await expect( summary( page ) ).toHaveText( '4 results' );
+
+	await block( page )
+		.getByRole( 'button', { name: 'Clear the search' } )
+		.click();
+	await expect( summary( page ) ).toHaveText( all );
+	await expect( box ).toHaveValue( '' );
+	expect( new URL( page.url() ).searchParams.has( 'q' ) ).toBe( false );
+} );
+
 test( 'a sentence the theme gives that matches no page whole is answered by Turing’s close matches, in one counted search', async ( {
 	page,
 	seed,

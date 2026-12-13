@@ -78,7 +78,7 @@ if ( array() !== $viglet_turing_scope ) :
 	<p class="viglet-turing-search__scope">
 		<?php
 		/* translators: %s: what the search is limited to, e.g. "Events". */
-		echo esc_html( sprintf( __( 'In %s', 'viglet-turing-search' ), Viglet_Turing_Search_Block::scope_label( $viglet_turing_scope ) ) );
+		echo esc_html( sprintf( __( 'In %s', 'viglet-turing-search' ), Viglet_Turing_Search_Block::scope_label( $viglet_turing_scope, $attributes ) ) );
 		?>
 		<?php if ( '' !== $viglet_turing_whole ) : ?>
 			<a href="<?php echo esc_url( $viglet_turing_whole ); ?>" data-wp-bind--href="state.wholeSiteHref"><?php esc_html_e( 'Search the whole site', 'viglet-turing-search' ); ?></a>

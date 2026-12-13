@@ -145,19 +145,102 @@ class Viglet_Turing_Search_Block {
 	}
 
 	/**
-	 * The scope as a reader names it: a post type by its own name, a facet value as it is.
+	 * The scope as a reader names it (T1480), by the rules search-block.js's readable() gives a
+	 * filter chip: a post type by its own name, a site by its label, a value without its quotes,
+	 * a range by its bounds, a date in the site's date format and a span of whole years as the
+	 * years (`1950–1959`). `viglet_turing_search_scope_label` has the last word on each filter.
 	 *
-	 * @param array<int, string> $scope scope().
+	 * @param array<int, string> $scope      scope().
+	 * @param array              $attributes The search block's attributes.
 	 */
-	public static function scope_label( array $scope ): string {
+	public static function scope_label( array $scope, array $attributes = array() ): string {
 		$names = array();
 		foreach ( $scope as $filter ) {
 			[ $field, $value ] = explode( ':', $filter, 2 );
-			$type              = 'type' === $field ? get_post_type_object( $value ) : null;
-			$names[]           = $type ? (string) $type->labels->name : $value;
+			/**
+			 * Filters how one filter of a search block's scope reads in its "In …" line (T1480).
+			 *
+			 * @param string $label      The readable default.
+			 * @param string $field      The filter's field.
+			 * @param string $value      The filter's value, as the filter query spells it.
+			 * @param array  $attributes The block's attributes.
+			 */
+			$names[] = (string) apply_filters( 'viglet_turing_search_scope_label', self::readable( $field, $value ), $field, $value, $attributes );
 		}
 
 		return implode( ', ', $names );
+	}
+
+	/**
+	 * One filter's value in words (T1480): see scope_label().
+	 *
+	 * @param string $field The filter's field.
+	 * @param string $value Its value, as the filter query spells it.
+	 */
+	public static function readable( string $field, string $value ): string {
+		if ( 'type' === $field ) {
+			$type = get_post_type_object( $value );
+			return $type ? (string) $type->labels->name : $value;
+		}
+		if ( 'site_key' === $field ) {
+			$label = ( new Viglet_Turing_Indexer( viglet_turing_get_settings() ) )->site_label( $value );
+			return '' !== $label ? $label : $value;
+		}
+		if ( ! preg_match( '/^[\[{](\S+) TO (\S+)[\]}]$/', $value, $range ) ) {
+			return (string) preg_replace( '/^"(.*)"$/', '$1', $value );
+		}
+		[ , $from, $to ] = $range;
+		$years           = self::whole_years( $from, $to, str_ends_with( $value, '}' ) );
+		if ( null !== $years ) {
+			return $years[0] === $years[1] ? (string) $years[0] : $years[0] . '–' . $years[1];
+		}
+		if ( '*' === $from ) {
+			return '≤ ' . self::bound( $to );
+		}
+		if ( '*' === $to ) {
+			return '≥ ' . self::bound( $from );
+		}
+
+		return self::bound( $from ) . ' – ' . self::bound( $to );
+	}
+
+	/**
+	 * The first and last year of a date range that covers whole years, from the first instant
+	 * of one to the last of another (or, exclusive, to the first of the year after); null for
+	 * any other range.
+	 *
+	 * @param string $from      The lower bound.
+	 * @param string $to        The upper bound.
+	 * @param bool   $exclusive Whether the upper bound is left out (`}`).
+	 * @return array{0: int, 1: int}|null
+	 */
+	private static function whole_years( string $from, string $to, bool $exclusive ): ?array {
+		if ( ! preg_match( '/^(\d{4})-01-01(T00:00:00(\.0+)?Z)?$/', $from, $start ) ) {
+			return null;
+		}
+		if ( $exclusive && preg_match( '/^(\d{4})-01-01(T00:00:00(\.0+)?Z)?$/', $to, $end ) ) {
+			$last = (int) $end[1] - 1;
+		} elseif ( ! $exclusive && preg_match( '/^(\d{4})-12-31(T23:59:59(\.\d+)?Z)?$/', $to, $end ) ) {
+			$last = (int) $end[1];
+		} else {
+			return null;
+		}
+
+		return $last >= (int) $start[1] ? array( (int) $start[1], $last ) : null;
+	}
+
+	/**
+	 * A range's bound: a date in the site's date format, anything else as it is.
+	 *
+	 * @param string $bound The bound, as the filter query spells it.
+	 */
+	private static function bound( string $bound ): string {
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}/', $bound ) ) {
+			return $bound;
+		}
+		$at = strtotime( $bound );
+
+		return false === $at ? $bound : (string) wp_date( (string) get_option( 'date_format' ), $at, new DateTimeZone( 'UTC' ) );
 	}
 
 	/**
@@ -277,14 +360,42 @@ class Viglet_Turing_Search_Block {
 	 * @param array $attributes The block's attributes.
 	 */
 	public static function query( array $attributes = array() ): string {
+		$query = self::given_query( $attributes );
+
+		// A theme's `*` asks for every document (T1480): a browse start, never words in the box.
+		return '*' === $query && '' === self::address_query() ? '' : $query;
+	}
+
+	/**
+	 * Whether the block starts by listing every document of its scope with an empty box (T1480):
+	 * the block's `browse` setting, or a theme that gives `*` as the initial query, while the
+	 * address bar holds no query of its own. Clearing the box comes back to it.
+	 *
+	 * @param array $attributes The block's attributes.
+	 */
+	public static function browses( array $attributes = array() ): bool {
+		if ( '' !== self::address_query() ) {
+			return false;
+		}
+
+		return ! empty( $attributes['browse'] ) || '*' === self::given_query( $attributes );
+	}
+
+	/**
+	 * The initial query as the address bar and a theme give it, `*` included.
+	 *
+	 * @param array $attributes The block's attributes.
+	 */
+	private static function given_query( array $attributes ): string {
 		/**
 		 * Filters the query the search block starts with, drawn on the server and kept by the
-		 * script while the address bar holds no query of its own.
+		 * script while the address bar holds no query of its own. `*` starts the block listing
+		 * every document of its scope with the box empty, as its `browse` setting does (T1480).
 		 *
 		 * @param string $query      The address bar's query (`q`, else `s`), or empty.
 		 * @param array  $attributes The block's attributes.
 		 */
-		return sanitize_text_field( (string) apply_filters( 'viglet_turing_search_initial_query', self::address_query(), $attributes ) );
+		return trim( sanitize_text_field( (string) apply_filters( 'viglet_turing_search_initial_query', self::address_query(), $attributes ) ) );
 	}
 
 	/**

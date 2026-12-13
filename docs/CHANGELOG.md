@@ -1838,6 +1838,7 @@
 - **T1475** — A site with fillFacetLabelsOnImport on lets each import and structured feed fill the facet labels an existing field lacks, never overwriting one; off by default, toggled on the Behavior page (design §CLXXXII.92 recorded in `frontend/apps/docs/src/content/docs/manifest.md`)
 - **T1476** — AI mode's composer sticks to the foot of the screen on one row with an icon Send, note and New conversation above it; new turns scroll into view; an offset property clears floating buttons (design §CLXXXII.93 recorded in `frontend/apps/docs/src/content/docs/integrations/wordpress/search.md`)
 - **T1477** — The viglet_turing_assistant_launcher filter lets a site keep or drop the floating launcher per page, given the post, worked out once per request for both enqueue and footer (design §CLXXXII.94 recorded in `frontend/apps/docs/src/content/docs/integrations/wordpress/reference.md`)
+- **T1480** — The search block's scope line reads a range as its bounds or whole years (1950-1959) with a scope label filter, and List everything before a search, or a theme's *, lists the scope with the box empty.
 
 ## Block CU — Copilot answers over a structured feed: a correct plan must find what the index holds
 

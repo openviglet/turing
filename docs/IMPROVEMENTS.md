@@ -2400,26 +2400,6 @@ with the fields:
 Tests: the manifest round-trips the key; a manifest without it leaves a field marked in
 the console as it is.
 
-### CLXXXII.95 A scope and a browse start a visitor can read (T1480)
-
-**Where it happened.** An education site (the consumer's FI165) scopes a history page's
-search block to a decade through `render_block_data` (D306 scope):
-`publication_date:[1950-01-01T00:00:00Z TO 1959-12-31T23:59:59Z]`. To list the decade
-with nothing typed, the theme returns `*` from `viglet_turing_search_initial_query`
-(T1368): with no query and no `fq[]`, `init()` in search-block.js never searches on
-load.
-
-**What the visitor saw.** The scope line read the raw range: `scope_label()` prints a
-non-type filter's value as is and has no hook. The box held `*`, with the clear button.
-The theme rewrites the markup and hides the line; both go when this ships.
-
-**What the plugin should do.**
-- Scope label: the rules the script's `readable()` already applies to filter chips (type and site names, quotes stripped, a range as `from – to` in the page's date format), in PHP, with whole-year date spans as `1950–1959`. A `viglet_turing_search_scope_label` filter per filter (field, value, attributes).
-- Browse start: an opt-in `browse` attribute; off keeps today's behaviour. On, a block with no query searches `*` on load with the box empty and the placeholder showing, the server-drawn results (D209) included. Clearing returns to browse rather than blank (T1473), and `*` is never written to `?q=`. A theme that returns `*` from the initial-query hook gets the same, since the script already maps `*` to an empty box elsewhere.
-
-**Test.** A date-range scope renders `1950–1959`, and the filter overrides it; browse
-shows results with an empty box, server and script alike; clearing returns to browse.
-
 ## CLXXXIII Copilot answers over a structured feed: a correct plan must find what the index holds
 
 ## CLXXXIV Docs debt measured by the docs-style lint and the docs-sync report

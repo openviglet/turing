@@ -354,6 +354,63 @@ final class SearchBlockTest extends PluginTestCase {
 		$_GET = array();
 	}
 
+	/**
+	 * T1480: a scope on a range reads as its bounds, a span of whole years as the years, a
+	 * quoted value without its quotes, and a theme's filter has the last word on each one.
+	 */
+	public function test_a_range_scope_reads_as_years_or_bounds_and_a_theme_can_name_it(): void {
+		Functions\when( 'get_option' )->justReturn( 'j M Y' );
+		Functions\when( 'wp_date' )->alias( static fn ( $format, $at ) => gmdate( $format, $at ) );
+
+		$this->assertSame( '1950–1959', Viglet_Turing_Search_Block::scope_label( array( 'publication_date:[1950-01-01T00:00:00Z TO 1959-12-31T23:59:59Z]' ) ) );
+		$this->assertSame( '1950–1959', Viglet_Turing_Search_Block::readable( 'publication_date', '[1950-01-01T00:00:00Z TO 1960-01-01T00:00:00Z}' ), 'an exclusive end on the next year' );
+		$this->assertSame( '2024', Viglet_Turing_Search_Block::readable( 'publication_date', '[2024-01-01 TO 2024-12-31]' ) );
+		$this->assertSame( '1 Mar 2024 – 15 Mar 2024', Viglet_Turing_Search_Block::readable( 'publication_date', '[2024-03-01T00:00:00Z TO 2024-03-15T23:59:59Z]' ) );
+		$this->assertSame( '≥ 1 Jan 2020', Viglet_Turing_Search_Block::readable( 'publication_date', '[2020-01-01T00:00:00Z TO *]' ) );
+		$this->assertSame( '≤ 400', Viglet_Turing_Search_Block::readable( 'price', '[* TO 400]' ) );
+		$this->assertSame( '10 – 20', Viglet_Turing_Search_Block::readable( 'price', '[10 TO 20]' ) );
+		$this->assertSame( 'ensino e cultura', Viglet_Turing_Search_Block::readable( 'editora', '"ensino e cultura"' ) );
+
+		$asked = array();
+		Functions\when( 'apply_filters' )->alias(
+			static function ( $hook, $value, ...$args ) use ( &$asked ) {
+				if ( 'viglet_turing_search_scope_label' !== $hook ) {
+					return $value;
+				}
+				$asked[] = array( $value, ...$args );
+				return 'anos 1950';
+			}
+		);
+		$this->assertSame( 'anos 1950', Viglet_Turing_Search_Block::scope_label( array( 'publication_date:[1950-01-01T00:00:00Z TO 1959-12-31T23:59:59Z]' ), array( 'browse' => true ) ) );
+		$this->assertSame(
+			array( array( '1950–1959', 'publication_date', '[1950-01-01T00:00:00Z TO 1959-12-31T23:59:59Z]', array( 'browse' => true ) ) ),
+			$asked
+		);
+	}
+
+	/**
+	 * T1480: a block starts by listing its scope with an empty box when its setting asks or a
+	 * theme gives `*`, and never over a query the address bar holds.
+	 */
+	public function test_a_browse_start_comes_from_the_setting_or_a_themes_star_with_an_empty_box(): void {
+		Functions\stubs( array( 'wp_unslash' => static fn ( $value ) => $value ) );
+		$_GET = array();
+		$this->assertFalse( Viglet_Turing_Search_Block::browses() );
+		$this->assertTrue( Viglet_Turing_Search_Block::browses( array( 'browse' => true ) ) );
+		$this->assertSame( '', Viglet_Turing_Search_Block::query( array( 'browse' => true ) ) );
+
+		Functions\when( 'apply_filters' )->alias(
+			static fn ( $hook, $value ) => 'viglet_turing_search_initial_query' === $hook && '' === $value ? ' * ' : $value
+		);
+		$this->assertTrue( Viglet_Turing_Search_Block::browses(), 'a theme\'s * is a browse start' );
+		$this->assertSame( '', Viglet_Turing_Search_Block::query(), 'and the box stays empty' );
+
+		$_GET = array( 'q' => 'bolsa' );
+		$this->assertFalse( Viglet_Turing_Search_Block::browses( array( 'browse' => true ) ), 'a typed query wins' );
+		$this->assertSame( 'bolsa', Viglet_Turing_Search_Block::query( array( 'browse' => true ) ) );
+		$_GET = array();
+	}
+
 	public function test_every_part_draws_pieces_that_exist(): void {
 		foreach ( Viglet_Turing_Search_Block::PARTS as $part => $pieces ) {
 			foreach ( $pieces as $piece ) {

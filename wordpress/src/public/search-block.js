@@ -1041,8 +1041,10 @@ const { state, actions } = store( 'viglet-turing/search', {
 			} );
 			baseTitle = document.title;
 			const params = new URL( window.location.href ).searchParams;
+			// Turing T1480: a browse start lists every document of the scope with the box empty.
 			if (
 				state.query ||
+				state.browse ||
 				[ 'fq[]', 'pg', 'sort' ].some( ( key ) => params.has( key ) )
 			) {
 				readUrl();
@@ -2977,6 +2979,12 @@ function clearSearch() {
 	retitle();
 	if ( state.aiActive ) {
 		aiRestart( { keepQuery: false } );
+	}
+	// Turing T1480: a browse start comes back to its list of the scope, not to an empty page,
+	// and the address bar stays without a query.
+	if ( state.browse ) {
+		lastQuery = '*';
+		send( { q: lastQuery, page: 1 } );
 	}
 	state.boxNote = state.clearedLabel;
 }

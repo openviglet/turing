@@ -179,6 +179,17 @@ A scoped block with only a search box takes its scope to the search page, where 
 line shows. Its form names that page and carries the scope, so it does this before its
 script loads and with JavaScript off. A scoped block shows no popular searches, since they may find nothing inside it.
 
+The scope line names each filter the way a visitor reads it: a post type by its name, a
+range by its bounds, a date in the site's date format, and a range of whole years as the
+years. `publication_date:[1950-01-01T00:00:00Z TO 1959-12-31T23:59:59Z]` reads "In
+1950–1959". A theme words it its own way with the `viglet_turing_search_scope_label` filter
+(see the [reference](/docs/integrations/wordpress/reference/)).
+
+**List everything before a search** makes the block show every document of its scope while
+nothing is typed: a page that lists one section or one period, with the box empty and its
+hint showing. Typing searches as usual, and clearing the box brings the full list back.
+A theme gets the same by returning `*` from `viglet_turing_search_initial_query`.
+
 With **Suggest the filters a sentence names** on, a search that reads as a sentence ("posts
 about php from last year") also asks Viglet Turing's natural-language filters which filters it
 names. The ones Viglet Turing checked against the site, on a mapped facet or on the post type or

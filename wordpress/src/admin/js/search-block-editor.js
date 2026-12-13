@@ -152,6 +152,19 @@
 							'viglet-turing-search'
 						)
 					),
+					// Turing T1480: a page that lists its scope before anything is typed.
+					el( ToggleControl, {
+						label: __(
+							'List everything before a search',
+							'viglet-turing-search'
+						),
+						help: __(
+							'With nothing typed, the results show every document the block searches, and the box stays empty.',
+							'viglet-turing-search'
+						),
+						checked: !! attributes.browse,
+						onChange: ( browse ) => setAttributes( { browse } ),
+					} ),
 					el( ToggleControl, {
 						label: __(
 							'Show filters (facets)',

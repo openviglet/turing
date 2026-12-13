@@ -304,13 +304,13 @@ msgstr "Visão geral do conteúdo"
 msgid "Loading stats..."
 msgstr "Carregando estatísticas..."
 
-#: src/blocks/search/render.php:201
+#: src/blocks/search/render.php:204
 #: src/includes/class-viglet-turing-native-search.php:368
 #: src/templates/search-results.php:113
 msgid "No results found. Try different keywords."
 msgstr "Nenhum resultado. Tente outras palavras."
 
-#: src/blocks/search/render.php:206
+#: src/blocks/search/render.php:209
 #: src/includes/class-viglet-turing-native-search.php:369
 msgid "Search is unavailable right now."
 msgstr "A busca está indisponível no momento."
@@ -338,7 +338,7 @@ msgid "Clear all filters"
 msgstr "Limpar todos os filtros"
 
 #: src/blocks/search/parts/facets.php:22
-#: src/blocks/search/render.php:88
+#: src/blocks/search/render.php:91
 msgid "Filters"
 msgstr "Filtros"
 
@@ -652,7 +652,7 @@ msgstr "Indexação concluída. %d documentos indexados."
 msgid "Indexed %1$d of %2$d documents..."
 msgstr "%1$d de %2$d documentos indexados..."
 
-#: src/blocks/search/render.php:179
+#: src/blocks/search/render.php:182
 #: src/includes/class-viglet-turing-mapping.php:476
 #: src/includes/class-viglet-turing-native-search.php:1052
 msgid "Site"
@@ -931,7 +931,7 @@ msgstr "Origem"
 msgid "Viglet Turing field"
 msgstr "Campo no Viglet Turing"
 
-#: src/blocks/search/render.php:176
+#: src/blocks/search/render.php:179
 #: assets/admin/mapping.js:337
 #: assets/admin/mapping.js:630
 #: assets/admin/mapping.js:967
@@ -1129,11 +1129,11 @@ msgstr "Reindexar agora"
 msgid "Placeholder"
 msgstr "Texto de exemplo"
 
-#: src/admin/js/search-block-editor.js:156
+#: src/admin/js/search-block-editor.js:169
 msgid "Show filters (facets)"
 msgstr "Mostrar filtros (facetas)"
 
-#: src/admin/js/search-block-editor.js:403
+#: src/admin/js/search-block-editor.js:416
 msgid "Viglet Turing search"
 msgstr "Busca Viglet Turing"
 
@@ -1194,18 +1194,18 @@ msgid "Clear recent searches"
 msgstr "Limpar buscas recentes"
 
 #. translators: %d: how many filters are applied.
-#: src/blocks/search/render.php:90
+#: src/blocks/search/render.php:93
 #, php-format
 msgid "Filters (%d)"
 msgstr "Filtros (%d)"
 
 #. translators: %d: how many more values the facet has.
-#: src/blocks/search/render.php:92
+#: src/blocks/search/render.php:95
 #, php-format
 msgid "Show %d more"
 msgstr "Mostrar mais %d"
 
-#: src/blocks/search/render.php:93
+#: src/blocks/search/render.php:96
 msgid "Show fewer"
 msgstr "Mostrar menos"
 
@@ -1213,15 +1213,15 @@ msgstr "Mostrar menos"
 msgid "Show results"
 msgstr "Ver resultados"
 
-#: src/includes/class-viglet-turing-search-block.php:362
+#: src/includes/class-viglet-turing-search-block.php:473
 msgid "Relevance"
 msgstr "Relevância"
 
-#: src/includes/class-viglet-turing-search-block.php:363
+#: src/includes/class-viglet-turing-search-block.php:474
 msgid "Newest"
 msgstr "Mais recentes"
 
-#: src/includes/class-viglet-turing-search-block.php:364
+#: src/includes/class-viglet-turing-search-block.php:475
 msgid "Oldest"
 msgstr "Mais antigos"
 
@@ -1229,11 +1229,11 @@ msgstr "Mais antigos"
 msgid "Sort by"
 msgstr "Ordenar por"
 
-#: src/admin/js/search-block-editor.js:210
+#: src/admin/js/search-block-editor.js:223
 msgid "Let visitors sort (relevance, newest, oldest)"
 msgstr "Deixar o visitante ordenar (relevância, mais recentes, mais antigos)"
 
-#: src/admin/js/search-block-editor.js:379
+#: src/admin/js/search-block-editor.js:392
 msgid "Results per page"
 msgstr "Resultados por página"
 
@@ -1286,51 +1286,51 @@ msgstr "Enter: todos os resultados · Setas: escolher um · Esc: fechar"
 msgid "Search (Ctrl+K)"
 msgstr "Buscar (Ctrl+K)"
 
-#: src/admin/js/search-block-editor.js:311
+#: src/admin/js/search-block-editor.js:324
 msgid "Where the filters sit"
 msgstr "Onde ficam os filtros"
 
-#: src/admin/js/search-block-editor.js:318
+#: src/admin/js/search-block-editor.js:331
 msgid "Left"
 msgstr "À esquerda"
 
-#: src/admin/js/search-block-editor.js:322
+#: src/admin/js/search-block-editor.js:335
 msgid "Right"
 msgstr "À direita"
 
-#: src/admin/js/search-block-editor.js:326
+#: src/admin/js/search-block-editor.js:339
 msgid "Above the results"
 msgstr "Acima dos resultados"
 
-#: src/admin/js/search-block-editor.js:337
+#: src/admin/js/search-block-editor.js:350
 msgid "Results as"
 msgstr "Resultados em"
 
 #: src/admin/js/related-block-editor.js:118
-#: src/admin/js/search-block-editor.js:341
+#: src/admin/js/search-block-editor.js:354
 msgid "A list"
 msgstr "Lista"
 
 #: src/admin/js/related-block-editor.js:114
-#: src/admin/js/search-block-editor.js:345
+#: src/admin/js/search-block-editor.js:358
 msgid "A grid"
 msgstr "Grade"
 
 #: src/admin/js/related-block-editor.js:127
-#: src/admin/js/search-block-editor.js:355
+#: src/admin/js/search-block-editor.js:368
 msgid "Show the image"
 msgstr "Mostrar a imagem"
 
-#: src/admin/js/search-block-editor.js:359
+#: src/admin/js/search-block-editor.js:372
 msgid "Show the type"
 msgstr "Mostrar o tipo"
 
 #: src/admin/js/related-block-editor.js:131
-#: src/admin/js/search-block-editor.js:363
+#: src/admin/js/search-block-editor.js:376
 msgid "Show the date"
 msgstr "Mostrar a data"
 
-#: src/admin/js/search-block-editor.js:367
+#: src/admin/js/search-block-editor.js:380
 msgid "Show the snippet"
 msgstr "Mostrar o trecho"
 
@@ -1462,11 +1462,11 @@ msgstr "Não"
 msgid "Thank you."
 msgstr "Obrigado."
 
-#: src/admin/js/search-block-editor.js:218
+#: src/admin/js/search-block-editor.js:231
 msgid "Answer questions from this site’s content"
 msgstr "Responder perguntas com o conteúdo deste site"
 
-#: src/admin/js/search-block-editor.js:222
+#: src/admin/js/search-block-editor.js:235
 msgid "A search that reads as a question gets Viglet Turing’s answer, with its sources, above the results. Each one is an LLM call; it shows only when Viglet Turing cites sources."
 msgstr "Uma busca que parece uma pergunta recebe a resposta do Viglet Turing, com as fontes, acima dos resultados. Cada uma é uma chamada ao LLM; só aparece quando o Viglet Turing cita fontes."
 
@@ -1816,8 +1816,8 @@ msgid "similar"
 msgstr "semelhante"
 
 #. translators: %d: how many suggestions the search box offers.
-#: src/blocks/search/render.php:82
-#: src/blocks/search/render.php:84
+#: src/blocks/search/render.php:85
+#: src/blocks/search/render.php:87
 #, php-format
 msgid "%d suggestion. Use the up and down arrows to choose it."
 msgid_plural "%d suggestions. Use the up and down arrows to choose one."
@@ -1825,8 +1825,8 @@ msgstr[0] "%d sugestão. Use as setas para cima e para baixo para escolhê-la."
 msgstr[1] "%d sugestões. Use as setas para cima e para baixo para escolher uma."
 
 #. translators: %d: how many results Turing found.
-#: src/blocks/search/render.php:197
-#: src/blocks/search/render.php:199
+#: src/blocks/search/render.php:200
+#: src/blocks/search/render.php:202
 #: src/includes/class-viglet-turing-native-search.php:364
 #: src/includes/class-viglet-turing-native-search.php:366
 #: src/includes/class-viglet-turing-native-search.php:860
@@ -1982,15 +1982,15 @@ msgstr "Filtrar pelo que você pediu:"
 msgid "Apply this filter"
 msgstr "Aplicar este filtro"
 
-#: src/blocks/search/render.php:177
+#: src/blocks/search/render.php:180
 msgid "Published"
 msgstr "Publicado"
 
-#: src/admin/js/search-block-editor.js:271
+#: src/admin/js/search-block-editor.js:284
 msgid "Suggest the filters a sentence names"
 msgstr "Sugerir os filtros que uma frase cita"
 
-#: src/admin/js/search-block-editor.js:275
+#: src/admin/js/search-block-editor.js:288
 msgid "“Posts about php from last year” offers Type and Published filters to apply with one click. Each sentence is an LLM call; nothing is applied without a click."
 msgstr "“Posts sobre php do ano passado” oferece filtros de Tipo e Publicado para aplicar com um clique. Cada frase é uma chamada ao LLM; nada é aplicado sem um clique."
 
@@ -2027,7 +2027,7 @@ msgid "Written by Viglet Turing’s language model from the saved post. Nothing 
 msgstr "Escrito pelo modelo de linguagem do Viglet Turing a partir do post salvo. Nada muda até você usá-lo e salvar."
 
 #: src/includes/class-viglet-turing-compare.php:71
-#: src/includes/class-viglet-turing-search-block.php:391
+#: src/includes/class-viglet-turing-search-block.php:502
 #: src/includes/class-viglet-turing-woocommerce.php:106
 #: src/includes/class-viglet-turing-woocommerce.php:138
 msgid "Price"
@@ -2075,18 +2075,18 @@ msgstr "Adicionar ao carrinho"
 
 #. translators: %s: the product's name.
 #: src/blocks/copilot/render.php:104
-#: src/blocks/search/render.php:167
+#: src/blocks/search/render.php:170
 #, php-format
 msgid "Add to cart: %s"
 msgstr "Adicionar ao carrinho: %s"
 
 #: src/blocks/copilot/render.php:110
-#: src/blocks/search/render.php:172
+#: src/blocks/search/render.php:175
 msgid "Added to your cart."
 msgstr "Adicionado ao seu carrinho."
 
 #: src/blocks/copilot/render.php:111
-#: src/blocks/search/render.php:173
+#: src/blocks/search/render.php:176
 msgid "It could not be added to the cart."
 msgstr "Não foi possível adicionar ao carrinho."
 
@@ -2375,7 +2375,7 @@ msgstr "Comparar"
 #. translators: %d: how many products, two to four.
 #: src/blocks/copilot/render.php:109
 #: src/blocks/related/render.php:56
-#: src/blocks/search/render.php:169
+#: src/blocks/search/render.php:172
 #, php-format
 msgid "Compare %d products"
 msgstr "Comparar %d produtos"
@@ -2383,7 +2383,7 @@ msgstr "Comparar %d produtos"
 #. translators: %s: a product's name.
 #: src/blocks/copilot/render.php:107
 #: src/blocks/related/render.php:162
-#: src/blocks/search/render.php:171
+#: src/blocks/search/render.php:174
 #, php-format
 msgid "Compare %s"
 msgstr "Comparar %s"
@@ -2450,11 +2450,11 @@ msgstr "Buscas populares"
 msgid "Popular:"
 msgstr "Populares:"
 
-#: src/admin/js/search-block-editor.js:298
+#: src/admin/js/search-block-editor.js:311
 msgid "Show popular searches under the box"
 msgstr "Mostrar as buscas populares sob a caixa"
 
-#: src/admin/js/search-block-editor.js:302
+#: src/admin/js/search-block-editor.js:315
 msgid "Up to eight of this week’s most searched words, each one checked to find something, before a visitor types."
 msgstr "Até oito das palavras mais buscadas da semana, cada uma conferida para encontrar algo, antes que o visitante digite."
 
@@ -2574,7 +2574,7 @@ msgid "Ask this site"
 msgstr "Pergunte a este site"
 
 #: src/blocks/assistant/render.php:36
-#: src/blocks/search/render.php:133
+#: src/blocks/search/render.php:136
 msgid "The assistant could not answer right now. Try again in a moment."
 msgstr "O assistente não conseguiu responder agora. Tente de novo em instantes."
 
@@ -2706,7 +2706,7 @@ msgstr "Modo"
 #: src/blocks/copilot/render.php:163
 #: src/blocks/search/parts/aimode.php:116
 #: src/blocks/search/parts/aimode.php:122
-#: src/blocks/search/render.php:136
+#: src/blocks/search/render.php:139
 msgid "Ask a question"
 msgstr "Fazer uma pergunta"
 
@@ -2735,16 +2735,16 @@ msgid "Undo"
 msgstr "Desfazer"
 
 #. translators: %s: the filters read from the visitor's sentence, comma-separated.
-#: src/blocks/search/render.php:160
+#: src/blocks/search/render.php:163
 #, php-format
 msgid "Understood: %s"
 msgstr "Entendido: %s"
 
-#: src/admin/js/search-block-editor.js:285
+#: src/admin/js/search-block-editor.js:298
 msgid "Apply them instead of suggesting"
 msgstr "Aplicá-los em vez de sugerir"
 
-#: src/admin/js/search-block-editor.js:289
+#: src/admin/js/search-block-editor.js:302
 msgid "“Rain jacket under $400, blue” filters by colour and price at once, and a line says what was understood, with Undo. A price is read even without a language model."
 msgstr "“Jaqueta de chuva até R$ 400, azul” filtra por cor e preço de uma vez, e uma linha diz o que foi entendido, com Desfazer. Um preço é lido mesmo sem um modelo de linguagem."
 
@@ -2788,7 +2788,7 @@ msgstr "O site SN %s responde a buscas sem chave."
 msgid "Ask about %s"
 msgstr "Pergunte sobre %s"
 
-#: src/blocks/search/render.php:203
+#: src/blocks/search/render.php:206
 msgid "Reading your search…"
 msgstr "Lendo sua busca…"
 
@@ -3551,7 +3551,7 @@ msgid "A button in the corner of every page opens a chat that answers from this 
 msgstr "Um botão no canto de todas as páginas abre um chat que responde a partir do conteúdo deste site e lista as fontes que usou. Ele só aparece enquanto o chat do Viglet Turing estiver ligado para este site. Sem isso, coloque o bloco Assistente do site onde quiser."
 
 #: src/blocks/assistant/render.php:35
-#: src/blocks/search/render.php:132
+#: src/blocks/search/render.php:135
 msgid "Reading this site’s content…"
 msgstr "Lendo o conteúdo deste site…"
 
@@ -3580,7 +3580,7 @@ msgctxt "block description"
 msgid "A button that opens a conversation with Viglet Turing's chat: visitors ask in their own words and get an answer generated from this site's content, with the sources it used."
 msgstr "Um botão que abre uma conversa com o chat do Viglet Turing: os visitantes perguntam com suas próprias palavras e recebem uma resposta gerada a partir do conteúdo deste site, com as fontes que ela usou."
 
-#: src/includes/class-viglet-turing-search-block.php:410
+#: src/includes/class-viglet-turing-search-block.php:521
 #: src/admin/js/search-block-editor.js:123
 msgctxt "submit button"
 msgid "Search"
@@ -3599,7 +3599,7 @@ msgid "All"
 msgstr "Tudo"
 
 #: src/blocks/search/parts/aimode.php:23
-#: src/admin/js/search-block-editor.js:232
+#: src/admin/js/search-block-editor.js:245
 msgid "AI mode"
 msgstr "Modo IA"
 
@@ -3608,11 +3608,11 @@ msgid "Suggested follow-ups"
 msgstr "Perguntas sugeridas"
 
 #: src/blocks/search/parts/aimode.php:115
-#: src/blocks/search/render.php:137
+#: src/blocks/search/render.php:140
 msgid "Ask a follow-up"
 msgstr "Faça outra pergunta"
 
-#: src/admin/js/search-block-editor.js:233
+#: src/admin/js/search-block-editor.js:246
 msgid "An AI mode tab beside the results turns the search into a conversation with Viglet Turing: answers with their sources beside them, and follow-up questions. It shows only while Viglet Turing’s chat is on. Each answer is an LLM call."
 msgstr "Uma aba Modo IA ao lado dos resultados transforma a busca numa conversa com o Viglet Turing: respostas com as fontes ao lado e perguntas de continuação. Ela só aparece enquanto o chat do Viglet Turing estiver ligado. Cada resposta é uma chamada a um LLM."
 
@@ -3759,7 +3759,7 @@ msgid "Apply them anyway"
 msgstr "Aplicar mesmo assim"
 
 #. translators: %s: the filters read from the visitor's sentence, comma-separated.
-#: src/blocks/search/render.php:164
+#: src/blocks/search/render.php:167
 #, php-format
 msgid "Nothing found with %s: showing results without it."
 msgstr "Nada encontrado com %s: mostrando resultados sem esse filtro."
@@ -3768,19 +3768,19 @@ msgstr "Nada encontrado com %s: mostrando resultados sem esse filtro."
 msgid "Planning the research…"
 msgstr "Planejando a pesquisa…"
 
-#: src/admin/js/search-block-editor.js:167
+#: src/admin/js/search-block-editor.js:180
 msgid "Filters first, in this order"
 msgstr "Filtros primeiro, nesta ordem"
 
-#: src/admin/js/search-block-editor.js:190
+#: src/admin/js/search-block-editor.js:203
 msgid "Each a field name (type, author, a mapped facet). The others follow in Viglet Turing’s order."
 msgstr "Cada um, o nome de um campo (type, author, uma faceta mapeada). Os outros seguem na ordem do Viglet Turing."
 
-#: src/admin/js/search-block-editor.js:197
+#: src/admin/js/search-block-editor.js:210
 msgid "Hide a filter with a single value"
 msgstr "Ocultar um filtro com um único valor"
 
-#: src/admin/js/search-block-editor.js:201
+#: src/admin/js/search-block-editor.js:214
 msgid "A filter whose results all share one value cannot narrow them. It still shows once a visitor has chosen it."
 msgstr "Um filtro em que todos os resultados têm o mesmo valor não os restringe. Ele ainda aparece depois que o visitante o escolhe."
 
@@ -3816,7 +3816,7 @@ msgstr "Palavras e sinais, separados por espaços (e and ;), que dividem um valo
 msgid "Phrases taken out of each value, one per line: (orgs.), – Organizers."
 msgstr "Trechos retirados de cada valor, um por linha: (orgs.), – Organizadores."
 
-#: src/blocks/search/render.php:135
+#: src/blocks/search/render.php:138
 msgid "New conversation started."
 msgstr "Nova conversa iniciada."
 
@@ -3840,37 +3840,37 @@ msgstr "Conversas anteriores"
 msgid "Clear history"
 msgstr "Limpar histórico"
 
-#: src/blocks/search/render.php:143
+#: src/blocks/search/render.php:146
 msgid "Past conversation opened. Ask a question to go on."
 msgstr "Conversa anterior aberta. Faça uma pergunta para continuar."
 
-#: src/blocks/search/render.php:144
+#: src/blocks/search/render.php:147
 msgid "History cleared."
 msgstr "Histórico limpo."
 
 #. translators: %s: a past conversation's first question.
-#: src/blocks/search/render.php:146
+#: src/blocks/search/render.php:149
 #, php-format
 msgid "Delete “%s” from the history"
 msgstr "Apagar “%s” do histórico"
 
-#: src/admin/js/search-block-editor.js:243
+#: src/admin/js/search-block-editor.js:256
 msgid "Keep a history"
 msgstr "Manter um histórico"
 
-#: src/admin/js/search-block-editor.js:247
+#: src/admin/js/search-block-editor.js:260
 msgid "A History list in AI mode reopens a visitor’s past conversations. They are kept in that visitor’s browser only, never on the server; say so in the site’s privacy text."
 msgstr "Uma lista de Histórico no modo IA reabre as conversas anteriores de cada visitante. Elas ficam só no navegador desse visitante, nunca no servidor; diga isso no texto de privacidade do site."
 
-#: src/blocks/search/render.php:76
+#: src/blocks/search/render.php:79
 msgid "Search cleared."
 msgstr "Pesquisa limpa."
 
-#: src/admin/js/search-block-editor.js:258
+#: src/admin/js/search-block-editor.js:271
 msgid "Hide the search box in AI mode"
 msgstr "Ocultar a caixa de busca no Modo IA"
 
-#: src/admin/js/search-block-editor.js:262
+#: src/admin/js/search-block-editor.js:275
 msgid "AI mode has its own question field, so the search box gives its place to the conversation. All brings it back."
 msgstr "O Modo IA tem seu próprio campo de pergunta, então a caixa de busca cede o lugar à conversa. Tudo a traz de volta."
 
@@ -3883,3 +3883,11 @@ msgstr "Também em"
 #, php-format
 msgid "Also on %s"
 msgstr "Também em %s"
+
+#: src/admin/js/search-block-editor.js:157
+msgid "List everything before a search"
+msgstr "Listar tudo antes de uma busca"
+
+#: src/admin/js/search-block-editor.js:161
+msgid "With nothing typed, the results show every document the block searches, and the box stays empty."
+msgstr "Sem nada digitado, os resultados mostram todos os documentos que o bloco pesquisa, e a caixa fica vazia."
