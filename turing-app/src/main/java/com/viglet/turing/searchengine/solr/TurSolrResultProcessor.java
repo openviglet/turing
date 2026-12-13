@@ -96,7 +96,32 @@ public class TurSolrResultProcessor {
                 List<TurSESimilarResult> similarResults = new ArrayList<>();
                 turSEResults.setResults(addSolrDocumentsToSEResults(queryResponse.getResults(), turSNSite,
                                 queryContext, queryResponse, similarResults));
+                attachExpanded(turSNSite, queryContext.getTurSEParameters().getCollapseField(),
+                                turSEResults.getResults(), queryResponse.getExpandedResults());
                 setMLT(turSNSite, queryContext.getMltFields(), turSEResults, similarResults);
+        }
+
+        /**
+         * T1479 — gives each result the copies a collapse folded into it, read from
+         * the response's {@code expanded} section by the result's collapse value.
+         */
+        private void attachExpanded(TurSESiteSettings turSNSite, String collapseField,
+                        List<TurSEResult> results, Map<String, SolrDocumentList> expanded) {
+                if (collapseField == null || expanded == null || expanded.isEmpty()) {
+                        return;
+                }
+                Map<String, TurSESearchField> fieldExtMap = getFieldExtMap(turSNSite);
+                Map<String, Object> requiredFields = getRequiredFields(turSNSite);
+                for (TurSEResult result : results) {
+                        String value = TurSEFieldValues.toText(result.getFields().get(collapseField));
+                        SolrDocumentList copies = value.isEmpty() ? null : expanded.get(value);
+                        if (copies != null && !copies.isEmpty()) {
+                                List<TurSEResult> members = new ArrayList<>(copies.size());
+                                copies.forEach(copy -> members.add(
+                                                createTurSEResult(fieldExtMap, requiredFields, copy, null)));
+                                result.setCollapsedMembers(members);
+                        }
+                }
         }
 
         private void processGroups(SolrQuery query, TurSolrInstance turSolrInstance,

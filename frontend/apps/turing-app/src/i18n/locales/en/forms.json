@@ -468,7 +468,7 @@
       "fillFacetLabelsOnImport": "Fill missing facet titles from imports",
       "fillFacetLabelsOnImportDesc": "When a connector sends facet titles for a field that already exists, the titles the field lacks are added. A title already set is never changed. Off: titles from an import reach only new fields.",
       "foldKeyFields": "Fold results by key",
-      "foldKeyFieldsDesc": "Fields that name one work, comma-separated and in order, such as work_id, url. Results on a page that share the first non-blank value fold into one, and the others are listed under it as its duplicate cluster. Results without a value are never folded. Facet counts still count every copy. Empty: nothing is folded.",
+      "foldKeyFieldsDesc": "Fields that name one work, comma-separated and in order, such as work_id, url. Results that share the first non-blank value fold into one, and the others are listed under it as its duplicate cluster. Results without a value are never folded. On Solr and Elasticsearch the whole result set folds once the documents are indexed again; until then, and on Lucene, each page folds on its own. Empty: nothing is folded.",
       "foldSourceOrder": "Preferred sources",
       "foldSourceOrderDesc": "Source names (source_apps), comma-separated, first preferred: the result from the first source listed heads a fold. An unlisted source comes after the listed ones; empty keeps the best-ranked result on top.",
       "maskPersonalData": "Hide personal data in search metrics",

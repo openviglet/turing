@@ -180,7 +180,7 @@ default) lists the fields that name a work, comma-separated and in order, such a
 that stores the repository URL in `work_id` meets the repository item whose `url` is that
 URL.
 
-Results on the same page that share a key fold into one:
+Results that share a key fold into one:
 
 - The result from the first source listed in **Preferred sources** (`source_apps` values,
   comma-separated) is shown. With no preferred source among them, the better-ranked one is.
@@ -189,10 +189,23 @@ Results on the same page that share a key fold into one:
   `url` and `source`, and a null `similarity`: the same field [duplicate
   clustering](/docs/manifest/#duplicate-clustering) fills, so a client that shows one shows the
   other. A key fold replaces a similarity cluster on the result it heads.
-- The response's count drops by the copies folded away.
+- The response's count leaves out the copies folded away.
 
-A result with no value in any key field is never folded. Copies on different pages stay
-apart, facet counts still count each copy, and a grouped search (`group=`) is not folded.
+A result with no value in any key field is never folded, and a grouped search (`group=`) is
+not folded.
+
+**How far it folds depends on the engine.** While the key fields are set, each document is
+indexed with its key in a `fold_key` field, so the key fields reach a document only when it
+is indexed again: reindex the site after setting or changing them.
+
+| Engine | After the reindex |
+|---|---|
+| Solr | The whole result set folds: a work counts once in the total and in the facet counts, and its copies on later pages fold into it, up to ten copies a work. |
+| Elasticsearch | The whole result set folds and the total counts each work once (exactly up to 40,000 works, approximately beyond). Facet counts still count each copy. |
+| Lucene | Each page folds on its own: copies on different pages stay apart, and facet counts count each copy. |
+
+Until every document is indexed again, Solr folds the ones that have a key and Elasticsearch
+folds each page on its own, as Lucene does.
 
 The site's chat folds the same way. When an answer draws on several copies of one work,
 its `sources` event lists the work once, as the copy from the preferred source, and the

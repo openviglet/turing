@@ -41,6 +41,7 @@ import com.viglet.turing.commons.sn.search.TurSNSiteSearchContext;
 import com.viglet.turing.commons.utils.TurCommonsUtils;
 import com.viglet.turing.searchengine.spi.TurSESiteSearchConfig;
 import com.viglet.turing.searchengine.spi.TurSESiteSettings;
+import com.viglet.turing.searchengine.TurSEPaging;
 import com.viglet.turing.searchengine.TurSpellCheckGuard;
 import com.viglet.turing.searchengine.result.TurSEResult;
 import com.viglet.turing.searchengine.result.TurSEResults;
@@ -281,9 +282,9 @@ public class TurSolr {
         return turSESpellCheckResult;
     }
 
-    /** T1185 — how long a core's answer about {@code title_phrase} is trusted. */
+    /** T1185 — how long a core's answer about a field (T1479: any field) is trusted. */
     private static final long TITLE_PHRASE_FIELD_TTL_MS = 10 * 60 * 1000L;
-    private final Map<String, long[]> titlePhraseFieldByCore = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, long[]> fieldByCore = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * T1185 — whether the core holds the synonym-free {@code title_phrase} the
@@ -293,26 +294,43 @@ public class TurSolr {
      * minutes; a failed read reads as absent.
      */
     boolean hasTitlePhraseField(TurSolrInstance turSolrInstance) {
+        return hasField(turSolrInstance, TurSolrQueryBuilder.TITLE_PHRASE_FIELD);
+    }
+
+    /**
+     * T1479 — whether the core's schema defines {@code fieldName}, read as
+     * {@link #hasTitlePhraseField} reads its field and kept as long: a collapse on
+     * an undefined field fails the whole search.
+     */
+    boolean hasField(TurSolrInstance turSolrInstance, String fieldName) {
         if (turSolrInstance == null || turSolrInstance.getSolrClient() == null) {
             return false;
         }
-        String key = turSolrInstance.getSolrUrl() + "/" + turSolrInstance.getCore();
+        String key = turSolrInstance.getSolrUrl() + "/" + turSolrInstance.getCore() + "#" + fieldName;
         long now = System.currentTimeMillis();
-        long[] cached = titlePhraseFieldByCore.get(key);
+        long[] cached = fieldByCore.get(key);
         if (cached != null && now - cached[1] < TITLE_PHRASE_FIELD_TTL_MS) {
             return cached[0] == 1;
         }
         boolean present;
         try {
-            present = new org.apache.solr.client.solrj.request.schema.SchemaRequest.Field(
-                    TurSolrQueryBuilder.TITLE_PHRASE_FIELD)
+            present = new org.apache.solr.client.solrj.request.schema.SchemaRequest.Field(fieldName)
                     .process(turSolrInstance.getSolrClient(), turSolrInstance.getCore())
                     .getField() != null;
         } catch (Exception e) {
             present = false;
         }
-        titlePhraseFieldByCore.put(key, new long[] { present ? 1 : 0, now });
+        fieldByCore.put(key, new long[] { present ? 1 : 0, now });
         return present;
+    }
+
+    /** T1479 — collapses the query on the search's collapse field when the core defines it. */
+    private void prepareCollapse(TurSolrInstance turSolrInstance, TurSEParameters turSEParameters,
+            SolrQuery query, boolean expand) {
+        String field = turSEParameters.getCollapseField();
+        if (field != null && !TurSEPaging.hasGroup(turSEParameters) && hasField(turSolrInstance, field)) {
+            TurSolrQueryBuilder.prepareCollapse(query, field, expand);
+        }
     }
 
     public Optional<TurSEResults> retrieveSolrFromSN(TurSolrInstance turSolrInstance,
@@ -326,6 +344,7 @@ public class TurSolr {
             if (hasTitlePhraseField(turSolrInstance)) {
                 TurSolrQueryBuilder.prepareTitlePhraseBoost(query, turSNSite, query.getQuery());
             }
+            prepareCollapse(turSolrInstance, turSEParameters, query, true);
 
             TurSolrQueryContext queryContext = TurSolrQueryContext.builder()
                     .query(query)
@@ -349,6 +368,7 @@ public class TurSolr {
             TurSEParameters turSEParameters = context.getTurSEParameters();
             SolrQuery query = turSolrQueryBuilder.prepareSolrQuery(context, turSNSite, turSEParameters,
                     new TurSESpellCheckResult());
+            prepareCollapse(turSolrInstance, turSEParameters, query, false);
 
             TurSolrQueryContext queryContext = TurSolrQueryContext.builder()
                     .query(query)

@@ -86,6 +86,8 @@ class TurSNProcessQueueTest {
     @Mock
     private com.viglet.turing.sn.checksum.TurSNChecksumIndexer turSNChecksumIndexer;
     @Mock
+    private com.viglet.turing.sn.TurSNKeyFoldIndexer turSNKeyFoldIndexer;
+    @Mock
     private com.viglet.turing.sn.search.TurSNSearchCacheEvictor turSNSearchCacheEvictor;
     @Mock
     private TurSNProcessQueue self;

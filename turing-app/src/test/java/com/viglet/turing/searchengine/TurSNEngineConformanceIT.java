@@ -132,6 +132,10 @@ class TurSNEngineConformanceIT {
             { "enfermeira", "saude", 4000, "2026-10-22T00:00:00Z", "2026-11-15T00:00:00Z", "Night shift nurse" },
             { "dados", "tecnologia", 9000, "2026-08-01T00:00:00Z", null, "Data engineer" } };
 
+    /** T1479 — the fold key field, and the work the two kit guides are copies of. */
+    private static final String FOLD_KEY = com.viglet.turing.sn.TurSNKeyFold.FIELD;
+    private static final String KIT_WORK = "https://repo.example.org/handle/kit";
+
     private static final Map<String, TurSEFieldType> FIELD_TYPES = new LinkedHashMap<>();
 
     static {
@@ -141,7 +145,9 @@ class TurSNEngineConformanceIT {
         FIELD_TYPES.put("publishedAt", TurSEFieldType.DATE);
         FIELD_TYPES.put("expiresAt", TurSEFieldType.DATE);
         FIELD_TYPES.put("title", TurSEFieldType.TEXT);
+        FIELD_TYPES.put(FOLD_KEY, TurSEFieldType.STRING);
     }
+
 
     private static final String SOLR_CORE = "turing_conformance";
 
@@ -185,6 +191,8 @@ class TurSNEngineConformanceIT {
             attrs.put("expiresAt", job[4]);
         }
         attrs.put("title", job[5]);
+        // T1479 — the two kit guides are one work; every other job is a work of its own.
+        attrs.put(FOLD_KEY, "creche".equals(job[0]) || "baba".equals(job[0]) ? KIT_WORK : job[0]);
         return attrs;
     }
 
@@ -414,6 +422,54 @@ class TurSNEngineConformanceIT {
                 .getResults().stream()
                 .map(result -> result.getFields().get(TurSNFieldName.ID).toString())
                 .toList();
+    }
+
+    private com.viglet.turing.searchengine.result.TurSEResults collapsed(boolean onSolr, String field) {
+        TurSEParameters seParams = seParameters(request(p -> { }), false);
+        seParams.setCollapseField(field);
+        TurSNSiteSearchContext context = new TurSNSiteSearchContext("jobs", new TurSNConfig(), seParams,
+                java.util.Locale.US, URI.create("http://localhost/search"));
+        return (onSolr ? solr.retrieveSolrFromSN(solrInstance, context)
+                : elasticsearch.retrieveElasticsearchFromSN(esInstance, context))
+                .orElseThrow(() -> new AssertionError("the engine answered nothing"));
+    }
+
+    /**
+     * T1479 — Solr and Elasticsearch collapse the whole result set on the fold
+     * key: one result per work, counted once, the other copy returned with it.
+     */
+    @ParameterizedTest(name = "solr={0}")
+    @org.junit.jupiter.params.provider.ValueSource(booleans = { true, false })
+    void solrAndElasticsearchCollapseOneWorkIntoOneResult(boolean onSolr) {
+        var results = collapsed(onSolr, FOLD_KEY);
+
+        assertThat(results.getNumFound()).isEqualTo(4);
+        assertThat(results.getResults()).hasSize(4);
+        var kit = results.getResults().stream()
+                .filter(result -> KIT_WORK.equals(String.valueOf(result.getFields().get(FOLD_KEY))))
+                .toList();
+        assertThat(kit).hasSize(1);
+        Set<String> copies = new HashSet<>();
+        copies.add(String.valueOf(kit.get(0).getFields().get(TurSNFieldName.ID)));
+        kit.get(0).getCollapsedMembers()
+                .forEach(member -> copies.add(String.valueOf(member.getFields().get(TurSNFieldName.ID))));
+        assertThat(copies).containsExactlyInAnyOrder("creche", "baba");
+        assertThat(results.getResults()).filteredOn(result -> result != kit.get(0))
+                .allMatch(result -> result.getCollapsedMembers() == null);
+    }
+
+    /**
+     * T1479 — a collapse field the index does not have, as before the first
+     * document is indexed with a fold key, leaves the search as it was: Solr
+     * checks the core's schema, and Elasticsearch searches again without it.
+     */
+    @ParameterizedTest(name = "solr={0}")
+    @org.junit.jupiter.params.provider.ValueSource(booleans = { true, false })
+    void aFieldTheIndexDoesNotHaveCollapsesNothing(boolean onSolr) {
+        var results = collapsed(onSolr, "no_such_field");
+
+        assertThat(results.getNumFound()).isEqualTo(5);
+        assertThat(results.getResults()).hasSize(5);
     }
 
     /**

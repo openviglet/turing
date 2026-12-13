@@ -1115,6 +1115,52 @@ class TurSNSearchProcessTest {
         }
 
         @Test
+        void testAFoldKeyAsksTheEngineToCollapseOnTheIndexedKey() {
+                org.mockito.ArgumentCaptor<TurSNSiteSearchContext> asked = org.mockito.ArgumentCaptor
+                                .forClass(TurSNSiteSearchContext.class);
+                foldSearch("work_id, url");
+                verify(searchEnginePluginFactory.getPlugin("solr")).retrieveSearchResults(asked.capture());
+                assertThat(asked.getValue().getTurSEParameters().getCollapseField()).isEqualTo(TurSNKeyFold.FIELD);
+
+                TurSNSiteSearchContext plain = searchContext("report", 1, List.of());
+                TurSNSearchProcess.requestCollapse(plain, snapshot(site("site-id", "site"), Locale.US, List.of(),
+                                Map.of(), List.of(snLocale("loc-en", Locale.US, 0))));
+                assertThat(plain.getTurSEParameters().getCollapseField()).isNull();
+        }
+
+        /**
+         * T1479 — the engine collapsed the repository item under the page copy: the
+         * preferred source heads the group at the page copy's place, and the
+         * engine's count, already one per work, stands.
+         */
+        @Test
+        void testAGroupTheEngineCollapsedFoldsIntoThePreferredSource() {
+                TurSNSite site = site("site-id", "site");
+                site.setFoldKeyFields("work_id, url");
+                site.setFoldSourceOrder("repository");
+                TurSEResult page = TurSEResult.builder().fields(Map.of("id", "page-1", "source_apps", "projects",
+                                "work_id", "h")).build();
+                page.setCollapsedMembers(List.of(TurSEResult.builder().fields(Map.of("id", "item-147",
+                                "source_apps", "repository", "url", "h")).build()));
+                TurSEResults results = TurSEResults.builder()
+                                .results(new java.util.ArrayList<>(List.of(
+                                                TurSEResult.builder().fields(Map.of("id", "first")).build(), page,
+                                                TurSEResult.builder().fields(Map.of("id", "last")).build())))
+                                .numFound(40).build();
+
+                TurSNSearchProcess.foldByKey(searchContext("report", 1, List.of()), snapshot(site, Locale.US,
+                                List.of(), Map.of(), List.of(snLocale("loc-en", Locale.US, 0))), results);
+
+                assertThat(results.getResults()).extracting(result -> result.getFields().get("id"))
+                                .containsExactly("first", "item-147", "last");
+                assertThat(results.getResults().get(1).getDuplicateCluster().members())
+                                .extracting(com.viglet.turing.commons.sn.bean.TurSNDuplicateClusterMember::id)
+                                .containsExactly("item-147", "page-1");
+                assertThat(results.getResults().get(1).getCollapsedMembers()).isNull();
+                assertThat(results.getNumFound()).isEqualTo(40);
+        }
+
+        @Test
         void testAGroupedSearchIsNotFolded() {
                 TurSNSite site = site("site-id", "site");
                 site.setFoldKeyFields("url");

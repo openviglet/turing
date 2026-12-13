@@ -43,15 +43,47 @@ import com.viglet.turing.searchengine.result.TurSEResult;
  *   <li>A result with no key value is never folded.</li>
  * </ul>
  *
- * <p>This folds the page the engine returned: two copies on different pages
- * stay apart, and facet counts still count both.
+ * <p>{@link #fold} folds the page the engine returned: two copies on different
+ * pages stay apart, and facet counts still count both. A document indexed while
+ * the site names key fields also carries its key in {@link #FIELD}, so Solr and
+ * Elasticsearch collapse the whole result set on it and {@link #foldGroup} picks
+ * each group's head.
  *
  * @author Alexandre Oliveira
  * @since 2026.3.8
  */
 public final class TurSNKeyFold {
 
+    /** The keyword field a document's fold key is indexed in, for the engines to collapse on. */
+    public static final String FIELD = "fold_key";
+
     private TurSNKeyFold() {
+    }
+
+    /**
+     * The value indexed in {@link #FIELD}: the document's key, or else its id, so
+     * a document with no key is a group of its own and an engine that groups
+     * missing values together never folds two of them.
+     *
+     * @param attributes the document's fields
+     * @param keyFields  the site's key fields, in order
+     * @return the value, or {@code null} when the document has neither
+     */
+    public static String indexKey(Map<String, Object> attributes, List<String> keyFields) {
+        String key = keyOf(attributes, keyFields);
+        return key != null ? key : attributes == null ? null : firstValue(attributes.get(TurSNFieldName.ID));
+    }
+
+    /**
+     * Folds one group of results that share a key, as an engine collapsed them,
+     * into its head: the member from the most preferred source, else the first.
+     *
+     * @param members     the group, best-ranked first
+     * @param sourceOrder the preferred {@code source_apps} values, first wins
+     * @return the head, carrying the group as its cluster; the only member as is
+     */
+    public static TurSEResult foldGroup(List<TurSEResult> members, List<String> sourceOrder) {
+        return members.size() == 1 ? members.get(0) : head(members, sourceOrder);
     }
 
     /**

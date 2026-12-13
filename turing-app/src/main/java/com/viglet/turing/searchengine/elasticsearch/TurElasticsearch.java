@@ -118,24 +118,37 @@ public class TurElasticsearch {
                                 elasticsearchInstance.getIndex(), query, from, rows,
                                 facetFields.stream().map(TurSESearchField::name).toList());
 
-                        SearchRequest.Builder searchBuilder = new SearchRequest.Builder()
-                                .index(elasticsearchInstance.getIndex())
-                                .query(query)
-                                .from(from)
-                                .size(rows);
-
-                        addFacetAggregations(searchBuilder, facetFields);
                         // T1232 - the site's custom facets, counted in the same request.
                         List<TurLuceneCustomFacets.Facet> siteCustomFacets = customFacetsOf(turSNSite,
                                 context.getLocale(), null);
-                        addCustomFacetAggregations(searchBuilder, siteCustomFacets, Instant.now());
-                        addOptionalSorting(searchBuilder, turSNSite, fields, turSEParameters);
-
-                        SearchRequest searchRequest = searchBuilder.build();
-                        SearchResponse<Map<String, Object>> response = elasticsearchInstance.getClient()
-                                .search(searchRequest, (Type) Map.class);
+                        java.util.function.Function<String, SearchRequest> request = collapseField -> {
+                            SearchRequest.Builder searchBuilder = new SearchRequest.Builder()
+                                    .index(elasticsearchInstance.getIndex())
+                                    .query(query)
+                                    .from(from)
+                                    .size(rows);
+                            addFacetAggregations(searchBuilder, facetFields);
+                            addCustomFacetAggregations(searchBuilder, siteCustomFacets, Instant.now());
+                            addOptionalSorting(searchBuilder, turSNSite, fields, turSEParameters);
+                            if (collapseField != null) {
+                                TurElasticsearchCollapse.apply(searchBuilder, collapseField);
+                            }
+                            return searchBuilder.build();
+                        };
+                        String collapseField = collapseField(elasticsearchInstance, turSEParameters);
+                        SearchResponse<Map<String, Object>> response = collapseField == null ? null
+                                : collapsedSearch(elasticsearchInstance, collapseField,
+                                        request.apply(collapseField));
+                        if (response == null) {
+                            collapseField = null;
+                            response = elasticsearchInstance.getClient().search(request.apply(null),
+                                    (Type) Map.class);
+                        }
 
                         TurSEResults results = buildTurSEResults(response, turSEParameters, facetFields);
+                        if (collapseField != null) {
+                            attachCollapsed(response, results);
+                        }
                         List<TurSEFacetResult> custom = customFacetResults(response.aggregations(),
                                 siteCustomFacets);
                         if (!custom.isEmpty()) {
@@ -740,6 +753,62 @@ public class TurElasticsearch {
                     : SortOrder.Asc;
 
             searchBuilder.sort(s -> s.field(f -> f.field(field).order(order)));
+        }
+    }
+
+    /** T1479 — how long an index that could not be collapsed is searched without trying again. */
+    private static final long COLLAPSE_RETRY_MS = 10 * 60 * 1000L;
+    private final Map<String, Long> collapseRefusedUntil = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * T1479 — the field to collapse this search on: the one the search asks for,
+     * unless it is grouped or the index refused a collapse in the last ten minutes.
+     */
+    private String collapseField(TurElasticsearchInstance instance, TurSEParameters turSEParameters) {
+        String field = turSEParameters.getCollapseField();
+        if (field == null || com.viglet.turing.searchengine.TurSEPaging.hasGroup(turSEParameters)) {
+            return null;
+        }
+        Long until = collapseRefusedUntil.get(instance.getIndex() + "#" + field);
+        return until != null && until > System.currentTimeMillis() ? null : field;
+    }
+
+    /**
+     * T1479 — runs the collapsed search, or answers {@code null} when the field is
+     * not mapped yet or some matching document lacks it (indexed before the site
+     * named its key fields), and the caller searches without the collapse.
+     */
+    private SearchResponse<Map<String, Object>> collapsedSearch(TurElasticsearchInstance instance,
+            String field, SearchRequest searchRequest) throws IOException {
+        try {
+            SearchResponse<Map<String, Object>> response = instance.getClient().search(searchRequest,
+                    (Type) Map.class);
+            if (TurElasticsearchCollapse.complete(response)) {
+                return response;
+            }
+            log.debug("ES index '{}' has documents without the fold key: not collapsing", instance.getIndex());
+        } catch (co.elastic.clients.elasticsearch._types.ElasticsearchException e) {
+            if (INDEX_NOT_FOUND_EXCEPTION.equals(e.error().type())) {
+                throw e;
+            }
+            log.debug("ES index '{}' cannot collapse ({}): not collapsing", instance.getIndex(), e.getMessage());
+        }
+        collapseRefusedUntil.put(instance.getIndex() + "#" + field, System.currentTimeMillis() + COLLAPSE_RETRY_MS);
+        return null;
+    }
+
+    /** T1479 — the works found and each hit's collapsed copies. */
+    private static void attachCollapsed(SearchResponse<Map<String, Object>> response, TurSEResults results) {
+        results.setNumFound(TurElasticsearchCollapse.works(response, results.getNumFound()));
+        results.setPageCount((int) Math.ceil((double) results.getNumFound() / results.getLimit()));
+        List<Hit<Map<String, Object>>> hits = response.hits().hits().stream()
+                .filter(hit -> hit.source() != null).toList();
+        List<TurSEResult> page = results.getResults();
+        for (int i = 0; i < hits.size() && i < page.size(); i++) {
+            List<TurSEResult> members = TurElasticsearchCollapse.members(hits.get(i));
+            if (!members.isEmpty()) {
+                page.get(i).setCollapsedMembers(members);
+            }
         }
     }
 

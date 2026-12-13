@@ -159,6 +159,24 @@ public class TurSolrQueryBuilder {
                         "{!edismax qf='%s^%.2f' v=$q}", field.name(), field.searchWeight() - 1f)));
     }
 
+    /** T1479 — how many collapsed copies of one result Solr's expand returns with it. */
+    public static final int COLLAPSE_EXPAND_ROWS = 10;
+
+    /**
+     * T1479 — collapses the result set on {@code field}, one result per value:
+     * a post filter, so {@code numFound} and the facets count each value once. A
+     * document with no value stays a result of its own ({@code nullPolicy=expand}),
+     * as one indexed before the site named its key fields. With {@code expand} the
+     * response also carries each result's collapsed copies.
+     */
+    public static void prepareCollapse(SolrQuery query, String field, boolean expand) {
+        query.addFilterQuery("{!collapse field=" + field + " nullPolicy=expand}");
+        if (expand) {
+            query.set("expand", true);
+            query.set("expand.rows", COLLAPSE_EXPAND_ROWS);
+        }
+    }
+
     /** T1185 — the configsets' synonym-free copy of {@code title}, for the phrase boost. */
     public static final String TITLE_PHRASE_FIELD = "title_phrase";
     /** T1185 — what a title holding the query as a phrase adds, as on Lucene and Elasticsearch. */

@@ -54,6 +54,13 @@ public class TurSEParameters implements Serializable {
      * from a request.
      */
     private boolean relaxedMatch;
+    /**
+     * T1479 — the single-valued keyword field an engine that can collapses the
+     * whole result set on, one result per value, the others returned with it;
+     * {@code null} collapses nothing. Set by Turing for a site that folds by key,
+     * never read from a request.
+     */
+    private String collapseField;
 
     public TurSEParameters(TurSNSearchParams turSNSearchParams) {
         this(turSNSearchParams, null);

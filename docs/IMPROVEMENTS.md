@@ -2449,27 +2449,3 @@ module boundaries files here.
 ## CCI Re-sending unchanged content costs no embedding
 
 ## CCII One work from several sources is one search result
-
-### CCII.1 One work, one result: folding by a declared key (T1479)
-
-**Where it happened.** An education site federates its WordPress sites and its DSpace
-repository in one SN site, each source under its own site key. A report can live twice:
-a page on the projects site (context, PDF) and a repository item (a permanent, citable
-handle). A title search returns both, neither marked as the reference.
-
-**The key is already indexed.** The repository item carries the handle URL in `url`; the
-projects page carries it in a STRING field (`obra_id`). Nothing in the search API folds
-the two: T390 clusters by vectors, and `group=<field>` splits the page.
-
-**What Turing should do**, opt-in per site (unset changes nothing): an ordered key list
-(`obra_id`, then `url`) resolved at index time into one keyword field, the first
-non-blank value, so engines collapse on one field; changing it needs a reindex. A
-preferred source order by site key picks the head. Folded documents travel in T390's
-`duplicateCluster` (members carry id, title, url, source; `similarity` null), not a new
-field. Solr folds with collapse and expand, Elasticsearch with `collapse` and inner
-hits; Lucene has no collapse and folds the page in the SN layer. Chat retrieval puts the
-key first in `TurRagSource.dedupeByDocument`. Autocomplete returns terms and is out.
-Tests: documents without the key never fold; facets count a work once on Solr only
-(Elasticsearch aggregations ignore collapse) and the docs say so; a Lucene page may come
-short. The WordPress block and overlay render the members as "also on <site label>".
-FP114 waits on this.

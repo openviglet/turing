@@ -67,6 +67,14 @@ public class TurSEResult {
 	 */
 	private List<TurSEPassage> passages;
 
+	/**
+	 * T1479 — the other documents an engine collapsed into this one because they
+	 * carry the same value of the collapse field, best-ranked first. Filled only
+	 * by an engine that collapses (Solr, Elasticsearch) and only when the search
+	 * asked for it; the SN layer folds them into {@link #duplicateCluster}.
+	 */
+	private List<TurSEResult> collapsedMembers;
+
 	@Tolerate
 	TurSEResult() {}
 }

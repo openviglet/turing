@@ -468,7 +468,7 @@
       "fillFacetLabelsOnImport": "Completar títulos de facetas a partir das importações",
       "fillFacetLabelsOnImportDesc": "Quando um conector envia títulos de faceta para um campo que já existe, os títulos que faltam ao campo são adicionados. Um título já definido nunca é alterado. Desligado: os títulos de uma importação só chegam aos campos novos.",
       "foldKeyFields": "Juntar resultados por chave",
-      "foldKeyFieldsDesc": "Campos que identificam uma obra, separados por vírgula e em ordem, como work_id, url. Os resultados de uma página que têm o mesmo primeiro valor preenchido viram um só, e os outros aparecem nele como o seu grupo de duplicatas. Um resultado sem valor nunca é juntado. As contagens das facetas ainda contam cada cópia. Vazio: nada é juntado.",
+      "foldKeyFieldsDesc": "Campos que identificam uma obra, separados por vírgula e em ordem, como work_id, url. Os resultados que têm o mesmo primeiro valor preenchido viram um só, e os outros aparecem nele como o seu grupo de duplicatas. Um resultado sem valor nunca é juntado. No Solr e no Elasticsearch todo o resultado é juntado depois que os documentos são indexados de novo; até lá, e no Lucene, cada página é juntada sozinha. Vazio: nada é juntado.",
       "foldSourceOrder": "Fontes preferidas",
       "foldSourceOrderDesc": "Nomes de fonte (source_apps), separados por vírgula, a primeira preferida: o resultado da primeira fonte da lista fica à frente. Uma fonte fora da lista vem depois das listadas; vazio mantém o resultado mais bem classificado em cima.",
       "maskPersonalData": "Ocultar dados pessoais nas métricas de busca",

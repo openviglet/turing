@@ -257,6 +257,7 @@ public class TurSNSearchProcess {
                 TurSearchEnginePlugin plugin = searchEnginePluginFactory.getPlugin(snap.pluginType());
                 String typedQuery = context.getTurSEParameters().getQuery();
                 RequestedPage requested = widenToCandidateWindow(context, snap);
+                requestCollapse(context, snap);
                 TurSEResults turSEResults;
                 try {
                         Optional<TurSEResults> resultsOpt = plugin.retrieveSearchResults(context);
@@ -707,15 +708,57 @@ public class TurSNSearchProcess {
                                 || TurSEPaging.hasGroup(context.getTurSEParameters())) {
                         return;
                 }
-                List<TurSEResult> page = turSEResults.getResults();
-                List<TurSEResult> folded = TurSNKeyFold.fold(page, keyFields,
-                                TurSNKeyFold.parseList(snap.site().getFoldSourceOrder()));
+                List<String> sourceOrder = TurSNKeyFold.parseList(snap.site().getFoldSourceOrder());
+                List<TurSEResult> page = foldCollapsed(turSEResults.getResults(), sourceOrder);
+                List<TurSEResult> folded = TurSNKeyFold.fold(page, keyFields, sourceOrder);
+                if (page != turSEResults.getResults()) {
+                        turSEResults.setResults(new ArrayList<>(page));
+                }
                 int removed = page.size() - folded.size();
                 if (removed > 0) {
                         turSEResults.setResults(new ArrayList<>(folded));
                         turSEResults.setNumFound(Math.max(folded.size(),
                                         turSEResults.getNumFound() - removed));
                 }
+        }
+
+        /**
+         * T1479 — asks the engine to collapse the whole result set on the indexed
+         * fold key when the site folds by key, so a work counts once in
+         * {@code numFound} and in Solr's facets, and its copies on later pages fold
+         * too. An engine that cannot collapse ignores it and the page fold stands.
+         */
+        static void requestCollapse(TurSNSiteSearchContext context, TurSNSiteSearchSnapshot snap) {
+                if (!TurSNKeyFold.parseList(snap.site().getFoldKeyFields()).isEmpty()
+                                && !TurSEPaging.hasGroup(context.getTurSEParameters())) {
+                        context.getTurSEParameters().setCollapseField(TurSNKeyFold.FIELD);
+                }
+        }
+
+        /**
+         * T1479 — each result an engine collapsed others into becomes its group's
+         * head, the member from the preferred source, at the result's place.
+         *
+         * @return the page itself when the engine collapsed nothing
+         */
+        private static List<TurSEResult> foldCollapsed(List<TurSEResult> page, List<String> sourceOrder) {
+                if (page.stream().allMatch(result -> CollectionUtils.isEmpty(result.getCollapsedMembers()))) {
+                        return page;
+                }
+                List<TurSEResult> folded = new ArrayList<>(page.size());
+                for (TurSEResult result : page) {
+                        List<TurSEResult> collapsed = result.getCollapsedMembers();
+                        if (CollectionUtils.isEmpty(collapsed)) {
+                                folded.add(result);
+                                continue;
+                        }
+                        List<TurSEResult> group = new ArrayList<>(collapsed.size() + 1);
+                        group.add(result);
+                        group.addAll(collapsed);
+                        result.setCollapsedMembers(null);
+                        folded.add(TurSNKeyFold.foldGroup(group, sourceOrder));
+                }
+                return folded;
         }
 
         public List<Object> searchList(TurSNSiteSearchContext context) {

@@ -146,4 +146,28 @@ class TurSNKeyFoldTest {
         assertThat(TurSNKeyFold.parseList(null)).isEmpty();
         assertThat(TurSNKeyFold.parseList("  ")).isEmpty();
     }
+
+    @Test
+    void theIndexedKeyIsTheKeyElseTheDocumentsOwnId() {
+        assertThat(TurSNKeyFold.indexKey(result("page-1", "projects", "https://p/1", HANDLE).getFields(), KEYS))
+                .isEqualTo(HANDLE);
+        assertThat(TurSNKeyFold.indexKey(Map.of("id", "lonely", "title", "x"), KEYS)).isEqualTo("lonely");
+        assertThat(TurSNKeyFold.indexKey(Map.of("title", "x"), KEYS)).isNull();
+        assertThat(TurSNKeyFold.indexKey(null, KEYS)).isNull();
+    }
+
+    @Test
+    void aGroupTheEngineCollapsedIsHeadedByThePreferredSource() {
+        TurSEResult page = result("page-1", "projects", "https://p/1", HANDLE);
+        TurSEResult item = result("item-147", "repository", HANDLE, null);
+
+        TurSEResult head = TurSNKeyFold.foldGroup(List.of(page, item), List.of("repository"));
+
+        assertThat(head).isSameAs(item);
+        assertThat(head.getDuplicateCluster().members()).extracting(TurSNDuplicateClusterMember::id)
+                .containsExactly("item-147", "page-1");
+        TurSEResult alone = result("alone", "projects", null, null);
+        assertThat(TurSNKeyFold.foldGroup(List.of(alone), List.of("repository"))).isSameAs(alone);
+        assertThat(alone.getDuplicateCluster()).isNull();
+    }
 }

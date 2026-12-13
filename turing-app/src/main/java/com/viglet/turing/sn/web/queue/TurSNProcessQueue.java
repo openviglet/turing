@@ -90,6 +90,8 @@ public class TurSNProcessQueue {
     /** T1461 — fields whose values fold to the Thesaurus's preferred labels, with no LLM. */
     private final com.viglet.turing.sn.kb.TurSNThesaurusFoldIndexer turSNThesaurusFoldIndexer;
     private final com.viglet.turing.sn.checksum.TurSNChecksumIndexer turSNChecksumIndexer;
+    /** T1479 — the fold key Solr and Elasticsearch collapse a site's results on. */
+    private final com.viglet.turing.sn.TurSNKeyFoldIndexer turSNKeyFoldIndexer;
     private final TurSNSearchCacheEvictor turSNSearchCacheEvictor;
     private final TurSNProcessQueue self;
     /** T1436 — each site's documents on the indexing queue. */
@@ -112,6 +114,7 @@ public class TurSNProcessQueue {
             com.viglet.turing.sn.entity.TurSNEntityIndexer turSNEntityIndexer,
             com.viglet.turing.sn.kb.TurSNThesaurusFoldIndexer turSNThesaurusFoldIndexer,
             com.viglet.turing.sn.checksum.TurSNChecksumIndexer turSNChecksumIndexer,
+            com.viglet.turing.sn.TurSNKeyFoldIndexer turSNKeyFoldIndexer,
             TurSNSearchCacheEvictor turSNSearchCacheEvictor,
             @org.springframework.context.annotation.Lazy TurSNProcessQueue self,
             @org.springframework.context.annotation.Lazy com.viglet.turing.sn.api.TurSNSiteEmbeddings siteEmbeddings,
@@ -137,6 +140,7 @@ public class TurSNProcessQueue {
         this.turSNEntityIndexer = turSNEntityIndexer;
         this.turSNThesaurusFoldIndexer = turSNThesaurusFoldIndexer;
         this.turSNChecksumIndexer = turSNChecksumIndexer;
+        this.turSNKeyFoldIndexer = turSNKeyFoldIndexer;
         this.turSNSearchCacheEvictor = turSNSearchCacheEvictor;
         this.self = self;
     }
@@ -533,6 +537,9 @@ public class TurSNProcessQueue {
         // the index inventory can report exact content identity, not just a date.
         // No checksum on the job item is byte-for-byte the legacy path.
         turSNChecksumIndexer.enrich(turSNSite, turSNJobItem, attributes);
+        // T1479 — the fold key the engines collapse on, while the site names key
+        // fields (no-op otherwise). Never throws.
+        turSNKeyFoldIndexer.enrich(turSNSite, attributes);
         return attributes;
     }
 
