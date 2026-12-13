@@ -20,10 +20,6 @@
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **The release job publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
 
-## Block CY — Filters from a sentence say what visitors say
-
-- 📋 **T1478** (deps: —) **A topic word that matches a facet value becomes a chat filter, and the pages without that field drop out of the answer** — A question about a published notice is declined because a repository subject with the same words fences retrieval to one unrelated item. → §CXCII.15
-
 ## Block DD — Spotlights reach search on every engine and every new site
 
 ## Block DG — Lucene search answers any query a visitor types

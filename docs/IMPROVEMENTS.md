@@ -33,8 +33,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
-## Block CY — Filters from a sentence say what visitors say
-
 ## Block DD — Spotlights reach search on every engine and every new site
 
 ## Block DG — Lucene search answers any query a visitor types
@@ -2431,38 +2429,6 @@ module boundaries files here.
 ## CXC One bad document never costs the rest of an import
 
 ## CXCI API errors name what the caller sent wrong
-
-## CXCII Filters from a sentence say what visitors say
-
-### CXCII.15 A topic word is not a fence on a field most documents lack (T1478)
-
-Setup: an education site whose SN site holds its pages (posts, a published
-selection-process notice as a PDF) and, after a Dumont harvest, its repository items.
-Only the repository items carry the multi-valued facet `subjects`; one value is
-"Processo seletivo".
-
-Call: `POST /api/sn/educacao/chat/conversation` with `includeRetrieval` and
-`includeFilters`, asking "Quais são as etapas do Processo Seletivo 2026.2 segundo o
-edital?".
-
-Came back: the filters event `fq: ["subjects:Processo seletivo"]`, confidence 1.0,
-grounded; the retrieval event vectorDocuments 1 (the one repository item with that
-subject), lexicalHits 5, lexicalDocuments 0, declinedBy strict-rag-judge.
-
-The five lexical hits are the notice and the related news, the right sources, but their
-chunks are fetched under the same filters, so a `subjects` filter none of them carries
-empties them. Without the topic words ("edital do processo seletivo 2026.2") no filter
-is read and the notice answers.
-
-Fix at the seam: `withLexicalRecall` fetches the lexical hits' chunks under the resolved
-filters, extracted values included (`TurSNGenAi`), and T707 widens only an empty vector
-pass. An extracted value filter narrows ranking and never fences lexical recall: fetch
-those chunks under the caller's fence and the period's ids only. Tests: an extracted
-filter on a field the hits lack keeps them; a caller filter still fences. A per-field
-`nlFilter: false` is a later opt-in (needs viglet-core).
-
-Workaround: none; taking `subjects` out of the facets would cost search its subject
-filter. The consumer's FI242 waits on this.
 
 ## CXCIII Chat retrieval recalls what the site's search finds
 

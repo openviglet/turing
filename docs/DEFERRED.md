@@ -24,8 +24,6 @@
 - ⏸ **T1400** (deps: —) **A site in Portuguese gets the directory's plugin in English: its pt_BR strings are not on translate.wordpress.org** — set aside (Needs the owner's WordPress.org account: PTE role, .po import.): The --wporg zip drops the bundled pt_BR. → §CLXXXII.42
 - ⏸ **T1463** (deps: T1461 ✅) **A field's Thesaurus fold cannot be declared in the manifest, only set in the console** — set aside (Waits on a viglet-core release declaring foldByThesaurus.): A site provisioning fields from a source still marks each folding field by hand. → §CLXXXII.84
 
-## Block CY — Filters from a sentence say what visitors say
-
 ## Block DD — Spotlights reach search on every engine and every new site
 
 ## Block DG — Lucene search answers any query a visitor types

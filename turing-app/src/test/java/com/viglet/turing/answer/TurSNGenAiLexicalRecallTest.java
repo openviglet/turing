@@ -235,6 +235,55 @@ class TurSNGenAiLexicalRecallTest {
         assertThat(TurSNGenAi.fuseByDocument(List.of(), List.of("bali-1"), lexical)).hasSize(TurSNGenAi.PINNED_CHUNKS);
     }
 
+    /**
+     * T1478 — "the selection process notice" reads as a filter on a subjects facet only
+     * repository items carry; the site's hits (the notice, the news) lack the field and
+     * still reach the answer beside the one item the vector pass kept.
+     */
+    @Test
+    void aValueReadFromTheQuestionNeverFencesTheSitesHits() {
+        Map<String, List<String>> extracted = Map.of("subjects", List.of("Selection process"));
+        when(dslSearchService.search(eq("wknd"), eq("en_US"), any()))
+                .thenReturn(Optional.of(hits("notice", "news")));
+        ArgumentCaptor<SearchRequest> fetched = ArgumentCaptor.forClass(SearchRequest.class);
+        when(vectorStore.similaritySearch(fetched.capture())).thenReturn(List.of(
+                chunk("n-1", "notice"), chunk("w-1", "news")));
+        TurSNGenAi.RetrievalCounts counts = new TurSNGenAi.RetrievalCounts();
+
+        List<Document> merged = genAi.withLexicalRecall(context(null), "selection process notice", EN,
+                TurSNGenAi.lexicalRecallFilters(extracted, true, null), List.of(chunk("r-1", "repository-item")),
+                counts);
+
+        assertThat(merged).extracting(TurSNGenAiLexicalRecallTest::source)
+                .contains("notice", "news", "repository-item");
+        assertThat(counts.lexicalDocuments).isEqualTo(2);
+        assertThat(fetched.getValue().getFilterExpression().toString())
+                .contains("source_id").doesNotContain("subjects");
+    }
+
+    /** T1478 — what the caller chose stays a fence on the site's hits too. */
+    @Test
+    void aCallersFilterStillFencesTheSitesHits() {
+        Map<String, List<String>> caller = Map.of("site_key", List.of("blog"));
+
+        assertThat(TurSNGenAi.lexicalRecallFilters(caller, false, null)).isEqualTo(caller);
+        assertThat(TurSNGenAi.lexicalRecallFilters(null, false, null)).isNull();
+    }
+
+    /** T1478 — of a set read inside a fence, the fence and the period's documents stay. */
+    @Test
+    void aReadSetKeepsTheCallersFenceAndThePeriodOnly() {
+        Map<String, List<String>> resolved = new LinkedHashMap<>();
+        resolved.put("site_key", List.of("blog"));
+        resolved.put("subjects", List.of("Selection process"));
+        resolved.put(TurSNGenAi.SOURCE_ID, List.of("d1", "d2"));
+
+        assertThat(TurSNGenAi.lexicalRecallFilters(resolved, true, Map.of("site_key", List.of("blog"))))
+                .containsOnly(Map.entry("site_key", List.of("blog")),
+                        Map.entry(TurSNGenAi.SOURCE_ID, List.of("d1", "d2")));
+        assertThat(TurSNGenAi.lexicalRecallFilters(Map.of("subjects", List.of("x")), true, null)).isNull();
+    }
+
     private TurGenAiContext context(TurSEPartition partition) {
         return TurGenAiContext.builder().enabled(true).vectorStore(vectorStore).siteName("wknd")
                 .partition(partition).build();

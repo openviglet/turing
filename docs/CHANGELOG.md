@@ -1875,6 +1875,7 @@
 - **T1420** — A chat turn's filters are a scope whatever their field: a facet site_key no longer turns extraction off, the turn's value wins on its own field, and the period is searched inside the scope.
 - **T1421** — When the question's own value filters empty its period, the chat reads the period without them, inside the turn's scope, and names each in dropped as EMPTIES_PERIOD; the period never widens (design §CXCII.10 superseded: it reused T1300's closed dropped-reason union; the chat's filters event adds EMPTIES_PERIOD to it, widened in the JS SDK type).
 - **T1426** — The chat narrows only by values a word of the question names (others dropped as UNGROUNDED_VALUE), and a value it names on a turn's field narrows inside the turn's values or is dropped as OUTSIDE_SCOPE.
+- **T1478** — A value read from the question narrows the vector pass but no longer fences the site's own hits: the lexical recall keeps only the caller's fence and the period's ids, so a page without the field still reaches the answer.
 
 ## Block CZ — Backend modules with verified boundaries
 

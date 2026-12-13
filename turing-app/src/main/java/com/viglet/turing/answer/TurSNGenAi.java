@@ -1756,8 +1756,12 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         if (counts != null) {
             counts.vectorDocuments = distinctSources(relevantDocuments).size();
         }
+        // T1478 — a value read from the question narrows the vector pass, never the
+        // site's own hits: a topic word that names a facet value would otherwise drop
+        // every page without that field from the answer.
         relevantDocuments = withLexicalRecall(context, latestUserQuery, locale,
-                resolved.filters(), relevantDocuments, counts);
+                lexicalRecallFilters(resolved.filters(), resolved.autoExtracted(), resolved.fence()),
+                relevantDocuments, counts);
 
         // T328 — optional LLM reranker: narrow the candidate pool to the
         // highest-precision top-k before stuffing. Opt-in (default off);
@@ -1787,6 +1791,33 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
     List<Document> withLexicalRecall(TurGenAiContext context, String query, Locale locale,
             java.util.Map<String, List<String>> filters, List<Document> vectorHits) {
         return withLexicalRecall(context, query, locale, filters, vectorHits, null);
+    }
+
+    /**
+     * T1478 — the filters the lexical hits' chunks are fetched under: the caller's
+     * filters as they are, and for an auto-extracted set only the caller's fence and
+     * the period's documents (T1360). An extracted value filter on a field most pages
+     * lack would otherwise empty the site's own hits.
+     *
+     * @param filters       the resolved retrieval filters
+     * @param autoExtracted whether {@code filters} were read from the question
+     * @param fence         the caller's filters they were read inside; {@code null} when none
+     * @return the filters for the lexical recall; {@code null} when nothing fences it
+     */
+    static java.util.Map<String, List<String>> lexicalRecallFilters(java.util.Map<String, List<String>> filters,
+            boolean autoExtracted, java.util.Map<String, List<String>> fence) {
+        if (!autoExtracted || filters == null) {
+            return filters;
+        }
+        java.util.Map<String, List<String>> kept = new java.util.LinkedHashMap<>();
+        if (fence != null) {
+            kept.putAll(fence);
+        }
+        List<String> period = filters.get(SOURCE_ID);
+        if (period != null) {
+            kept.put(SOURCE_ID, period);
+        }
+        return kept.isEmpty() ? null : kept;
     }
 
     /** @param counts T1370 — gathers the lexical hits and documents; {@code null} gathers nothing */
