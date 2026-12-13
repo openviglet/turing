@@ -19,7 +19,6 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **The release job publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
-- 📋 **T1463** (deps: T1461 ✅) **A field's Thesaurus fold cannot be declared in the manifest, only set in the console** — A site provisioning fields from a source still marks each folding field by hand. → §CLXXXII.84
 
 ## Block CY — Filters from a sentence say what visitors say
 
