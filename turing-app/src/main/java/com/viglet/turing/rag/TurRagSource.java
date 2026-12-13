@@ -181,6 +181,79 @@ public record TurRagSource(String sourceId, String title, String url,
         return List.copyOf(byDocument.values());
     }
 
+    /**
+     * T1479 — the metadata key a retrieved chunk carries its work's key value in,
+     * stamped at answer time from the site's fold key fields, never indexed.
+     */
+    public static final String FOLD_KEY = "turing_fold_key";
+
+    /**
+     * T1479 — the chunk's place in the site's preferred source order, stamped with
+     * {@link #FOLD_KEY}; lower is preferred, absent ranks after every listed source.
+     */
+    public static final String FOLD_RANK = "turing_fold_rank";
+
+    /**
+     * T1479 — which document a chunk stands for: its work's {@link #FOLD_KEY} when
+     * the site folds by key, else its URL, else its source id, else {@code null}.
+     * The {@code sources} event and an answer's {@code [n]} numbers both key by it,
+     * so a number names the source the visitor sees.
+     *
+     * @param doc a retrieved chunk
+     * @return the grouping key, or {@code null} when the chunk names none
+     */
+    public static String documentKey(Document doc) {
+        Map<String, Object> meta = doc.getMetadata();
+        String key = firstNonBlank(str(meta.get(FOLD_KEY)), str(meta.get("url")),
+                str(meta.get(SOURCE_ID)));
+        return key.isBlank() ? null : key;
+    }
+
+    /**
+     * T1479 — {@link #dedupeByDocument} over retrieved chunks, grouped by
+     * {@link #documentKey}: one source per document, or per work where the site
+     * folds by key. Within a work the preferred source ({@link #FOLD_RANK}) wins,
+     * then the best-scoring chunk; the work keeps its first-seen position.
+     *
+     * @param documents the retrieved chunks, relevance-ordered (may be {@code null})
+     * @return one source per document or work, never {@code null}
+     */
+    public static List<TurRagSource> dedupeDocuments(List<Document> documents) {
+        if (documents == null || documents.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Document> byKey = new LinkedHashMap<>();
+        int anonymous = 0;
+        for (Document document : documents) {
+            String key = documentKey(document);
+            if (key == null) {
+                key = "\0anon-" + anonymous++;
+            }
+            Document current = byKey.get(key);
+            if (current == null || preferred(document, current)) {
+                byKey.put(key, document);
+            }
+        }
+        return byKey.values().stream().map(TurRagSource::fromDocument).toList();
+    }
+
+    private static boolean preferred(Document candidate, Document current) {
+        int byRank = Integer.compare(foldRank(candidate), foldRank(current));
+        if (byRank != 0) {
+            return byRank < 0;
+        }
+        return scoreOf(candidate.getScore()) > scoreOf(current.getScore());
+    }
+
+    private static int foldRank(Document document) {
+        Integer rank = intOrNull(document.getMetadata().get(FOLD_RANK));
+        return rank == null ? Integer.MAX_VALUE : rank;
+    }
+
+    private static double scoreOf(Double score) {
+        return score == null ? Double.NEGATIVE_INFINITY : score;
+    }
+
     /** Null-safe score accessor: an unscored (keyword-only) chunk sorts lowest. */
     private static double scoreOf(TurRagSource source) {
         return source.score() == null ? Double.NEGATIVE_INFINITY : source.score();

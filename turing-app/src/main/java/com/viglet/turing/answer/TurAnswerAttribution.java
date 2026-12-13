@@ -134,6 +134,7 @@ public final class TurAnswerAttribution {
 
     /** The documents as the {@code sources} event lists them: one per document, in first-seen order. */
     static List<TurRagSource> sources(List<Document> documents) {
-        return TurRagSource.dedupeByDocument(documents.stream().map(TurRagSource::fromDocument).toList());
+        // T1479 — keyed as Pinned.labelled numbers them: by the work's fold key first.
+        return TurRagSource.dedupeDocuments(documents);
     }
 }

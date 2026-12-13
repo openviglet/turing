@@ -2038,4 +2038,4 @@
 
 ## Block DJ — One work from several sources is one search result
 
-- **T1479 (page fold by declared key)** — A site can name key fields and preferred sources; results on a page sharing a key fold into the preferred one, the copies in its duplicateCluster, on every engine, without a reindex.
+- **T1479 (page and chat fold by declared key)** — A site can name key fields and preferred sources; a search page and a chat answer's sources show one work once, from the preferred source, on every engine, without a reindex.

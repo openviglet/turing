@@ -26,7 +26,7 @@
 
 ## Block DJ — One work from several sources is one search result
 
-- ⏳ **T1479** (deps: —) **The same work indexed from two sources comes back as two results, though both carry the same key field** — Index the key into one field and collapse on it in Solr and Elasticsearch; fold chat sources by the key; render the copies in the WordPress block. → §CCII.1
+- 🛠 **T1479** (deps: —) **The same work indexed from two sources comes back as two results, though both carry the same key field** — Index the key into one field and collapse on it in Solr and Elasticsearch; render the copies in the WordPress block. → §CCII.1
 
 ## Done when — T1184
 

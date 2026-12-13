@@ -194,6 +194,12 @@ Results on the same page that share a key fold into one:
 A result with no value in any key field is never folded. Copies on different pages stay
 apart, facet counts still count each copy, and a grouped search (`group=`) is not folded.
 
+The site's chat folds the same way. When an answer draws on several copies of one work,
+its `sources` event lists the work once, as the copy from the preferred source, and the
+answer's `[n]` markers give every copy that number. A key field whose value is up to 500
+characters long is already stored with the chat's indexed passages, so this needs no
+reindex either.
+
 ### Facets
 
 | Setting | Description |

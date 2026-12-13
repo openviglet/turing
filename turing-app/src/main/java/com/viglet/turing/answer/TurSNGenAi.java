@@ -475,7 +475,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
                 counts);
         // T1363 — the judge, the answer, the caveat and the follow-ups read the
         // chunks' times in the site's wall clock, not the UTC they are indexed in.
-        Pinned pinned = new Pinned(inSiteTime(context, found.documents()), found.pinnedCount(),
+        Pinned pinned = new Pinned(foldKeyed(context, inSiteTime(context, found.documents())), found.pinnedCount(),
                 found.spotlitCount());
         List<Document> relevantDocuments = pinned.documents();
         if (counts != null) {
@@ -812,6 +812,55 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
             log.debug("RAG chat: time zone of site '{}' not read: {}", context.getSiteName(), e.getMessage());
             return documents;
         }
+    }
+
+    /**
+     * T1479 — {@code documents} each carrying its work's key and its place in the
+     * site's preferred source order ({@link com.viglet.turing.rag.TurRagSource#FOLD_KEY},
+     * {@link com.viglet.turing.rag.TurRagSource#FOLD_RANK}), read from the chunk's own
+     * metadata, so the {@code sources} event and an answer's {@code [n]} name one work
+     * once. As they are when the site names no fold key fields.
+     */
+    List<Document> foldKeyed(TurGenAiContext context, List<Document> documents) {
+        if (documents == null || documents.isEmpty() || !StringUtils.hasText(context.getSiteName())) {
+            return documents;
+        }
+        try {
+            java.util.Optional<TurSNSite> site = turSNSearchProcess.getSNSite(context.getSiteName());
+            if (site == null || site.isEmpty()) {
+                return documents;
+            }
+            List<String> keyFields = com.viglet.turing.sn.TurSNKeyFold.parseList(site.get().getFoldKeyFields());
+            if (keyFields.isEmpty()) {
+                return documents;
+            }
+            List<String> sourceOrder = com.viglet.turing.sn.TurSNKeyFold.parseList(
+                    site.get().getFoldSourceOrder());
+            return documents.stream().map(document -> foldKeyed(document, keyFields, sourceOrder)).toList();
+        } catch (RuntimeException e) {
+            log.debug("RAG chat: fold keys of site '{}' not read: {}", context.getSiteName(), e.getMessage());
+            return documents;
+        }
+    }
+
+    /** T1479 — a copy of {@code document} stamped with its key and source rank, or itself without a key. */
+    static Document foldKeyed(Document document, List<String> keyFields, List<String> sourceOrder) {
+        String key = com.viglet.turing.sn.TurSNKeyFold.keyOf(document.getMetadata(), keyFields);
+        if (key == null) {
+            return document;
+        }
+        Map<String, Object> metadata = new LinkedHashMap<>(document.getMetadata());
+        metadata.put(com.viglet.turing.rag.TurRagSource.FOLD_KEY, key);
+        int rank = com.viglet.turing.sn.TurSNKeyFold.sourceRank(document.getMetadata(), sourceOrder);
+        if (rank != Integer.MAX_VALUE) {
+            metadata.put(com.viglet.turing.rag.TurRagSource.FOLD_RANK, rank);
+        }
+        return Document.builder()
+                .id(document.getId())
+                .text(document.getText())
+                .metadata(metadata)
+                .score(document.getScore())
+                .build();
     }
 
     /** T1362 — today on the site's calendar, else the server's. */
@@ -1393,11 +1442,10 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         }
         // Unify chunk-level provenance into one entry per source document: a doc
         // is split into many chunks that all share the same url/source_id, so an
-        // un-deduped list renders the same source repeatedly.
+        // un-deduped list renders the same source repeatedly. T1479 — one entry
+        // per work where the site folds by key, from the preferred source.
         List<com.viglet.turing.rag.TurRagSource> sources =
-                com.viglet.turing.rag.TurRagSource.dedupeByDocument(documents.stream()
-                        .map(com.viglet.turing.rag.TurRagSource::fromDocument)
-                        .toList());
+                com.viglet.turing.rag.TurRagSource.dedupeDocuments(documents);
         try {
             String json = SOURCES_MAPPER.writeValueAsString(sources);
             return reactor.core.publisher.Flux.concat(
@@ -1507,19 +1555,18 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         /**
          * T1301 — each chunk's text after its source's number in brackets, the number
          * the {@code sources} event gives that document: documents counted from 1 in
-         * first-seen order, keyed by URL, else source id, as
-         * {@link com.viglet.turing.rag.TurRagSource#dedupeByDocument} keys them,
+         * first-seen order, keyed by
+         * {@link com.viglet.turing.rag.TurRagSource#documentKey} (T1479: the work's
+         * fold key, else URL, else source id), as
+         * {@link com.viglet.turing.rag.TurRagSource#dedupeDocuments} keys them,
          * so an answer's {@code [n]} names the source the visitor sees as n.
          */
         static List<String> labelled(List<Document> documents) {
             Map<String, Integer> numbers = new java.util.HashMap<>();
             List<String> labelled = new ArrayList<>(documents.size());
             for (Document document : documents) {
-                com.viglet.turing.rag.TurRagSource source =
-                        com.viglet.turing.rag.TurRagSource.fromDocument(document);
-                String key = StringUtils.hasText(source.url()) ? source.url()
-                        : StringUtils.hasText(source.sourceId()) ? source.sourceId()
-                        : "\0anon-" + labelled.size();
+                String documentKey = com.viglet.turing.rag.TurRagSource.documentKey(document);
+                String key = documentKey != null ? documentKey : "\0anon-" + labelled.size();
                 int number = numbers.computeIfAbsent(key, k -> numbers.size() + 1);
                 labelled.add("[" + number + "] " + document.getText());
             }
@@ -2043,8 +2090,8 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         // Shared retrieval (T328): auto-extracts filters, applies the
         // config-driven relevance gate on the filtered path, and runs the
         // optional reranker. Returns chunks with metadata intact.
-        List<Document> relevantDocuments = inSiteTime(context, retrieveDocuments(context,
-                standaloneQuery(context, history, latestUserQuery), filters, null, locale));
+        List<Document> relevantDocuments = foldKeyed(context, inSiteTime(context, retrieveDocuments(context,
+                standaloneQuery(context, history, latestUserQuery), filters, null, locale)));
         logRetrievedDocuments(relevantDocuments, context.getVectorStore().getClass().getSimpleName());
         String information = relevantDocuments.stream()
                 .map(Document::getText)
@@ -2475,7 +2522,7 @@ public class TurSNGenAi implements com.viglet.turing.sn.api.TurSNSiteEmbeddings 
         // T1445 — and the documents the site's spotlights pin for the question lead.
         Pinned spotlit = withSpotlights(context, q, locale, null,
                 new Pinned(retrieveDocuments(context, q, null, null, locale), 0), null);
-        List<Document> relevantDocuments = inSiteTime(context, spotlit.documents());
+        List<Document> relevantDocuments = foldKeyed(context, inSiteTime(context, spotlit.documents()));
         logRetrievedDocuments(relevantDocuments, context.getVectorStore().getClass().getSimpleName());
 
         String information = spotlit.spotlitCount() > 0

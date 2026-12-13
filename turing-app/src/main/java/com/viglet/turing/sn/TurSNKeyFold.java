@@ -101,8 +101,19 @@ public final class TurSNKeyFold {
 
     /** The key value of a result: the first non-blank value among the key fields. */
     static String keyOf(TurSEResult result, List<String> keyFields) {
-        Map<String, Object> fields = result.getFields();
-        if (fields == null) {
+        return keyOf(result.getFields(), keyFields);
+    }
+
+    /**
+     * The key value of a document's fields (a result's, or a retrieved chunk's
+     * metadata): the first non-blank value among the key fields, in order.
+     *
+     * @param fields    the document's fields, or {@code null}
+     * @param keyFields the site's key fields, in order
+     * @return the key, or {@code null} when no key field has a value
+     */
+    public static String keyOf(Map<String, Object> fields, List<String> keyFields) {
+        if (fields == null || keyFields == null) {
             return null;
         }
         for (String field : keyFields) {
@@ -137,10 +148,23 @@ public final class TurSNKeyFold {
     }
 
     private static int sourceRank(TurSEResult result, List<String> sourceOrder) {
-        if (sourceOrder == null || sourceOrder.isEmpty() || result.getFields() == null) {
+        return sourceRank(result.getFields(), sourceOrder);
+    }
+
+    /**
+     * A document's place in the preferred source order, read from its
+     * {@code source_apps}: lower is preferred, {@link Integer#MAX_VALUE} when no
+     * source of it is listed.
+     *
+     * @param fields      the document's fields, or {@code null}
+     * @param sourceOrder the preferred sources, first wins
+     * @return the rank
+     */
+    public static int sourceRank(Map<String, Object> fields, List<String> sourceOrder) {
+        if (sourceOrder == null || sourceOrder.isEmpty() || fields == null) {
             return Integer.MAX_VALUE;
         }
-        Object sources = result.getFields().get(TurSNFieldName.SOURCE_APPS);
+        Object sources = fields.get(TurSNFieldName.SOURCE_APPS);
         int best = Integer.MAX_VALUE;
         for (String source : values(sources)) {
             int index = sourceOrder.indexOf(source);

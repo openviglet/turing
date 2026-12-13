@@ -167,6 +167,58 @@ class TurRagSourceTest {
         assertThat(TurRagSource.dedupeByDocument(single)).isSameAs(single);
     }
 
+    private static Document chunk(String id, String url, Double score, String foldKey, Integer foldRank) {
+        Map<String, Object> meta = new LinkedHashMap<>();
+        meta.put("source_id", id);
+        meta.put("url", url);
+        if (foldKey != null) {
+            meta.put(TurRagSource.FOLD_KEY, foldKey);
+        }
+        if (foldRank != null) {
+            meta.put(TurRagSource.FOLD_RANK, foldRank);
+        }
+        return Document.builder().id(id + "-chunk").text("body").metadata(meta).score(score).build();
+    }
+
+    @Test
+    void dedupeDocumentsFoldsOneWorkIntoThePreferredSourceAtItsFirstPosition() {
+        // T1479 — the page ranks first, the repository item is preferred.
+        List<Document> raw = List.of(
+                chunk("page", "https://projects.example.org/report", 0.9, "W", null),
+                chunk("other", "https://projects.example.org/other", 0.8, null, null),
+                chunk("item", "https://repo.example.org/handle/1", 0.5, "W", 0));
+
+        List<TurRagSource> sources = TurRagSource.dedupeDocuments(raw);
+
+        assertThat(sources).extracting(TurRagSource::sourceId).containsExactly("item", "other");
+    }
+
+    @Test
+    void dedupeDocumentsWithoutAFoldKeyKeysAsDedupeByDocument() {
+        List<Document> raw = List.of(
+                chunk("a", "u1", 0.2, null, null),
+                chunk("a", "u1", 0.9, null, null),
+                chunk("b", "", 0.5, null, null),
+                chunk("b", "", 0.4, null, null));
+
+        List<TurRagSource> byDocuments = TurRagSource.dedupeDocuments(raw);
+        List<TurRagSource> bySources = TurRagSource.dedupeByDocument(
+                raw.stream().map(TurRagSource::fromDocument).toList());
+
+        assertThat(byDocuments).isEqualTo(bySources);
+        assertThat(byDocuments).extracting(TurRagSource::score).containsExactly(0.9, 0.5);
+        assertThat(TurRagSource.dedupeDocuments(null)).isEmpty();
+    }
+
+    @Test
+    void documentKeyIsTheFoldKeyThenTheUrlThenTheSourceId() {
+        assertThat(TurRagSource.documentKey(chunk("a", "u", 0.1, "W", null))).isEqualTo("W");
+        assertThat(TurRagSource.documentKey(chunk("a", "u", 0.1, null, null))).isEqualTo("u");
+        assertThat(TurRagSource.documentKey(chunk("a", "", 0.1, null, null))).isEqualTo("a");
+        assertThat(TurRagSource.documentKey(Document.builder().id("x").text("t")
+                .metadata(new LinkedHashMap<>()).build())).isNull();
+    }
+
     @Test
     void fromDocumentLeavesRankUnassigned() {
         // T832 — a freshly projected source is un-numbered; the footnote is
