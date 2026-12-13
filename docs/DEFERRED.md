@@ -30,3 +30,5 @@
 
 ## Block DJ — One work from several sources is one search result
 
+## Block DK — Date facets a visitor reads
+

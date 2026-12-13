@@ -2039,3 +2039,6 @@
 ## Block DJ — One work from several sources is one search result
 
 - **T1479** — A site can name key fields and preferred sources; one work shows once, from the preferred source: Solr and Elasticsearch fold the whole result set on an indexed fold key after a reindex, Lucene and the chat fold per page and per answer, and the WordPress block lists the other copies as Also on (design §CCII.1 recorded in `turing-app/src/main/java/com/viglet/turing/sn/TurSNKeyFold.java`).
+
+## Block DK — Date facets a visitor reads
+

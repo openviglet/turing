@@ -19,12 +19,17 @@
 ## Block CT — The WordPress plugin (Viglet Turing Search)
 
 - 📋 **T1260** (deps: T1253 ✅, T1255 ✅, T1398 ✅, first manual SVN commit) **The release job publishes the zip on GitHub only, so the plugin cannot be found or updated from wp-admin** — Sites update from the directory; a manual SVN commit per release gets skipped (ex-Dumont D227). → §CLXXXII.6
+- 📋 **T1480** (deps: —) **A search block scoped by a date range shows the raw range as its scope, and a theme's browse start puts * in the box** — A page that lists a period's documents shows query syntax to visitors unless the theme rewrites the block's markup. → §CLXXXII.95
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
 ## Block DG — Lucene search answers any query a visitor types
 
 ## Block DJ — One work from several sources is one search result
+
+## Block DK — Date facets a visitor reads
+
+- 📋 **T1481** (deps: —) **A date field facets only by day, month or year, so a search over a century of documents cannot offer decades** — A site with a long archive gets ninety year buckets or a decade field every connector derives differently. → §CCIII.1
 
 ## Done when — T1184
 
