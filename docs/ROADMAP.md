@@ -25,7 +25,6 @@
 ## Block CY — Filters from a sentence say what visitors say
 
 - 📋 **T1478** (deps: —) **A topic word that matches a facet value becomes a chat filter, and the pages without that field drop out of the answer** — A question about a published notice is declined because a repository subject with the same words fences retrieval to one unrelated item. → §CXCII.15
-- 📋 **T1370** (deps: —) **The answer finds no source for a question whose answer is a sentence of a long indexed page, though search finds it** — The fix is unproven end to end: no IT asks a long page's sentence. → §CXCII.7
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
@@ -36,15 +35,6 @@
 - **An evaluator sees the admin console without installing** A read-only guest console
   on the demo host (browse, no save, reset on a schedule) or a recorded walk-through on
   the site, linked from the README.
-
-## Done when — T1370
-
-- **The answer's metadata names what each retrieval pass returned** An /answer response
-  carries the vector documents, lexical ids and lexical chunks counts, so a report names
-  the failing pass; a unit test asserts them for a vector-thin question.
-- **An IT finds a long page as the source of a question about one sentence** An IT
-  indexes a 5,500-character page and asks about one sentence deep in it; the answer
-  lists that page as a source.
 
 ## Done when — T1463
 

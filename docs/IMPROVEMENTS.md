@@ -2434,32 +2434,6 @@ module boundaries files here.
 
 ## CXCII Filters from a sentence say what visitors say
 
-### CXCII.7 A long page's passage reaches the answer (T1370)
-
-**Where it happened.** educacao-institucional FI148, the search lab, SN site `educacao`,
-pt_BR, `gpt-4o-mini`, HYBRID_RRF, `kbMode: VECTOR`. The page "Biblioteca e CEDOC" (post
-32, about 5,500 characters) contains "Segunda a sexta-feira, 9h às 19h", and
-`/search?q=19h` returns it, so the document is in the index.
-
-**The calls.** `GET /api/sn/educacao/answer?q=Até que horas abre a biblioteca?` and
-`?q=Qual o horário de funcionamento da biblioteca da Educacao?` both answer "essa
-informação não está disponível" with `sourceCount: 0`. A question about a short event
-page gets seven sources.
-
-**What already exists.** Ingestion chunks long bodies (`TurRagUtils.splitText`) and
-T1294 tops a vector pass under 3 documents up with the site's first 5 lexical hits
-(`TurSNGenAi.withLexicalRecall`). `sourceCount: 0` means both came back empty. Suspects:
-the page has no chunks in the collection (embedding failed or `filterModeratedChunks`
-dropped them); the free-text query for the whole question misses the page in the top 5
-(the probe was `q=19h`); a confinement filter empties the set.
-
-**What shipped.** The judge reads a long page's chunks whole (7425d93dfd) and the trace
-reports what each pass returned (8b21481b4d). **Left:** an IT with a 5,500-character
-page and a question about one sentence expects it as a source. A re-run showing
-`lexicalHits > 0` with `lexicalDocuments 0` is T1478's fence.
-
-**Consumer.** FI148 shipped with the long page answering; this IT keeps it so.
-
 ### CXCII.15 A topic word is not a fence on a field most documents lack (T1478)
 
 Setup: an education site whose SN site holds its pages (posts, a published
