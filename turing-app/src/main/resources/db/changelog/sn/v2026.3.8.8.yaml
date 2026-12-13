@@ -1,0 +1,36 @@
+# T1479 - a site may name the fields whose value identifies one work, and the sources it
+# prefers, so that results sharing that value fold into one. Null, as on every existing
+# site, folds nothing.
+databaseChangeLog:
+  - changeSet:
+      id: v2026.3.8.8-sn-site-fold-key-fields
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: sn_site
+                columnName: foldKeyFields
+      changes:
+        - addColumn:
+            tableName: sn_site
+            columns:
+              - column:
+                  name: foldKeyFields
+                  type: varchar(500)
+  - changeSet:
+      id: v2026.3.8.8-sn-site-fold-source-order
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: sn_site
+                columnName: foldSourceOrder
+      changes:
+        - addColumn:
+            tableName: sn_site
+            columns:
+              - column:
+                  name: foldSourceOrder
+                  type: varchar(500)

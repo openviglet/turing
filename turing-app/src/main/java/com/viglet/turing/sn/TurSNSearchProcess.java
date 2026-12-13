@@ -272,6 +272,7 @@ public class TurSNSearchProcess {
                 }
                 applyHybridRanking(context, snap, turSEResults, requested);
                 attachDuplicateClusters(context, snap, plugin, turSEResults);
+                foldByKey(context, snap, turSEResults);
                 return pipelineObservation.record(TurMeterNames.STAGE_SEARCH_RESPONSE,
                                 () -> searchResponse(context, snap, plugin, turSEResults, recorded));
         }
@@ -689,6 +690,32 @@ public class TurSNSearchProcess {
                 // T1453 — queryContext.responseTime counts the clustering, as it does the hybrid stage.
                 turSEResults.setElapsedTime(turSEResults.getElapsedTime()
                                 + (System.nanoTime() - start) / 1_000_000);
+        }
+
+        /**
+         * T1479 — when the site names key fields, the results on the page that share
+         * a key value fold into one (see {@link TurSNKeyFold}), the others riding in
+         * its {@code duplicateCluster}. A grouped response is left as is: its groups
+         * are pages of their own. A key fold replaces a T390 cluster on its head,
+         * since declared identity outranks a similarity guess. {@code numFound}
+         * drops by the results folded away, so the count matches what the page shows.
+         */
+        static void foldByKey(TurSNSiteSearchContext context, TurSNSiteSearchSnapshot snap,
+                        TurSEResults turSEResults) {
+                List<String> keyFields = TurSNKeyFold.parseList(snap.site().getFoldKeyFields());
+                if (keyFields.isEmpty() || CollectionUtils.isEmpty(turSEResults.getResults())
+                                || TurSEPaging.hasGroup(context.getTurSEParameters())) {
+                        return;
+                }
+                List<TurSEResult> page = turSEResults.getResults();
+                List<TurSEResult> folded = TurSNKeyFold.fold(page, keyFields,
+                                TurSNKeyFold.parseList(snap.site().getFoldSourceOrder()));
+                int removed = page.size() - folded.size();
+                if (removed > 0) {
+                        turSEResults.setResults(new ArrayList<>(folded));
+                        turSEResults.setNumFound(Math.max(folded.size(),
+                                        turSEResults.getNumFound() - removed));
+                }
         }
 
         public List<Object> searchList(TurSNSiteSearchContext context) {

@@ -372,6 +372,57 @@ export const SNSiteBehaviorForm: React.FC<Props> = ({ value, isNew, baseRoute = 
               </FormItemTwoColumns>
             )}
           />
+          {/* T1479 — results naming one work through a key field fold into one */}
+          <FormField
+            control={form.control}
+            name="foldKeyFields"
+            render={({ field }) => (
+              <FormItemTwoColumns>
+                <FormItemTwoColumns.Left>
+                  <FormItemTwoColumns.Label>{t("forms.snBehavior.foldKeyFields")}</FormItemTwoColumns.Label>
+                  <FormItemTwoColumns.Description>
+                    {t("forms.snBehavior.foldKeyFieldsDesc")}
+                  </FormItemTwoColumns.Description>
+                </FormItemTwoColumns.Left>
+                <FormItemTwoColumns.Right>
+                  <FormControl>
+                    <Input
+                      className="max-w-xs font-mono text-sm"
+                      placeholder="work_id, url"
+                      type="text"
+                      value={field.value ?? ""}
+                      onChange={(event) => field.onChange(event.target.value.trim() || null)}
+                    />
+                  </FormControl>
+                </FormItemTwoColumns.Right>
+              </FormItemTwoColumns>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="foldSourceOrder"
+            render={({ field }) => (
+              <FormItemTwoColumns>
+                <FormItemTwoColumns.Left>
+                  <FormItemTwoColumns.Label>{t("forms.snBehavior.foldSourceOrder")}</FormItemTwoColumns.Label>
+                  <FormItemTwoColumns.Description>
+                    {t("forms.snBehavior.foldSourceOrderDesc")}
+                  </FormItemTwoColumns.Description>
+                </FormItemTwoColumns.Left>
+                <FormItemTwoColumns.Right>
+                  <FormControl>
+                    <Input
+                      className="max-w-xs font-mono text-sm"
+                      placeholder="repository, projects"
+                      type="text"
+                      value={field.value ?? ""}
+                      onChange={(event) => field.onChange(event.target.value.trim() || null)}
+                    />
+                  </FormControl>
+                </FormItemTwoColumns.Right>
+              </FormItemTwoColumns>
+            )}
+          />
         </SNFormSection>
 
         {/* Facets */}

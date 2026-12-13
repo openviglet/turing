@@ -345,6 +345,9 @@ public class TurSNSiteImport {
 		if (turSNSiteExchange.getFillFacetLabelsOnImport() != null) {
 			turSNSite.setFillFacetLabelsOnImport(turSNSiteExchange.getFillFacetLabelsOnImport());
 		}
+		// T1479 — null means "fold nothing", the default, so it is copied as is.
+		turSNSite.setFoldKeyFields(turSNSiteExchange.getFoldKeyFields());
+		turSNSite.setFoldSourceOrder(turSNSiteExchange.getFoldSourceOrder());
 		// T1329 — null on purpose means "follow the deployment", so it is copied as is.
 		turSNSite.setMetricsMaskPersonalData(turSNSiteExchange.getMetricsMaskPersonalData());
 		// T1330 — an unknown zone in an export is left out rather than failing the import.

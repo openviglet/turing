@@ -1067,6 +1067,72 @@ class TurSNSearchProcessTest {
                                 org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.anyInt());
         }
 
+        /** T1479 — a site folding by {@code work_id,url}, with the repository preferred. */
+        private com.viglet.turing.commons.sn.bean.TurSNSiteSearchBean foldSearch(String foldKeyFields) {
+                TurSearchEnginePlugin plugin = org.mockito.Mockito.mock(TurSearchEnginePlugin.class);
+                TurSNSite site = site("site-id", "site");
+                site.setFoldKeyFields(foldKeyFields);
+                site.setFoldSourceOrder("repository");
+                when(snapshotService.getSnapshot("site", Locale.US)).thenReturn(Optional.of(
+                                snapshot(site, Locale.US, List.of(), Map.of(),
+                                                List.of(snLocale("loc-en", Locale.US, 0)))));
+                when(searchEnginePluginFactory.getPlugin("solr")).thenReturn(plugin);
+                String handle = "https://repo.example.org/handle/1/147";
+                when(plugin.retrieveSearchResults(any())).thenReturn(Optional.of(TurSEResults.builder()
+                                .results(List.of(
+                                                TurSEResult.builder().fields(Map.of("id", "page-1",
+                                                                "source_apps", "projects", "work_id", handle,
+                                                                "url", "https://projects.example.org/report")).build(),
+                                                TurSEResult.builder().fields(Map.of("id", "item-147",
+                                                                "source_apps", "repository", "url", handle)).build(),
+                                                TurSEResult.builder().fields(Map.of("id", "other",
+                                                                "source_apps", "projects")).build()))
+                                .numFound(3).currentPage(1).pageCount(1).limit(10).build()));
+                return process(false).search(searchContext("report", 1, List.of()));
+        }
+
+        @Test
+        void testAFoldKeyFoldsThePageAndCountsTheWorkOnce() {
+                var bean = foldSearch("work_id, url");
+
+                assertThat(bean.getResults().getDocument()).hasSize(2);
+                var head = bean.getResults().getDocument().get(0);
+                assertThat(head.getDuplicateCluster().canonicalId()).isEqualTo("item-147");
+                assertThat(head.getDuplicateCluster().members())
+                                .extracting(com.viglet.turing.commons.sn.bean.TurSNDuplicateClusterMember::id)
+                                .containsExactly("item-147", "page-1");
+                assertThat(bean.getQueryContext().getCount()).isEqualTo(2);
+        }
+
+        @Test
+        void testWithoutAFoldKeyThePageIsUnchanged() {
+                var bean = foldSearch(null);
+
+                assertThat(bean.getResults().getDocument()).hasSize(3);
+                assertThat(bean.getResults().getDocument())
+                                .allMatch(document -> document.getDuplicateCluster() == null);
+                assertThat(bean.getQueryContext().getCount()).isEqualTo(3);
+        }
+
+        @Test
+        void testAGroupedSearchIsNotFolded() {
+                TurSNSite site = site("site-id", "site");
+                site.setFoldKeyFields("url");
+                TurSNSiteSearchContext context = searchContext("report", 1, List.of());
+                context.getTurSEParameters().setGroup("type");
+                TurSEResults results = TurSEResults.builder()
+                                .results(new java.util.ArrayList<>(List.of(
+                                                TurSEResult.builder().fields(Map.of("id", "a", "url", "u")).build(),
+                                                TurSEResult.builder().fields(Map.of("id", "b", "url", "u")).build())))
+                                .numFound(2).build();
+
+                TurSNSearchProcess.foldByKey(context, snapshot(site, Locale.US, List.of(), Map.of(),
+                                List.of(snLocale("loc-en", Locale.US, 0))), results);
+
+                assertThat(results.getResults()).hasSize(2);
+                assertThat(results.getNumFound()).isEqualTo(2);
+        }
+
         /**
          * T1454 — a hybrid site with a candidate window of 20 over 30 keyword results
          * d00..d29; the engine answers the page it is asked for, and fusion reverses

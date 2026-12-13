@@ -170,6 +170,30 @@ is not complete. Empty, filters
 use the server's time zone and answers keep the dates in UTC. A connector can set it from
 its manifest's `timeZone`.
 
+### Fold results by key
+
+One work can be indexed twice in a site that brings several sources together: a report
+published as a page on a projects site and deposited in a repository, both naming the
+repository's permanent URL. **Fold results by key** (in the same section, empty by
+default) lists the fields that name a work, comma-separated and in order, such as
+`work_id, url`. A result's key is the first of those fields that has a value, so a page
+that stores the repository URL in `work_id` meets the repository item whose `url` is that
+URL.
+
+Results on the same page that share a key fold into one:
+
+- The result from the first source listed in **Preferred sources** (`source_apps` values,
+  comma-separated) is shown. With no preferred source among them, the better-ranked one is.
+- It takes the place of the best-ranked copy, so folding never moves a work down the page.
+- The copies are listed in its `duplicateCluster`, itself first, with their `id`, `title`,
+  `url` and `source`, and a null `similarity`: the same field [duplicate
+  clustering](/docs/manifest/#duplicate-clustering) fills, so a client that shows one shows the
+  other. A key fold replaces a similarity cluster on the result it heads.
+- The response's count drops by the copies folded away.
+
+A result with no value in any key field is never folded. Copies on different pages stay
+apart, facet counts still count each copy, and a grouped search (`group=`) is not folded.
+
 ### Facets
 
 | Setting | Description |

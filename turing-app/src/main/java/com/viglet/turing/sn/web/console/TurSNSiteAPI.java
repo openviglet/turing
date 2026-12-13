@@ -190,6 +190,8 @@ public class TurSNSiteAPI {
             turSNSiteEdit.setRelaxNoResults(turSNSite.getRelaxNoResults());
             turSNSiteEdit.setAutocompleteTopTerms(turSNSite.getAutocompleteTopTerms());
             turSNSiteEdit.setFillFacetLabelsOnImport(turSNSite.getFillFacetLabelsOnImport());
+            turSNSiteEdit.setFoldKeyFields(turSNSite.getFoldKeyFields());
+            turSNSiteEdit.setFoldSourceOrder(turSNSite.getFoldSourceOrder());
             turSNSiteEdit.setMetricsMaskPersonalData(turSNSite.getMetricsMaskPersonalData());
             turSNSiteEdit.setTimeZone(com.viglet.turing.sn.nl.TurSiteTimeZone.validated(turSNSite.getTimeZone()));
             turSNSiteEdit.setExactMatchField(turSNSite.getExactMatchField());

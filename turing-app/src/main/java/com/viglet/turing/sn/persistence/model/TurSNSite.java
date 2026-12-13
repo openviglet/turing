@@ -187,6 +187,21 @@ public class TurSNSite extends TurAuditable<String> implements Serializable {
 	private Integer fillFacetLabelsOnImport = 0;
 
 	/**
+	 * T1479 — the fields whose value names one work, comma-separated and in
+	 * order ({@code work_id,url}): results on a page that share the first
+	 * non-blank one fold into one. {@code null} or blank folds nothing.
+	 */
+	@Column(name = "foldKeyFields", length = 500)
+	private String foldKeyFields;
+
+	/**
+	 * T1479 — the {@code source_apps} values a fold prefers as its head,
+	 * comma-separated, first wins; an unlisted source comes after them.
+	 */
+	@Column(name = "foldSourceOrder", length = 500)
+	private String foldSourceOrder;
+
+	/**
 	 * T1329 — whether personal data (an e-mail, a CPF or CNPJ, a long digit run) is
 	 * masked in this site's stored search terms: {@code 1} masks, {@code 0} keeps the
 	 * term as typed (a bookstore's ISBN searches), {@code null} follows

@@ -26,7 +26,7 @@
 
 ## Block DJ — One work from several sources is one search result
 
-- 📋 **T1479** (deps: —) **The same work indexed from two sources comes back as two results, though both carry the same key field** — Two results for one work split the click and never say which one is the citable reference. → §CCII.1
+- ⏳ **T1479** (deps: —) **The same work indexed from two sources comes back as two results, though both carry the same key field** — Index the key into one field and collapse on it in Solr and Elasticsearch; fold chat sources by the key; render the copies in the WordPress block. → §CCII.1
 
 ## Done when — T1184
 
@@ -40,6 +40,19 @@
   carrying foldByThesaurus marks the field ext after provisioning, and a plugin facet
   with variants: true sends that key; a manifest without the key leaves a console-marked
   field as it is.
+
+## Done when — T1479
+
+- **Solr and Elasticsearch collapse on one indexed fold key** The key list is resolved
+  at index time into one keyword field; Solr collapses with expand and Elasticsearch
+  with collapse, so copies on later pages fold too. Tests show facets count a work once
+  on Solr and say they do not on Elasticsearch.
+- **Chat sources fold by the key before the URL** TurRagSource.dedupeByDocument groups
+  by the site's fold key first, so a chat answer cites one work once; a test covers two
+  sources sharing a key with different URLs.
+- **The WordPress block shows the folded copies under the card** The search block and
+  overlay render each duplicateCluster member after the first as "also on <site label>"
+  with its link, in the script and the server-drawn first page.
 
 ## Non-goals (do NOT add as tasks)
 

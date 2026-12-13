@@ -46,7 +46,8 @@ public class TurSEResult {
 	/**
 	 * T390 / §XX.10 — optional cluster of near-identical documents (the same
 	 * real-world entity from many sources) attached inline on hybrid sites with
-	 * MoreLikeThis enabled. {@code null} when the result has no duplicate.
+	 * duplicate clustering on, or (T1479) the results a key fold put under this
+	 * one. {@code null} when the result has no duplicate.
 	 */
 	private TurSNDuplicateCluster duplicateCluster;
 

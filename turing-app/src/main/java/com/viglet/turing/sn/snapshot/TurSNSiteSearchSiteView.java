@@ -74,6 +74,8 @@ public record TurSNSiteSearchSiteView(
         Integer autocompleteTopTerms, Integer metricsMaskPersonalData, String timeZone,
         // T1475 — whether an import fills the facet labels an existing field lacks.
         Integer fillFacetLabelsOnImport,
+        // T1479 — the fields that name one work, and the sources a fold prefers.
+        String foldKeyFields, String foldSourceOrder,
         // T1353 — the T1319 lock version: without it the rebuilt site reads as unsaved,
         // and Hibernate refuses it as a query parameter (every search answered 500).
         Long version,
@@ -110,6 +112,7 @@ public record TurSNSiteSearchSiteView(
                 site.getApiAuthMode(), site.getRelaxNoResults(), site.getAutocompleteTopTerms(),
                 site.getMetricsMaskPersonalData(), site.getTimeZone(),
                 site.getFillFacetLabelsOnImport(),
+                site.getFoldKeyFields(), site.getFoldSourceOrder(),
                 site.getVersion(),
                 genAi == null ? null : genAi.getId(),
                 genAi == null ? null : genAi.getKnowledgeBaseMode(),
@@ -169,6 +172,8 @@ public record TurSNSiteSearchSiteView(
         site.setAutocompleteTopTerms(autocompleteTopTerms);
         site.setMetricsMaskPersonalData(metricsMaskPersonalData);
         site.setFillFacetLabelsOnImport(fillFacetLabelsOnImport);
+        site.setFoldKeyFields(foldKeyFields);
+        site.setFoldSourceOrder(foldSourceOrder);
         site.setTimeZone(timeZone);
         site.setVersion(version);
         site.setTurSNSiteGenAi(genAiOrNull());

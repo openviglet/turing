@@ -97,8 +97,10 @@ export interface TurDocument {
   metadata: TurDocumentMetadata[];
   /**
    * T390 — cluster of near-identical documents (the same real-world entity from
-   * many sources). Present only on hybrid sites with MoreLikeThis enabled and
-   * when this result actually has a duplicate; absent otherwise.
+   * many sources). Present when this result actually has a duplicate: on hybrid
+   * sites with duplicate clustering on, and (T1479) on sites that fold by a key
+   * field, where the members are the folded results, this one first, each with a
+   * null `similarity`. Absent otherwise.
    */
   duplicateCluster?: TurDuplicateCluster;
 }

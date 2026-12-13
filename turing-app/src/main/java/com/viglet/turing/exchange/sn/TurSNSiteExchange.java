@@ -57,6 +57,8 @@ public class TurSNSiteExchange {
 	private Integer relaxNoResults;
 	private Integer autocompleteTopTerms;
 	private Integer fillFacetLabelsOnImport;
+	private String foldKeyFields;
+	private String foldSourceOrder;
 	private Integer metricsMaskPersonalData;
 	private String timeZone;
 	private Integer exactMatch;
@@ -121,6 +123,8 @@ public class TurSNSiteExchange {
 		this.setRelaxNoResults(turSNSite.getRelaxNoResults());
 		this.setAutocompleteTopTerms(turSNSite.getAutocompleteTopTerms());
 		this.setFillFacetLabelsOnImport(turSNSite.getFillFacetLabelsOnImport());
+		this.setFoldKeyFields(turSNSite.getFoldKeyFields());
+		this.setFoldSourceOrder(turSNSite.getFoldSourceOrder());
 		this.setMetricsMaskPersonalData(turSNSite.getMetricsMaskPersonalData());
 		this.setTimeZone(turSNSite.getTimeZone());
 		this.setExactMatch(turSNSite.getExactMatch());
