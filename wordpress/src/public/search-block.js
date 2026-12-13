@@ -34,6 +34,7 @@ import {
 	isQuestion,
 	isScopeFilter,
 	originOf,
+	alsoIn,
 	postIdOf,
 	renderMarkdown,
 	reportAiPaused,
@@ -2303,6 +2304,8 @@ function card( d, position ) {
 	const valid = d.date || when ? ! isNaN( at ) : false;
 	const title = plain( d.title ) || d.url;
 	const url = siteUrl( d.url, fields.id );
+	// The other copies of one work, where the SN site folds by key (Turing T1479).
+	const copies = alsoIn( d.raw?.duplicateCluster, fields.id );
 	return {
 		id: String( fields.id ?? '' ),
 		position,
@@ -2329,6 +2332,8 @@ function card( d, position ) {
 		hasFields: lines.length > 0,
 		// The sibling site a result comes from (D303), shown as its origin badge.
 		origin: originOf( fields.id ),
+		alsoIn: copies,
+		hasAlsoIn: copies.length > 0,
 		...product( fields, title ),
 	};
 }

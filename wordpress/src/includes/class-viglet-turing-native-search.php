@@ -348,6 +348,8 @@ class Viglet_Turing_Native_Search {
 						// Asking too often in a short time: try again shortly (Turing T1424).
 						'rateLimited' => Viglet_Turing_AI_Quota::visitor_rate_limited(),
 						'preview'     => __( 'Preview', 'viglet-turing-search' ),
+						/* translators: %s: the sites the same work is also on, e.g. "Repository, News". */
+						'alsoOn'      => __( 'Also on %s', 'viglet-turing-search' ),
 						/* translators: %s: a type's name, e.g. "Events". */
 						'seeAll'      => __( 'See all %s', 'viglet-turing-search' ),
 						'recent'      => __( 'Recent searches', 'viglet-turing-search' ),
@@ -782,10 +784,10 @@ class Viglet_Turing_Native_Search {
 				$indexer->site_key()
 			);
 
-			$date      = self::card_override( $fields, $looks['date'] ) ?? $fields['publication_date'] ?? $field( $fields, 'date', 'publication_date' );
-			$timestamp = is_numeric( $date ) ? (int) ( $date / 1000 ) : ( $date ? strtotime( (string) $date ) : false );
-			$parts     = wp_parse_url( $url );
-			$result    = array(
+			$date                = self::card_override( $fields, $looks['date'] ) ?? $fields['publication_date'] ?? $field( $fields, 'date', 'publication_date' );
+			$timestamp           = is_numeric( $date ) ? (int) ( $date / 1000 ) : ( $date ? strtotime( (string) $date ) : false );
+			$parts               = wp_parse_url( $url );
+			$result              = array(
 				'id'          => (string) ( $fields['id'] ?? '' ),
 				'position'    => $offset + $i + 1,
 				'url'         => $url,
@@ -806,7 +808,10 @@ class Viglet_Turing_Native_Search {
 				'price'       => '',
 				// The site a sibling's result comes from (D303), as search-block.js's card() names it.
 				'origin'      => (string) ( $indexer->sibling_of( (string) ( $fields['id'] ?? '' ) )['label'] ?? '' ),
+				// The other copies of one work (Turing T1479), as search.js's alsoIn() lists them.
+				'alsoIn'      => self::also_in( (array) ( $document['duplicateCluster'] ?? array() ), (string) ( $fields['id'] ?? '' ), $indexer ),
 			);
+			$result['hasAlsoIn'] = array() !== $result['alsoIn'];
 			// A product's price row, as search-block.js's product() draws it (D173).
 			if ( $shop && is_numeric( $fields['price'] ?? null ) ) {
 				$price   = (float) $fields['price'];
@@ -876,6 +881,42 @@ class Viglet_Turing_Native_Search {
 				)
 			),
 		);
+	}
+
+	/**
+	 * The other copies of one work a result stands for (Turing T1479), as search.js's alsoIn()
+	 * lists them: the members of its `duplicateCluster` other than itself, each with its link
+	 * and the site it is on (the site its id names, else its `source`, else its host).
+	 *
+	 * @param array                 $cluster The result's `duplicateCluster`.
+	 * @param string                $own_id  The result's own document id.
+	 * @param Viglet_Turing_Indexer $indexer The site's indexer, which names the sites.
+	 * @return array<int, array{key: string, url: string, label: string}>
+	 */
+	public static function also_in( array $cluster, string $own_id, Viglet_Turing_Indexer $indexer ): array {
+		if ( empty( $cluster['duplicate'] ) || ! is_array( $cluster['members'] ?? null ) ) {
+			return array();
+		}
+		$copies = array();
+		foreach ( $cluster['members'] as $member ) {
+			$member = (array) $member;
+			$id     = (string) ( $member['id'] ?? '' );
+			$url    = (string) ( $member['url'] ?? '' );
+			if ( '' === $url || $id === $own_id ) {
+				continue;
+			}
+			$key      = str_contains( $id, ':' ) ? strstr( $id, ':', true ) : '';
+			$label    = '' !== $key ? $indexer->site_label( $key ) : '';
+			$label    = '' !== $label ? $label : (string) ( $member['source'] ?? '' );
+			$label    = '' !== $label ? $label : (string) wp_parse_url( $url, PHP_URL_HOST );
+			$copies[] = array(
+				'key'   => '' !== $id ? $id : $url,
+				'url'   => self::local_card( $url, '', $id, $indexer->site_key() )[0],
+				'label' => '' !== $label ? $label : $url,
+			);
+		}
+
+		return $copies;
 	}
 
 	/**

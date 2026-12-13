@@ -157,6 +157,12 @@ page has a block showing an answer, the immersive instant search's answer and th
 assistant** offer **Go deeper** too: it opens that page with the research of the question.
 This needs Viglet Turing 2026.3.8 or later, which sends the decline.
 
+**One work from several sources.** On a site that [folds results by
+key](/docs/semantic-navigation/#fold-results-by-key), a result that stands for a work indexed
+by several sources shows **Also on** under its card, with a link to each other copy, named by
+its site's label, else its source, else its host. The instant search adds the same "Also on"
+to the result's line. A result with no other copy shows nothing.
+
 **Placeholder** sets the box's hint, and **Button text** the words on its button. The button
 says "Search" by default, as a verb, so it reads "Buscar" in Portuguese.
 

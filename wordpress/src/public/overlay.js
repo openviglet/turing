@@ -24,6 +24,7 @@ import {
 	isRateLimited,
 	isQuestion,
 	originOf,
+	alsoIn,
 	reportAiPaused,
 	siteImage,
 	siteUrl,
@@ -97,19 +98,27 @@ const plurals = new Intl.PluralRules(
 /**
  * A result's site when it is a sibling's (D303), date and first card field (D305), as one
  * line: the same date the search block's card shows (the type's card date field, else the
- * publication date).
+ * publication date), and the sites the same work is also on (Turing T1479).
  *
- * @param {Object} fields The document's fields.
+ * @param {Object}           fields  The document's fields.
+ * @param {Object|undefined} cluster The result's `duplicateCluster`.
  */
-function meta( fields ) {
+function meta( fields, cluster ) {
 	const when = cardWhen( fields );
 	const at = when ? new Date( when ) : null;
 	const first = cardLines( fields )[ 0 ];
+	const copies = alsoIn( cluster, fields.id );
 	return [
 		// The sibling site a result comes from (D303).
 		originOf( fields.id ),
 		at && ! isNaN( at ) ? formatCardDate( at ) : '',
 		first ? `${ first.label }: ${ first.value }` : '',
+		copies.length && labels.alsoOn
+			? labels.alsoOn.replace(
+					'%s',
+					copies.map( ( copy ) => copy.label ).join( ', ' )
+			  )
+			: '',
 	]
 		.filter( Boolean )
 		.join( ' · ' );
@@ -422,7 +431,10 @@ function render( s ) {
 				title: plainText( d.title ) || d.url,
 				// Turing T1441: the default layout names the type where the immersive one
 				// heads a group with it; the address is the link, not a line of its own.
-				meta: [ immersive ? '' : group, meta( d.raw?.fields || {} ) ]
+				meta: [
+					immersive ? '' : group,
+					meta( d.raw?.fields || {}, d.raw?.duplicateCluster ),
+				]
 					.filter( Boolean )
 					.join( ' · ' ),
 				image: siteImage( d.image, d.url, d.raw?.fields?.id ),

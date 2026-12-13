@@ -957,6 +957,76 @@ final class NativeSearchTest extends PluginTestCase {
 	}
 
 	/**
+	 * Turing T1479: a result standing for one work indexed by several sources lists the other
+	 * copies, each named by the site its id names, else its source, else its host, and never
+	 * itself; a result with no duplicate lists none.
+	 */
+	public function test_also_in_lists_the_other_copies_of_one_work_by_their_site(): void {
+		Functions\when( 'get_bloginfo' )->justReturn( 'Projects' );
+		Functions\when( 'home_url' )->justReturn( 'https://projects.example.org/' );
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
+		$indexer = new \Viglet_Turing_Indexer(
+			array(
+				'server_url'       => 'https://turing.example.org',
+				'site_name'        => 'projects',
+				'site_key'         => 'projects',
+				'search_site_keys' => 'news | News',
+			)
+		);
+		$handle  = 'https://repo.example.org/handle/1/147';
+		$cluster = array(
+			'duplicate' => true,
+			'members'   => array(
+				array(
+					'id'     => 'item-147',
+					'url'    => $handle,
+					'source' => 'Repository',
+				),
+				array(
+					'id'  => 'projects:post:7',
+					'url' => 'https://projects.example.org/report/',
+				),
+				array(
+					'id'  => 'news:post:9',
+					'url' => 'https://news.example.org/report/',
+				),
+				array(
+					'id'  => 'item-148',
+					'url' => 'https://repo.example.org/handle/1/148',
+				),
+			),
+		);
+
+		$this->assertSame(
+			array(
+				array(
+					'key'   => 'projects:post:7',
+					'url'   => 'https://projects.example.org/report/',
+					'label' => 'Projects',
+				),
+				array(
+					'key'   => 'news:post:9',
+					'url'   => 'https://news.example.org/report/',
+					'label' => 'News',
+				),
+				array(
+					'key'   => 'item-148',
+					'url'   => 'https://repo.example.org/handle/1/148',
+					'label' => 'repo.example.org',
+				),
+			),
+			Viglet_Turing_Native_Search::also_in( $cluster, 'item-147', $indexer )
+		);
+		$this->assertSame( 'Repository', Viglet_Turing_Native_Search::also_in( $cluster, 'projects:post:7', $indexer )[0]['label'] );
+		$this->assertSame( array(), Viglet_Turing_Native_Search::also_in( array(), 'item-147', $indexer ) );
+		$single = array(
+			'duplicate' => false,
+			'members'   => $cluster['members'],
+		);
+		$this->assertSame( array(), Viglet_Turing_Native_Search::also_in( $single, 'item-147', $indexer ) );
+	}
+
+	/**
 	 * D263: the crumb drops this site's domain, and keeps another site's.
 	 */
 	public function test_crumb_names_the_host_only_for_another_site(): void {

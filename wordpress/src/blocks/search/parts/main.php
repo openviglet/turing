@@ -66,6 +66,15 @@ $viglet_turing_recent = array_map(
 					<p class="viglet-turing-search__origin" hidden data-wp-bind--hidden="!context.result.origin" data-wp-text="context.result.origin"></p>
 					<h2 class="viglet-turing-search__title"><a data-wp-bind--href="context.result.url" data-wp-text="context.result.title" data-wp-on--click="actions.resultClicked" data-wp-on--auxclick="actions.resultClicked"></a></h2>
 					<p class="viglet-turing-search__crumb" data-wp-text="context.result.crumb"></p>
+					<?php
+					// The other copies of one work, where the SN site folds by key (Turing T1479).
+					?>
+					<p class="viglet-turing-search__also" hidden data-wp-bind--hidden="!context.result.hasAlsoIn">
+						<?php esc_html_e( 'Also on', 'viglet-turing-search' ); ?>
+						<template data-wp-each--copy="context.result.alsoIn" data-wp-each-key="context.copy.key">
+							<a class="viglet-turing-search__also-link" data-wp-bind--href="context.copy.url" data-wp-text="context.copy.label"></a>
+						</template>
+					</p>
 					<?php if ( $viglet_turing_show( 'showSnippet' ) ) : ?>
 						<p class="viglet-turing-search__snippet" data-wp-text="context.result.snippetText" data-wp-watch="callbacks.snippet"></p>
 					<?php endif; ?>

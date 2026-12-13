@@ -135,6 +135,41 @@ export function originOf( documentId ) {
 }
 
 /**
+ * The other copies of one work a result stands for (Turing T1479): the members of its
+ * `duplicateCluster` other than itself, each with its link and the site it is on. A site
+ * that folds by key puts the copies there, as T390's duplicate clustering does; a result
+ * with no duplicate gives none.
+ *
+ * The label is the site the copy's id names (`<site key>:…`), else its `source`, else its
+ * host.
+ *
+ * @param {Object|undefined} cluster The result's `duplicateCluster`.
+ * @param {string}           ownId   The result's own document id.
+ * @return {Array<{key: string, url: string, label: string}>} The copies, in cluster order.
+ */
+export function alsoIn( cluster, ownId ) {
+	if ( ! cluster?.duplicate || ! Array.isArray( cluster.members ) ) {
+		return [];
+	}
+	const own = String( ownId ?? '' );
+	return cluster.members
+		.filter( ( member ) => member?.url && String( member.id ) !== own )
+		.map( ( member ) => {
+			const id = String( member.id ?? '' );
+			const key = id.includes( ':' ) ? id.slice( 0, id.indexOf( ':' ) ) : '';
+			return {
+				key: id || member.url,
+				url: siteUrl( member.url, id ),
+				label:
+					siteLabel( key ) ||
+					String( member.source ?? '' ) ||
+					hostOf( member.url ) ||
+					member.url,
+			};
+		} );
+}
+
+/**
  * The parameter a search sent to a results page on another site carries: the key of the site
  * it was typed on (Turing T1410), so that page ranks this site's documents first among equals.
  */

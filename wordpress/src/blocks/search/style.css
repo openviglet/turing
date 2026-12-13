@@ -552,6 +552,19 @@
 	overflow-wrap: anywhere;
 }
 
+/* The other copies of one work (Turing T1479): "Also on" and a link to each. */
+.viglet-turing-search__also {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.5rem;
+	margin-block: 0.25rem 0;
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+}
+
+.viglet-turing-search__also[hidden] {
+	display: none;
+}
+
 /* The block's scope (D306): the context of the search, and a way out of it. */
 .viglet-turing-search__scope {
 	display: flex;
