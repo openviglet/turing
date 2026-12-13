@@ -21,6 +21,7 @@
 
 - ⏸ **T1255** (deps: T1252 ✅) **The WordPress plugin workflow's release job has never run on a real GitHub runner** — set aside (Waits on a plugin release.): Run 47445576890 ran check, admin, plugin-check and e2e green; the release job runs on the first dispatch that publishes a version. → §CLXXXII.4
 - ⏸ **T1257** (deps: T1251 ✅, T1254 ✅, T1255 ✅) **The plugin README has no video player and the release carries no video or captions** — set aside (Needs the owner's video files and GitHub web editor.): Left: the README player, via GitHub's editor, and the videos and captions on the release. → §CLXXXII.7
+- ⏸ **T1400** (deps: —) **A site in Portuguese gets the directory's plugin in English: its pt_BR strings are not on translate.wordpress.org** — set aside (Needs the owner's WordPress.org account: PTE role, .po import.): The --wporg zip drops the bundled pt_BR. → §CLXXXII.42
 
 ## Block CY — Filters from a sentence say what visitors say
 
