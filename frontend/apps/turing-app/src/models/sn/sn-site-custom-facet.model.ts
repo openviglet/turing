@@ -21,6 +21,14 @@ export interface TurSNSiteCustomFacetItem {
   rangeEndDate?: string | null;
 }
 
+/** T1481 — a generated span; `label` and `labels` take `{start}` and `{end}`. */
+export interface TurSNSiteCustomFacetSpan {
+  years?: number | null;
+  from?: number | null;
+  label?: string | null;
+  labels?: Record<string, string>;
+}
+
 export interface TurSNSiteCustomFacet {
   id?: string;
   name: string;
@@ -34,6 +42,12 @@ export interface TurSNSiteCustomFacet {
    * bucket lists the documents whose span overlaps it; "" clears it on save.
    */
   endField?: string | null;
+  /**
+   * T1481 — on a date field, one generated item every `years` years from the
+   * year `from` up to the current one. Absent keeps the facet's span on save;
+   * `{ years: null }` clears it.
+   */
+  span?: TurSNSiteCustomFacetSpan | null;
   items: TurSNSiteCustomFacetItem[];
   fieldExtId: string;
   fieldExtName?: string;

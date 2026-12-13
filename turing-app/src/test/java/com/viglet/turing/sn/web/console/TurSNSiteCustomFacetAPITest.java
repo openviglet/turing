@@ -170,6 +170,42 @@ class TurSNSiteCustomFacetAPITest {
         });
     }
 
+    /** T1481 — a span on a DATE field is stored and read back; one on another type is refused. */
+    @Test
+    void shouldStoreASpanOnADateFieldAndRefuseOneOnAnotherType() {
+        TurSNSite site = site("site-1");
+        TurSNSiteFieldExt published = fieldExt("field-1", "publishedAt", TurSEFieldType.DATE, site, Set.of());
+        TurSNSiteFieldExt salary = fieldExt("field-2", "salary", TurSEFieldType.INT, site, Set.of());
+        lenient().when(turSNSiteRepository.findById("site-1")).thenReturn(Optional.of(site));
+        lenient().when(turSNSiteFieldExtRepository.findByTurSNSite(any(Sort.class), eq(site)))
+                .thenReturn(List.of(published, salary));
+        lenient().when(turSNSiteFieldExtRepository.findById("field-1")).thenReturn(Optional.of(published));
+        lenient().when(turSNSiteFieldExtRepository.findById("field-2")).thenReturn(Optional.of(salary));
+        lenient().when(turSNSiteFieldExtRepository.save(any(TurSNSiteFieldExt.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(turSNSiteCustomFacetRepository.findByFieldExtsWithDetails(any())).thenReturn(List.of());
+
+        TurSNSiteCustomFacetAPI.TurSNSiteCustomFacetSpanDto span = new TurSNSiteCustomFacetAPI.TurSNSiteCustomFacetSpanDto();
+        span.setYears(10);
+        span.setFrom(1950);
+        span.setLabels(java.util.Map.of("pt_BR", "anos {start}"));
+        TurSNSiteCustomFacetAPI.TurSNSiteCustomFacetDto payload = new TurSNSiteCustomFacetAPI.TurSNSiteCustomFacetDto();
+        payload.setFieldExtId("field-1");
+        payload.setName("decade");
+        payload.setSpan(span);
+
+        TurSNSiteCustomFacetAPI.TurSNSiteCustomFacetSpanDto stored = api.create("site-1", payload).getSpan();
+        assertThat(stored.getYears()).isEqualTo(10);
+        assertThat(stored.getFrom()).isEqualTo(1950);
+        assertThat(stored.getLabels()).containsEntry("pt_BR", "anos {start}");
+
+        payload.setFieldExtId("field-2");
+        assertThatThrownBy(() -> api.create("site-1", payload))
+                .isInstanceOf(ResponseStatusException.class)
+                .extracting("statusCode")
+                .isEqualTo(BAD_REQUEST);
+    }
+
     /** T1224 — an end field of the facet's type is stored; one of another type is refused. */
     @Test
     void shouldStoreAnEndFieldOfTheSameTypeAndRefuseAnother() {

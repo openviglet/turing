@@ -2454,30 +2454,6 @@ module boundaries files here.
 
 ## CCIII Date facets a visitor reads
 
-### CCIII.1 Decades as a generated custom facet (T1481)
-
-**Where it happened.** An education site (the consumer's FI165) indexes nearly a century
-of documents with `publication_date` and wants "Decade" as a search facet, so a visitor
-narrows to the 1950s in one click.
-
-**What Turing has.** Custom facets (T1310, T1232, T1224): a field's labelled range items
-with translated labels, counted, filtered as `<name>:<label>` and drilled down on Solr,
-Elasticsearch and Lucene alike, and declarable in the field manifest. A decade facet
-works today as one item per decade. What it lacks is generation: every item is typed by
-hand, and a new decade gets no item until someone adds it.
-
-The date range facet (`TurSNSiteFacetRangeEnum` DAY/MONTH/YEAR) is not the seam for
-this: only `TurSolrQueryBuilder.addFacetRange` reads it, so a `DECADE` value there would
-count on Solr alone (T1482).
-
-**What Turing should do.**
-- A custom facet may declare a generated span: a step in years (10 for decades), a start year and a label pattern per locale (`{start}s`, pt-BR `anos {start}`), expanded into ordinary items up to the current year, so the existing custom facet path serves all three engines.
-- Items sort chronologically; a declared item with the same label wins. The manifest and the console accept the span.
-
-**Test.** A site with documents in three decades returns those three items with the
-right counts on each engine; selecting one filters to that span; a year past the last
-item's decade gains an item without a config change.
-
 ### CCIII.2 A date range facet on every engine (T1482)
 
 **What happens.** A date field's facet range (`TurSNSiteFacetRangeEnum` DAY, MONTH or

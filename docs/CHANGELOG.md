@@ -2043,3 +2043,4 @@
 
 ## Block DK — Date facets a visitor reads
 
+- **T1481** — A custom facet's span generates one item every N years on a DATE field up to the current year, on Solr, Lucene and Elasticsearch, from the console, manifest and Java SDK.

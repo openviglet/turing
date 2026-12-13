@@ -220,6 +220,25 @@ export const SNSiteCustomFacetForm: React.FC<Props> = ({ snSiteId, value, isNew,
     );
   }
 
+  /**
+   * T1481 — the span to save: on a date field with a step, the step, the start
+   * year and the label pattern (the per-locale patterns kept as loaded); anything
+   * else clears it.
+   */
+  function spanPayload(customFacet: TurSNSiteCustomFacet) {
+    const years = Number(customFacet.span?.years);
+    const from = Number(customFacet.span?.from);
+    if (!dateField || !Number.isInteger(years) || years < 1) {
+      return { years: null };
+    }
+    return {
+      years,
+      from: Number.isInteger(from) && from > 0 ? from : null,
+      label: customFacet.span?.label?.trim() || null,
+      labels: customFacet.span?.labels ?? {},
+    };
+  }
+
   async function onSubmit(customFacet: TurSNSiteCustomFacet) {
     if (!FACET_NAME_PATTERN.test(customFacet.name ?? "")) {
       toast.error(t("forms.snCustomFacet.facetNameInvalid"));
@@ -259,6 +278,7 @@ export const SNSiteCustomFacetForm: React.FC<Props> = ({ snSiteId, value, isNew,
           return labelsMap;
         }, {}),
       items: normalizeItems(customFacet.items ?? [], selectedFieldType),
+      span: spanPayload(customFacet),
     };
 
     try {
@@ -484,6 +504,94 @@ export const SNSiteCustomFacetForm: React.FC<Props> = ({ snSiteId, value, isNew,
                     </FormItemTwoColumns>
                   )}
                 />
+              )}
+              {/* T1481: decades (or any step in years) generated up to the current year. */}
+              {dateField && (
+                <>
+                  <FormField
+                    control={control}
+                    name="span.years"
+                    render={({ field }) => (
+                      <FormItemTwoColumns>
+                        <FormItemTwoColumns.Left>
+                          <FormItemTwoColumns.Label>
+                            {t("forms.snCustomFacet.spanYears")}
+                          </FormItemTwoColumns.Label>
+                          <FormItemTwoColumns.Description>
+                            {t("forms.snCustomFacet.spanYearsDesc")}
+                          </FormItemTwoColumns.Description>
+                        </FormItemTwoColumns.Left>
+                        <FormItemTwoColumns.Right>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min={1}
+                              placeholder="10"
+                              value={field.value ?? ""}
+                              onChange={(event) => field.onChange(event.target.value === "" ? null : event.target.value)}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItemTwoColumns.Right>
+                      </FormItemTwoColumns>
+                    )}
+                  />
+                  <FormField
+                    control={control}
+                    name="span.from"
+                    render={({ field }) => (
+                      <FormItemTwoColumns>
+                        <FormItemTwoColumns.Left>
+                          <FormItemTwoColumns.Label>
+                            {t("forms.snCustomFacet.spanFrom")}
+                          </FormItemTwoColumns.Label>
+                          <FormItemTwoColumns.Description>
+                            {t("forms.snCustomFacet.spanFromDesc")}
+                          </FormItemTwoColumns.Description>
+                        </FormItemTwoColumns.Left>
+                        <FormItemTwoColumns.Right>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min={1}
+                              placeholder="1950"
+                              value={field.value ?? ""}
+                              onChange={(event) => field.onChange(event.target.value === "" ? null : event.target.value)}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItemTwoColumns.Right>
+                      </FormItemTwoColumns>
+                    )}
+                  />
+                  <FormField
+                    control={control}
+                    name="span.label"
+                    render={({ field }) => (
+                      <FormItemTwoColumns>
+                        <FormItemTwoColumns.Left>
+                          <FormItemTwoColumns.Label>
+                            {t("forms.snCustomFacet.spanLabel")}
+                          </FormItemTwoColumns.Label>
+                          <FormItemTwoColumns.Description>
+                            {t("forms.snCustomFacet.spanLabelDesc")}
+                          </FormItemTwoColumns.Description>
+                        </FormItemTwoColumns.Left>
+                        <FormItemTwoColumns.Right>
+                          <FormControl>
+                            <Input
+                              type="text"
+                              placeholder="{start}s"
+                              value={field.value ?? ""}
+                              onChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItemTwoColumns.Right>
+                      </FormItemTwoColumns>
+                    )}
+                  />
+                </>
               )}
               <div className="space-y-6">
                 <FormField

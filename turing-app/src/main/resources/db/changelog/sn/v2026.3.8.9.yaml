@@ -1,0 +1,64 @@
+# T1481 - a custom facet on a date field may generate its items: one every span_years years
+# from span_from up to the current year, labelled by a pattern ({start}, {end}) with a
+# pattern per locale. Null, as on every existing facet, generates nothing.
+databaseChangeLog:
+  - changeSet:
+      id: v2026.3.8.9-sn-site-custom-facet-span
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: sn_site_custom_facet
+                columnName: span_years
+      changes:
+        - addColumn:
+            tableName: sn_site_custom_facet
+            columns:
+              - column:
+                  name: span_years
+                  type: int
+              - column:
+                  name: span_from
+                  type: int
+              - column:
+                  name: span_label
+                  type: varchar(255)
+  - changeSet:
+      id: v2026.3.8.9-sn-site-custom-facet-span-label
+      author: turing
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: sn_site_custom_facet_span_label
+      changes:
+        - createTable:
+            tableName: sn_site_custom_facet_span_label
+            columns:
+              - column:
+                  name: custom_facet_id
+                  type: varchar(255)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_sn_site_custom_facet_span_label
+                    nullable: false
+              - column:
+                  name: locale
+                  type: varchar(20)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_sn_site_custom_facet_span_label
+                    nullable: false
+              - column:
+                  name: label
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: sn_site_custom_facet_span_label
+            baseColumnNames: custom_facet_id
+            constraintName: fk_sn_site_custom_facet_span_label_custom_facet
+            referencedTableName: sn_site_custom_facet
+            referencedColumnNames: id
+            onDelete: CASCADE

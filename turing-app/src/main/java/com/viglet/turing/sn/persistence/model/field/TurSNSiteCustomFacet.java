@@ -104,6 +104,35 @@ public class TurSNSiteCustomFacet implements Serializable {
     @Column(name = "end_field", length = 255)
     private String endField;
 
+    /**
+     * T1481 — on a DATE field, the facet also has one generated item every this
+     * many years ({@code 10} for decades), from {@link #spanFrom} up to the current
+     * year, so a new decade gains its item without anyone adding it. {@code null}
+     * or under one generates nothing.
+     */
+    @Column(name = "span_years")
+    private Integer spanYears;
+
+    /** T1481 — the year the first generated item starts. */
+    @Column(name = "span_from")
+    private Integer spanFrom;
+
+    /**
+     * T1481 — a generated item's label: {@code {start}} and {@code {end}} are its
+     * first and last year ({@code {start}s} reads "1950s"). {@code null} reads
+     * "{start}s" for ten years, "{start}" for one, else "{start}–{end}".
+     */
+    @Column(name = "span_label", length = 255)
+    private String spanLabel;
+
+    /** T1481 — {@link #spanLabel} per locale ({@code pt_BR}: "anos {start}"). */
+    @Builder.Default
+    @ElementCollection
+    @CollectionTable(name = "sn_site_custom_facet_span_label", joinColumns = @JoinColumn(name = "custom_facet_id"))
+    @MapKeyColumn(name = "locale", length = 20)
+    @Column(name = "label", nullable = false, length = 255)
+    private Map<String, String> spanLabels = new HashMap<>();
+
     @Builder.Default
     @ElementCollection
     @CollectionTable(name = "sn_site_custom_facet_label", joinColumns = @JoinColumn(name = "custom_facet_id"))

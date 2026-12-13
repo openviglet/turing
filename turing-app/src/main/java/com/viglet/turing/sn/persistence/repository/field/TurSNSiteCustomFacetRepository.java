@@ -43,6 +43,7 @@ public interface TurSNSiteCustomFacetRepository extends JpaRepository<TurSNSiteC
            "LEFT JOIN FETCH cf.items i " +
            "LEFT JOIN FETCH cf.label " +
            "LEFT JOIN FETCH i.labels " +
+           "LEFT JOIN FETCH cf.spanLabels " +
            "WHERE cf.turSNSiteFieldExt IN :fieldExts")
     List<TurSNSiteCustomFacet> findByFieldExtsWithDetails(
             @Param("fieldExts") Collection<TurSNSiteFieldExt> fieldExts);
@@ -51,6 +52,7 @@ public interface TurSNSiteCustomFacetRepository extends JpaRepository<TurSNSiteC
            "LEFT JOIN FETCH cf.items i " +
            "LEFT JOIN FETCH cf.label " +
            "LEFT JOIN FETCH i.labels " +
+           "LEFT JOIN FETCH cf.spanLabels " +
            "WHERE cf.turSNSiteFieldExt = :fieldExt")
     List<TurSNSiteCustomFacet> findByFieldExtWithDetails(
             @Param("fieldExt") TurSNSiteFieldExt fieldExt);

@@ -106,13 +106,15 @@ public class TurSNCustomFacetCatalog {
                                     facet.getTurSNSiteFieldExt());
                     List<TurSNSiteCustomFacetItem> items = facet.getItems() == null ? List.of()
                             : List.copyOf(facet.getItems());
-                    return toCustomFacet(facet, field, items);
+                    // T1481 — and the items its span generates, which Solr plans like the rest.
+                    return toCustomFacet(facet, field, field == null ? items
+                            : TurSNCustomFacetSpans.withGenerated(facet, items, field.getType()));
                 })
                 .toList();
     }
 
     private static TurSECustomFacet toCustomFacet(TurSNSiteCustomFacet facet, TurSNSiteFieldExt field) {
-        return toCustomFacet(facet, field, orderedItems(facet));
+        return toCustomFacet(facet, field, orderedItems(facet, field));
     }
 
     private static TurSECustomFacet toCustomFacet(TurSNSiteCustomFacet facet, TurSNSiteFieldExt field,
@@ -140,9 +142,17 @@ public class TurSNCustomFacetCatalog {
         return position != null && position > 0 ? position : Integer.MAX_VALUE;
     }
 
-    /** Items with a label, by position then label, as Solr lists them. */
-    private static List<TurSNSiteCustomFacetItem> orderedItems(TurSNSiteCustomFacet facet) {
-        return facet.getItems() == null ? List.of() : facet.getItems().stream()
+    /**
+     * Items with a label, by position then label, as Solr lists them: the declared
+     * ones and those the facet's span generates (T1481).
+     */
+    private static List<TurSNSiteCustomFacetItem> orderedItems(TurSNSiteCustomFacet facet,
+            TurSNSiteFieldExt field) {
+        List<TurSNSiteCustomFacetItem> declared = facet.getItems() == null ? List.of()
+                : List.copyOf(facet.getItems());
+        List<TurSNSiteCustomFacetItem> all = field == null ? declared
+                : TurSNCustomFacetSpans.withGenerated(facet, declared, field.getType());
+        return all.stream()
                 .filter(item -> item.getLabel() != null && !item.getLabel().isBlank())
                 .sorted(Comparator.comparing((TurSNSiteCustomFacetItem item) ->
                         item.getPosition() != null && item.getPosition() > 0 ? item.getPosition()

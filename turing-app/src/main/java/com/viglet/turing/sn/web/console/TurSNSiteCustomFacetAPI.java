@@ -49,6 +49,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.viglet.turing.sn.facet.TurSNCustomFacetItems;
+import com.viglet.turing.sn.facet.TurSNCustomFacetSpans;
 
 import com.viglet.turing.commons.se.field.TurSEFieldType;
 import com.viglet.turing.sn.persistence.model.TurSNSite;
@@ -242,6 +243,34 @@ public class TurSNSiteCustomFacetAPI {
                 .map(itemDto -> toEntity(itemDto, fieldType))
                 .collect(Collectors.toCollection(HashSet::new));
         target.setItems(items);
+        applySpan(target, payload.getSpan(), fieldType);
+    }
+
+    /**
+     * T1481 — a payload without {@code span} keeps the facet's (a form that never
+     * sent it does not clear what a manifest set); one without {@code years} clears it.
+     */
+    private void applySpan(TurSNSiteCustomFacet target, TurSNSiteCustomFacetSpanDto span,
+            TurSEFieldType fieldType) {
+        if (span == null) {
+            return;
+        }
+        if (span.getYears() == null) {
+            target.setSpanYears(null);
+            target.setSpanFrom(null);
+            target.setSpanLabel(null);
+            target.setSpanLabels(new HashMap<>());
+            return;
+        }
+        try {
+            TurSNCustomFacetSpans.validate(span.getYears(), span.getFrom(), fieldType);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(BAD_REQUEST, e.getMessage(), e);
+        }
+        target.setSpanYears(span.getYears());
+        target.setSpanFrom(span.getFrom());
+        target.setSpanLabel(span.getLabel() == null || span.getLabel().isBlank() ? null : span.getLabel().trim());
+        target.setSpanLabels(new HashMap<>(Optional.ofNullable(span.getLabels()).orElse(Map.of())));
     }
 
     /**
@@ -314,6 +343,14 @@ public class TurSNSiteCustomFacetAPI {
         dto.setFacetType(customFacet.getFacetType());
         dto.setFacetItemType(customFacet.getFacetItemType());
         dto.setEndField(customFacet.getEndField());
+        if (customFacet.getSpanYears() != null) {
+            TurSNSiteCustomFacetSpanDto span = new TurSNSiteCustomFacetSpanDto();
+            span.setYears(customFacet.getSpanYears());
+            span.setFrom(customFacet.getSpanFrom());
+            span.setLabel(customFacet.getSpanLabel());
+            span.setLabels(new HashMap<>(Optional.ofNullable(customFacet.getSpanLabels()).orElse(Map.of())));
+            dto.setSpan(span);
+        }
         dto.setItems(items);
         dto.setFieldExtId(fieldExt != null ? fieldExt.getId() : null);
         dto.setFieldExtName(fieldExt != null ? fieldExt.getName() : null);
@@ -424,6 +461,21 @@ public class TurSNSiteCustomFacetAPI {
         private String rangeEndDate;
     }
 
+    /**
+     * T1481 — a generated span: one item every {@code years} years from the year
+     * {@code from} up to the current one, labelled by {@code label} ({@code {start}},
+     * {@code {end}}) and by {@code labels} per locale.
+     */
+    @Setter
+    @Getter
+    @NoArgsConstructor
+    public static class TurSNSiteCustomFacetSpanDto {
+        private Integer years;
+        private Integer from;
+        private String label;
+        private Map<String, String> labels;
+    }
+
     @Setter
     @Getter
     @NoArgsConstructor
@@ -437,6 +489,11 @@ public class TurSNSiteCustomFacetAPI {
         private TurSNSiteFacetFieldEnum facetItemType;
         /** T1224 — the site field where a span ends; absent keeps it, blank clears it. */
         private String endField;
+        /**
+         * T1481 — the items the facet generates on a DATE field; absent keeps the
+         * facet's, one without {@code years} clears it.
+         */
+        private TurSNSiteCustomFacetSpanDto span;
         private List<TurSNSiteCustomFacetItemDto> items;
         private String fieldExtId;
         private String fieldExtName;

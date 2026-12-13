@@ -49,6 +49,7 @@ import com.viglet.turing.sn.persistence.model.field.TurSNSiteFieldExt;
 import com.viglet.turing.sn.persistence.repository.field.TurSNSiteCustomFacetRepository;
 import com.viglet.turing.sn.persistence.repository.field.TurSNSiteFieldExtRepository;
 import com.viglet.turing.sn.facet.TurSNCustomFacetItems;
+import com.viglet.turing.sn.facet.TurSNCustomFacetSpans;
 
 import lombok.RequiredArgsConstructor;
 
@@ -102,6 +103,7 @@ public class TurSNManifestCustomFacetConverger {
             TurSEFieldType type = fieldType(site, manifest, facet);
             desiredItems(facet, type);
             validateEndField(site, manifest, facet, type);
+            validateSpan(facet, type);
         }
     }
 
@@ -180,6 +182,47 @@ public class TurSNManifestCustomFacetConverger {
         }
     }
 
+    /** T1481 — a span needs both its step and its start, on a DATE field. */
+    private static void validateSpan(TurSNManifestCustomFacet facet, TurSEFieldType type) {
+        if (facet.span() == null) {
+            return;
+        }
+        try {
+            TurSNCustomFacetSpans.validate(facet.span().years(), facet.span().from(), type);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Custom facet '" + facet.name() + "': " + e.getMessage(), e);
+        }
+        if (facet.span().years() == null) {
+            throw new IllegalArgumentException("Custom facet '" + facet.name()
+                    + "': a span needs 'years' and 'from'");
+        }
+    }
+
+    /** T1481 — what the declared span stores: step, start, label and labels; all null without one. */
+    private record SpanSignature(Integer years, Integer from, String label, Map<String, String> labels) {
+
+        static SpanSignature of(TurSNManifestCustomFacetSpan span) {
+            if (span == null) {
+                return new SpanSignature(null, null, null, Map.of());
+            }
+            return new SpanSignature(span.years(), span.from(),
+                    StringUtils.hasText(span.label()) ? span.label().trim() : null,
+                    Map.copyOf(orEmpty(span.labels())));
+        }
+
+        static SpanSignature of(TurSNSiteCustomFacet live) {
+            return new SpanSignature(live.getSpanYears(), live.getSpanFrom(), live.getSpanLabel(),
+                    Map.copyOf(orEmpty(live.getSpanLabels())));
+        }
+
+        void applyTo(TurSNSiteCustomFacet target) {
+            target.setSpanYears(years);
+            target.setSpanFrom(from);
+            target.setSpanLabel(label);
+            target.setSpanLabels(new HashMap<>(labels));
+        }
+    }
+
     private static String endField(TurSNManifestCustomFacet facet) {
         return StringUtils.hasText(facet.endField()) ? facet.endField().trim() : null;
     }
@@ -225,6 +268,7 @@ public class TurSNManifestCustomFacetConverger {
                     .build();
             target.setDefaultLabel(facet.defaultLabel());
             target.setEndField(endField(facet));
+            SpanSignature.of(facet.span()).applyTo(target);
             target.setLabel(new HashMap<>(Optional.ofNullable(facet.label()).orElse(Map.of())));
             if (facet.position() != null) {
                 target.setFacetPosition(facet.position());
@@ -239,6 +283,7 @@ public class TurSNManifestCustomFacetConverger {
     private boolean matches(TurSNSiteCustomFacet live, TurSNManifestCustomFacet facet, TurSEFieldType type) {
         if (!Objects.equals(live.getDefaultLabel(), facet.defaultLabel())
                 || !Objects.equals(live.getEndField(), endField(facet))
+                || !SpanSignature.of(live).equals(SpanSignature.of(facet.span()))
                 || !Objects.equals(orEmpty(live.getLabel()), orEmpty(facet.label()))
                 || (facet.position() != null && !facet.position().equals(live.getFacetPosition()))) {
             return false;

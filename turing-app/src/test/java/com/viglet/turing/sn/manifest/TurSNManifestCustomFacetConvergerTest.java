@@ -267,6 +267,50 @@ class TurSNManifestCustomFacetConvergerTest {
         converger.validate(null, manifest, List.of(facetEndingAt("endsAt")));
     }
 
+    private static TurSNManifestCustomFacet decades(TurSNManifestCustomFacetSpan span) {
+        return new TurSNManifestCustomFacet("publishedAt", "postedSince", "Decade", null, null, List.of(), null,
+                span);
+    }
+
+    @Test
+    @DisplayName("T1481 - a span is stored, compared, and dropping it from the manifest clears it")
+    void spanConverges() {
+        TurSNManifestCustomFacet withSpan = decades(new TurSNManifestCustomFacetSpan(10, 1950, " ",
+                Map.of("pt_BR", "anos {start}")));
+        TurSNSiteCustomFacet live = convergeOnce(withSpan);
+        assertThat(live.getSpanYears()).isEqualTo(10);
+        assertThat(live.getSpanFrom()).isEqualTo(1950);
+        assertThat(live.getSpanLabel()).isNull();
+        assertThat(live.getSpanLabels()).containsEntry("pt_BR", "anos {start}");
+        assertThat(live.getItems()).isEmpty();
+
+        when(turSNSiteCustomFacetRepository.findByFieldExtWithDetails(publishedAt)).thenReturn(List.of(live));
+        assertThat(converger.converge(site, List.of(withSpan))).isEmpty();
+
+        assertThat(converger.converge(site, List.of(decades(null)))).containsExactly("postedSince");
+        assertThat(live.getSpanYears()).isNull();
+        assertThat(live.getSpanLabels()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("T1481 - validation refuses a span without its start, or on a field that is not a date")
+    void validationRefusesABadSpan() {
+        VigletFieldManifest manifest = new VigletFieldManifest("jobs", null, "se1", null, null, List.of(
+                VigletFieldSpec.builder().name("publishedAt").type(VigletFieldType.DATE).build(),
+                VigletFieldSpec.builder().name("salary").type(VigletFieldType.INT).build()), null);
+
+        assertThatThrownBy(() -> converger.validate(null, manifest,
+                List.of(decades(new TurSNManifestCustomFacetSpan(10, null, null, null)))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("spanFrom");
+        assertThatThrownBy(() -> converger.validate(null, manifest,
+                List.of(decades(new TurSNManifestCustomFacetSpan(null, null, null, null)))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("years");
+        assertThatThrownBy(() -> converger.validate(null, manifest, List.of(new TurSNManifestCustomFacet("salary",
+                "band", null, null, null, List.of(), null, new TurSNManifestCustomFacetSpan(10, 1950, null, null)))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("DATE");
+        converger.validate(null, manifest, List.of(decades(new TurSNManifestCustomFacetSpan(10, 1950, null, null))));
+    }
+
     private static TurSNManifestCustomFacet facetEndingAt(String endField) {
         return new TurSNManifestCustomFacet("publishedAt", "agenda", null, null, null,
                 List.of(since("Week", "NOW-7DAYS")), endField);

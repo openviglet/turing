@@ -45,17 +45,27 @@ import java.util.Map;
  *                     where it starts: a bucket then holds the documents whose
  *                     span overlaps it, and a bucket open at its start those that
  *                     ended by its end; {@code null} buckets {@code field} alone
+ * @param span         (T1481) the items the facet generates on a DATE field, one
+ *                     every so many years up to the current one, beside
+ *                     {@code items}; {@code null} generates none
  *
  * @author Alexandre Oliveira
  * @since 2026.3.4
  */
 public record TurSNManifestCustomFacet(String field, String name, String defaultLabel,
         Map<String, String> label, Integer position, List<TurSNManifestCustomFacetItem> items,
-        String endField) {
+        String endField, TurSNManifestCustomFacetSpan span) {
 
     /** The facet as it was before {@link #endField}, kept for existing callers. */
     public TurSNManifestCustomFacet(String field, String name, String defaultLabel,
             Map<String, String> label, Integer position, List<TurSNManifestCustomFacetItem> items) {
-        this(field, name, defaultLabel, label, position, items, null);
+        this(field, name, defaultLabel, label, position, items, null, null);
+    }
+
+    /** The facet as it was before {@link #span}, kept for existing callers. */
+    public TurSNManifestCustomFacet(String field, String name, String defaultLabel,
+            Map<String, String> label, Integer position, List<TurSNManifestCustomFacetItem> items,
+            String endField) {
+        this(field, name, defaultLabel, label, position, items, endField, null);
     }
 }

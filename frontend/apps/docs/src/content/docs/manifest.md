@@ -127,6 +127,28 @@ An event that runs over several days, such as an exhibition from 1 to 30 Novembe
 
 With an end field, a bucket holds an event when the event starts by the bucket's end and ends on or after the bucket's start. A bucket with no start, such as *Past*, holds the events that have **ended** by its end, so an exhibition that is still running is not listed there. An event with no end date is read as the single day it starts. The end field must be another field of the same type as `field`. Leave `endField` out and the facet buckets `field` alone. Solr, Lucene and Elasticsearch count the buckets and filter by them with the same rule. In Java, call `withEndField("endsAt")` on a `TurSNManifestCustomFacet`; in the console, pick it under **End field** on a date facet.
 
+#### One bucket per decade
+
+A facet over a year of publication, such as *1950s*, *1960s* and so on, would need a new bucket each decade. Give the facet a `span` and it generates its buckets instead: one every `years` years, from the year `from` up to the current year, so the bucket for a new decade appears on its own.
+
+```json
+{
+  "field": "publishedAt",
+  "name": "decade",
+  "defaultLabel": "Decade",
+  "items": [],
+  "span": { "years": 10, "from": 1950, "labels": { "pt_BR": "anos {start}" } }
+}
+```
+
+| Span key | Meaning |
+|---|---|
+| `years` | The step in years, from 1 to 1000; `10` for decades (required) |
+| `from` | The year the first bucket starts (required) |
+| `label`, `labels` | A bucket's label and its per-locale labels, where `{start}` and `{end}` are its first and last year. Left out, a bucket reads *1950s* for a ten-year step, *1950* for a one-year step, and *1950–1974* otherwise |
+
+A span needs a `DATE` field, and a facet holds at most 200 generated buckets. Each bucket runs from 1 January of its first year to the end of 31 December of its last, in UTC. Buckets you declare under `items` are kept, and a generated bucket whose label equals a declared one is left out. Leave `span` out of the manifest and provisioning removes the facet's span. Solr, Lucene and Elasticsearch count and filter the generated buckets as they do declared ones. In Java, call `withSpan(TurSNManifestCustomFacetSpan.decades(1950))` on a `TurSNManifestCustomFacet`; in the console, fill in **Generate an item every (years)** and **Starting in year** on a date facet.
+
 #### Removing a facet the manifest made
 
 A facet the manifest stops declaring stays on the site, so moving the *agenda* facet from `startsAt` to `endsAt` leaves the old one live beside the new one. Name the old one under `retiredCustomFacets`, by `field` and `name`, and provisioning removes it:
