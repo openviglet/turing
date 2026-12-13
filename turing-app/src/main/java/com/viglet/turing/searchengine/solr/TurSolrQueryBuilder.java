@@ -29,13 +29,9 @@ import static com.viglet.turing.searchengine.solr.TurSolrConstants.RECENT_DATES;
 import static com.viglet.turing.searchengine.solr.TurSolrConstants.UPCOMING;
 import static com.viglet.turing.searchengine.solr.TurSolrConstants.UPCOMING_DATES;
 import static com.viglet.turing.searchengine.solr.TurSolrConstants.ROWS;
-import static com.viglet.turing.searchengine.solr.TurSolrConstants.SOLR_DATE_PATTERN;
 import static com.viglet.turing.searchengine.solr.TurSolrConstants.TRUE;
 
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -73,6 +69,7 @@ import com.viglet.turing.searchengine.TurSNSiteFacetFieldSortEnum;
 import com.viglet.turing.searchengine.TurSNSiteFacetRangeEnum;
 import com.viglet.turing.searchengine.TurSNSiteFacetSortEnum;
 import com.viglet.turing.searchengine.TurSNQueryRelaxer;
+import com.viglet.turing.searchengine.facet.TurSEDateRangeFacets;
 import com.viglet.turing.searchengine.facet.TurSEFacetTypes;
 import com.viglet.turing.searchengine.facet.TurSNFacetMapForFilterQuery;
 import com.viglet.turing.searchengine.facet.TurSNFacetProperties;
@@ -605,65 +602,15 @@ public class TurSolrQueryBuilder {
                 .orElse(fq)).toList();
     }
 
+    /**
+     * T1482 — a selected period bucket as its whole day, month or year in UTC,
+     * {@code [start TO next}}, the range the Lucene and Elasticsearch engines read
+     * too; anything else is left as it came.
+     */
     private static String setFilterQueryByRangeType(String fq, KeyValue<String, String> facetKv,
             TurSNSiteFacetRangeEnum facetRange) {
-        try {
-            if (withoutExpression(facetKv.getValue())) {
-                Date date = solrDateFormatter().parse(facetKv.getValue());
-                return switch (facetRange) {
-                    case DAY -> setFilterQueryRangeDay(date, facetKv);
-                    case MONTH -> setFilterQueryRangeMonth(date, facetKv);
-                    case YEAR -> setFilterQueryRangeYear(date, facetKv);
-                    case DISABLED -> fq;
-                };
-            }
-        } catch (ParseException e) {
-            log.error(e.getMessage(), e);
-        }
-        return fq;
-    }
-
-    @NotNull
-    private static SimpleDateFormat solrDateFormatter() {
-        return new SimpleDateFormat(SOLR_DATE_PATTERN, Locale.ENGLISH);
-    }
-
-    private static String setFilterQueryRangeDay(Date date, KeyValue<String, String> kv) {
-        Calendar endOfDay = Calendar.getInstance();
-        endOfDay.setTime(date);
-        endOfDay.set(Calendar.HOUR, 23);
-        endOfDay.set(Calendar.MINUTE, 59);
-        endOfDay.set(Calendar.SECOND, 59);
-        endOfDay.set(Calendar.MILLISECOND, 59);
-        return setFilterQueryDateRange(kv, endOfDay);
-    }
-
-    private static String setFilterQueryDateRange(KeyValue<String, String> kv, Calendar endOfDay) {
-        return String.format("%s:[ %s TO %s ]", kv.getKey(), kv.getValue(),
-                solrDateFormatter().format(endOfDay.getTime()));
-    }
-
-    private static String setFilterQueryRangeYear(Date date, KeyValue<String, String> kv) {
-        Calendar lastDateOfYear = Calendar.getInstance();
-        lastDateOfYear.setTime(date);
-        lastDateOfYear.set(Calendar.MONTH, 11);
-        lastDateOfYear.set(Calendar.DAY_OF_MONTH, 31);
-        lastDateOfYear.set(Calendar.HOUR, 23);
-        lastDateOfYear.set(Calendar.MINUTE, 59);
-        lastDateOfYear.set(Calendar.SECOND, 59);
-        lastDateOfYear.set(Calendar.MILLISECOND, 59);
-        return setFilterQueryDateRange(kv, lastDateOfYear);
-    }
-
-    private static String setFilterQueryRangeMonth(Date date, KeyValue<String, String> kv) {
-        Calendar lastDateOfMonth = Calendar.getInstance();
-        lastDateOfMonth.setTime(date);
-        lastDateOfMonth.set(Calendar.DATE, lastDateOfMonth.getActualMaximum(Calendar.DATE));
-        lastDateOfMonth.set(Calendar.HOUR, 23);
-        lastDateOfMonth.set(Calendar.MINUTE, 59);
-        lastDateOfMonth.set(Calendar.SECOND, 59);
-        lastDateOfMonth.set(Calendar.MILLISECOND, 59);
-        return setFilterQueryDateRange(kv, lastDateOfMonth);
+        String widened = TurSEDateRangeFacets.widen(facetKv.getValue(), facetRange);
+        return widened.equals(facetKv.getValue()) ? fq : facetKv.getKey() + ":" + widened;
     }
 
     private static boolean isDateRangeFacet(TurSESearchField dateFacetItem) {
@@ -851,18 +798,13 @@ public class TurSolrQueryBuilder {
 
     private void addFacetRange(TurSESearchField facetField, SolrQuery query) {
         String fieldName = facetField.name();
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(new Date());
-        cal.set(Calendar.DAY_OF_MONTH, 1);
-        cal.set(Calendar.MONTH, 0);
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
+        // T1482 — buckets start on 1 January in UTC, as the other engines' periods do.
+        Date thisYear = Date.from(TurSEDateRangeFacets.periodStart(java.time.Instant.now(),
+                TurSNSiteFacetRangeEnum.YEAR));
         query.addDateRangeFacet(
                 fieldName,
-                DateUtils.addYears(cal.getTime(), -100),
-                DateUtils.addYears(cal.getTime(), 100),
+                DateUtils.addYears(thisYear, -100),
+                DateUtils.addYears(thisYear, 100),
                 PLUS_ONE + facetField.facetRange());
     }
 

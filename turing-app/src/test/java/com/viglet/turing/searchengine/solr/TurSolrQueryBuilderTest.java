@@ -574,7 +574,8 @@ class TurSolrQueryBuilderTest {
                 assertThat(query.getFilterQueries()).hasSize(1);
                 String fq = query.getFilterQueries()[0];
                 assertThat(fq)
-                                .contains("publishDate:[ 2024-01-01T00:00:00Z TO ")
+                                // T1482 — the whole month in UTC, as Lucene and Elasticsearch read it.
+                                .contains("publishDate:[2024-01-01T00:00:00Z TO 2024-02-01T00:00:00Z}")
                                 .contains("category:\"books\"")
                                 .contains("other:\"value\"");
         }

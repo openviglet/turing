@@ -67,6 +67,7 @@ import com.viglet.turing.searchengine.spi.TurSESearchField;
 import com.viglet.turing.searchengine.spi.TurSESiteCore;
 import com.viglet.turing.searchengine.spi.TurSESiteSettings;
 import com.viglet.turing.searchengine.facet.TurSNFilterExclusion;
+import com.viglet.turing.searchengine.facet.TurSEDateRangeFacets;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -320,6 +321,11 @@ public class TurLuceneQueryBuilder {
             if (item.isPresent()) {
                 return item.get().toLuceneQuery(now);
             }
+        }
+        if (TurSEDateRangeFacets.applies(ext)) {
+            // T1482 — a selected day, month or year bucket keeps its whole period.
+            return TurLuceneFilterQueries.build(field, TurSEDateRangeFacets.widen(value, ext.facetRange()), type,
+                    now);
         }
         return TurLuceneFilterQueries.build(field, value, type, now);
     }

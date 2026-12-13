@@ -44,6 +44,7 @@ import com.viglet.turing.searchengine.TurSNQueryRelaxer;
 import com.viglet.turing.searchengine.TurSNSiteCustomSortMissingEnum;
 import com.viglet.turing.searchengine.facet.TurSEFacetResult;
 import com.viglet.turing.searchengine.facet.TurSEFacetResultAttr;
+import com.viglet.turing.searchengine.facet.TurSEDateRangeFacets;
 import com.viglet.turing.searchengine.result.TurSEResult;
 import com.viglet.turing.searchengine.result.TurSEResults;
 
@@ -186,18 +187,20 @@ public class TurElasticsearch {
                         }
                         String aggName = FACET_AGG_PREFIX + facetName;
 
-                        // Resolve the correct ES field name (text fields need ".keyword" sub-field)
-                        String aggField = Optional.ofNullable(fields.get(facetName))
-                                .filter(field -> TurSEFlags.isTrue(field.facet()))
-                                .map(TurElasticsearch::getFacetAggField)
-                                .orElse(facetName);
+                        // Resolve the field's aggregation: ".keyword" for text, periods for a
+                        // DATE facet with a range (T1482), the bare name for an unknown field.
+                        co.elastic.clients.elasticsearch._types.aggregations.Aggregation aggregation =
+                                Optional.ofNullable(fields.get(facetName))
+                                        .filter(field -> TurSEFlags.isTrue(field.facet()))
+                                        .map(TurElasticsearch::facetAggregation)
+                                        .orElseGet(() -> co.elastic.clients.elasticsearch._types.aggregations
+                                                .Aggregation.of(a -> a.terms(t -> t.field(facetName).size(100))));
 
                         SearchRequest searchRequest = SearchRequest.of(r -> r
                                 .index(elasticsearchInstance.getIndex())
                                 .query(query)
                                 .size(0)
-                                .aggregations(aggName, a -> a
-                                        .terms(t -> t.field(aggField).size(100))));
+                                .aggregations(aggName, aggregation));
 
                         SearchResponse<Map<String, Object>> response = elasticsearchInstance.getClient()
                                 .search(searchRequest, (Type) Map.class);
@@ -207,13 +210,8 @@ public class TurElasticsearch {
                         facetResult.setFacetPosition(1);
 
                         var agg = response.aggregations().get(aggName);
-                        if (agg != null && agg.isSterms()) {
-                            List<StringTermsBucket> buckets = agg.sterms().buckets().array();
-                            for (StringTermsBucket bucket : buckets) {
-                                String key = bucket.key().stringValue();
-                                int count = (int) bucket.docCount();
-                                facetResult.add(key, new TurSEFacetResultAttr(key, count));
-                            }
+                        if (agg != null) {
+                            populateBuckets(facetResult, facetName, agg);
                         }
 
                         TurSEResults results = TurSEResults.builder()
@@ -674,11 +672,31 @@ public class TurElasticsearch {
     private void addFacetAggregations(SearchRequest.Builder searchBuilder,
             List<TurSESearchField> facetFields) {
         for (TurSESearchField facetField : facetFields) {
-            String fieldName = facetField.name();
-            String aggField = getFacetAggField(facetField);
-            searchBuilder.aggregations(FACET_AGG_PREFIX + fieldName,
-                    a -> a.terms(t -> t.field(aggField).size(100)));
+            searchBuilder.aggregations(FACET_AGG_PREFIX + facetField.name(), facetAggregation(facetField));
         }
+    }
+
+    /**
+     * A field facet's aggregation: its terms, or (T1482) a {@code date_histogram}
+     * by calendar day, month or year in UTC for a DATE facet with a range, with
+     * only the periods that hold documents, as the Lucene engine counts them.
+     */
+    static co.elastic.clients.elasticsearch._types.aggregations.Aggregation facetAggregation(
+            TurSESearchField facetField) {
+        if (TurSEDateRangeFacets.applies(facetField)) {
+            co.elastic.clients.elasticsearch._types.aggregations.CalendarInterval interval =
+                    switch (facetField.facetRange()) {
+                        case DAY -> co.elastic.clients.elasticsearch._types.aggregations.CalendarInterval.Day;
+                        case MONTH -> co.elastic.clients.elasticsearch._types.aggregations.CalendarInterval.Month;
+                        default -> co.elastic.clients.elasticsearch._types.aggregations.CalendarInterval.Year;
+                    };
+            return co.elastic.clients.elasticsearch._types.aggregations.Aggregation.of(a -> a
+                    .dateHistogram(d -> d.field(facetField.name()).calendarInterval(interval)
+                            .minDocCount(1).timeZone("UTC")));
+        }
+        String aggField = getFacetAggField(facetField);
+        return co.elastic.clients.elasticsearch._types.aggregations.Aggregation.of(a -> a
+                .terms(t -> t.field(aggField).size(100)));
     }
 
     /**
@@ -916,7 +934,20 @@ public class TurElasticsearch {
                 ? facetField.facetPosition()
                 : 1);
 
-        if (agg.isSterms()) {
+        populateBuckets(facetResult, fieldName, agg);
+        return facetResult;
+    }
+
+    /** The buckets of a field facet's aggregation, whichever kind it answered with. */
+    private void populateBuckets(TurSEFacetResult facetResult, String fieldName,
+            co.elastic.clients.elasticsearch._types.aggregations.Aggregate agg) {
+        if (agg.isDateHistogram()) {
+            // T1482 — a period bucket is named by its first instant, as Solr names it.
+            agg.dateHistogram().buckets().array().forEach(bucket -> {
+                String key = TurSEDateRangeFacets.label(Instant.ofEpochMilli(bucket.key()));
+                facetResult.add(key, new TurSEFacetResultAttr(key, (int) bucket.docCount()));
+            });
+        } else if (agg.isSterms()) {
             populateStringTermsBuckets(facetResult, fieldName, agg);
         } else if (agg.isDterms()) {
             populateDoubleTermsBuckets(facetResult, fieldName, agg);
@@ -925,7 +956,6 @@ public class TurElasticsearch {
         } else {
             log.debug("ES facet field={} unhandled agg kind={}", fieldName, agg._kind());
         }
-        return facetResult;
     }
 
     private void populateStringTermsBuckets(TurSEFacetResult facetResult, String fieldName,

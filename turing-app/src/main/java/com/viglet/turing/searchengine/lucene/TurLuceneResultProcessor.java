@@ -44,6 +44,7 @@ import com.viglet.turing.searchengine.spi.TurSESiteSettings;
 import com.viglet.turing.searchengine.spi.TurSESearchField;
 import com.viglet.turing.searchengine.facet.TurSEFacetResult;
 import com.viglet.turing.searchengine.facet.TurSEFacetResultAttr;
+import com.viglet.turing.searchengine.facet.TurSEDateRangeFacets;
 import com.viglet.turing.searchengine.result.TurSEResult;
 import com.viglet.turing.searchengine.result.TurSEResults;
 
@@ -361,6 +362,15 @@ public class TurLuceneResultProcessor {
         turFacet.setFacet(fieldName);
         turFacet.setFacetPosition(
                 fieldExt.facetPosition() != null ? fieldExt.facetPosition() : 0);
+
+        if (TurSEDateRangeFacets.applies(fieldExt)) {
+            // T1482 — a day, month or year facet counts periods, oldest first, as Solr's range facet.
+            TurSEDateRangeFacets.fold(counts, fieldExt.facetRange()).entrySet().stream()
+                    .limit(MAX_FACET_VALUES)
+                    .forEach(e -> turFacet.add(e.getKey(),
+                            new TurSEFacetResultAttr(e.getKey(), e.getValue())));
+            return turFacet;
+        }
 
         counts.entrySet().stream()
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())

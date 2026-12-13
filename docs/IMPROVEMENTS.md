@@ -39,8 +39,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DJ — One work from several sources is one search result
 
-## Block DK — Date facets a visitor reads
-
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2453,23 +2451,3 @@ module boundaries files here.
 ## CCII One work from several sources is one search result
 
 ## CCIII Date facets a visitor reads
-
-### CCIII.2 A date range facet on every engine (T1482)
-
-**What happens.** A date field's facet range (`TurSNSiteFacetRangeEnum` DAY, MONTH or
-YEAR, set per field in the console) is read by `TurSolrQueryBuilder.addFacetRange` and
-`setFilterQueryByRangeType` only. Nothing under `searchengine/elasticsearch` or
-`searchengine/lucene` reads `facetRange()`, so the same site configuration buckets a
-date facet by year on Solr and ignores the setting on the other two: no range buckets,
-and no selected bucket widened to its period.
-
-**What Turing should do.** The range facet as a shared seam over `TurSESearchField`,
-with the Solr behaviour as the contract: buckets from the gap over the field's span,
-labelled by the bucket start, and a selected bucket widened to its whole day, month or
-year as a filter query. Elasticsearch through a `date_histogram` aggregation with
-`calendar_interval`; Lucene through `LongPoint` range counts over the epoch-millis field
-(T1354). The Solr bounds (a century either side of today) stay a Solr detail; the other
-engines bucket the values present.
-
-**Test.** One site, the same documents, on each engine: a YEAR facet returns the same
-buckets and counts, and selecting one returns the same documents.

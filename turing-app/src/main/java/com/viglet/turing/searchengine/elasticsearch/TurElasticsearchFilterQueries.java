@@ -36,6 +36,7 @@ import com.viglet.turing.searchengine.TurSEDateMath;
 import com.viglet.turing.searchengine.spi.TurSESearchField;
 import com.viglet.turing.searchengine.TurSNSiteFacetFieldEnum;
 import com.viglet.turing.searchengine.facet.TurSECustomFacetSpan;
+import com.viglet.turing.searchengine.facet.TurSEDateRangeFacets;
 import com.viglet.turing.searchengine.facet.TurSNFilterExclusion;
 
 import co.elastic.clients.elasticsearch._types.FieldValue;
@@ -195,8 +196,12 @@ final class TurElasticsearchFilterQueries {
             if (item.isPresent()) {
                 return itemQuery(item.get(), now);
             }
+            return valueQuery(field, null, value, now);
         }
-        return valueQuery(field, ext == null ? null : ext.type(), value, now);
+        // T1482 — a selected day, month or year bucket keeps its whole period.
+        String selected = TurSEDateRangeFacets.applies(ext) ? TurSEDateRangeFacets.widen(value, ext.facetRange())
+                : value;
+        return valueQuery(field, ext.type(), selected, now);
     }
 
     /**

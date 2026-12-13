@@ -26,10 +26,6 @@
 
 ## Block DJ — One work from several sources is one search result
 
-## Block DK — Date facets a visitor reads
-
-- 📋 **T1482** (deps: —) **A date field's day, month or year facet range is read by Solr only; Elasticsearch and Lucene ignore it** — One site configuration facets dates by period on Solr and not on the other two engines, with no warning in the console. → §CCIII.2
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console
