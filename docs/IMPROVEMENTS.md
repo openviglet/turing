@@ -2458,25 +2458,27 @@ module boundaries files here.
 
 ### CCIV.4 One value of a multivalued field (T1486)
 
-**Where it happened.** The education site of T1483, on the build of 3949f22 with the
-Lucene engine. `text_pages` holds one value per PDF page, each starting `p. N: `, and is
-highlighted. A three-page document now comes back right: its matched pages whole, each
-with its label, and the search block's card reads "p. 3 · …" (T1484). A one-page scanned
-clipping, found by words inside its page, comes back as a plain string cut from the
-middle of the page, with no `p. 1: `, so its card shows the passage without the page.
+**Where it happened.** An education site on the Lucene engine, after T1483 and T1485.
+`text_pages` holds one value per PDF page, each starting `p. N: `, and is highlighted. A
+one-page scanned clipping comes back as a plain string cut from the middle of its page,
+with no `p. 1: `, so its card shows the passage without the page (T1484).
 
-**Why.** `TurLuceneResultProcessor.highlightField` picks the per-value pass by counting
-the document's stored values: `doc.getFields(fieldName).length > 1`. A document whose
-multivalued field holds one value takes the best-passage pass, which cuts the value and
-drops its label, and answers a string where every other document of the same field
-answers a list.
+**Why.** Every engine decides by the document, not the field.
+`TurSEHighlightedValues.merge` answers the first snippet as a string when the stored
+value holds fewer than two values, for Lucene, Solr and Elasticsearch alike. Lucene also
+picks its per-value pass by `doc.getFields(fieldName).length > 1`, so it cuts the page,
+and its `mergeFieldValue` answers a one-value field as a scalar even without a match.
+Solr and Elasticsearch highlight whole values, so they keep the label and lose only the
+list.
 
-**What the engine should do.** Decide by the field, not by the document: a field the SN
-site declares multivalued is highlighted value by value and answered as a list for every
-document, one value or many. Solr and Elasticsearch (T1485) the same.
+**What the engine should do.** Carry `multiValued` on `TurSESearchField` (its one
+builder, `TurSNSiteSearchConfigProvider`, reads the site field) and have `merge` decide
+by it. On Lucene the same flag picks the per-value pass, and a declared-multivalued
+field is a list with or without a highlight, as Solr's already is. Not a breaking
+change: the same field is already a list on every document with two values.
 
-**Workaround.** None in the consumer; a one-page item's card shows the passage without
-its page (the consumer's FI167).
+**Tests.** One value matched; one value not matched; a field not declared multivalued
+stays a string; a value past the passage pass's 10,000 characters.
 
 **Done when** a hit inside a one-page document returns `text_pages` as a one-value list,
 `p. 1: …<mark>word</mark>…`, on every engine.
