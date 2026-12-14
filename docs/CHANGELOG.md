@@ -2045,3 +2045,6 @@
 
 - **T1481** — A custom facet's span generates one item every N years on a DATE field up to the current year, on Solr, Lucene and Elasticsearch, from the console, manifest and Java SDK.
 - **T1482** — A DATE field's day, month or year facet buckets by UTC period on Lucene and Elasticsearch as on Solr, and a selected bucket filters its whole period on all three.
+
+## Block DL — A hit inside a long text says where it matched
+

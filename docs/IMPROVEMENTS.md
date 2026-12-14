@@ -39,6 +39,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DJ — One work from several sources is one search result
 
+## Block DL — A hit inside a long text says where it matched
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2451,3 +2453,59 @@ module boundaries files here.
 ## CCII One work from several sources is one search result
 
 ## CCIII Date facets a visitor reads
+
+## CCIV A hit inside a long text says where it matched
+
+### CCIV.1 Highlighting a field of many values (T1483)
+
+**Where it happened.** An education site indexes its DSpace repository through Dumont
+with page-by-page full text (Dumont D388): `text_pages` is a multivalued text field, one
+value per PDF page, each starting `p. 12: `. Dumont's docs promise that Turing's
+highlighting returns the value a hit matched, so a snippet carries its page. With `hl =
+1` on `text_pages`, a search on the Lucene engine (`q=notificantes`) came back with:
+
+- **the same passage in every value.** `createTurSEResult` walks the stored fields and swaps
+  each value of a highlighted field for `docHL.get(name)`, so a three-page document returns
+  `text_pages` as three copies of one passage;
+- **the passage without its page.** `UnifiedHighlighter.highlight(field, query, topDocs, 1)`
+  returns the best passage, cut from the middle of the value, so the `p. 3: ` that starts
+  the value is gone and the hit no longer says where it matched.
+
+**What the engine should do.** Highlight a multivalued field per value and return only
+the values that matched, each with its passage, in the order stored, so the other pages
+are not repeated. Keep the value's leading label when the passage starts later: a field
+setting such as `hlKeepPrefix` with a pattern (`^p\. \d+: `). Solr and Elasticsearch
+answer alike.
+
+**Workaround.** None in the consumer; its search shows the abstract instead (the
+consumer's FI167).
+
+**Done when** a hit on page 3 of a three-page document returns `text_pages` as one
+value, `p. 3: …<mark>notificantes</mark>…`, on every engine.
+
+### CCIV.2 The card shows the passage that matched (T1484)
+
+**Where it happened.** The same education site, on the WordPress search block. A search
+for words that exist only inside a scanned document's OCR'd pages finds the document,
+but its card shows the abstract: `card()` in `search-block.js` builds the snippet from
+`d.description` alone (the site's default description field). The words that matched,
+and the page they sit on, never appear, so the visitor cannot tell why the result is
+there.
+
+**What the block should do.**
+- When the description holds no `<mark>` and another highlighted field of the result does,
+  show that field's passage as the snippet. The SN site's highlighted fields (`hl = 1`)
+  decide which ones count, in their configured order.
+- When the passage starts with a page label (`p. 3: `, from T1483), show it apart from the
+  text, so the card reads "p. 3 · …passage…". A hook,
+  `viglet_turing_search_snippet_field`, lets a theme name the fields it prefers.
+- The server-drawn first page (D209) follows the same rule, so nothing moves when the
+  script answers.
+
+**Depends on** T1483, which makes the passage name its page.
+
+**Workaround.** None in the consumer: its cards show the abstract (the consumer's
+FI167).
+
+**Done when** a search for a word found only on page 3 of a scanned document shows a
+card whose snippet reads "p. 3" and the passage with the word marked.

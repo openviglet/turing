@@ -29,3 +29,6 @@
 ## Block DG — Lucene search answers any query a visitor types
 
 ## Block DJ — One work from several sources is one search result
+
+## Block DL — A hit inside a long text says where it matched
+

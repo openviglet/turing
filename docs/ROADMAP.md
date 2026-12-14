@@ -26,6 +26,11 @@
 
 ## Block DJ — One work from several sources is one search result
 
+## Block DL — A hit inside a long text says where it matched
+
+- 📋 **T1483** (deps: —) **Highlighting a multivalued field returns one passage in every value, cut so the value's leading page label is lost** — A hit inside a long document cannot say which page it matched, and its payload repeats the passage per value. → §CCIV.1
+- 📋 **T1484** (deps: T1483) **The search block's card shows the description only, so a hit inside a document's text shows an unrelated abstract** — A visitor cannot see why a scanned document matched or on which page, so a good result looks wrong. → §CCIV.2
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console
