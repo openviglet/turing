@@ -47,6 +47,7 @@ import com.viglet.turing.searchengine.facet.TurSEFacetResult;
 import com.viglet.turing.searchengine.facet.TurSEFacetResultAttr;
 import com.viglet.turing.searchengine.result.TurSEGenericResults;
 import com.viglet.turing.searchengine.result.TurSEGroup;
+import com.viglet.turing.searchengine.result.TurSEHighlightedValues;
 import com.viglet.turing.searchengine.result.TurSEResult;
 import com.viglet.turing.searchengine.result.TurSEResults;
 import com.viglet.turing.searchengine.spi.TurSECustomFacet;
@@ -512,7 +513,8 @@ public class TurSolrResultProcessor {
                 for (String attribute : document.getFieldNames()) {
                         Object attrValue = document.getFieldValue(attribute);
                         if (isHLAttribute(fieldExtMap, hl, attribute)) {
-                                attrValue = hl.get(attribute).getFirst();
+                                // T1483 — a field stored several times returns its matched values.
+                                attrValue = TurSEHighlightedValues.merge(attrValue, hl.get(attribute));
                         }
                         if (attribute != null && fields.containsKey(attribute)) {
                                 Object existingValue = fields.get(attribute);

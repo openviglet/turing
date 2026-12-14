@@ -36,6 +36,9 @@ import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.TopDocs;
+import org.apache.lucene.search.uhighlight.CustomSeparatorBreakIterator;
+import org.apache.lucene.search.uhighlight.Passage;
+import org.apache.lucene.search.uhighlight.PassageFormatter;
 import org.apache.lucene.search.uhighlight.UnifiedHighlighter;
 
 import com.viglet.turing.commons.se.TurSEParameters;
@@ -45,6 +48,7 @@ import com.viglet.turing.searchengine.spi.TurSESearchField;
 import com.viglet.turing.searchengine.facet.TurSEFacetResult;
 import com.viglet.turing.searchengine.facet.TurSEFacetResultAttr;
 import com.viglet.turing.searchengine.facet.TurSEDateRangeFacets;
+import com.viglet.turing.searchengine.result.TurSEHighlightedValues;
 import com.viglet.turing.searchengine.result.TurSEResult;
 import com.viglet.turing.searchengine.result.TurSEResults;
 
@@ -63,6 +67,13 @@ public class TurLuceneResultProcessor {
     private static final int MAX_FACET_VALUES = 100;
     private static final Set<TurSEFieldType> HL_FIELD_TYPES = Collections
             .unmodifiableSet(EnumSet.of(TurSEFieldType.TEXT, TurSEFieldType.STRING));
+    /**
+     * What the unified highlighter joins a field's values with ({@code MULTIVAL_SEP_CHAR},
+     * protected there), so a break at it is a break between two values.
+     */
+    static final char VALUE_SEPARATOR = '\u0000';
+    /** How much of a multivalued field the per-value pass reads: a long document's every page. */
+    private static final int PER_VALUE_MAX_LENGTH = 1_000_000;
 
     // -------------------------------------------------------------------------
     // Main entry point
@@ -120,7 +131,7 @@ public class TurLuceneResultProcessor {
             results.setPageCount((int) Math.ceil(numFound / (double) rows));
 
             // Prepare highlighting
-            Map<String, Map<String, String>> hlByDoc = buildHighlighting(
+            Map<String, Map<String, List<String>>> hlByDoc = buildHighlighting(
                     searcher, highlightAnalyzer(instance), query, topDocs, site, hlFields);
 
             // Map hits to TurSEResult (apply pagination offset)
@@ -129,7 +140,7 @@ public class TurLuceneResultProcessor {
                 ScoreDoc sd = topDocs.scoreDocs[i];
                 Document doc = searcher.storedFields().document(sd.doc);
                 String docId = doc.get(TurLuceneConstants.ID);
-                Map<String, String> docHL = docId != null ? hlByDoc.getOrDefault(docId, Map.of()) : Map.of();
+                Map<String, List<String>> docHL = docId != null ? hlByDoc.getOrDefault(docId, Map.of()) : Map.of();
                 resultList.add(createTurSEResult(doc, sd.score, docHL, hlFields));
             }
             results.setResults(resultList);
@@ -162,14 +173,14 @@ public class TurLuceneResultProcessor {
         return analyzer != null ? analyzer : new TurLuceneFoldingAnalyzer();
     }
 
-    private Map<String, Map<String, String>> buildHighlighting(IndexSearcher searcher,
+    private Map<String, Map<String, List<String>>> buildHighlighting(IndexSearcher searcher,
             org.apache.lucene.analysis.Analyzer analyzer, Query query, TopDocs topDocs, TurSESiteSettings site,
             List<TurSESearchField> hlFields) {
         if (!isHL(site, hlFields) || topDocs.scoreDocs.length == 0) {
             return Map.of();
         }
 
-        Map<String, Map<String, String>> hlByDoc = new LinkedHashMap<>();
+        Map<String, Map<String, List<String>>> hlByDoc = new LinkedHashMap<>();
         String preTags = site.hlPre() != null ? site.hlPre() : "<em>";
         String postTags = site.hlPost() != null ? site.hlPost() : "</em>";
 
@@ -185,12 +196,21 @@ public class TurLuceneResultProcessor {
                     analyzer)
                     .withMaxNoHighlightPassages(0)
                     .build();
+            // T1483 — a field stored more than once is highlighted value by value: one
+            // passage per value, each whole, so a page keeps the label it starts with.
+            UnifiedHighlighter perValue = new UnifiedHighlighter.Builder(searcher, analyzer)
+                    .withMaxNoHighlightPassages(0)
+                    .withBreakIterator(() -> new CustomSeparatorBreakIterator(VALUE_SEPARATOR))
+                    .withFormatter(new WholeValueFormatter(preTags, postTags))
+                    .withMaxLength(PER_VALUE_MAX_LENGTH)
+                    .build();
 
             for (TurSESearchField hlField : hlFields) {
                 if (hlField.type() == null || !HL_FIELD_TYPES.contains(hlField.type())) {
                     continue;
                 }
-                highlightField(highlighter, hlField.name(), query, topDocs, searcher, hlByDoc, tags);
+                highlightField(new Highlighters(highlighter, perValue), hlField.name(), query, topDocs,
+                        searcher, hlByDoc, tags);
             }
         } catch (Exception e) {
             log.warn("Error building highlighting: {}", e.getMessage());
@@ -203,32 +223,108 @@ public class TurLuceneResultProcessor {
     private record HlTagPair(String preTags, String postTags) {
     }
 
+    /** The best-passage highlighter, and the one that highlights a field value by value. */
+    private record Highlighters(UnifiedHighlighter passage, UnifiedHighlighter perValue) {
+    }
+
     /**
-     * Highlights one field across the hit docs, writing the rewritten snippet
+     * Highlights one field across the hit docs, writing the rewritten snippets
      * (default {@code <b>} tags swapped for the configured pair) under each
-     * doc id in {@code hlByDoc}. Per-field failures are logged and skipped.
+     * doc id in {@code hlByDoc}: one passage for a field the doc stores once,
+     * the matched values whole for one it stores several times (T1483).
+     * Per-field failures are logged and skipped.
      */
-    private void highlightField(UnifiedHighlighter highlighter, String fieldName, Query query,
-            TopDocs topDocs, IndexSearcher searcher, Map<String, Map<String, String>> hlByDoc,
+    private void highlightField(Highlighters highlighters, String fieldName, Query query,
+            TopDocs topDocs, IndexSearcher searcher, Map<String, Map<String, List<String>>> hlByDoc,
             HlTagPair tags) {
         try {
-            String[] snippets = highlighter.highlight(fieldName, query, topDocs, 1);
+            String[] snippets = highlighters.passage().highlight(fieldName, query, topDocs, 1);
             if (snippets == null) return;
+            String[][] values = new String[1][];
             for (int i = 0; i < snippets.length && i < topDocs.scoreDocs.length; i++) {
-                if (snippets[i] == null || snippets[i].isEmpty()) continue;
-                // Replace default <b>/</b> tags with configured HL tags
-                String highlighted = snippets[i]
-                        .replace("<b>", tags.preTags())
-                        .replace("</b>", tags.postTags());
                 Document doc = searcher.storedFields().document(topDocs.scoreDocs[i].doc);
                 String docId = doc.get(TurLuceneConstants.ID);
-                if (docId != null) {
+                // A multivalued doc asks the per-value pass even without a passage: that one
+                // reads past the passage pass's 10,000 characters, to a long document's last page.
+                List<String> highlighted;
+                if (doc.getFields(fieldName).length > 1) {
+                    highlighted = splitValues(perValue(highlighters, fieldName, query, topDocs, values)[i]);
+                } else if (snippets[i] == null || snippets[i].isEmpty()) {
+                    highlighted = List.of();
+                } else {
+                    // Replace default <b>/</b> tags with configured HL tags
+                    highlighted = List.of(snippets[i].replace("<b>", tags.preTags()).replace("</b>", tags.postTags()));
+                }
+                if (docId != null && !highlighted.isEmpty()) {
                     hlByDoc.computeIfAbsent(docId, k -> new LinkedHashMap<>())
                             .put(fieldName, highlighted);
                 }
             }
         } catch (Exception e) {
             log.debug("Could not highlight field '{}': {}", fieldName, e.getMessage());
+        }
+    }
+
+    /** The value-by-value highlight of the field, run once per field and only when needed. */
+    private static String[] perValue(Highlighters highlighters, String fieldName, Query query,
+            TopDocs topDocs, String[][] cache) throws IOException {
+        if (cache[0] == null) {
+            cache[0] = highlighters.perValue().highlight(fieldName, query, topDocs,
+                    TurSEHighlightedValues.MAX_VALUES);
+        }
+        return cache[0];
+    }
+
+    private static List<String> splitValues(String joined) {
+        if (joined == null || joined.isEmpty()) {
+            return List.of();
+        }
+        List<String> values = new ArrayList<>();
+        for (String value : joined.split(String.valueOf(VALUE_SEPARATOR))) {
+            if (!value.isEmpty()) {
+                values.add(value);
+            }
+        }
+        return values;
+    }
+
+    /**
+     * T1483 — formats each passage of a value-by-value highlight as its whole value, matches
+     * wrapped in the site's tags, the values joined by {@link #VALUE_SEPARATOR} in stored order.
+     */
+    static final class WholeValueFormatter extends PassageFormatter {
+        private final String preTag;
+        private final String postTag;
+
+        WholeValueFormatter(String preTag, String postTag) {
+            this.preTag = preTag;
+            this.postTag = postTag;
+        }
+
+        @Override
+        public Object format(Passage[] passages, String content) {
+            StringBuilder joined = new StringBuilder();
+            for (Passage passage : passages) {
+                StringBuilder value = new StringBuilder();
+                int pos = passage.getStartOffset();
+                for (int i = 0; i < passage.getNumMatches(); i++) {
+                    int start = passage.getMatchStarts()[i];
+                    int end = passage.getMatchEnds()[i];
+                    if (start > pos) {
+                        value.append(content, pos, start);
+                    }
+                    if (end > pos) {
+                        value.append(preTag).append(content, Math.max(pos, start), end).append(postTag);
+                        pos = end;
+                    }
+                }
+                value.append(content, pos, Math.max(pos, passage.getEndOffset()));
+                if (!joined.isEmpty()) {
+                    joined.append(VALUE_SEPARATOR);
+                }
+                joined.append(value.toString().replace(String.valueOf(VALUE_SEPARATOR), ""));
+            }
+            return joined.toString();
         }
     }
 
@@ -241,7 +337,7 @@ public class TurLuceneResultProcessor {
     // -------------------------------------------------------------------------
 
     TurSEResult createTurSEResult(Document doc, float score,
-            Map<String, String> docHL, List<TurSESearchField> hlFields) {
+            Map<String, List<String>> docHL, List<TurSESearchField> hlFields) {
         Map<String, Object> fields = new LinkedHashMap<>();
         Map<String, TurSEFieldType> hlFieldTypes = buildHlFieldTypes(hlFields);
 
@@ -251,15 +347,14 @@ public class TurLuceneResultProcessor {
             if (name.startsWith("$"))
                 continue;
 
-            Object newVal = extractStoredValue(f);
-
-            // Apply highlighting if available for this field
-            if (docHL.containsKey(name) && isHLAttribute(hlFieldTypes, name)) {
-                newVal = docHL.get(name);
-            }
-
-            mergeFieldValue(fields, name, newVal);
+            mergeFieldValue(fields, name, extractStoredValue(f));
         }
+        // Apply highlighting once the field holds all its stored values (T1483)
+        docHL.forEach((name, highlights) -> {
+            if (fields.containsKey(name) && isHLAttribute(hlFieldTypes, name)) {
+                fields.put(name, TurSEHighlightedValues.merge(fields.get(name), highlights));
+            }
+        });
         fields.put(TurLuceneConstants.SCORE, score);
         return TurSEResult.builder().fields(fields).build();
     }

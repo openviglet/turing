@@ -28,9 +28,8 @@
 
 ## Block DL — A hit inside a long text says where it matched
 
-- 📋 **T1483** (deps: —) **Highlighting a multivalued field returns one passage in every value, cut so the value's leading page label is lost** — A hit inside a long document cannot say which page it matched, and its payload repeats the passage per value. → §CCIV.1
-- 📋 **T1484** (deps: T1483) **The search block's card shows the description only, so a hit inside a document's text shows an unrelated abstract** — A visitor cannot see why a scanned document matched or on which page, so a good result looks wrong. → §CCIV.2
-- 📋 **T1485** (deps: T1483) **The Elasticsearch SN search never asks for highlighting, so no field of a hit carries a mark on that engine** — A site moved from Solr or Lucene to Elasticsearch loses every highlight, and T1483 and T1484 cannot hold there. → §CCIV.3
+- 📋 **T1484** (deps: T1483 ✅) **The search block's card shows the description only, so a hit inside a document's text shows an unrelated abstract** — A visitor cannot see why a scanned document matched or on which page, so a good result looks wrong. → §CCIV.2
+- 📋 **T1485** (deps: T1483 ✅) **The Elasticsearch SN search never asks for highlighting, so no field of a hit carries a mark on that engine** — A site moved from Solr or Lucene to Elasticsearch loses every highlight, and T1483 and T1484 cannot hold there. → §CCIV.3
 
 ## Done when — T1184
 

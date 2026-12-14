@@ -540,6 +540,30 @@ class TurSolrResultProcessorTest {
         }
 
         @Test
+        void testCreateTurSEResultReturnsOnlyTheMatchedValuesOfAMultivaluedField() {
+                TurSolrResultProcessor processor = new TurSolrResultProcessor(siteSearchConfig,
+                                new com.viglet.turing.observability.TurSearchPipelineObservation(null));
+                TurSNSiteFieldExt pagesField = TurSNSiteFieldExt.builder()
+                                .name("text_pages")
+                                .type(TurSEFieldType.TEXT)
+                                .build();
+
+                Map<String, TurSESearchField> fieldExtMap = Map.of("text_pages", field(pagesField));
+                SolrDocument document = new SolrDocument();
+                document.addField("text_pages", "p. 1: a ata");
+                document.addField("text_pages", "p. 2: o orçamento");
+                document.addField("text_pages", "p. 3: os notificantes");
+
+                // T1483 — Solr's whole-value highlight over the joined values (hl.fragsize=0)
+                Map<String, List<String>> hl = Map.of("text_pages",
+                                List.of("p. 1: a ata p. 2: o orçamento p. 3: os <em>notificantes</em>"));
+
+                TurSEResult result = processor.createTurSEResult(fieldExtMap, Collections.emptyMap(), document, hl);
+                assertThat(result.getFields()).containsEntry("text_pages",
+                                List.of("p. 3: os <em>notificantes</em>"));
+        }
+
+        @Test
         void testCreateTurSEResultDoesNotHighlightBoolField() {
                 TurSolrResultProcessor processor = new TurSolrResultProcessor(siteSearchConfig,
                                 new com.viglet.turing.observability.TurSearchPipelineObservation(null));

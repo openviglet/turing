@@ -2048,3 +2048,4 @@
 
 ## Block DL — A hit inside a long text says where it matched
 
+- **T1483** — A highlighted multivalued field returns only the values that matched, whole with their page label, in stored order and capped at three, as a list on Lucene and Solr.

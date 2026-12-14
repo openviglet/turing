@@ -317,6 +317,8 @@ Any field configured as a facet can additionally be promoted to a **Secondary Fa
 
 The HL Pre and HL Post values are injected directly around matched terms in the `text` and `description` fields of each result. Your front-end application receives the pre-highlighted HTML and renders it as-is.
 
+A highlighted field that holds several values in a document, such as one value per page of a PDF, comes back as a list of only the values that matched, each one whole and in the order it was stored, at most three. A value that starts with a label such as `p. 3: ` keeps it, so a result can say where it matched. A field the document holds once comes back as one string. This applies on the Lucene and Solr engines.
+
 ### Spell check
 
 | Setting | Description |

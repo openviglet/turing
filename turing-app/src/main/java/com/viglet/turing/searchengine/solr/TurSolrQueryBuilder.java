@@ -74,6 +74,7 @@ import com.viglet.turing.searchengine.facet.TurSEFacetTypes;
 import com.viglet.turing.searchengine.facet.TurSNFacetMapForFilterQuery;
 import com.viglet.turing.searchengine.facet.TurSNFacetProperties;
 import com.viglet.turing.searchengine.facet.TurSNFilterExclusion;
+import com.viglet.turing.searchengine.result.TurSEHighlightedValues;
 import com.viglet.turing.searchengine.spi.TurSECustomFacet;
 import com.viglet.turing.searchengine.spi.TurSECustomSortItem;
 import com.viglet.turing.searchengine.spi.TurSERankingCondition;
@@ -862,7 +863,9 @@ public class TurSolrQueryBuilder {
                 }
                 hlFields.append(turSNSiteHlFieldExt);
             });
-            query.setHighlight(true).setHighlightSnippets(1)
+            // T1483 — a whole value is one snippet, so a field stored once still gets one; a
+            // multivalued one may answer up to the matched values a result carries.
+            query.setHighlight(true).setHighlightSnippets(TurSEHighlightedValues.MAX_VALUES)
                     .setParam(HighlightParams.FIELDS, hlFields.toString())
                     .setParam(HighlightParams.FRAGSIZE, "0")
                     .setParam(HighlightParams.SIMPLE_PRE, turSNSite.hlPre())

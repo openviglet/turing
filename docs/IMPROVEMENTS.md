@@ -2456,34 +2456,6 @@ module boundaries files here.
 
 ## CCIV A hit inside a long text says where it matched
 
-### CCIV.1 Highlighting a field of many values (T1483)
-
-**Where it happened.** An education site indexes its DSpace repository through Dumont
-with page-by-page full text (Dumont D388): `text_pages` is a multivalued text field, one
-value per PDF page, each starting `p. 12: `. With `hl = 1` on it, a Lucene search came
-back with one passage in every value: `highlightField` asks for one best passage
-(`TurLuceneResultProcessor`), cut mid-value so the `p. 3: ` is lost, and
-`createTurSEResult` puts it in place of each stored value. Solr fails too:
-`TurSolrResultProcessor` swaps the whole list for `hl.get(attribute).getFirst()`, so a
-multivalued field comes back as one string.
-
-**What the engines should do.** Return each value that matched, whole and marked, in
-stored order, as a list. Solr's SN path already asks for whole values (`hl.fragsize=0`),
-so the leading label survives with no new field setting. One helper in `searchengine`
-merges the highlight into the field for both processors.
-
-**Tests:** a multivalued field stays a list on both engines; matched values keep stored
-order; their count is capped, so a long document does not return dozens of pages; no
-match returns the stored values whole, as today; a single-valued field is unchanged.
-
-**Out of scope.** The Elasticsearch SN plugin highlights nothing; its own DL line.
-
-**Workaround.** None in the consumer; its search shows the abstract (the consumer's
-FI167).
-
-**Done when** a hit on page 3 of a three-page document returns `text_pages` as one
-value, `p. 3: …<mark>notificantes</mark>…`, on Lucene and Solr.
-
 ### CCIV.2 The card shows the passage that matched (T1484)
 
 **Where it happened.** The same education site, on the WordPress search block. A search
