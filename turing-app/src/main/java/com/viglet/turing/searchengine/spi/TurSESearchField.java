@@ -42,6 +42,8 @@ import lombok.Builder;
  *                      {@code DEFAULT} defers to the site
  * @param facetRange    the date range a DATE facet buckets by; {@code null} or
  *                      {@code DISABLED} lists the plain values
+ * @param multiValued   T1486 — whether the site declares the field multivalued: its value is
+ *                      a list on every document, one value or many
  * @author Alexandre Oliveira
  * @since 2026.3.8
  */
@@ -49,11 +51,12 @@ import lombok.Builder;
 public record TurSESearchField(String name, TurSEFieldType type, Integer facet, Integer hl,
         Integer facetPosition, TurSNSiteFacetFieldEnum facetItemType, Float searchWeight, String id,
         TurSNSiteFacetFieldEnum facetType, TurSNSiteFacetFieldSortEnum facetSort,
-        TurSNSiteFacetRangeEnum facetRange) {
+        TurSNSiteFacetRangeEnum facetRange, boolean multiValued) {
 
     /** A field with no id and no facet type, sort or range, as the engines that need none read it. */
     public TurSESearchField(String name, TurSEFieldType type, Integer facet, Integer hl,
             Integer facetPosition, TurSNSiteFacetFieldEnum facetItemType, Float searchWeight) {
-        this(name, type, facet, hl, facetPosition, facetItemType, searchWeight, null, null, null, null);
+        this(name, type, facet, hl, facetPosition, facetItemType, searchWeight, null, null, null, null,
+                false);
     }
 }

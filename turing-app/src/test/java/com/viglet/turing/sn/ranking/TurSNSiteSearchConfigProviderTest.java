@@ -134,6 +134,7 @@ class TurSNSiteSearchConfigProviderTest {
         title.setFacetType(com.viglet.turing.searchengine.TurSNSiteFacetFieldEnum.AND);
         title.setFacetSort(com.viglet.turing.searchengine.TurSNSiteFacetFieldSortEnum.ALPHABETICAL);
         title.setFacetRange(com.viglet.turing.searchengine.TurSNSiteFacetRangeEnum.MONTH);
+        title.setMultiValued(1);
         when(siteRepository.findById("site-1")).thenReturn(Optional.of(site));
         when(fieldExtRepository.findByTurSNSiteAndEnabled(site, 1)).thenReturn(List.of(title));
 
@@ -143,7 +144,7 @@ class TurSNSiteSearchConfigProviderTest {
                         com.viglet.turing.searchengine.TurSNSiteFacetFieldEnum.OR, 3f, "field-title",
                         com.viglet.turing.searchengine.TurSNSiteFacetFieldEnum.AND,
                         com.viglet.turing.searchengine.TurSNSiteFacetFieldSortEnum.ALPHABETICAL,
-                        com.viglet.turing.searchengine.TurSNSiteFacetRangeEnum.MONTH));
+                        com.viglet.turing.searchengine.TurSNSiteFacetRangeEnum.MONTH, true));
         assertThat(provider().enabledFields(null)).isEmpty();
     }
 

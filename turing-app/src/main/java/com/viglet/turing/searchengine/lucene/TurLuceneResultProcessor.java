@@ -130,6 +130,8 @@ public class TurLuceneResultProcessor {
             results.setStart(start);
             results.setPageCount((int) Math.ceil(numFound / (double) rows));
 
+            // T1486 — the fields the site declares multivalued, a highlighted one included.
+            Set<String> multiValued = multiValuedFields(search.multiValuedFields(), hlFields);
             // Prepare highlighting
             Map<String, Map<String, List<String>>> hlByDoc = buildHighlighting(
                     searcher, highlightAnalyzer(instance), query, topDocs, site, hlFields);
@@ -141,7 +143,7 @@ public class TurLuceneResultProcessor {
                 Document doc = searcher.storedFields().document(sd.doc);
                 String docId = doc.get(TurLuceneConstants.ID);
                 Map<String, List<String>> docHL = docId != null ? hlByDoc.getOrDefault(docId, Map.of()) : Map.of();
-                resultList.add(createTurSEResult(doc, sd.score, docHL, hlFields));
+                resultList.add(createTurSEResult(doc, sd.score, docHL, hlFields, multiValued));
             }
             results.setResults(resultList);
 
@@ -209,7 +211,7 @@ public class TurLuceneResultProcessor {
                 if (hlField.type() == null || !HL_FIELD_TYPES.contains(hlField.type())) {
                     continue;
                 }
-                highlightField(new Highlighters(highlighter, perValue), hlField.name(), query, topDocs,
+                highlightField(new Highlighters(highlighter, perValue), hlField, query, topDocs,
                         searcher, hlByDoc, tags);
             }
         } catch (Exception e) {
@@ -231,12 +233,14 @@ public class TurLuceneResultProcessor {
      * Highlights one field across the hit docs, writing the rewritten snippets
      * (default {@code <b>} tags swapped for the configured pair) under each
      * doc id in {@code hlByDoc}: one passage for a field the doc stores once,
-     * the matched values whole for one it stores several times (T1483).
+     * the matched values whole for one it stores several times (T1483) or the
+     * site declares multivalued, one value stored or many (T1486).
      * Per-field failures are logged and skipped.
      */
-    private void highlightField(Highlighters highlighters, String fieldName, Query query,
+    private void highlightField(Highlighters highlighters, TurSESearchField field, Query query,
             TopDocs topDocs, IndexSearcher searcher, Map<String, Map<String, List<String>>> hlByDoc,
             HlTagPair tags) {
+        String fieldName = field.name();
         try {
             String[] snippets = highlighters.passage().highlight(fieldName, query, topDocs, 1);
             if (snippets == null) return;
@@ -247,7 +251,7 @@ public class TurLuceneResultProcessor {
                 // A multivalued doc asks the per-value pass even without a passage: that one
                 // reads past the passage pass's 10,000 characters, to a long document's last page.
                 List<String> highlighted;
-                if (doc.getFields(fieldName).length > 1) {
+                if (field.multiValued() || doc.getFields(fieldName).length > 1) {
                     highlighted = splitValues(perValue(highlighters, fieldName, query, topDocs, values)[i]);
                 } else if (snippets[i] == null || snippets[i].isEmpty()) {
                     highlighted = List.of();
@@ -338,6 +342,15 @@ public class TurLuceneResultProcessor {
 
     TurSEResult createTurSEResult(Document doc, float score,
             Map<String, List<String>> docHL, List<TurSESearchField> hlFields) {
+        return createTurSEResult(doc, score, docHL, hlFields, multiValuedFields(Set.of(), hlFields));
+    }
+
+    /**
+     * The document as a result, each field the site declares multivalued as a list even when the
+     * document stores it once (T1486), as Solr answers it.
+     */
+    TurSEResult createTurSEResult(Document doc, float score,
+            Map<String, List<String>> docHL, List<TurSESearchField> hlFields, Set<String> multiValued) {
         Map<String, Object> fields = new LinkedHashMap<>();
         Map<String, TurSEFieldType> hlFieldTypes = buildHlFieldTypes(hlFields);
 
@@ -349,14 +362,33 @@ public class TurLuceneResultProcessor {
 
             mergeFieldValue(fields, name, extractStoredValue(f));
         }
+        multiValued.forEach(name -> {
+            Object value = fields.get(name);
+            if (value != null && !(value instanceof List<?>)) {
+                List<Object> list = new ArrayList<>();
+                list.add(value);
+                fields.put(name, list);
+            }
+        });
         // Apply highlighting once the field holds all its stored values (T1483)
         docHL.forEach((name, highlights) -> {
             if (fields.containsKey(name) && isHLAttribute(hlFieldTypes, name)) {
-                fields.put(name, TurSEHighlightedValues.merge(fields.get(name), highlights));
+                fields.put(name, TurSEHighlightedValues.merge(fields.get(name), highlights,
+                        multiValued.contains(name)));
             }
         });
         fields.put(TurLuceneConstants.SCORE, score);
         return TurSEResult.builder().fields(fields).build();
+    }
+
+    /** The declared-multivalued names, with each highlighted field that declares itself so. */
+    private static Set<String> multiValuedFields(Set<String> declared, List<TurSESearchField> hlFields) {
+        Set<String> names = new java.util.HashSet<>(declared);
+        if (hlFields != null) {
+            hlFields.stream().filter(TurSESearchField::multiValued).map(TurSESearchField::name)
+                    .filter(java.util.Objects::nonNull).forEach(names::add);
+        }
+        return names;
     }
 
     private static Map<String, TurSEFieldType> buildHlFieldTypes(List<TurSESearchField> hlFields) {

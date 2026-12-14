@@ -16,18 +16,22 @@
  */
 package com.viglet.turing.searchengine.lucene;
 
+import java.util.Set;
+
 import org.apache.lucene.search.Query;
 
 import com.viglet.turing.commons.se.TurSEParameters;
 import com.viglet.turing.searchengine.spi.TurSESiteSettings;
 
 /**
- * The four inputs that define a single Lucene search execution: the open index
+ * The inputs that define a single Lucene search execution: the open index
  * {@code instance}, the {@code site} whose settings govern paging and highlighting,
- * the compiled Lucene {@code query} and the request {@code params} (paging,
- * sort hints). Bundled into one record so {@link TurLuceneResultProcessor#getResults}
- * carries only the result-shaping arguments (facet/highlight fields, sort,
- * start time) as loose parameters and stays below the parameter threshold.
+ * the compiled Lucene {@code query}, the request {@code params} (paging,
+ * sort hints) and the names of the fields the site declares multivalued, which
+ * a result answers as a list whatever the document stores (T1486). Bundled into
+ * one record so {@link TurLuceneResultProcessor#getResults} carries only the
+ * result-shaping arguments (facet/highlight fields, sort, start time) as loose
+ * parameters and stays below the parameter threshold.
  *
  * @author Alexandre Oliveira
  * @since 2026.3.1
@@ -36,5 +40,16 @@ public record TurLuceneSearch(
         TurLuceneInstance instance,
         TurSESiteSettings site,
         Query query,
-        TurSEParameters params) {
+        TurSEParameters params,
+        Set<String> multiValuedFields) {
+
+    public TurLuceneSearch {
+        multiValuedFields = multiValuedFields == null ? Set.of() : Set.copyOf(multiValuedFields);
+    }
+
+    /** A search that declares no field multivalued: each field keeps the shape stored. */
+    public TurLuceneSearch(TurLuceneInstance instance, TurSESiteSettings site, Query query,
+            TurSEParameters params) {
+        this(instance, site, query, params, Set.of());
+    }
 }

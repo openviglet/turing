@@ -78,6 +78,27 @@ class TurSEHighlightedValuesTest {
     }
 
     @Test
+    void aDeclaredMultivaluedFieldHoldingOneValueReturnsAOneValueList() {
+        String page = "p. 1: os notificantes";
+        String marked = "p. 1: os <mark>notificantes</mark>";
+
+        assertThat(TurSEHighlightedValues.merge(List.of(page), List.of(marked), true)).isEqualTo(List.of(marked));
+        assertThat(TurSEHighlightedValues.merge(page, List.of(marked), true)).isEqualTo(List.of(marked));
+    }
+
+    @Test
+    void aFieldNotDeclaredMultivaluedHoldingOneValueStaysAString() {
+        assertThat(TurSEHighlightedValues.merge(List.of("a b"), List.of("<em>a</em> b"), false))
+                .isEqualTo("<em>a</em> b");
+    }
+
+    @Test
+    void aDeclaredMultivaluedFieldWithoutHighlightKeepsItsStoredValue() {
+        assertThat(TurSEHighlightedValues.merge(List.of("p. 1: a ata"), List.of(), true))
+                .isEqualTo(List.of("p. 1: a ata"));
+    }
+
+    @Test
     void storedMarkupIsNotMistakenForAMatch() {
         List<String> stored = List.of("a <i>b</i>", "c d");
         Object merged = TurSEHighlightedValues.merge(stored, List.of("a <i>b</i> <em>c</em> d"));

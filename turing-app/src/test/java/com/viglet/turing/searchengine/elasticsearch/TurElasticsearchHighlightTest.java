@@ -66,4 +66,16 @@ class TurElasticsearchHighlightTest {
                 .containsEntry("text_pages", List.of("p. 3: os <em>notificantes</em>"));
         assertThat(TurElasticsearchHighlight.merge(source, Map.of(), fields)).isSameAs(source);
     }
+
+    @Test
+    void aOnePageDocumentOfADeclaredMultivaluedFieldKeepsAList() {
+        List<TurSESearchField> fields = List.of(TurSESearchField.builder().name("text_pages")
+                .type(TurSEFieldType.TEXT).hl(1).multiValued(true).build());
+        Map<String, Object> source = Map.of("id", "1", "text_pages", List.of("p. 1: os notificantes"));
+
+        Map<String, Object> merged = TurElasticsearchHighlight.merge(source,
+                Map.of("text_pages", List.of("p. 1: os <em>notificantes</em>")), fields);
+
+        assertThat(merged).containsEntry("text_pages", List.of("p. 1: os <em>notificantes</em>"));
+    }
 }

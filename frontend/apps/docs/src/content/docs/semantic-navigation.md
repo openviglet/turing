@@ -317,7 +317,7 @@ Any field configured as a facet can additionally be promoted to a **Secondary Fa
 
 The HL Pre and HL Post values are injected directly around matched terms in the `text` and `description` fields of each result. Your front-end application receives the pre-highlighted HTML and renders it as-is.
 
-A highlighted field that holds several values in a document, such as one value per page of a PDF, comes back as a list of only the values that matched, each one whole and in the order it was stored, at most three. A value that starts with a label such as `p. 3: ` keeps it, so a result can say where it matched. A field the document holds once comes back as one string. Highlighting works the same way on the Lucene, Solr and Elasticsearch engines.
+A highlighted field marked **Multi Valued**, such as one value per page of a PDF, comes back as a list of only the values that matched, each one whole and in the order it was stored, at most three. A value that starts with a label such as `p. 3: ` keeps it, so a result can say where it matched. This holds for a document with a single value too: a one-page PDF answers a one-value list, never a passage cut from its page. A field not marked Multi Valued comes back as one string. Highlighting works the same way on the Lucene, Solr and Elasticsearch engines, and on Lucene a Multi Valued field is a list in every result, highlighted or not, as on Solr.
 
 ### Spell check
 

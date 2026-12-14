@@ -57,13 +57,28 @@ public final class TurSEHighlightedValues {
      *         once, else the list of matched values
      */
     public static Object merge(Object stored, List<String> highlights) {
+        return merge(stored, highlights, false);
+    }
+
+    /**
+     * T1486 — the field's value once highlighted, decided by the field rather than by the
+     * document: a field the site declares multivalued answers a list of its matched values on
+     * every document, one value stored or many.
+     *
+     * @param stored      the stored value: a scalar, or a collection when the field holds several
+     * @param highlights  the engine's snippets for the field; {@code null} or empty when none
+     * @param multiValued whether the site declares the field multivalued
+     * @return the stored value when there is no highlight, the first snippet for a field neither
+     *         declared multivalued nor stored more than once, else the list of matched values
+     */
+    public static Object merge(Object stored, List<String> highlights, boolean multiValued) {
         if (highlights == null || highlights.isEmpty()) {
             return stored;
         }
-        if (!(stored instanceof Collection<?> collection) || collection.size() < 2) {
+        List<String> values = valuesOf(stored);
+        if (!multiValued && values.size() < 2) {
             return highlights.getFirst();
         }
-        List<String> values = collection.stream().map(String::valueOf).toList();
         List<String> matched = perValue(values, highlights);
         if (matched == null && highlights.size() == 1) {
             matched = fromConcatenation(values, highlights.getFirst());
@@ -72,6 +87,14 @@ public final class TurSEHighlightedValues {
             matched = highlights;
         }
         return new ArrayList<>(matched.subList(0, Math.min(MAX_VALUES, matched.size())));
+    }
+
+    /** The stored value as a list of strings: a scalar is one value, {@code null} none. */
+    private static List<String> valuesOf(Object stored) {
+        if (stored instanceof Collection<?> collection) {
+            return collection.stream().map(String::valueOf).toList();
+        }
+        return stored == null ? List.of() : List.of(String.valueOf(stored));
     }
 
     /**

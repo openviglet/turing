@@ -451,6 +451,15 @@ public class TurLuceneQueryBuilder {
                 .toList();
     }
 
+    /** T1486 — the names of the site's enabled fields it declares multivalued. */
+    public java.util.Set<String> getMultiValuedFields(TurSESiteSettings site) {
+        return enabledFields(site).stream()
+                .filter(TurSESearchField::multiValued)
+                .map(TurSESearchField::name)
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     /**
      * Returns the list of enabled highlight fields for the given site.
      */

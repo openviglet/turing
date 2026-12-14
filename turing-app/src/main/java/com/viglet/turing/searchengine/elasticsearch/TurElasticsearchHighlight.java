@@ -98,7 +98,8 @@ final class TurElasticsearchHighlight {
         for (TurSESearchField field : fields) {
             List<String> snippets = highlight.get(field.name());
             if (snippets != null && merged.containsKey(field.name())) {
-                merged.put(field.name(), TurSEHighlightedValues.merge(merged.get(field.name()), snippets));
+                merged.put(field.name(),
+                        TurSEHighlightedValues.merge(merged.get(field.name()), snippets, field.multiValued()));
             }
         }
         return merged;

@@ -513,8 +513,10 @@ public class TurSolrResultProcessor {
                 for (String attribute : document.getFieldNames()) {
                         Object attrValue = document.getFieldValue(attribute);
                         if (isHLAttribute(fieldExtMap, hl, attribute)) {
-                                // T1483 — a field stored several times returns its matched values.
-                                attrValue = TurSEHighlightedValues.merge(attrValue, hl.get(attribute));
+                                // T1483 — a field stored several times returns its matched values;
+                                // T1486 — and so does one the site declares multivalued, one value or many.
+                                attrValue = TurSEHighlightedValues.merge(attrValue, hl.get(attribute),
+                                                fieldExtMap.get(attribute).multiValued());
                         }
                         if (attribute != null && fields.containsKey(attribute)) {
                                 Object existingValue = fields.get(attribute);

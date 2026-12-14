@@ -87,12 +87,14 @@ public class TurLucene {
                             : turLuceneQueryBuilder.getHLFields(site);
             var sort = turLuceneQueryBuilder.buildSort(site, params);
             List<TurSESearchField> facetFields = turLuceneQueryBuilder.getFacetFields(site, params);
+            // T1486 — a field the site declares multivalued is a list on every result.
+            var multiValued = turLuceneQueryBuilder.getMultiValuedFields(site);
 
             Answered answered = withSynonymFallback(site, params,
                     synonyms -> turLuceneQueryBuilder.buildQuery(site, params, context.getLocale(), synonyms),
                     query -> turLuceneResultProcessor.getResults(
-                            new TurLuceneSearch(instance, site, query, params), facetFields, hlFields, sort,
-                            startTime));
+                            new TurLuceneSearch(instance, site, query, params, multiValued), facetFields,
+                            hlFields, sort, startTime));
 
             // Wildcard fallback when the query matched nothing and the site allows it. Decided by
             // the total hits, not by the page being empty: a page past the end of the pagination
@@ -103,8 +105,8 @@ public class TurLucene {
                         synonyms -> turLuceneQueryBuilder.buildWildcardQuery(site, params,
                                 context.getLocale(), synonyms),
                         query -> turLuceneResultProcessor.getResults(
-                                new TurLuceneSearch(instance, site, query, params), facetFields, hlFields,
-                                sort, startTime));
+                                new TurLuceneSearch(instance, site, query, params, multiValued), facetFields,
+                                hlFields, sort, startTime));
             }
             TurSEResults results = answered.results();
             Query query = answered.query();

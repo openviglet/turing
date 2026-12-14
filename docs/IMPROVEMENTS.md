@@ -39,8 +39,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DJ — One work from several sources is one search result
 
-## Block DL — A hit inside a long text says where it matched
-
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2455,30 +2453,3 @@ module boundaries files here.
 ## CCIII Date facets a visitor reads
 
 ## CCIV A hit inside a long text says where it matched
-
-### CCIV.4 One value of a multivalued field (T1486)
-
-**Where it happened.** An education site on the Lucene engine, after T1483 and T1485.
-`text_pages` holds one value per PDF page, each starting `p. N: `, and is highlighted. A
-one-page scanned clipping comes back as a plain string cut from the middle of its page,
-with no `p. 1: `, so its card shows the passage without the page (T1484).
-
-**Why.** Every engine decides by the document, not the field.
-`TurSEHighlightedValues.merge` answers the first snippet as a string when the stored
-value holds fewer than two values, for Lucene, Solr and Elasticsearch alike. Lucene also
-picks its per-value pass by `doc.getFields(fieldName).length > 1`, so it cuts the page,
-and its `mergeFieldValue` answers a one-value field as a scalar even without a match.
-Solr and Elasticsearch highlight whole values, so they keep the label and lose only the
-list.
-
-**What the engine should do.** Carry `multiValued` on `TurSESearchField` (its one
-builder, `TurSNSiteSearchConfigProvider`, reads the site field) and have `merge` decide
-by it. On Lucene the same flag picks the per-value pass, and a declared-multivalued
-field is a list with or without a highlight, as Solr's already is. Not a breaking
-change: the same field is already a list on every document with two values.
-
-**Tests.** One value matched; one value not matched; a field not declared multivalued
-stays a string; a value past the passage pass's 10,000 characters.
-
-**Done when** a hit inside a one-page document returns `text_pages` as a one-value list,
-`p. 1: …<mark>word</mark>…`, on every engine.

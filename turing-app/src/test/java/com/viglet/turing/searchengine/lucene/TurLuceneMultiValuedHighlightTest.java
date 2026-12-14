@@ -32,6 +32,7 @@ import com.viglet.turing.searchengine.spi.TurSESiteSettings;
 /**
  * T1483 — a field the document stores once per page comes back highlighted page by page:
  * only the pages that matched, each whole so it keeps its leading label, in stored order.
+ * T1486 — a field the site declares multivalued does so for a one-page document too, as a list.
  *
  * @author Alexandre Oliveira
  * @since 2026.3.8
@@ -100,7 +101,51 @@ class TurLuceneMultiValuedHighlightTest {
         assertThat((String) page).contains("<mark>notificantes</mark>");
     }
 
+    @Test
+    void aOnePageDocumentOfADeclaredMultivaluedFieldReturnsItsPageWholeInAList() throws Exception {
+        String longPage = "p. 1: " + "texto corrido da página sem nada a destacar. ".repeat(20)
+                + "aqui aparecem os notificantes. " + "mais texto depois do trecho. ".repeat(20);
+        Object pages = searchDeclared(new TermQuery(new Term("text_pages", "notificantes")), longPage);
+
+        assertThat(pages).isEqualTo(List.of(longPage.replace("notificantes", "<mark>notificantes</mark>")));
+    }
+
+    @Test
+    void aOnePageDocumentOfADeclaredMultivaluedFieldWithoutAMatchIsStillAList() throws Exception {
+        Object pages = searchDeclared(MatchAllDocsQuery.INSTANCE, PAGE_1);
+
+        assertThat(pages).isEqualTo(List.of(PAGE_1));
+    }
+
+    @Test
+    void aOnePageMatchPastTheFirstTenThousandCharactersIsFound() throws Exception {
+        String longPage = "p. 1: " + "texto corrido da página sem nada a destacar. ".repeat(300)
+                + "aqui aparecem os notificantes.";
+        Object pages = searchDeclared(new TermQuery(new Term("text_pages", "notificantes")), longPage);
+
+        assertThat(pages).isEqualTo(List.of(longPage.replace("notificantes", "<mark>notificantes</mark>")));
+    }
+
+    @Test
+    void aOnePageDocumentDeclaredOnlyBySiteFieldsIsAListToo() throws Exception {
+        Object pages = search(MatchAllDocsQuery.INSTANCE, java.util.Set.of("text_pages"),
+                TurSESearchField.builder().name("other").type(TurSEFieldType.TEXT).hl(1).build(), PAGE_1);
+
+        assertThat(pages).isEqualTo(List.of(PAGE_1));
+    }
+
+    private Object searchDeclared(Query query, String... pages) throws Exception {
+        return search(query, java.util.Set.of(), TurSESearchField.builder().name("text_pages")
+                .type(TurSEFieldType.TEXT).hl(1).multiValued(true).build(), pages);
+    }
+
     private Object search(Query query, String... pages) throws Exception {
+        return search(query, java.util.Set.of(), TurSESearchField.builder().name("text_pages")
+                .type(TurSEFieldType.TEXT).hl(1).build(), pages);
+    }
+
+    private Object search(Query query, java.util.Set<String> multiValued, TurSESearchField field,
+            String... pages) throws Exception {
         ByteBuffersDirectory directory = new ByteBuffersDirectory();
         IndexWriter writer = new IndexWriter(directory, new IndexWriterConfig(new StandardAnalyzer()));
         Document doc = new Document();
@@ -114,13 +159,12 @@ class TurLuceneMultiValuedHighlightTest {
                 new FacetsConfig());
         TurSESiteSettings site = TurSESiteSettings.builder().rowsPerPage(10).hl(1)
                 .hlPre("<mark>").hlPost("</mark>").build();
-        TurSESearchField field = TurSESearchField.builder().name("text_pages").type(TurSEFieldType.TEXT)
-                .hl(1).build();
         TurSEParameters params = mock(TurSEParameters.class);
         when(params.getCurrentPage()).thenReturn(1);
         when(params.getRows()).thenReturn(-1);
         try {
-            TurSEResults results = processor.getResults(new TurLuceneSearch(instance, site, query, params),
+            TurSEResults results = processor.getResults(
+                    new TurLuceneSearch(instance, site, query, params, multiValued),
                     List.of(), List.of(field), null, 0L);
             return results.getResults().getFirst().getFields().get("text_pages");
         } finally {

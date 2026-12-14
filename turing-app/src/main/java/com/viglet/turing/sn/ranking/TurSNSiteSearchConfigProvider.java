@@ -239,6 +239,7 @@ public class TurSNSiteSearchConfigProvider implements TurSESiteSearchConfig {
                 .facetType(field.getFacetType())
                 .facetSort(field.getFacetSort())
                 .facetRange(field.getFacetRange())
+                .multiValued(field.getMultiValued() == 1)
                 .build();
     }
 
