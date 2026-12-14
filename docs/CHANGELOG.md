@@ -2050,3 +2050,4 @@
 
 - **T1483** — A highlighted multivalued field returns only the values that matched, whole with their page label, in stored order and capped at three, as a list on Lucene and Solr.
 - **T1484** — A search block card or instant preview whose description holds no match shows the passage of the field that matched, cut around it, with theme filters for field order and a page label.
+- **T1485** — The Elasticsearch SN search highlights the site's highlighted text fields in its tags, whole values, a multivalued field returning its matched values, as Lucene and Solr do.

@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 import org.jetbrains.annotations.UnknownNullability;
@@ -122,6 +121,10 @@ public class TurElasticsearch {
                         // T1232 - the site's custom facets, counted in the same request.
                         List<TurLuceneCustomFacets.Facet> siteCustomFacets = customFacetsOf(turSNSite,
                                 context.getLocale(), null);
+                        // T1485 — the site's highlighted fields, unless the caller turns it off (T1226).
+                        List<TurSESearchField> hlFields = TurElasticsearchHighlight.fields(turSNSite,
+                                fields.values(),
+                                context.getTurSNConfig() == null || context.getTurSNConfig().isHlEnabled());
                         java.util.function.Function<String, SearchRequest> request = collapseField -> {
                             SearchRequest.Builder searchBuilder = new SearchRequest.Builder()
                                     .index(elasticsearchInstance.getIndex())
@@ -131,6 +134,7 @@ public class TurElasticsearch {
                             addFacetAggregations(searchBuilder, facetFields);
                             addCustomFacetAggregations(searchBuilder, siteCustomFacets, Instant.now());
                             addOptionalSorting(searchBuilder, turSNSite, fields, turSEParameters);
+                            TurElasticsearchHighlight.apply(searchBuilder, hlFields, turSNSite);
                             if (collapseField != null) {
                                 TurElasticsearchCollapse.apply(searchBuilder, collapseField);
                             }
@@ -146,7 +150,8 @@ public class TurElasticsearch {
                                     (Type) Map.class);
                         }
 
-                        TurSEResults results = buildTurSEResults(response, turSEParameters, facetFields);
+                        TurSEResults results = buildTurSEResults(response, turSEParameters, facetFields,
+                                hlFields);
                         if (collapseField != null) {
                             attachCollapsed(response, results);
                         }
@@ -847,16 +852,17 @@ public class TurElasticsearch {
     }
 
     private TurSEResults buildTurSEResults(@UnknownNullability SearchResponse<Map<String, Object>> response,
-            TurSEParameters turSEParameters, List<TurSESearchField> facetFields) {
+            TurSEParameters turSEParameters, List<TurSESearchField> facetFields, List<TurSESearchField> hlFields) {
         var total = response.hits().total();
         long numFound = total != null ? total.value() : 0L;
         int rows = turSEParameters.getRows() > 0 ? turSEParameters.getRows() : 10;
         int pageCount = (int) Math.ceil((double) numFound / rows);
 
         List<TurSEResult> results = response.hits().hits().stream()
-                .map(Hit::source)
-                .filter(Objects::nonNull)
-                .map(source -> TurSEResult.builder().fields(source).build())
+                .filter(hit -> hit.source() != null)
+                .map(hit -> TurSEResult.builder()
+                        .fields(TurElasticsearchHighlight.merge(hit.source(), hit.highlight(), hlFields))
+                        .build())
                 .toList();
 
         List<TurSEFacetResult> facetResults = buildFacetResults(response, facetFields);

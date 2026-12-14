@@ -39,8 +39,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DJ — One work from several sources is one search result
 
-## Block DL — A hit inside a long text says where it matched
-
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2455,18 +2453,3 @@ module boundaries files here.
 ## CCIII Date facets a visitor reads
 
 ## CCIV A hit inside a long text says where it matched
-
-### CCIV.3 Highlighting on the Elasticsearch SN search (T1485)
-
-**Where it showed up.** While reviewing T1483: `TurElasticsearchSearchEnginePlugin`
-builds the SN search request with no `highlight` clause, though the site's `hl` flag and
-its highlighted fields are set. Only the DSL executor (`TurDslElasticsearchExecutor`)
-asks Elasticsearch to highlight. Lucene and Solr highlight the same site's fields.
-
-**What the engine should do.** When the site highlights, request the fields flagged `hl
-= 1` with the site's `hlPre`/`hlPost` tags and whole values (`number_of_fragments: 0`,
-as Solr's `hl.fragsize=0`), and merge them into the result through the helper T1483
-adds, so a multivalued field returns its matched values as a list.
-
-**Done when** a search on an Elasticsearch site with `hl = 1` on `text` returns `text`
-with the matched words marked, and the T1483 multivalued case passes there too.

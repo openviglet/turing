@@ -26,10 +26,6 @@
 
 ## Block DJ — One work from several sources is one search result
 
-## Block DL — A hit inside a long text says where it matched
-
-- 📋 **T1485** (deps: T1483 ✅) **The Elasticsearch SN search never asks for highlighting, so no field of a hit carries a mark on that engine** — A site moved from Solr or Lucene to Elasticsearch loses every highlight, and T1483 and T1484 cannot hold there. → §CCIV.3
-
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console
