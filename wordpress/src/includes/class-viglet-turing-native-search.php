@@ -722,6 +722,15 @@ class Viglet_Turing_Native_Search {
 	/** How many values a facet shows before "Show more", as search-block.js's facetValuesShown. */
 	public const FACET_VALUES_SHOWN = 5;
 
+	/** The most characters a passage from another field shows on a card, as search.js's (Turing T1484). */
+	private const SNIPPET_LENGTH = 280;
+
+	/**
+	 * The fields a card shows elsewhere, never a snippet's passage (Turing T1484): its title,
+	 * link, type, date, image, crumb and taxonomy lines, and the description itself.
+	 */
+	private const SNIPPET_SKIP = array( 'id', 'title', 'url', 'type', 'site', 'site_key', 'source_apps', 'score', 'publication_date', 'modification_date', 'image', 'author', 'categories', 'section', 'tags', 'crumb', 'description', 'abstract' );
+
 	/**
 	 * The first page of a search page opened with a query (D209): the same search the block's
 	 * script will make, drawn on the server in the shape search-block.js's sync() and card()
@@ -764,6 +773,7 @@ class Viglet_Turing_Native_Search {
 		$offset  = ( $page - 1 ) * $rows;
 		$cards   = $this->card_fields();
 		$types   = $this->card_types();
+		$rule    = self::snippet_rule();
 		$results = array();
 		foreach ( array_values( (array) ( $response['results']['document'] ?? array() ) ) as $i => $document ) {
 			$fields = (array) ( $document['fields'] ?? array() );
@@ -784,32 +794,35 @@ class Viglet_Turing_Native_Search {
 				$indexer->site_key()
 			);
 
+			$snippet             = self::card_snippet( (string) $field( $fields, 'description', 'abstract' ), $fields, $rule );
 			$date                = self::card_override( $fields, $looks['date'] ) ?? $fields['publication_date'] ?? $field( $fields, 'date', 'publication_date' );
 			$timestamp           = is_numeric( $date ) ? (int) ( $date / 1000 ) : ( $date ? strtotime( (string) $date ) : false );
 			$parts               = wp_parse_url( $url );
 			$result              = array(
-				'id'          => (string) ( $fields['id'] ?? '' ),
-				'position'    => $offset + $i + 1,
-				'url'         => $url,
-				'title'       => $title,
-				'type'        => $state['typeLabels'][ $type ] ?? $type,
+				'id'           => (string) ( $fields['id'] ?? '' ),
+				'position'     => $offset + $i + 1,
+				'url'          => $url,
+				'title'        => $title,
+				'type'         => $state['typeLabels'][ $type ] ?? $type,
 				// The raw type the result element carries as data-type (T1367).
-				'typeKey'     => Viglet_Turing_Mapping::type_key( $fields['type'] ?? '' ),
-				'date'        => $timestamp ? self::card_day( $timestamp ) : '',
-				'iso'         => $timestamp ? gmdate( 'c', $timestamp ) : '',
-				'crumb'       => self::crumb( $url, $fields['crumb'] ?? null ),
-				'image'       => $image,
-				'snippet'     => self::snippet( (string) $field( $fields, 'description', 'abstract' ) ),
+				'typeKey'      => Viglet_Turing_Mapping::type_key( $fields['type'] ?? '' ),
+				'date'         => $timestamp ? self::card_day( $timestamp ) : '',
+				'iso'          => $timestamp ? gmdate( 'c', $timestamp ) : '',
+				'crumb'        => self::crumb( $url, $fields['crumb'] ?? null ),
+				'image'        => $image,
+				'snippet'      => $snippet['parts'],
+				// The page or section a passage from another field starts with (Turing T1484).
+				'snippetLabel' => $snippet['label'],
 				// The snippet as plain text, so the server draws it at its height; the script then
 				// puts the highlights in.
-				'snippetText' => '',
-				'fields'      => self::card_values( $cards, $fields ),
-				'hasFields'   => false,
-				'price'       => '',
+				'snippetText'  => '',
+				'fields'       => self::card_values( $cards, $fields ),
+				'hasFields'    => false,
+				'price'        => '',
 				// The site a sibling's result comes from (D303), as search-block.js's card() names it.
-				'origin'      => (string) ( $indexer->sibling_of( (string) ( $fields['id'] ?? '' ) )['label'] ?? '' ),
+				'origin'       => (string) ( $indexer->sibling_of( (string) ( $fields['id'] ?? '' ) )['label'] ?? '' ),
 				// The other copies of one work (Turing T1479), as search.js's alsoIn() lists them.
-				'alsoIn'      => self::also_in( (array) ( $document['duplicateCluster'] ?? array() ), (string) ( $fields['id'] ?? '' ), $indexer ),
+				'alsoIn'       => self::also_in( (array) ( $document['duplicateCluster'] ?? array() ), (string) ( $fields['id'] ?? '' ), $indexer ),
 			);
 			$result['hasAlsoIn'] = array() !== $result['alsoIn'];
 			// A product's price row, as search-block.js's product() draws it (D173).
@@ -828,7 +841,7 @@ class Viglet_Turing_Native_Search {
 					)
 				);
 			}
-			$result['snippetText'] = implode( '', array_column( $result['snippet'], 'text' ) );
+			$result['snippetText'] = self::snippet_line( $result['snippet'], $result['snippetLabel'] );
 			$result['hasFields']   = array() !== $result['fields'];
 			$results[]             = self::filter_card( $result, $fields );
 		}//end foreach
@@ -1087,6 +1100,179 @@ class Viglet_Turing_Native_Search {
 		$crumb = array_merge( $own ? array() : array( $host ), $path );
 
 		return implode( ' › ', array_filter( $crumb, static fn ( string $part ): bool => '' !== $part ) );
+	}
+
+	/**
+	 * Where a card's snippet comes from when the description holds no match (Turing T1484):
+	 * the fields a theme prefers, the pattern of the label a passage starts with, and the fields
+	 * a card shows elsewhere, which never stand in for it. search.js's snippetSource() reads it.
+	 *
+	 * @return array{fields: array<int, string>, label: string, skip: array<int, string>}
+	 */
+	public static function snippet_rule(): array {
+		/**
+		 * Filters the fields a result card's snippet is taken from, in order, when the
+		 * description holds no match: a document matched inside its pages shows that passage.
+		 * `text`, then any other highlighted field, follow them.
+		 *
+		 * @param string[] $fields Field names; none by default.
+		 */
+		$fields = array_values( array_filter( array_map( 'strval', (array) apply_filters( 'viglet_turing_search_snippet_field', array() ) ) ) );
+		/**
+		 * Filters the pattern of the label a snippet passage starts with, such as a page:
+		 * `^p\. \d+: ` shows `p. 3: …` as "p. 3 · …". A JavaScript regular expression, no
+		 * delimiters; empty sets no label apart.
+		 *
+		 * @param string $pattern The pattern; empty by default.
+		 */
+		$label = (string) apply_filters( 'viglet_turing_search_snippet_label', '' );
+
+		return array(
+			'fields' => $fields,
+			'label'  => $label,
+			'skip'   => self::SNIPPET_SKIP,
+		);
+	}
+
+	/**
+	 * A card's snippet, as search-block.js's cardSnippet() makes it (Turing T1484): the
+	 * description's parts when it holds the match, else the passage of the first field that
+	 * does, its label set apart and cut to a window around the match.
+	 *
+	 * @param string $description The description, as Turing highlighted it.
+	 * @param array  $fields      The document's fields.
+	 * @param array  $rule        snippet_rule().
+	 * @return array{parts: array<int, array{text: string, mark: bool}>, label: string}
+	 */
+	public static function card_snippet( string $description, array $fields, array $rule ): array {
+		if ( str_contains( $description, '<mark>' ) ) {
+			return array(
+				'parts' => self::snippet( $description ),
+				'label' => '',
+			);
+		}
+		$named  = array_map( 'strval', (array) ( $rule['fields'] ?? array() ) );
+		$skip   = array_merge( (array) ( $rule['skip'] ?? array() ), $named, array( 'text' ) );
+		$others = array_values( array_diff( array_map( 'strval', array_keys( $fields ) ), $skip ) );
+		sort( $others, SORT_STRING );
+		foreach ( array_merge( $named, array( 'text' ), $others ) as $name ) {
+			foreach ( (array) ( $fields[ $name ] ?? array() ) as $value ) {
+				if ( is_scalar( $value ) && str_contains( (string) $value, '<mark>' ) ) {
+					return self::snippet_passage( self::snippet( (string) $value ), (string) ( $rule['label'] ?? '' ) );
+				}
+			}
+		}
+
+		return array(
+			'parts' => self::snippet( $description ),
+			'label' => '',
+		);
+	}
+
+	/**
+	 * A passage's label set apart and the passage cut around its first match, as search.js's
+	 * snippetParts() does.
+	 *
+	 * @param array<int, array{text: string, mark: bool}> $parts   The passage's parts.
+	 * @param string                                      $pattern A JavaScript-style pattern, or empty.
+	 * @return array{parts: array<int, array{text: string, mark: bool}>, label: string}
+	 */
+	private static function snippet_passage( array $parts, string $pattern ): array {
+		$label = '';
+		$text  = implode( '', array_column( $parts, 'text' ) );
+		if ( '' !== $pattern ) {
+			$found = @preg_match( '~' . str_replace( '~', '\~', $pattern ) . '~u', $text, $match, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a theme's invalid pattern sets no label apart.
+			if ( 1 === $found && 0 === $match[0][1] && '' !== $match[0][0] ) {
+				$label = trim( (string) preg_replace( '/[\s:·–—-]+$/u', '', $match[0][0] ) );
+				$parts = self::slice_parts( $parts, mb_strlen( $match[0][0] ), mb_strlen( $text ) );
+			}
+		}
+
+		return array(
+			'parts' => self::around( $parts ),
+			'label' => $label,
+		);
+	}
+
+	/**
+	 * The parts cut to SNIPPET_LENGTH characters around the first match, on word boundaries,
+	 * an ellipsis on each side that was cut.
+	 *
+	 * @param array<int, array{text: string, mark: bool}> $parts The parts.
+	 * @return array<int, array{text: string, mark: bool}>
+	 */
+	private static function around( array $parts ): array {
+		$text   = implode( '', array_column( $parts, 'text' ) );
+		$length = mb_strlen( $text );
+		if ( $length <= self::SNIPPET_LENGTH ) {
+			return $parts;
+		}
+		$first = 0;
+		foreach ( $parts as $part ) {
+			if ( $part['mark'] ) {
+				break;
+			}
+			$first += mb_strlen( $part['text'] );
+		}
+		$start = max( 0, $first - intdiv( self::SNIPPET_LENGTH, 3 ) );
+		if ( $start > 0 ) {
+			$space = mb_strpos( $text, ' ', $start );
+			$start = false !== $space && $space < $first ? $space + 1 : $start;
+		}
+		$end = min( $length, $start + self::SNIPPET_LENGTH );
+		if ( $end < $length ) {
+			$space = mb_strrpos( mb_substr( $text, 0, $end ), ' ' );
+			$end   = false !== $space && $space > $first ? $space : $end;
+		}
+		$ellipsis = array(
+			'text' => '…',
+			'mark' => false,
+		);
+
+		return array_merge(
+			$start > 0 ? array( $ellipsis ) : array(),
+			self::slice_parts( $parts, $start, $end ),
+			$end < $length ? array( $ellipsis ) : array()
+		);
+	}
+
+	/**
+	 * The parts between two character offsets of their joined text.
+	 *
+	 * @param array<int, array{text: string, mark: bool}> $parts The parts.
+	 * @param int                                         $start Where to start.
+	 * @param int                                         $end   Where to stop.
+	 * @return array<int, array{text: string, mark: bool}>
+	 */
+	private static function slice_parts( array $parts, int $start, int $end ): array {
+		$out = array();
+		$at  = 0;
+		foreach ( $parts as $part ) {
+			$size = mb_strlen( $part['text'] );
+			$from = max( $start, $at );
+			$to   = min( $end, $at + $size );
+			if ( $to > $from ) {
+				$out[] = array(
+					'text' => mb_substr( $part['text'], $from - $at, $to - $from ),
+					'mark' => $part['mark'],
+				);
+			}
+			$at += $size;
+		}
+
+		return $out;
+	}
+
+	/**
+	 * A snippet as one line of plain text, its label first: `p. 3 · …`.
+	 *
+	 * @param array<int, array{text: string, mark: bool}> $parts The parts.
+	 * @param string                                      $label The label, or empty.
+	 */
+	private static function snippet_line( array $parts, string $label ): string {
+		$text = implode( '', array_column( $parts, 'text' ) );
+
+		return '' !== $label ? $label . ' · ' . $text : $text;
 	}
 
 	/**
@@ -1472,6 +1658,8 @@ class Viglet_Turing_Native_Search {
 			'facets'   => array_values( $facets ),
 			// The mapped fields a result card shows as labelled lines (D305).
 			'cards'    => $this->card_fields(),
+			// Where a card's snippet comes from when the description holds no match (Turing T1484).
+			'snippet'  => self::snippet_rule(),
 		);
 		// The sites a search here also reads (D303): their keys for the scope, their labels for
 		// the site facet and a card's origin, their addresses for the assistant's navigate.

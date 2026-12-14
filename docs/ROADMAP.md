@@ -28,7 +28,6 @@
 
 ## Block DL — A hit inside a long text says where it matched
 
-- 📋 **T1484** (deps: T1483 ✅) **The search block's card shows the description only, so a hit inside a document's text shows an unrelated abstract** — A visitor cannot see why a scanned document matched or on which page, so a good result looks wrong. → §CCIV.2
 - 📋 **T1485** (deps: T1483 ✅) **The Elasticsearch SN search never asks for highlighting, so no field of a hit carries a mark on that engine** — A site moved from Solr or Lucene to Elasticsearch loses every highlight, and T1483 and T1484 cannot hold there. → §CCIV.3
 
 ## Done when — T1184

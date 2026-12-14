@@ -617,6 +617,12 @@
 	font-weight: 700;
 }
 
+/* The page or section a passage starts with (Turing T1484). */
+.viglet-turing-search__snippet-label {
+	font-weight: 600;
+	white-space: nowrap;
+}
+
 .viglet-turing-search__skeleton li {
 	animation: viglet-turing-pulse 1.2s ease-in-out infinite;
 	background: currentColor;

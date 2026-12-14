@@ -53,6 +53,8 @@ import {
 	readingFilters,
 	researchView,
 	siteUrl,
+	snippetParts,
+	snippetSource,
 	trackResultClick,
 	typeKey,
 } from 'viglet-turing/search';
@@ -933,7 +935,16 @@ const { state, actions } = store( 'viglet-turing/search', {
 		snippet() {
 			const { result } = getContext();
 			const { ref } = getElement();
+			// A passage's page or section, set apart before it (Turing T1484).
+			const label = [];
+			if ( result.snippetLabel ) {
+				const span = document.createElement( 'span' );
+				span.className = 'viglet-turing-search__snippet-label';
+				span.textContent = result.snippetLabel;
+				label.push( span, document.createTextNode( ' · ' ) );
+			}
 			ref.replaceChildren(
+				...label,
 				...result.snippet.map( ( part ) => {
 					if ( ! part.mark ) {
 						return document.createTextNode( part.text );
@@ -2289,6 +2300,31 @@ const boundFormat = new Intl.DateTimeFormat(
 );
 
 /**
+ * A card's snippet (Turing T1484): the description where it holds the match, else the passage
+ * of the field that does, its leading label set apart, cut to a window around the match.
+ *
+ * @param {string} description The result's description, as Turing highlighted it.
+ * @param {Object} fields      The document's fields.
+ * @return {{parts: Array<{text: string, mark: boolean}>, label: string}} The runs and label.
+ */
+function cardSnippet( description, fields ) {
+	const source = snippetSource( description, fields, config.snippet );
+	return source.passage
+		? snippetParts( highlighted( source.html ), config.snippet )
+		: { parts: highlighted( source.html ), label: '' };
+}
+
+/**
+ * A snippet as one line of plain text, its label first: `p. 3 · …`.
+ *
+ * @param {{parts: Array<{text: string}>, label: string}} snippet The snippet.
+ */
+function snippetLine( snippet ) {
+	const text = snippet.parts.map( ( part ) => part.text ).join( '' );
+	return snippet.label ? `${ snippet.label } · ${ text }` : text;
+}
+
+/**
  * A result card from one of the SDK's resolved documents.
  *
  * @param {Object} d        A ResolvedDocument.
@@ -2308,6 +2344,7 @@ function card( d, position ) {
 	const url = siteUrl( d.url, fields.id );
 	// The other copies of one work, where the SN site folds by key (Turing T1479).
 	const copies = alsoIn( d.raw?.duplicateCluster, fields.id );
+	const snippet = cardSnippet( d.description, fields );
 	return {
 		id: String( fields.id ?? '' ),
 		position,
@@ -2327,9 +2364,11 @@ function card( d, position ) {
 			d.url,
 			fields.id
 		),
-		snippet: highlighted( d.description ),
+		snippet: snippet.parts,
+		// The page or section a passage from another field starts with (Turing T1484).
+		snippetLabel: snippet.label,
 		// What the server draws before the highlights go in (D209).
-		snippetText: plain( d.description ),
+		snippetText: snippetLine( snippet ),
 		fields: lines,
 		hasFields: lines.length > 0,
 		// The sibling site a result comes from (D303), shown as its origin badge.

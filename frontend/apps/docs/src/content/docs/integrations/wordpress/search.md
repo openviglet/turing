@@ -163,6 +163,15 @@ by several sources shows **Also on** under its card, with a link to each other c
 its site's label, else its source, else its host. The instant search adds the same "Also on"
 to the result's line. A result with no other copy shows nothing.
 
+**The snippet shows why a result matched.** A card's snippet is the result's description. When
+the words were found elsewhere, such as in a post's body or a scanned document's pages, the
+card shows that passage instead, with the words marked, cut around them if it is long. The
+instant search's preview does the same. A theme names the fields to try first with the
+`viglet_turing_search_snippet_field` filter, and sets a passage's page or section label apart
+with `viglet_turing_search_snippet_label`, so a hit on page 3 reads "p. 3 · …" (see the
+[reference](/docs/integrations/wordpress/reference/)). Page labels need Viglet Turing 2026.3.8
+or later, which returns the page that matched whole.
+
 **Placeholder** sets the box's hint, and **Button text** the words on its button. The button
 says "Search" by default, as a verb, so it reads "Buscar" in Portuguese.
 

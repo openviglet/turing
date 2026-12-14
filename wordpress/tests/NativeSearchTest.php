@@ -1027,6 +1027,84 @@ final class NativeSearchTest extends PluginTestCase {
 	}
 
 	/**
+	 * Turing T1484: with no match in the description, the card shows the passage of the field
+	 * that matched (the theme's field first, then `text`, then any other by name, never the
+	 * title), its page label set apart; with one, the description stays.
+	 */
+	public function test_a_card_snippet_comes_from_the_field_that_matched(): void {
+		Filters\expectApplied( 'viglet_turing_search_snippet_field' )->andReturn( array( 'text_pages' ) );
+		Filters\expectApplied( 'viglet_turing_search_snippet_label' )->andReturn( '^p\. \d+: ' );
+		$rule   = Viglet_Turing_Native_Search::snippet_rule();
+		$fields = array(
+			'title'      => 'The <mark>notificantes</mark> report',
+			'text'       => 'all <mark>notificantes</mark> here',
+			'text_pages' => array( 'p. 1: none', 'p. 3: os <mark>notificantes</mark>' ),
+		);
+
+		$this->assertSame( array( 'text_pages' ), $rule['fields'] );
+		$this->assertSame(
+			array(
+				'parts' => array(
+					array(
+						'text' => 'os ',
+						'mark' => false,
+					),
+					array(
+						'text' => 'notificantes',
+						'mark' => true,
+					),
+				),
+				'label' => 'p. 3',
+			),
+			Viglet_Turing_Native_Search::card_snippet( 'An abstract.', $fields, $rule )
+		);
+
+		unset( $fields['text_pages'] );
+		$this->assertSame( 'all ', Viglet_Turing_Native_Search::card_snippet( 'An abstract.', $fields, $rule )['parts'][0]['text'] );
+
+		unset( $fields['text'] );
+		$this->assertSame(
+			array(
+				'parts' => array(
+					array(
+						'text' => 'An abstract.',
+						'mark' => false,
+					),
+				),
+				'label' => '',
+			),
+			Viglet_Turing_Native_Search::card_snippet( 'An abstract.', $fields, $rule ),
+			'a marked title never stands in'
+		);
+		$this->assertSame( 'An ', Viglet_Turing_Native_Search::card_snippet( 'An <mark>abstract</mark>.', array( 'text' => '<mark>x</mark>' ), $rule )['parts'][0]['text'] );
+	}
+
+	/**
+	 * Turing T1484: a long passage is cut around its first match, an ellipsis where cut.
+	 */
+	public function test_a_long_card_passage_is_cut_around_its_match(): void {
+		$rule    = array(
+			'fields' => array(),
+			'label'  => '',
+			'skip'   => array(),
+		);
+		$value   = str_repeat( 'palavra ', 80 ) . '<mark>achado</mark>' . str_repeat( ' fim', 80 );
+		$snippet = Viglet_Turing_Native_Search::card_snippet( 'Resumo', array( 'text' => $value ), $rule );
+		$text    = implode( '', array_column( $snippet['parts'], 'text' ) );
+
+		$this->assertStringStartsWith( '…', $text );
+		$this->assertStringEndsWith( '…', $text );
+		$this->assertContains(
+			array(
+				'text' => 'achado',
+				'mark' => true,
+			),
+			$snippet['parts']
+		);
+		$this->assertLessThanOrEqual( 282, mb_strlen( $text ) );
+	}
+
+	/**
 	 * D263: the crumb drops this site's domain, and keeps another site's.
 	 */
 	public function test_crumb_names_the_host_only_for_another_site(): void {

@@ -28,6 +28,8 @@ import {
 	reportAiPaused,
 	siteImage,
 	siteUrl,
+	snippetParts,
+	snippetSource,
 	trackResultClick,
 	typeKey,
 	researchUrl,
@@ -438,7 +440,7 @@ function render( s ) {
 					.filter( Boolean )
 					.join( ' · ' ),
 				image: siteImage( d.image, d.url, d.raw?.fields?.id ),
-				snippet: plainText( d.description ),
+				snippet: previewSnippet( d.description, d.raw?.fields || {} ),
 				lines: cardLines( d.raw?.fields || {} ),
 				type,
 				typeKey: typeKey( d.raw?.fields ),
@@ -451,6 +453,35 @@ function render( s ) {
 	}
 	active = -1;
 	draw();
+}
+
+/**
+ * A result's snippet as plain text, chosen as the search block's card chooses it (Turing
+ * T1484): the passage of the field that matched when the description did not, its label first.
+ *
+ * @param {string} description The result's description, as Turing highlighted it.
+ * @param {Object} fields      The document's fields.
+ */
+function previewSnippet( description, fields ) {
+	const source = snippetSource( description, fields, config.snippet );
+	if ( ! source.passage ) {
+		return plainText( source.html );
+	}
+	const body = new window.DOMParser().parseFromString(
+		source.html,
+		'text/html'
+	).body;
+	const { parts, label } = snippetParts(
+		[ ...body.childNodes ]
+			.map( ( node ) => ( {
+				text: node.textContent || '',
+				mark: 'MARK' === node.nodeName,
+			} ) )
+			.filter( ( part ) => part.text ),
+		config.snippet
+	);
+	const text = parts.map( ( part ) => part.text ).join( '' );
+	return label ? `${ label } · ${ text }` : text;
 }
 
 /**

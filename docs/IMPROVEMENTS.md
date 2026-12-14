@@ -2456,34 +2456,6 @@ module boundaries files here.
 
 ## CCIV A hit inside a long text says where it matched
 
-### CCIV.2 The card shows the passage that matched (T1484)
-
-**Where it happened.** The same education site, on the WordPress search block. A search
-for words found only in a scanned document's OCR'd pages finds it, but the card shows
-the abstract: `card()` in `search-block.js` builds the snippet from `d.description`
-alone, and the server-drawn first page (D209) reads `description`/`abstract`. Any post
-matched only in its body shows an unrelated excerpt the same way, on every site.
-
-**What the block should do.**
-- When the description holds no `<mark>`, show another highlighted field's passage. The
-  plugin never sees the site's highlight settings and Solr's field map is unordered, so:
-  the fields the `viglet_turing_search_snippet_field` filter names, then `text`, then
-  any other marked field, by name.
-- A whole Solr value can be a full post body: the card cuts a window around the first
-  mark, at the description's length.
-- A second filter gives a label pattern; a passage it matches (`p. 3: `, from T1483)
-  shows the label apart: "p. 3 · …passage…". It defaults to none.
-- The server-drawn first page follows the same rule.
-
-**Depends on** T1483, which keeps the page label in the passage.
-
-**Workaround.** None in the consumer: its cards show the abstract (the consumer's
-FI167).
-
-**Done when** a search for a word found only on page 3 of a scanned document shows a
-card reading "p. 3" and the marked passage, with both filters set, and a post matched
-only in its body shows that passage.
-
 ### CCIV.3 Highlighting on the Elasticsearch SN search (T1485)
 
 **Where it showed up.** While reviewing T1483: `TurElasticsearchSearchEnginePlugin`

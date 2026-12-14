@@ -340,6 +340,130 @@ export function cardLines( fields ) {
 		.filter( ( line ) => line.value );
 }
 
+// The most characters a passage from another field shows on a card (Turing T1484).
+const SNIPPET_LENGTH = 280;
+
+/**
+ * Which value a result card's snippet comes from (Turing T1484), as the server's
+ * card_snippet() chooses it. The description when it holds a match; else the first value
+ * holding one among the fields the `viglet_turing_search_snippet_field` filter names, in its
+ * order, then `text`, then any other field by name, past the fields a card shows elsewhere.
+ * A document matched only inside its body or its pages then says why it is there.
+ *
+ * @param {string} description The result's description, as Turing highlighted it.
+ * @param {Object} fields      The document's fields.
+ * @param {Object} rule        `config.snippet`: `fields`, `skip`.
+ * @return {{html: string, passage: boolean}} The value, and whether it is another field's.
+ */
+export function snippetSource( description, fields, rule ) {
+	const own = String( description ?? '' );
+	if ( own.includes( '<mark>' ) ) {
+		return { html: own, passage: false };
+	}
+	const named = ( rule?.fields || [] ).map( String );
+	const skip = new Set( [ ...( rule?.skip || [] ), ...named, 'text' ] );
+	const others = Object.keys( fields || {} )
+		.filter( ( name ) => ! skip.has( name ) )
+		.sort();
+	for ( const name of [ ...named, 'text', ...others ] ) {
+		const html = []
+			.concat( fields?.[ name ] ?? [] )
+			.map( String )
+			.find( ( value ) => value.includes( '<mark>' ) );
+		if ( html ) {
+			return { html, passage: true };
+		}
+	}
+	return { html: own, passage: false };
+}
+
+/**
+ * A passage from another field, ready for the card (Turing T1484): the leading label the
+ * `viglet_turing_search_snippet_label` pattern matches is set apart (`p. 3: ` reads `p. 3`),
+ * and a long value is cut to a window around its first match, with an ellipsis where cut.
+ *
+ * @param {Array<{text: string, mark: boolean}>} parts The passage's runs.
+ * @param {Object}                               rule  `config.snippet`: `label`.
+ * @return {{parts: Array<{text: string, mark: boolean}>, label: string}} The runs and label.
+ */
+export function snippetParts( parts, rule ) {
+	let label = '';
+	let runs = parts;
+	const text = runs.map( ( part ) => part.text ).join( '' );
+	let pattern = null;
+	try {
+		pattern = rule?.label ? new RegExp( rule.label, 'u' ) : null;
+	} catch {
+		pattern = null;
+	}
+	const found = pattern?.exec( text );
+	if ( found && 0 === found.index && found[ 0 ] ) {
+		label = found[ 0 ].replace( /[\s:·–—-]+$/u, '' ).trim();
+		runs = sliceRuns( runs, found[ 0 ].length, text.length );
+	}
+	return { parts: around( runs ), label };
+}
+
+/**
+ * The runs cut to {@link SNIPPET_LENGTH} characters around the first match, on word
+ * boundaries, an ellipsis on each side that was cut.
+ *
+ * @param {Array<{text: string, mark: boolean}>} runs The runs.
+ */
+function around( runs ) {
+	const text = runs.map( ( part ) => part.text ).join( '' );
+	if ( text.length <= SNIPPET_LENGTH ) {
+		return runs;
+	}
+	let first = 0;
+	for ( const part of runs ) {
+		if ( part.mark ) {
+			break;
+		}
+		first += part.text.length;
+	}
+	let start = Math.max( 0, first - Math.floor( SNIPPET_LENGTH / 3 ) );
+	if ( start > 0 ) {
+		const space = text.indexOf( ' ', start );
+		start = space >= 0 && space < first ? space + 1 : start;
+	}
+	let end = Math.min( text.length, start + SNIPPET_LENGTH );
+	if ( end < text.length ) {
+		const space = text.lastIndexOf( ' ', end );
+		end = space > first ? space : end;
+	}
+	const cut = sliceRuns( runs, start, end );
+	return [
+		...( start > 0 ? [ { text: '…', mark: false } ] : [] ),
+		...cut,
+		...( end < text.length ? [ { text: '…', mark: false } ] : [] ),
+	];
+}
+
+/**
+ * The runs between two character offsets of their joined text.
+ *
+ * @param {Array<{text: string, mark: boolean}>} runs  The runs.
+ * @param {number}                               start Where to start.
+ * @param {number}                               end   Where to stop.
+ */
+function sliceRuns( runs, start, end ) {
+	const out = [];
+	let at = 0;
+	for ( const part of runs ) {
+		const from = Math.max( start, at );
+		const to = Math.min( end, at + part.text.length );
+		if ( to > from ) {
+			out.push( {
+				text: part.text.slice( from - at, to - at ),
+				mark: part.mark,
+			} );
+		}
+		at += part.text.length;
+	}
+	return out;
+}
+
 // The words a question starts with, in the languages the plugin ships (en, pt_BR).
 const questionWords =
 	/^(how|what|why|when|where|who|which|can|does|do|is|are|should|como|o que|qual|quais|quando|onde|por que|porque|quem|posso|existe)\b/i;
