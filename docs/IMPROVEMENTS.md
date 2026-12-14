@@ -39,6 +39,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DJ — One work from several sources is one search result
 
+## Block DL — A hit inside a long text says where it matched
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2453,3 +2455,28 @@ module boundaries files here.
 ## CCIII Date facets a visitor reads
 
 ## CCIV A hit inside a long text says where it matched
+
+### CCIV.4 One value of a multivalued field (T1486)
+
+**Where it happened.** The education site of T1483, on the build of 3949f22 with the
+Lucene engine. `text_pages` holds one value per PDF page, each starting `p. N: `, and is
+highlighted. A three-page document now comes back right: its matched pages whole, each
+with its label, and the search block's card reads "p. 3 · …" (T1484). A one-page scanned
+clipping, found by words inside its page, comes back as a plain string cut from the
+middle of the page, with no `p. 1: `, so its card shows the passage without the page.
+
+**Why.** `TurLuceneResultProcessor.highlightField` picks the per-value pass by counting
+the document's stored values: `doc.getFields(fieldName).length > 1`. A document whose
+multivalued field holds one value takes the best-passage pass, which cuts the value and
+drops its label, and answers a string where every other document of the same field
+answers a list.
+
+**What the engine should do.** Decide by the field, not by the document: a field the SN
+site declares multivalued is highlighted value by value and answered as a list for every
+document, one value or many. Solr and Elasticsearch (T1485) the same.
+
+**Workaround.** None in the consumer; a one-page item's card shows the passage without
+its page (the consumer's FI167).
+
+**Done when** a hit inside a one-page document returns `text_pages` as a one-value list,
+`p. 1: …<mark>word</mark>…`, on every engine.

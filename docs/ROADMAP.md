@@ -26,6 +26,10 @@
 
 ## Block DJ — One work from several sources is one search result
 
+## Block DL — A hit inside a long text says where it matched
+
+- 📋 **T1486** (deps: —) **A multivalued field holding a single value is highlighted as a cut passage, so a one-page document loses its page label** — A hit in a one-page scan cannot say its page, and the field answers a string where other documents answer a list. → §CCIV.4
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console
