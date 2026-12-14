@@ -156,7 +156,9 @@ export function alsoIn( cluster, ownId ) {
 		.filter( ( member ) => member?.url && String( member.id ) !== own )
 		.map( ( member ) => {
 			const id = String( member.id ?? '' );
-			const key = id.includes( ':' ) ? id.slice( 0, id.indexOf( ':' ) ) : '';
+			const key = id.includes( ':' )
+				? id.slice( 0, id.indexOf( ':' ) )
+				: '';
 			return {
 				key: id || member.url,
 				url: siteUrl( member.url, id ),

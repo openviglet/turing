@@ -117,7 +117,7 @@ function meta( fields, cluster ) {
 			? labels.alsoOn.replace(
 					'%s',
 					copies.map( ( copy ) => copy.label ).join( ', ' )
-			  )
+				)
 			: '',
 	]
 		.filter( Boolean )
