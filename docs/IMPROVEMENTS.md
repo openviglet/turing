@@ -2460,52 +2460,69 @@ module boundaries files here.
 
 **Where it happened.** An education site indexes its DSpace repository through Dumont
 with page-by-page full text (Dumont D388): `text_pages` is a multivalued text field, one
-value per PDF page, each starting `p. 12: `. Dumont's docs promise that Turing's
-highlighting returns the value a hit matched, so a snippet carries its page. With `hl =
-1` on `text_pages`, a search on the Lucene engine (`q=notificantes`) came back with:
+value per PDF page, each starting `p. 12: `. With `hl = 1` on it, a Lucene search came
+back with one passage in every value: `highlightField` asks for one best passage
+(`TurLuceneResultProcessor`), cut mid-value so the `p. 3: ` is lost, and
+`createTurSEResult` puts it in place of each stored value. Solr fails too:
+`TurSolrResultProcessor` swaps the whole list for `hl.get(attribute).getFirst()`, so a
+multivalued field comes back as one string.
 
-- **the same passage in every value.** `createTurSEResult` walks the stored fields and swaps
-  each value of a highlighted field for `docHL.get(name)`, so a three-page document returns
-  `text_pages` as three copies of one passage;
-- **the passage without its page.** `UnifiedHighlighter.highlight(field, query, topDocs, 1)`
-  returns the best passage, cut from the middle of the value, so the `p. 3: ` that starts
-  the value is gone and the hit no longer says where it matched.
+**What the engines should do.** Return each value that matched, whole and marked, in
+stored order, as a list. Solr's SN path already asks for whole values (`hl.fragsize=0`),
+so the leading label survives with no new field setting. One helper in `searchengine`
+merges the highlight into the field for both processors.
 
-**What the engine should do.** Highlight a multivalued field per value and return only
-the values that matched, each with its passage, in the order stored, so the other pages
-are not repeated. Keep the value's leading label when the passage starts later: a field
-setting such as `hlKeepPrefix` with a pattern (`^p\. \d+: `). Solr and Elasticsearch
-answer alike.
+**Tests:** a multivalued field stays a list on both engines; matched values keep stored
+order; their count is capped, so a long document does not return dozens of pages; no
+match returns the stored values whole, as today; a single-valued field is unchanged.
 
-**Workaround.** None in the consumer; its search shows the abstract instead (the
-consumer's FI167).
+**Out of scope.** The Elasticsearch SN plugin highlights nothing; its own DL line.
+
+**Workaround.** None in the consumer; its search shows the abstract (the consumer's
+FI167).
 
 **Done when** a hit on page 3 of a three-page document returns `text_pages` as one
-value, `p. 3: …<mark>notificantes</mark>…`, on every engine.
+value, `p. 3: …<mark>notificantes</mark>…`, on Lucene and Solr.
 
 ### CCIV.2 The card shows the passage that matched (T1484)
 
 **Where it happened.** The same education site, on the WordPress search block. A search
-for words that exist only inside a scanned document's OCR'd pages finds the document,
-but its card shows the abstract: `card()` in `search-block.js` builds the snippet from
-`d.description` alone (the site's default description field). The words that matched,
-and the page they sit on, never appear, so the visitor cannot tell why the result is
-there.
+for words found only in a scanned document's OCR'd pages finds it, but the card shows
+the abstract: `card()` in `search-block.js` builds the snippet from `d.description`
+alone, and the server-drawn first page (D209) reads `description`/`abstract`. Any post
+matched only in its body shows an unrelated excerpt the same way, on every site.
 
 **What the block should do.**
-- When the description holds no `<mark>` and another highlighted field of the result does,
-  show that field's passage as the snippet. The SN site's highlighted fields (`hl = 1`)
-  decide which ones count, in their configured order.
-- When the passage starts with a page label (`p. 3: `, from T1483), show it apart from the
-  text, so the card reads "p. 3 · …passage…". A hook,
-  `viglet_turing_search_snippet_field`, lets a theme name the fields it prefers.
-- The server-drawn first page (D209) follows the same rule, so nothing moves when the
-  script answers.
+- When the description holds no `<mark>`, show another highlighted field's passage. The
+  plugin never sees the site's highlight settings and Solr's field map is unordered, so:
+  the fields the `viglet_turing_search_snippet_field` filter names, then `text`, then
+  any other marked field, by name.
+- A whole Solr value can be a full post body: the card cuts a window around the first
+  mark, at the description's length.
+- A second filter gives a label pattern; a passage it matches (`p. 3: `, from T1483)
+  shows the label apart: "p. 3 · …passage…". It defaults to none.
+- The server-drawn first page follows the same rule.
 
-**Depends on** T1483, which makes the passage name its page.
+**Depends on** T1483, which keeps the page label in the passage.
 
 **Workaround.** None in the consumer: its cards show the abstract (the consumer's
 FI167).
 
 **Done when** a search for a word found only on page 3 of a scanned document shows a
-card whose snippet reads "p. 3" and the passage with the word marked.
+card reading "p. 3" and the marked passage, with both filters set, and a post matched
+only in its body shows that passage.
+
+### CCIV.3 Highlighting on the Elasticsearch SN search (T1485)
+
+**Where it showed up.** While reviewing T1483: `TurElasticsearchSearchEnginePlugin`
+builds the SN search request with no `highlight` clause, though the site's `hl` flag and
+its highlighted fields are set. Only the DSL executor (`TurDslElasticsearchExecutor`)
+asks Elasticsearch to highlight. Lucene and Solr highlight the same site's fields.
+
+**What the engine should do.** When the site highlights, request the fields flagged `hl
+= 1` with the site's `hlPre`/`hlPost` tags and whole values (`number_of_fragments: 0`,
+as Solr's `hl.fragsize=0`), and merge them into the result through the helper T1483
+adds, so a multivalued field returns its matched values as a list.
+
+**Done when** a search on an Elasticsearch site with `hl = 1` on `text` returns `text`
+with the matched words marked, and the T1483 multivalued case passes there too.
