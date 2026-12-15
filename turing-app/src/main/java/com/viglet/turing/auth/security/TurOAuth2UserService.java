@@ -43,10 +43,12 @@ public class TurOAuth2UserService extends DefaultOAuth2UserService {
             throw new OAuth2AuthenticationException("invalid_user_info_response");
         }
 
-        // Client Silos isolation (C051): reject a login whose viglet_client claim
-        // doesn't match this instance's dedicated client (no-op if unrestricted).
+        // Client Silos isolation (C051): reject a login whose viglet_clients (or,
+        // without it, viglet_client) claim doesn't name this instance's dedicated
+        // client (no-op if unrestricted).
         TurClientClaimGate.enforce(turConfigProperties.getRequiredVigletClient(),
-                oAuth2User.getAttribute(TurClientClaimGate.VIGLET_CLIENT_CLAIM));
+                oAuth2User.getAttribute(TurClientClaimGate.VIGLET_CLIENT_CLAIM),
+                oAuth2User.getAttribute(TurClientClaimGate.VIGLET_CLIENTS_CLAIM));
 
         String username = oAuth2User.getAttribute(PREFERRED_USERNAME);
         if (username == null) {

@@ -2055,3 +2055,4 @@
 
 ## Block DM — An instance dedicated to one client admits whom the client lists
 
+- **T1487** — A client-dedicated instance admits a login whose viglet_clients list names its key, falling back to viglet_client when the list is absent, on both the OAuth2 and OIDC paths.

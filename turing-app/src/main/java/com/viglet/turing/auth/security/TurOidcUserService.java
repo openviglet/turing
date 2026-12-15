@@ -44,9 +44,11 @@ public class TurOidcUserService extends OidcUserService {
         }
 
         // Client Silos isolation (C051): on a dedicated per-client instance, reject
-        // a login whose viglet_client claim doesn't match this instance's client.
+        // a login whose viglet_clients (or, without it, viglet_client) claim
+        // doesn't name this instance's client.
         TurClientClaimGate.enforce(turConfigProperties.getRequiredVigletClient(),
-                oidcUser.getClaims().get(TurClientClaimGate.VIGLET_CLIENT_CLAIM));
+                oidcUser.getClaims().get(TurClientClaimGate.VIGLET_CLIENT_CLAIM),
+                oidcUser.getClaims().get(TurClientClaimGate.VIGLET_CLIENTS_CLAIM));
 
         String username = oidcUser.getAttribute(PREFERRED_USERNAME);
         if (username == null) {
