@@ -333,6 +333,8 @@ MongoDB (optional)
 
 Multiple Viglet Turing instances run behind Apache HTTP Server configured as a reverse proxy and load balancer. Solr runs as a multi-node SolrCloud cluster. The database should be configured with at least one replica for redundancy.
 
+The nodes share their caches and their scheduled-job locks through an embedded Hazelcast cluster. Nodes that use the same database find each other on their own: the cluster is named after the datasource URL, so another installation on the same network, with its own database, stays apart. A node on the default embedded H2 database never joins a cluster. To name the cluster yourself, set `TURING_CLUSTER_NAME` (`turing.cluster.name`) to the same value on every node. Each node logs `[Hazelcast] standalone` or `[Hazelcast] clustered` at startup, with the cluster name and the member count, and logs every member that joins or leaves. The `hazelcastCluster` health contributor gives the same name and count. See [Configuration Reference](/docs/configuration-reference/#turing-es-core).
+
 ---
 
 ## Related pages

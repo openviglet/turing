@@ -39,8 +39,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DJ — One work from several sources is one search result
 
-## Block DN — A Turing node is standalone unless it is told to cluster
-
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2457,32 +2455,6 @@ module boundaries files here.
 ## CCIV A hit inside a long text says where it matched
 
 ## DM An instance dedicated to one client admits whom the client lists
-
-## CCVI A standalone Hazelcast by default, without splitting real clusters (T1489)
-
-The setup: two separate Turing installations for two unrelated customers, the official
-image, one shared compose network.
-
-The image's `hazelcast.yaml` only sets `network.join.multicast.enabled: false`. The
-cluster name stays `dev` and Hazelcast 5's auto-detection join stays on, so when the
-second container restarted the two formed one cluster (`Members {size:2, ver:4}`,
-`Migration tasks count: 271`). From then on `TurChatFlowGraphCache`,
-`TurSNSiteConfigCache` and the conversation state were shared across customers, and
-nothing in the console or `/actuator/health` says the instance is clustered. Host-side
-workaround: `HZ_CLUSTERNAME` per service, auto-detection off, separate networks.
-
-Turning auto-detection off for everyone is not the fix. Multi-node installs cluster this
-way today, and the ShedLock locks live in Hazelcast (`TurSchedulerLockConfig`): a split
-cluster runs every `@Scheduled` job once per node. A name per instance id splits
-replicas the same way.
-
-What Turing should do, in a `HazelcastConfigCustomizer`:
-
-- On the embedded H2 datasource (the default), no join: two nodes cannot share a file database, so it is never a cluster.
-- On an external database, a default cluster name hashed from the datasource URL: replicas share it, separate installations do not, and auto-detection keeps working.
-- `TURING_CLUSTER_NAME`, `HZ_CLUSTERNAME` or an explicit Hazelcast config always wins.
-- One boot line saying standalone or clustered (name, members), the member count in health, and a log line when a member joins.
-- Tests: two H2 nodes stay at `Members {size:1}`; two replicas on one database form one cluster. The release note says a rolling upgrade splits old and new nodes briefly.
 
 ## CCVII An instant search reads a colon that names no field as text (T1490)
 

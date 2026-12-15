@@ -300,6 +300,7 @@ To use an external Artemis broker (e.g., for multi-node deployments), set `sprin
 | Property | Default | Description |
 |---|---|---|
 | `turing.url` | `http://localhost:2700` | Public base URL of this Viglet Turing instance |
+| `turing.cluster.name` | *(blank → env `TURING_CLUSTER_NAME`)* | The Hazelcast cluster this node joins. Give every node of one installation the same name. Left blank, a node on the embedded H2 database joins no cluster, and a node on any other database joins the nodes that share its datasource URL. Hazelcast's own `HZ_CLUSTERNAME` and a file named in `spring.hazelcast.config` also win over the default. See [High availability](/docs/architecture-overview/#high-availability). |
 | `turing.allowedOrigins` | `http://localhost:4200, http://localhost:5173` | CORS allowed origins for the REST API and GraphQL. Add your frontend URL here. |
 | `turing.keycloak` | `false` | Set `true` to enable Keycloak OAuth2/OIDC. See [Security & Keycloak](/docs/security-keycloak/). |
 | `turing.tenancy.enabled` | `false` | Enable multi-tenant mode (one JVM, many isolated tenants). Default `false` = single-tenant, byte-for-byte legacy behavior. See [Multi-Tenancy](/docs/multi-tenancy/). |

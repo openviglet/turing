@@ -2060,3 +2060,4 @@
 
 ## Block DN — A Turing node is standalone unless it is told to cluster
 
+- **T1489** — A node on embedded H2 joins no Hazelcast cluster; on another database the cluster is named after the datasource URL, so other installations stay apart; TURING_CLUSTER_NAME names it; boot line, join logs and health report it.

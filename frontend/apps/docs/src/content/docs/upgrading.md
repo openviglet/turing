@@ -47,3 +47,7 @@ If you start 2026.3 against an existing database by mistake, nothing is changed.
 ## After the upgrade
 
 Later 2026.3 releases upgrade in place again: each one applies only the schema changes added since the baseline.
+
+### Several nodes behind a load balancer
+
+From 2026.3.8 the nodes of one installation find each other by a cluster name taken from their datasource URL, instead of Hazelcast's default `dev`. During a rolling upgrade the upgraded nodes and the older ones form two clusters until the last node is upgraded. For that window a scheduled job can run once in each cluster, and a cached value changed on one side is not cleared on the other. To keep one cluster throughout, give the upgraded nodes `TURING_CLUSTER_NAME=dev`, the name the older nodes use, or upgrade all nodes at once. A node on the embedded H2 database no longer joins any cluster. See [High availability](/docs/architecture-overview/#high-availability).
