@@ -15,6 +15,7 @@ package com.viglet.turing.sn.search;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +32,7 @@ import com.viglet.turing.commons.sn.search.TurSNParamType;
 import com.viglet.turing.commons.sn.search.TurSNResponseFormat;
 import com.viglet.turing.commons.sn.search.TurSNSearchMode;
 import com.viglet.turing.commons.utils.TurCommonsUtils;
+import com.viglet.turing.searchengine.TurSNQueryColons;
 
 /**
  * T707 / §XLV — translates the public JSON {@link TurSNSearchRequest} into the
@@ -83,9 +85,19 @@ public final class TurSNSearchRequestAdapter {
      * fields keep the same defaults the GET mapping applies.
      */
     public static TurSNSearchParams toSearchParams(TurSNSearchRequest request, Locale locale) {
+        return toSearchParams(request, locale, null);
+    }
+
+    /**
+     * T1490 — as {@link #toSearchParams(TurSNSearchRequest, Locale)}, with the site's
+     * field names, so an instant search reads a colon that names none of them
+     * ({@code Name: Subtitle}) as text and still completes its last word.
+     */
+    public static TurSNSearchParams toSearchParams(TurSNSearchRequest request, Locale locale,
+            Collection<String> fields) {
         TurSNSearchParams params = new TurSNSearchParams();
         String q = StringUtils.defaultIfBlank(request.getQ(), DEFAULT_QUERY);
-        params.setQ(request.getMode() == TurSNSearchMode.INSTANT ? instantQuery(q) : q);
+        params.setQ(request.getMode() == TurSNSearchMode.INSTANT ? instantQuery(q, fields) : q);
         params.setFq(nullIfEmpty(request.getFq()));
         params.setFqAnd(nullIfEmpty(request.getFqAnd()));
         params.setFqOr(nullIfEmpty(request.getFqOr()));
@@ -138,8 +150,18 @@ public final class TurSNSearchRequestAdapter {
      * {@link #INSTANT_MIN_PREFIX} characters, which would match almost everything.
      */
     static String instantQuery(String q) {
+        return instantQuery(q, null);
+    }
+
+    /**
+     * T1490 — as {@link #instantQuery(String)}; with the site's {@code fields}, a
+     * colon that names none of them is text ({@link TurSNQueryColons}), so
+     * {@code Just Shoot: Sli} runs as {@code Just Shoot: Sli*}.
+     */
+    static String instantQuery(String q, Collection<String> fields) {
         String trimmed = q.trim();
-        if (trimmed.isEmpty() || INSTANT_SYNTAX.matcher(trimmed).find()) {
+        String checked = fields == null ? trimmed : TurSNQueryColons.withoutTextColons(trimmed, fields);
+        if (trimmed.isEmpty() || INSTANT_SYNTAX.matcher(checked).find()) {
             return q;
         }
         int lastSpace = trimmed.lastIndexOf(' ');

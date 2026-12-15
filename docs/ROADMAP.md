@@ -22,10 +22,6 @@
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
-## Block DG — Lucene search answers any query a visitor types
-
-- 📋 **T1490** (deps: —) **An instant search reads a colon in a title as syntax, so the last word typed is never completed as a prefix** — A visitor typing a colon title sees no preview until the last word is typed out, on every engine. → §CCVII
-
 ## Block DJ — One work from several sources is one search result
 
 ## Done when — T1184

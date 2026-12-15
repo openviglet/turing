@@ -234,7 +234,8 @@ public class TurSNSiteSearchAPI {
                         locale = turSNSiteSearchService.resolveDefaultLocale(siteName);
                 }
                 TurSNSearchParams turSNSearchParams = TurSNSearchRequestAdapter
-                                .toSearchParams(searchRequest, locale);
+                                .toSearchParams(searchRequest, locale,
+                                                turSNSiteSearchService.fieldNames(siteName));
                 if (!turSNSearchProcess.existsByTurSNSiteAndLanguage(siteName,
                                 turSNSearchParams.getLocale())) {
                         return turSNSiteSearchService.notFoundResponse();
@@ -273,7 +274,8 @@ public class TurSNSiteSearchAPI {
                         locale = turSNSiteSearchService.resolveDefaultLocale(siteName);
                 }
                 TurSNSearchParams turSNSearchParams = TurSNSearchRequestAdapter
-                                .toSearchParams(searchRequest, locale);
+                                .toSearchParams(searchRequest, locale,
+                                                turSNSiteSearchService.fieldNames(siteName));
                 if (!turSNSearchProcess.existsByTurSNSiteAndLanguage(siteName,
                                 turSNSearchParams.getLocale())) {
                         return turSNSiteSearchService.notFoundResponse();

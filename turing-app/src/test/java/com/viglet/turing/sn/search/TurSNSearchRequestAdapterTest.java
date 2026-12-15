@@ -62,6 +62,32 @@ class TurSNSearchRequestAdapterTest {
         assertThat(TurSNSearchRequestAdapter.instantQuery(typed)).isEqualTo(run);
     }
 
+    /** T1490 — a colon that names none of the site's fields does not stop the prefix. */
+    @org.junit.jupiter.params.ParameterizedTest(name = "[{0}] -> [{1}]")
+    @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
+            "Just Shoot: Sli          | Just Shoot: Sli*",
+            "Name : Subti             | Name : Subti*",
+            "category:gam             | category:gam",
+            "slimes category:gam      | slimes category:gam",
+            "\"Just Shoot: Sli\"      | \"Just Shoot: Sli\"",
+            "Shoot:Sli                | Shoot:Sli",
+    })
+    void testInstantQueryReadsAColonThatNamesNoFieldAsText(String typed, String run) {
+        assertThat(TurSNSearchRequestAdapter.instantQuery(typed, List.of("title", "category"))).isEqualTo(run);
+    }
+
+    @Test
+    void testInstantModeWithTheSiteFieldsCompletesAColonTitle() {
+        TurSNSearchRequest request = new TurSNSearchRequest();
+        request.setQ("Just Shoot: Sli");
+        request.setMode(com.viglet.turing.commons.sn.search.TurSNSearchMode.INSTANT);
+
+        assertThat(TurSNSearchRequestAdapter.toSearchParams(request, Locale.US, List.of("title")).getQ())
+                .isEqualTo("Just Shoot: Sli*");
+        assertThat(TurSNSearchRequestAdapter.toSearchParams(request, Locale.US).getQ())
+                .isEqualTo("Just Shoot: Sli");
+    }
+
     /** T1120 — an instant search runs the prefix, echoes what was typed and stays out of the log. */
     @Test
     void testInstantModeRunsThePrefixAndEchoesTheTypedQuery() {

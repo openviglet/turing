@@ -243,6 +243,18 @@ public class TurSNSiteSearchService {
         return turSNConfig;
     }
 
+    /**
+     * T1490 — the names of the site's enabled fields: what a {@code name:} in a
+     * visitor's query may address. Empty when the site is unknown.
+     */
+    public List<String> fieldNames(String siteName) {
+        return snapshotService.getSnapshot(siteName, null)
+                .map(snap -> snap.enabledFields() == null ? List.<String>of()
+                        : snap.enabledFields().stream().map(TurSNSiteSearchSnapshot.FieldExtView::name)
+                                .filter(java.util.Objects::nonNull).toList())
+                .orElse(List.of());
+    }
+
     public boolean hasSiteHLFields(String siteName) {
         return snapshotService.getSnapshot(siteName, null)
                 .map(TurSNSiteSearchSnapshot::hasHlFields)

@@ -116,7 +116,8 @@ public class TurSNSiteAutoCompleteAPI {
                         resolvedLocale = turSNSiteSearchService.resolveDefaultLocale(siteName);
                 }
                 TurSNSearchParams turSNSearchParams = TurSNSearchRequestAdapter
-                                .toSearchParams(searchRequest, resolvedLocale);
+                                .toSearchParams(searchRequest, resolvedLocale,
+                                                turSNSiteSearchService.fieldNames(siteName));
                 if (turSNSearchParams.getRows() < 0) {
                         turSNSearchParams.setRows(DEFAULT_ROWS);
                 }

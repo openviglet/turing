@@ -35,8 +35,6 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DD — Spotlights reach search on every engine and every new site
 
-## Block DG — Lucene search answers any query a visitor types
-
 ## Block DJ — One work from several sources is one search result
 
 ## Table of contents
@@ -2455,24 +2453,3 @@ module boundaries files here.
 ## CCIV A hit inside a long text says where it matched
 
 ## DM An instance dedicated to one client admits whom the client lists
-
-## CCVII An instant search reads a colon that names no field as text (T1490)
-
-Found while shipping T1488. `TurSNSearchRequestAdapter.instantQuery` turns the last word
-of an as-you-type search (`mode: instant`) into a prefix, unless the query "already
-spells syntax". Its `INSTANT_SYNTAX` pattern counts any `:` as syntax, so a visitor
-typing `Just Shoot: Sli` gets no prefix: since T1488 the search still runs with the
-colon as text, but `Sli` must match a whole word, and the preview stays empty until the
-title is typed out. The same holds for any title with a colon.
-
-The adapter is static and runs before the site is resolved, so it cannot tell a field
-from a word. T1488 added `TurSNQueryColons.withoutTextColons(query, fields)`, the rule
-the rest of the search uses: a colon is syntax only after one of the site's fields.
-
-What to build: take the field names to the instant check, either by passing the site's
-enabled field names into `instantQuery` from the caller that has resolved the site, or
-by moving the prefixing into `TurSNSearchProcess`, where the snapshot's `enabledFields`
-are at hand (as `relaxIfNothingFound` reads them). Check the syntax on
-`withoutTextColons(q, fields)` and append the `*` to the query as typed. Tests: a colon
-title gets its prefix, `category:gam` on a site with `category` stays as typed, and a
-quoted phrase stays as typed. Update the `mode` row in `rest-api.md`.

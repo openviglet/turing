@@ -2028,6 +2028,7 @@
 
 - **T1457** — On Lucene, a sentence whose synonyms pass the clause limit searches again without them on the main search, the wildcard retry (now in the request's locale) and the facet drill-down; a failing drill-down no longer fails the page.
 - **T1488** — A colon in SN q is field:value only after one of the site's fields; Name: Subtitle is text on Lucene as on Solr and Elasticsearch, and keeps the relaxed retry and title-phrase boost.
+- **T1490** — An instant search reads a colon that names none of the site's fields as text, so Name: Subti still completes its last word as a prefix and finds Name: Subtitle.
 
 ## Block DH — Chat answers never pass a planted instruction off as the site's word
 
