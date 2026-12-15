@@ -2458,60 +2458,55 @@ module boundaries files here.
 
 ## DM An instance dedicated to one client admits whom the client lists
 
-## CCV SN search treats a visitor's q as text, not Lucene syntax (T1488)
+## CCV Lucene SN search reads a colon that names no field as text (T1488)
 
 The setup is a public SN site for a games catalogue (site id `catalogo` here), Lucene
-engine, Turing 2026.3.8. The site's search box sends whatever the visitor types, through
-the SN search API.
+engine, Turing 2026.3.8. The site's search box sends whatever the visitor types.
 
 ```
-GET /api/sn/catalogo/search?q=Just Shoot: Slimes&rows=3&_setlocale=pt_BR   -> count 0
-GET /api/sn/catalogo/search?q=Just Shoot Slimes&rows=3&_setlocale=pt_BR    -> count 1, the game
-GET /api/sn/catalogo/search?q=Kate: Collateral Damage ...                  -> count 0
+GET /api/sn/catalogo/search?q=Just Shoot: Slimes&rows=3   -> count 0
+GET /api/sn/catalogo/search?q=Just Shoot Slimes&rows=3    -> count 1, the game
 ```
 
-The parser reads `Shoot:` as a field name, so the query searches a field that does not
-exist and returns nothing. In a sample of 40 titles searched by their own name, 6 were
-not found, and every one of the 6 had a colon. Colons are common in game, book and film
-titles ("Name: Subtitle"). The same thing happens to the other Lucene operators a
-visitor types without meaning them: `(`, `)`, `[`, `!`, `"`, `-` at the start of a word,
-and a trailing `AND`/`OR`.
+In a sample of 40 titles searched by their own name, 6 were not found, all 6 with a
+colon. The cause is `TurLuceneQueryBuilder.buildMainQuery`: its `MultiFieldQueryParser`
+parses `q` raw, so `Shoot:` becomes a query on a field that does not exist, which parses
+without error and matches nothing. (`TurDslLuceneExecutor` is the `/api/v2` DSL path,
+where `query_string` asks for syntax on purpose.) Solr's edismax already reads `name:`
+as text when `name` is not a field, and Elasticsearch's `simple_query_string` has no
+`:`. A second effect reaches every engine: `TurSNQueryRelaxer.usesSyntax` counts any `:`
+as syntax, so a colon title also loses the relaxed retry and the title-phrase boost.
 
-The cause is in `TurDslLuceneExecutor`: `QueryParser` and `MultiFieldQueryParser` parse
-`q.query()` raw. Nothing escapes it on the SN search path. Block DG ("Lucene search
-answers any query a visitor types") shipped T1457 for the clause limit. This is the same
-promise, broken by syntax.
+What Turing should do, at one engine-neutral helper: escape the colon of a `name:` whose
+`name` is not one of the site's fields, as edismax does, and let the relaxer and
+`isPlainPhrase` read such a colon as text. Escaping all reserved characters is not the
+fix: it breaks the wildcard retry's `*`, quoted phrases (T1242) and real `field:value`
+queries, and a leading `-` is NOT on all three engines by design. Tests: a colon title,
+a real `field:value`, the wildcard retry, a quoted phrase, and the relaxed retry of a
+colon title.
 
-Workaround on the consumer side: none yet. The consumer would have to strip or escape
-the characters before calling, in every client.
-
-What Turing should do: treat the SN `q` of a visitor search as text. Escape the reserved
-characters (`QueryParser.escape`) unless the site or the request opts into query syntax.
-Keep the escaped and raw forms apart, so facets and field filters (`fq`) still parse.
-Then add a test with a colon title, a parenthesis and a leading hyphen.
-
-## CCVI A standalone Hazelcast by default, clustering only when declared (T1489)
+## CCVI A standalone Hazelcast by default, without splitting real clusters (T1489)
 
 The setup: two separate Turing installations for two unrelated customers, the official
-image (2026.3.8), one Docker host, one shared compose network. Each is meant to be
-standalone.
+image, one shared compose network.
 
-What happened: the image's `hazelcast.yaml` only sets `network.join.multicast.enabled:
-false`. The cluster name stays Hazelcast's default `dev`, and Hazelcast 5's
-auto-detection join stays on. When the second container restarted, it found the first on
-port 5701 and they formed one cluster. Both logs show `Members {size:2, ver:4}`, and one
-shows `Repartitioning cluster data. Migration tasks count: 271`. From then on the
-clustered IMaps were shared across two customers' installations:
-`TurChatFlowGraphCache`, `TurSNSiteConfigCache` and the conversation state. Nothing in
-the console or `/actuator/health` says the instance is clustered.
+The image's `hazelcast.yaml` only sets `network.join.multicast.enabled: false`. The
+cluster name stays `dev` and Hazelcast 5's auto-detection join stays on, so when the
+second container restarted the two formed one cluster (`Members {size:2, ver:4}`,
+`Migration tasks count: 271`). From then on `TurChatFlowGraphCache`,
+`TurSNSiteConfigCache` and the conversation state were shared across customers, and
+nothing in the console or `/actuator/health` says the instance is clustered. Host-side
+workaround: `HZ_CLUSTERNAME` per service, auto-detection off, separate networks.
 
-Workaround on the host side (tracked by the hosting project): a cluster name per service
-through `HZ_CLUSTERNAME`, auto-detection off through
-`HZ_NETWORK_JOIN_AUTODETECTION_ENABLED=false`, and separate networks.
+Turning auto-detection off for everyone is not the fix. Multi-node installs cluster this
+way today, and the ShedLock locks live in Hazelcast (`TurSchedulerLockConfig`): a split
+cluster runs every `@Scheduled` job once per node. A name per instance id splits
+replicas the same way.
 
-What Turing should do:
+What Turing should do, in a `HazelcastConfigCustomizer`:
 
-- Ship a standalone default. Turn auto-detection off and give the cluster a name nobody else uses by accident, for example one derived from the instance's own id or `TURING_URL`, rather than `dev`.
-- Make clustering explicit: `TURING_CLUSTER_NAME` and a member list as documented env vars.
-- Log one line at boot saying standalone or clustered (name, members), and surface the member count in health or the console. Log a WARN when an unexpected member joins a cluster that was not declared.
-- Test: two containers from the image on one network stay at `Members {size:1}` unless both declare the same cluster.
+- On the embedded H2 datasource (the default), no join: two nodes cannot share a file database, so it is never a cluster.
+- On an external database, a default cluster name hashed from the datasource URL: replicas share it, separate installations do not, and auto-detection keeps working.
+- `TURING_CLUSTER_NAME`, `HZ_CLUSTERNAME` or an explicit Hazelcast config always wins.
+- One boot line saying standalone or clustered (name, members), the member count in health, and a log line when a member joins.
+- Tests: two H2 nodes stay at `Members {size:1}`; two replicas on one database form one cluster. The release note says a rolling upgrade splits old and new nodes briefly.
