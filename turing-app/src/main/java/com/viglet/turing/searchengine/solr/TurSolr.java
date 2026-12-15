@@ -342,7 +342,8 @@ public class TurSolr {
             SolrQuery query = turSolrQueryBuilder.prepareSolrQuery(context, turSNSite, turSEParameters,
                     turSESpellCheckResult);
             if (hasTitlePhraseField(turSolrInstance)) {
-                TurSolrQueryBuilder.prepareTitlePhraseBoost(query, turSNSite, query.getQuery());
+                TurSolrQueryBuilder.prepareTitlePhraseBoost(query, turSNSite, query.getQuery(),
+                        siteSearchConfig.fieldTypes(turSNSite.id()).keySet());
             }
             prepareCollapse(turSolrInstance, turSEParameters, query, true);
 

@@ -513,6 +513,103 @@ class TurLuceneQueryBuilderTest {
         assertNotNull(query);
     }
 
+    // ---- T1488: a colon that names no field is text ----
+
+    private TurSNSite siteWithTitleAndCategory() {
+        TurSNSite site = mock(TurSNSite.class);
+        TurSNSiteFieldExt title = mock(TurSNSiteFieldExt.class);
+        when(title.getType()).thenReturn(TurSEFieldType.TEXT);
+        when(title.getName()).thenReturn("title");
+        TurSNSiteFieldExt category = mock(TurSNSiteFieldExt.class);
+        when(category.getType()).thenReturn(TurSEFieldType.STRING);
+        when(category.getName()).thenReturn("category");
+        when(turSNSiteFieldExtRepository.enabledFields(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocation -> TurLuceneSpiFixtures.fields(title, category));
+        return site;
+    }
+
+    private static java.util.Map<String, java.util.Set<String>> termsByField(Query query) {
+        java.util.Map<String, java.util.Set<String>> byField = new java.util.TreeMap<>();
+        query.visit(new org.apache.lucene.search.QueryVisitor() {
+            @Override
+            public void consumeTerms(Query q, org.apache.lucene.index.Term... terms) {
+                for (org.apache.lucene.index.Term term : terms) {
+                    byField.computeIfAbsent(term.field(), f -> new java.util.TreeSet<>()).add(term.text());
+                }
+            }
+
+            @Override
+            public void visitLeaf(Query q) {
+                if (q instanceof org.apache.lucene.search.MultiTermQuery mtq) {
+                    byField.computeIfAbsent(mtq.getField(), f -> new java.util.TreeSet<>()).add(q.toString());
+                }
+            }
+
+            @Override
+            public org.apache.lucene.search.QueryVisitor getSubVisitor(BooleanClause.Occur occur, Query parent) {
+                return this;
+            }
+        });
+        return byField;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "Just Shoot: Slimes", "Just Shoot : Slimes" })
+    void aColonThatNamesNoFieldIsSearchedAsText(String typed) {
+        TurSNSite site = siteWithTitleAndCategory();
+
+        Query main = extractMainClause(queryBuilder.buildQuery(TurLuceneSpiFixtures.settings(site), createParams(typed)));
+
+        java.util.Map<String, java.util.Set<String>> terms = termsByField(main);
+        assertEquals(java.util.Set.of("title", "category"), terms.keySet(), main.toString());
+        assertTrue(terms.get("title").containsAll(List.of("just", "shoot", "slimes")), main.toString());
+    }
+
+    @Test
+    void aColonJoiningTwoWordsThatNamesNoFieldNeverAsksAField() {
+        TurSNSite site = siteWithTitleAndCategory();
+
+        Query main = extractMainClause(
+                queryBuilder.buildQuery(TurLuceneSpiFixtures.settings(site), createParams("Just Shoot:Slimes")));
+
+        assertEquals(java.util.Set.of("title", "category"), termsByField(main).keySet(), main.toString());
+    }
+
+    @Test
+    void aColonThatNamesASiteFieldStillSearchesThatField() {
+        TurSNSite site = siteWithTitleAndCategory();
+
+        Query main = extractMainClause(
+                queryBuilder.buildQuery(TurLuceneSpiFixtures.settings(site), createParams("slimes category:games")));
+
+        java.util.Map<String, java.util.Set<String>> terms = termsByField(main);
+        assertTrue(terms.get("category").contains("games"), main.toString());
+        assertFalse(terms.get("title").contains("games"), main.toString());
+        assertTrue(terms.get("title").contains("slimes"), main.toString());
+    }
+
+    @Test
+    void aQuotedPhraseWithAColonStaysAPhrase() {
+        TurSNSite site = siteWithTitleAndCategory();
+
+        Query main = extractMainClause(queryBuilder.buildQuery(TurLuceneSpiFixtures.settings(site),
+                createParams("\"Just Shoot: Slimes\"")));
+
+        assertEquals(java.util.Set.of("title", "category"), termsByField(main).keySet(), main.toString());
+        assertTrue(main.toString().contains("title:\"just shoot slimes\""), main.toString());
+    }
+
+    @Test
+    void theWildcardRetryOfAColonTitleKeepsItsWildcard() {
+        TurSNSite site = siteWithTitleAndCategory();
+        TurSEParameters params = createParams("Just Shoot: Slim");
+
+        Query main = extractMainClause(queryBuilder.buildWildcardQuery(TurLuceneSpiFixtures.settings(site), params));
+
+        assertEquals(java.util.Set.of("title", "category"), termsByField(main).keySet(), main.toString());
+        assertTrue(main.toString().contains("title:slim*"), main.toString());
+    }
+
     // ---- Helpers ----
 
     private Query extractMainClause(Query query) {

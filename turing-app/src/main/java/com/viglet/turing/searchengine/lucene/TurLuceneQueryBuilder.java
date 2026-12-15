@@ -63,6 +63,7 @@ import com.viglet.turing.commons.utils.TurCommonsUtils;
 import com.viglet.turing.searchengine.TurSNSiteFacetFieldEnum;
 import com.viglet.turing.searchengine.TurSNSiteCustomSortMissingEnum;
 import com.viglet.turing.searchengine.TurSEFlags;
+import com.viglet.turing.searchengine.TurSNQueryColons;
 import com.viglet.turing.searchengine.spi.TurSESearchField;
 import com.viglet.turing.searchengine.spi.TurSESiteCore;
 import com.viglet.turing.searchengine.spi.TurSESiteSettings;
@@ -400,6 +401,16 @@ public class TurLuceneQueryBuilder {
         return map;
     }
 
+    /**
+     * T1488 — the names a visitor's {@code name:value} may address: the site's
+     * enabled fields and the document id. Any other {@code name:} is text.
+     */
+    private Set<String> queryFieldNames(TurSESiteSettings site) {
+        Set<String> names = new HashSet<>(enabledFieldsByName(site).keySet());
+        names.add(TurLuceneConstants.ID);
+        return names;
+    }
+
     /** Field-level {@code facetItemType} wins over the site default; DEFAULT/null → AND. */
     private static TurSNSiteFacetFieldEnum effectiveFacetItemType(TurSESearchField ext,
             TurSESiteSettings site) {
@@ -623,11 +634,13 @@ public class TurLuceneQueryBuilder {
     // Internals
     // -------------------------------------------------------------------------
 
-    private Query buildMainQuery(String queryStr, TurSESiteSettings site, Locale locale, boolean relaxedMatch,
+    private Query buildMainQuery(String typed, TurSESiteSettings site, Locale locale, boolean relaxedMatch,
             boolean synonyms) {
-        if (!StringUtils.hasText(queryStr) || queryStr.equals("*") || queryStr.equals("*:*")) {
+        if (!StringUtils.hasText(typed) || typed.equals("*") || typed.equals("*:*")) {
             return new FieldExistsQuery(TurLuceneConstants.ID);
         }
+        // T1488 — a colon naming none of the site's fields is text, as on Solr's edismax.
+        String queryStr = TurSNQueryColons.escapeTextColons(typed, queryFieldNames(site));
 
         String[] textFields = resolveTextFields(site);
         // T1242 — a query made only of stop words keeps them, or it would search for
@@ -641,7 +654,7 @@ public class TurLuceneQueryBuilder {
             if (textFields.length == 0) {
                 // Fallback: search the id field
                 return phrasesOnPositionalFieldsOnly(new QueryParser(TurLuceneConstants.ID, analyzer).parse(
-                        QueryParserBase.escape(queryStr)), Set.of());
+                        QueryParserBase.escape(typed)), Set.of());
             }
             // T1065 — a field's search weight multiplies its clause, so a title
             // match can outweigh the same word in body text.
@@ -702,7 +715,7 @@ public class TurLuceneQueryBuilder {
      * the engine's syntax, or a title field that holds no positions.
      */
     private Optional<Query> titlePhraseBoost(String queryStr, TurSESiteSettings site, Locale locale) {
-        if (!com.viglet.turing.searchengine.TurSNQueryRelaxer.isPlainPhrase(queryStr)) {
+        if (!com.viglet.turing.searchengine.TurSNQueryRelaxer.isPlainPhrase(queryStr, queryFieldNames(site))) {
             return Optional.empty();
         }
         String titleField = StringUtils.hasText(site.defaultTitleField())

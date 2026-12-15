@@ -15,6 +15,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -91,6 +92,24 @@ public final class TurSNQueryRelaxer {
     public static boolean isPlainPhrase(String query) {
         return query != null && !query.isBlank() && query.trim().split("\\s+").length >= 2
                 && !usesSyntax(query) && query.chars().noneMatch(c -> "?\\+-!&|/".indexOf(c) >= 0);
+    }
+
+    /**
+     * T1488 — as {@link #relax(String, Locale)}, reading a colon that names none of
+     * the site's {@code fields} as text ({@link TurSNQueryColons}), so a title such
+     * as {@code Name: Subtitle} still gets its relaxed retry.
+     */
+    public static Optional<String> relax(String query, Locale locale, Collection<String> fields) {
+        return relax(TurSNQueryColons.withoutTextColons(query, fields), locale);
+    }
+
+    /**
+     * T1488 — as {@link #isPlainPhrase(String)}, reading a colon that names none of
+     * the site's {@code fields} as text, so a title such as {@code Name: Subtitle}
+     * still gets the title-phrase boost.
+     */
+    public static boolean isPlainPhrase(String query, Collection<String> fields) {
+        return isPlainPhrase(TurSNQueryColons.withoutTextColons(query, fields));
     }
 
     private static boolean usesSyntax(String query) {

@@ -2458,33 +2458,6 @@ module boundaries files here.
 
 ## DM An instance dedicated to one client admits whom the client lists
 
-## CCV Lucene SN search reads a colon that names no field as text (T1488)
-
-The setup is a public SN site for a games catalogue (site id `catalogo` here), Lucene
-engine, Turing 2026.3.8. The site's search box sends whatever the visitor types.
-
-```
-GET /api/sn/catalogo/search?q=Just Shoot: Slimes&rows=3   -> count 0
-GET /api/sn/catalogo/search?q=Just Shoot Slimes&rows=3    -> count 1, the game
-```
-
-In a sample of 40 titles searched by their own name, 6 were not found, all 6 with a
-colon. The cause is `TurLuceneQueryBuilder.buildMainQuery`: its `MultiFieldQueryParser`
-parses `q` raw, so `Shoot:` becomes a query on a field that does not exist, which parses
-without error and matches nothing. (`TurDslLuceneExecutor` is the `/api/v2` DSL path,
-where `query_string` asks for syntax on purpose.) Solr's edismax already reads `name:`
-as text when `name` is not a field, and Elasticsearch's `simple_query_string` has no
-`:`. A second effect reaches every engine: `TurSNQueryRelaxer.usesSyntax` counts any `:`
-as syntax, so a colon title also loses the relaxed retry and the title-phrase boost.
-
-What Turing should do, at one engine-neutral helper: escape the colon of a `name:` whose
-`name` is not one of the site's fields, as edismax does, and let the relaxer and
-`isPlainPhrase` read such a colon as text. Escaping all reserved characters is not the
-fix: it breaks the wildcard retry's `*`, quoted phrases (T1242) and real `field:value`
-queries, and a leading `-` is NOT on all three engines by design. Tests: a colon title,
-a real `field:value`, the wildcard retry, a quoted phrase, and the relaxed retry of a
-colon title.
-
 ## CCVI A standalone Hazelcast by default, without splitting real clusters (T1489)
 
 The setup: two separate Turing installations for two unrelated customers, the official
@@ -2510,3 +2483,24 @@ What Turing should do, in a `HazelcastConfigCustomizer`:
 - `TURING_CLUSTER_NAME`, `HZ_CLUSTERNAME` or an explicit Hazelcast config always wins.
 - One boot line saying standalone or clustered (name, members), the member count in health, and a log line when a member joins.
 - Tests: two H2 nodes stay at `Members {size:1}`; two replicas on one database form one cluster. The release note says a rolling upgrade splits old and new nodes briefly.
+
+## CCVII An instant search reads a colon that names no field as text (T1490)
+
+Found while shipping T1488. `TurSNSearchRequestAdapter.instantQuery` turns the last word
+of an as-you-type search (`mode: instant`) into a prefix, unless the query "already
+spells syntax". Its `INSTANT_SYNTAX` pattern counts any `:` as syntax, so a visitor
+typing `Just Shoot: Sli` gets no prefix: since T1488 the search still runs with the
+colon as text, but `Sli` must match a whole word, and the preview stays empty until the
+title is typed out. The same holds for any title with a colon.
+
+The adapter is static and runs before the site is resolved, so it cannot tell a field
+from a word. T1488 added `TurSNQueryColons.withoutTextColons(query, fields)`, the rule
+the rest of the search uses: a colon is syntax only after one of the site's fields.
+
+What to build: take the field names to the instant check, either by passing the site's
+enabled field names into `instantQuery` from the caller that has resolved the site, or
+by moving the prefixing into `TurSNSearchProcess`, where the snapshot's `enabledFields`
+are at hand (as `relaxIfNothingFound` reads them). Check the syntax on
+`withoutTextColons(q, fields)` and append the `*` to the query as typed. Tests: a colon
+title gets its prefix, `category:gam` on a site with `category` stays as typed, and a
+quoted phrase stays as typed. Update the `mode` row in `rest-api.md`.

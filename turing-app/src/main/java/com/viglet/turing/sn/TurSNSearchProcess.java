@@ -294,7 +294,12 @@ public class TurSNSearchProcess {
                 if (results.getNumFound() > 0 || !relaxRequested(context, snap)) {
                         return results;
                 }
-                Optional<String> mainWords = TurSNQueryRelaxer.relax(typedQuery, context.getLocale());
+                // T1488 — a colon naming none of the site's fields is text (Name: Subtitle).
+                Optional<String> mainWords = TurSNQueryRelaxer.relax(typedQuery, context.getLocale(),
+                                snap.enabledFields() == null ? List.of()
+                                                : snap.enabledFields().stream()
+                                                                .map(TurSNSiteSearchSnapshot.FieldExtView::name)
+                                                                .filter(java.util.Objects::nonNull).toList());
                 if (mainWords.isEmpty()) {
                         return results;
                 }

@@ -515,7 +515,8 @@ public class TurElasticsearch {
      */
     Query withTitlePhraseBoost(TurSESiteSettings turSNSite, Map<String, TurSESearchField> fields,
             String queryString, Query text) {
-        if (!TurSNQueryRelaxer.isPlainPhrase(queryString)) {
+        // T1488 — a colon naming none of the site's fields is text (Name: Subtitle).
+        if (!TurSNQueryRelaxer.isPlainPhrase(queryString, fields.keySet())) {
             return text;
         }
         String titleField = StringUtils.hasText(turSNSite.defaultTitleField())

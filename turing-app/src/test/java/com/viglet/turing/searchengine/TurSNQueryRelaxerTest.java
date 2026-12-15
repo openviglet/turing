@@ -42,6 +42,16 @@ class TurSNQueryRelaxerTest {
     }
 
     @Test
+    void aColonThatNamesNoFieldIsRelaxedAsText() {
+        java.util.Set<String> fields = java.util.Set.of("title", "category");
+        assertThat(TurSNQueryRelaxer.relax("Just Shoot: Slimes", Locale.US, fields)).contains("Just Shoot Slimes");
+        assertThat(TurSNQueryRelaxer.relax("title:tent hills", Locale.US, fields)).isEmpty();
+        assertThat(TurSNQueryRelaxer.isPlainPhrase("Just Shoot: Slimes", fields)).isTrue();
+        assertThat(TurSNQueryRelaxer.isPlainPhrase("category:games slimes", fields)).isFalse();
+        assertThat(TurSNQueryRelaxer.isPlainPhrase("Just Shoot: Slimes")).isFalse();
+    }
+
+    @Test
     void aLanguageWithoutAListKeepsEveryWord() {
         assertThat(TurSNQueryRelaxer.relax("two days hills", Locale.JAPANESE)).contains("two days hills");
         assertThat(TurSNQueryRelaxer.relax("two days", null)).contains("two days");

@@ -24,7 +24,7 @@
 
 ## Block DG — Lucene search answers any query a visitor types
 
-- 📋 **T1488** (deps: —) **Lucene SN search reads a colon in the visitor's q as a field name, so a title like Name: Subtitle returns nothing** — A colon title on a Lucene site cannot be found by its own name; on every engine a colon also skips the relaxed retry and title boost. → §CCV
+- 📋 **T1490** (deps: —) **An instant search reads a colon in a title as syntax, so the last word typed is never completed as a prefix** — A visitor typing a colon title sees no preview until the last word is typed out, on every engine. → §CCVII
 
 ## Block DJ — One work from several sources is one search result
 

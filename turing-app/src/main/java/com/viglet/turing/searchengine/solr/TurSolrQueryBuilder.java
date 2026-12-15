@@ -32,6 +32,7 @@ import static com.viglet.turing.searchengine.solr.TurSolrConstants.ROWS;
 import static com.viglet.turing.searchengine.solr.TurSolrConstants.TRUE;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -189,10 +190,22 @@ public class TurSolrQueryBuilder {
      * {@code title}; the caller checks that the core has the field.
      */
     public static void prepareTitlePhraseBoost(SolrQuery query, TurSESiteSettings turSNSite, String queryString) {
+        prepareTitlePhraseBoost(query, turSNSite, queryString, null);
+    }
+
+    /**
+     * T1488 — as {@link #prepareTitlePhraseBoost(SolrQuery, TurSESiteSettings, String)},
+     * reading a colon that names none of the site's {@code fields} as text, as edismax
+     * does, so a title such as {@code Name: Subtitle} keeps its boost.
+     */
+    public static void prepareTitlePhraseBoost(SolrQuery query, TurSESiteSettings turSNSite, String queryString,
+            Collection<String> fields) {
         String titleField = StringUtils.hasText(turSNSite.defaultTitleField())
                 ? turSNSite.defaultTitleField()
                 : TurSNFieldName.TITLE;
-        if (TurSNFieldName.TITLE.equals(titleField) && TurSNQueryRelaxer.isPlainPhrase(queryString)) {
+        boolean plain = fields == null ? TurSNQueryRelaxer.isPlainPhrase(queryString)
+                : TurSNQueryRelaxer.isPlainPhrase(queryString, fields);
+        if (TurSNFieldName.TITLE.equals(titleField) && plain) {
             query.set("pf", TITLE_PHRASE_BOOST);
         }
     }

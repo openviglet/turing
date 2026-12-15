@@ -129,7 +129,7 @@ POST http://localhost:2700/api/sn/{siteName}/search
 
 | Parameter | Required | Description |
 |---|---|---|
-| `q` | ✅ | Search query |
+| `q` | ✅ | Search query. A `name:` is a field only when `name` is one of the site's fields; any other colon (`Name: Subtitle`) is searched as text |
 | `_setlocale` | ✅ | Locale code (e.g., `en_US`, `pt_BR`) |
 | `p` | | Page number (default: `1`) |
 | `rows` | | Results per page (overrides site default) |

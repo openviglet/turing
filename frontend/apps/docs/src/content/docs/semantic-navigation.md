@@ -108,7 +108,10 @@ Turn on **Retry with the main words on no results** and that question is searche
 as `need two days hills`, any half of them matching. The response says so in
 `queryContext.relaxed: true`, so a client can show "showing results for the main
 words"; `queryContext.query.queryString` stays what the visitor typed. A one-word query,
-a phrase in quotes and a query using `field:value` or a wildcard are never relaxed. The
+a phrase in quotes and a query using `field:value` or a wildcard are never relaxed. A
+colon counts as `field:value` only after one of the site's fields: in a title such as
+`Name: Subtitle` it is text, on every engine, so that query is searched and relaxed like
+any other. The
 stop words are the search locale's language (English, Portuguese, Spanish, French,
 German, Italian and the other Snowball languages); a language without a list keeps
 every word.
