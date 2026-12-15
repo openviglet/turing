@@ -24,6 +24,8 @@
 
 ## Block DG — Lucene search answers any query a visitor types
 
+- 📋 **T1488** (deps: —) **SN search parses the visitor's q as Lucene syntax, so a title with a colon (Name: Subtitle) returns no results** — Every title with a colon, and any text with parentheses or a leading hyphen, cannot be found by typing its own name. → §CCV
+
 ## Block DJ — One work from several sources is one search result
 
 ## Done when — T1184

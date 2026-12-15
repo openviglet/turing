@@ -2455,3 +2455,35 @@ module boundaries files here.
 ## CCIV A hit inside a long text says where it matched
 
 ## DM An instance dedicated to one client admits whom the client lists
+
+## CCV SN search treats a visitor's q as text, not Lucene syntax (T1488)
+
+The setup is a public SN site for a games catalogue (site id `catalogo` here), Lucene
+engine, Turing 2026.3.8. The site's search box sends whatever the visitor types, through
+the SN search API.
+
+```
+GET /api/sn/catalogo/search?q=Just Shoot: Slimes&rows=3&_setlocale=pt_BR   -> count 0
+GET /api/sn/catalogo/search?q=Just Shoot Slimes&rows=3&_setlocale=pt_BR    -> count 1, the game
+GET /api/sn/catalogo/search?q=Kate: Collateral Damage ...                  -> count 0
+```
+
+The parser reads `Shoot:` as a field name, so the query searches a field that does not
+exist and returns nothing. In a sample of 40 titles searched by their own name, 6 were
+not found, and every one of the 6 had a colon. Colons are common in game, book and film
+titles ("Name: Subtitle"). The same thing happens to the other Lucene operators a
+visitor types without meaning them: `(`, `)`, `[`, `!`, `"`, `-` at the start of a word,
+and a trailing `AND`/`OR`.
+
+The cause is in `TurDslLuceneExecutor`: `QueryParser` and `MultiFieldQueryParser` parse
+`q.query()` raw. Nothing escapes it on the SN search path. Block DG ("Lucene search
+answers any query a visitor types") shipped T1457 for the clause limit. This is the same
+promise, broken by syntax.
+
+Workaround on the consumer side: none yet. The consumer would have to strip or escape
+the characters before calling, in every client.
+
+What Turing should do: treat the SN `q` of a visitor search as text. Escape the reserved
+characters (`QueryParser.escape`) unless the site or the request opts into query syntax.
+Keep the escaped and raw forms apart, so facets and field filters (`fq`) still parse.
+Then add a test with a colon title, a parenthesis and a leading hyphen.
