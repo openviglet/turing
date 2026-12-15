@@ -2,10 +2,9 @@
 // each chapter a step of one test so the video follows a single visit. Turing is asked for
 // real, language model included; nothing is replayed. Leaves tests/e2e/artifacts/story/story.webm,
 // or, recorded for the video, the marketing repository's recordings/story/story.webm.
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '../fixtures.mjs';
+import { driver } from '../driver.mjs';
 import { wp } from '../global-setup.mjs';
 import { demoLocale } from '../demo/curated.mjs';
 import { narrationFor, recording } from '../marketing.mjs';
@@ -142,33 +141,10 @@ const words = {
 };
 const story = () => words[ demoLocale() ];
 
-// How long each of Ana's lines runs, in the store's language (D261): the recording paces the
-// action to them. A line with no current take runs 0 s, and the action does not wait. The takes
-// are in the marketing repository (tests/e2e/marketing.mjs), loaded when a recording starts.
+// Ana's lines are read in the store's language (D261): the recording paces the action to their
+// takes, which are in the marketing repository (tests/e2e/marketing.mjs), loaded when a
+// recording starts.
 const narrationLanguage = () => ( 'pt_BR' === demoLocale() ? 'pt-BR' : 'en' );
-let narration = null;
-const takeLength = ( name ) => {
-	const file = narration.takeFile( narrationLanguage(), name );
-	const text = Object.fromEntries( narration.lines() )[ name ]?.[
-		narrationLanguage()
-	];
-	if ( ! narration.current( file, text ) ) {
-		return 0;
-	}
-	return Number(
-		execFileSync( 'ffprobe', [
-			'-v',
-			'error',
-			'-show_entries',
-			'format=duration',
-			'-of',
-			'default=noprint_wrappers=1:nokey=1',
-			file,
-		] )
-			.toString()
-			.trim()
-	);
-};
 
 // The synonym chapter 8 saves, removed again so the story replays on the same stack. Only
 // that one: the demo's own synonyms are the plugin's too (demo/seed/catalog.php).
@@ -214,120 +190,6 @@ test.afterAll( () => {
 } );
 
 /**
- * Draws the pointer, which a headless recording leaves out, and rings it on a click. Run in
- * the page before its own scripts.
- */
-function pointer() {
-	// The browser's red spell-check underline reads, in a video, as the shop marking her words
-	// wrong (D295). An input does not inherit spellcheck from the document in Edge, so each
-	// field is turned off as it takes the focus, before a word is typed into it.
-	document.addEventListener(
-		'focusin',
-		( event ) => {
-			if ( 'spellcheck' in event.target ) {
-				event.target.spellcheck = false;
-			}
-		},
-		true
-	);
-	// The dot is moved by a transform on its own layer, never by left/top, so a move is drawn by
-	// the compositor every frame without a layout. The ring inside it is what grows on a click.
-	let place = null;
-	window.addEventListener( 'DOMContentLoaded', () => {
-		const dot = document.createElement( 'div' );
-		dot.setAttribute( 'aria-hidden', 'true' );
-		dot.style.cssText =
-			'position:fixed;z-index:2147483647;left:0;top:0;pointer-events:none;' +
-			'will-change:transform;transform:translate3d(-40px,-40px,0)';
-		const ring = document.createElement( 'div' );
-		ring.style.cssText =
-			'width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;' +
-			'background:rgba(232,93,4,.45);border:2px solid #E85D04;box-sizing:border-box;' +
-			'transition:transform .15s';
-		dot.append( ring );
-		document.body.append( dot );
-		place = ( x, y ) => {
-			dot.style.transform = `translate3d(${ x }px,${ y }px,0)`;
-		};
-		document.addEventListener( 'mousemove', ( event ) =>
-			place( event.clientX, event.clientY )
-		);
-		document.addEventListener( 'mousedown', () => {
-			ring.style.transform = 'scale(1.8)';
-		} );
-		document.addEventListener( 'mouseup', () => {
-			ring.style.transform = '';
-		} );
-	} );
-	// A hand's move from one point to another, drawn by the page at its own frame rate: a
-	// minimum-jerk curve (quick away, settling onto the target) along a slight arc, as a wrist
-	// moves. The story calls it, then moves the real mouse once to where the dot already is.
-	window.__storyGlide = ( from, to, ms ) =>
-		new Promise( ( done ) => {
-			if ( ! place ) {
-				done();
-				return;
-			}
-			const dx = to.x - from.x;
-			const dy = to.y - from.y;
-			const bend = 0.12;
-			const control = {
-				x: from.x + dx / 2 - dy * bend,
-				y: from.y + dy / 2 + dx * bend,
-			};
-			const t0 = performance.now();
-			const step = ( now ) => {
-				const t = Math.min( 1, ( now - t0 ) / ms );
-				const s = t * t * t * ( 10 - 15 * t + 6 * t * t );
-				const u = 1 - s;
-				place(
-					u * u * from.x + 2 * u * s * control.x + s * s * to.x,
-					u * u * from.y + 2 * u * s * control.y + s * s * to.y
-				);
-				if ( t < 1 ) {
-					window.requestAnimationFrame( step );
-				} else {
-					done();
-				}
-			};
-			window.requestAnimationFrame( step );
-		} );
-}
-
-/**
- * Lays each page out at a phone's width inside a larger, mobile-emulated viewport (D280): the
- * meta viewport says how many CSS pixels wide the page is, and the browser scales that up to
- * fill the screen, so the recording is a phone's layout at the frame's full resolution. Run in
- * the page before its own scripts.
- *
- * @param {number} width The layout width, in CSS pixels.
- */
-function layoutAt( width ) {
-	const content = `width=${ width }, initial-scale=${
-		window.innerWidth / width
-	}`;
-	const set = () => {
-		let meta = document.querySelector( 'meta[name="viewport"]' );
-		if ( ! meta && document.head ) {
-			meta = document.createElement( 'meta' );
-			meta.name = 'viewport';
-			document.head.append( meta );
-		}
-		if ( meta && meta.content !== content ) {
-			meta.content = content;
-		}
-	};
-	// As soon as the theme's own tag is parsed, before the first layout, and again if a script
-	// writes it back.
-	new window.MutationObserver( set ).observe( document, {
-		childList: true,
-		subtree: true,
-		attributes: true,
-		attributeFilter: [ 'content' ],
-	} );
-}
-
-/**
  * Search the shop's search page for a query, as a link from anywhere would.
  *
  * @param {import('@playwright/test').Page} page The visit.
@@ -350,25 +212,40 @@ test( 'a shopper goes from a vague need to a paid-for cart', async ( {
 	// moment is not its last calls `highlight()` there: the site's still and the short cut
 	// are taken at it, and a recording lingers on it.
 	const record = !! test.info().project.metadata?.record;
-	if ( record ) {
-		narration = await narrationFor( 'story' );
-	}
-	const started = Date.now();
-	const now = () => ( Date.now() - started ) / 1000;
-	const chapters = [];
-	let highlighted = null;
-	let voiced = null;
-	// A viewer needs time to read what Turing put on screen: the recording holds on every
-	// result, and longest on the moment a chapter is about.
-	const linger = async ( seconds = 3.5 ) => {
-		if ( record ) {
-			await page.waitForTimeout( seconds * 1000 );
-		}
-	};
-	const highlight = async () => {
-		await linger( 5 );
-		highlighted = now() - 2.5;
-	};
+	const narration = record ? await narrationFor( 'story' ) : null;
+	// The driver (tests/e2e/driver.mjs): urdido's recording clock and moves, shared with the
+	// marketing videos' other recordings. A recording holds on every result and longest on the
+	// moment a chapter is about, draws the pointer and moves it to each control before it is
+	// used, scrolls slowly, and keeps what the frame should follow (D292) and the waits a viewer
+	// should not sit through; a test runs the same steps at once.
+	const { layoutWidth } = test.info().project.metadata ?? {};
+	const { clock, moves } = await driver( page, {
+		record,
+		narration,
+		language: narrationLanguage(),
+		layoutWidth,
+	} );
+	const {
+		now,
+		chapter,
+		speak,
+		tell,
+		until,
+		linger,
+		highlight,
+		focus,
+		release,
+		skipping,
+		type,
+	} = clock;
+	const { reach } = moves;
+	// A slow scroll: to the element's bottom edge by default, or all of it with `whole`; given
+	// a deadline (a line's end), over the time left to it, so she talks while it scrolls.
+	const glide = ( locator, { whole = false, deadline = null } = {} ) =>
+		moves.glide( locator, {
+			bottom: ! whole,
+			ms: deadline ? ( deadline - now() - 1 ) * 1000 : 0,
+		} );
 	// What the video shows is checked, recorded or not: an AI answer is text a shopper can
 	// read, never empty and never the model's apology for finding nothing (Turing T1189 put
 	// sources and no answer on screen, and the recording kept it).
@@ -380,183 +257,6 @@ test( 'a shopper goes from a vague need to a paid-for cart', async ( {
 			/not available|I'm sorry|could not answer|não (está|há) dispon|desculp/i
 		);
 	};
-	// What the frame should follow (D292): the element a step acts on, where it is on screen as
-	// the step starts, for the video to push in on it. A recording keeps it; a test does not.
-	let focused = [];
-	const focus = async ( locator ) => {
-		if ( ! record ) {
-			return;
-		}
-		const box = await locator.boundingBox().catch( () => null );
-		if ( box ) {
-			focused.push( { at: now(), box } );
-		}
-	};
-	// A slow scroll until the element sits above the bottom of the window, eased at both ends,
-	// so a long result is read on the way down rather than jumped over by a click's own scroll.
-	// About 200 px a second, between 3 and 12 s; or, given a deadline (a line's end), over the
-	// time left to it, so she talks while it scrolls. `whole` shows all of the element: its
-	// bottom, but never past its top, for one taller than the window.
-	const glide = async (
-		locator,
-		{ whole = false, deadline = null } = {}
-	) => {
-		const to = await locator.evaluate( ( el, all ) => {
-			const box = el.getBoundingClientRect();
-			const bottom =
-				box.bottom + window.scrollY - window.innerHeight + 160;
-			return all
-				? Math.min( bottom, box.top + window.scrollY - 24 )
-				: bottom;
-		}, whole );
-		const paced = deadline ? ( deadline - now() - 1 ) * 1000 : 0;
-		await page.evaluate(
-			( [ target, given ] ) =>
-				new Promise( ( done ) => {
-					const from = window.scrollY;
-					const distance = Math.max( 0, target ) - from;
-					const ms = given
-						? Math.min( 20_000, Math.max( 3_000, given ) )
-						: Math.min(
-								12_000,
-								Math.max(
-									3_000,
-									( Math.abs( distance ) / 200 ) * 1000
-								)
-							);
-					const t0 = performance.now();
-					const step = ( t ) => {
-						const k = Math.min( 1, ( t - t0 ) / ms );
-						const eased =
-							k < 0.5
-								? 2 * k * k
-								: 1 - Math.pow( -2 * k + 2, 2 ) / 2;
-						window.scrollTo( {
-							top: from + distance * eased,
-							behavior: 'instant',
-						} );
-						if ( k < 1 ) {
-							window.requestAnimationFrame( step );
-						} else {
-							done();
-						}
-					};
-					window.requestAnimationFrame( step );
-				} ),
-			[ to, record ? paced : 0 ]
-		);
-	};
-	// The pointer moved to a control before it is used, so a viewer's eye follows it to what is
-	// about to happen; a click alone teleports it there. The page draws the move (`__storyGlide`)
-	// at its own frame rate: driven from here, step by step, each step waited on a round trip
-	// and the dot stuttered. Its length grows with the distance, as a hand's does.
-	let cursor = { x: 960, y: 540 };
-	const reach = async ( locator ) => {
-		let box = await locator.boundingBox();
-		if ( ! record || ! box ) {
-			return;
-		}
-		// Out of the window: the page scrolls to it slowly first, never a jump.
-		const { height } = page.viewportSize();
-		if ( box.y < 0 || box.y + box.height > height ) {
-			await glide( locator, { whole: true } );
-			box = await locator.boundingBox();
-		}
-		const to = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-		const distance = Math.hypot( to.x - cursor.x, to.y - cursor.y );
-		const ms = Math.min( 900, Math.max( 350, 250 + distance * 0.45 ) );
-		await page.evaluate(
-			( [ from, target, length ] ) =>
-				window.__storyGlide?.( from, target, length ),
-			[ cursor, to, ms ]
-		);
-		await page.mouse.move( to.x, to.y );
-		cursor = to;
-		// A beat on the target before the click, as a hand settles.
-		await page.waitForTimeout( 150 );
-	};
-	// A wait a viewer should not sit through (an AI answer being written): recorded as `skip`,
-	// for the video to cut. The wait itself still happens, and is checked as any other.
-	let skipped = [];
-	const skipping = async ( wait ) => {
-		const from = now();
-		await wait();
-		skipped.push( { from, to: now() } );
-	};
-	// Her line about the result, spoken over the action instead of over the result held still
-	// (`result` in chapters.json): returns when it ends, as `speak()` does.
-	let told = null;
-	const tell = ( name ) => {
-		const length = record ? takeLength( name ) : 0;
-		told = { name, at: now() };
-		return now() + ( length ? length + 0.4 : 0 );
-	};
-	// Back to the full frame: ends the push-in on the last focused element here instead of at
-	// the chapter's end, for a step whose result is the whole page.
-	const release = () => {
-		if ( record ) {
-			focused.push( { at: now() } );
-		}
-	};
-	const chapter = ( title, body ) =>
-		test.step( title, async () => {
-			const start = now();
-			highlighted = null;
-			voiced = null;
-			focused = [];
-			skipped = [];
-			told = null;
-			await body();
-			if ( null === highlighted ) {
-				await highlight();
-			}
-			chapters.push( {
-				title,
-				start,
-				highlight: highlighted,
-				...( voiced ? { voice: voiced } : {} ),
-				...( focused.length ? { focus: focused } : {} ),
-				...( skipped.length ? { skip: skipped } : {} ),
-				...( told ? { result: told } : {} ),
-				end: now(),
-			} );
-		} );
-	// Ana talks over the action, not before it (D261): a chapter's line starts where `speak()`
-	// is called, and the action it describes is paced to end as she does, so Enter is pressed as
-	// her last word lands. Her take's length is read from the narration the video will carry; a
-	// run that is not recorded waits for nothing.
-	const speak = ( name ) => {
-		const length = record ? takeLength( name ) : 0;
-		voiced = { name, at: now() };
-		return now() + ( length ? length + 0.4 : 0 );
-	};
-	const until = async ( deadline ) => {
-		const left = ( deadline ?? 0 ) - now();
-		if ( record && left > 0 ) {
-			await page.waitForTimeout( left * 1000 );
-		}
-	};
-	const type = async ( field, text, deadline = null ) => {
-		if ( ! record ) {
-			return field.fill( text );
-		}
-		await field.fill( '' );
-		// Typed over what is left of her line, a little ahead of its end; never slower than
-		// a person reads, never faster than one types.
-		const left = deadline ? ( deadline - now() - 0.8 ) * 1000 : 0;
-		const delay = deadline
-			? Math.min( 220, Math.max( 40, left / Math.max( 1, text.length ) ) )
-			: 55;
-		await field.pressSequentially( text, { delay } );
-		return until( deadline );
-	};
-	if ( record ) {
-		await page.addInitScript( pointer );
-	}
-	const { layoutWidth } = test.info().project.metadata ?? {};
-	if ( layoutWidth ) {
-		await page.addInitScript( layoutAt, layoutWidth );
-	}
 
 	await chapter(
 		'1. Arrives: popular searches show the catalog',
@@ -916,16 +616,8 @@ test( 'a shopper goes from a vague need to a paid-for cart', async ( {
 	);
 
 	const out = output( !! test.info().project.metadata?.vertical, record );
-	mkdirSync( out, { recursive: true } );
-	writeFileSync(
-		join( out, 'chapters.json' ),
-		// The language the store spoke (D298): the video refuses narration in another one.
-		JSON.stringify(
-			{ record, language: narrationLanguage(), chapters },
-			null,
-			2
-		)
-	);
+	// The language the store spoke (D298): the video refuses narration in another one.
+	clock.write( out, { language: narrationLanguage() } );
 	const video = page.video();
 	await page.close();
 	await video?.saveAs( join( out, 'story.webm' ) );

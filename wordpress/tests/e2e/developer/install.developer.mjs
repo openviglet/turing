@@ -4,36 +4,12 @@
 // storefront search through it and the insights it keeps. Each chapter is a step, timed into
 // chapters.json beside walkthrough.webm for the video, as the shopper's story is.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { driver } from '../driver.mjs';
 import { narrationFor, recording } from '../marketing.mjs';
-
-// The walkthrough's narration (demo/narration/developer.json in the marketing repository, loaded
-// when a recording starts): how long each line runs, so the recording paces the action to it. A
-// line with no current take runs 0 s.
-let narration = null;
-const takeLength = ( name ) => {
-	const file = narration.takeFile( 'en', name );
-	const text = Object.fromEntries( narration.lines() )[ name ]?.en;
-	if ( ! narration.current( file, text ) ) {
-		return 0;
-	}
-	return Number(
-		execFileSync( 'ffprobe', [
-			'-v',
-			'error',
-			'-show_entries',
-			'format=duration',
-			'-of',
-			'default=noprint_wrappers=1:nokey=1',
-			file,
-		] )
-			.toString()
-			.trim()
-	);
-};
 
 const turingURL = process.env.TURING_URL || 'http://localhost:2700';
 const turingPassword = process.env.TURING_ADMIN_PASSWORD || 'dumont-dev';
@@ -153,67 +129,18 @@ test( 'a developer installs the plugin, connects it and indexes a shop', async (
 	page,
 } ) => {
 	const record = !! test.info().project.metadata?.record;
-	if ( record ) {
-		narration = await narrationFor( 'developer' );
-	}
-	const started = Date.now();
-	const now = () => ( Date.now() - started ) / 1000;
-	const chapters = [];
-	let highlighted = null;
-	let voiced = null;
-	let focused = [];
-	const linger = async ( seconds = 3 ) => {
-		if ( record ) {
-			await page.waitForTimeout( seconds * 1000 );
-		}
-	};
-	const highlight = async () => {
-		await linger( 5 );
-		highlighted = now() - 2.5;
-	};
 	// The narrator talks over the action, as Ana does in the story (D261): a chapter's line
-	// starts where `speak()` is called, and the step it describes waits for it to end. Its
-	// length is the take the video will carry; a run that is not recorded waits for nothing.
-	const speak = ( name ) => {
-		const length = record ? takeLength( name ) : 0;
-		voiced = { name, at: now() };
-		return now() + ( length ? length + 0.4 : 0 );
-	};
-	const until = async ( deadline ) => {
-		const left = ( deadline ?? 0 ) - now();
-		if ( record && left > 0 ) {
-			await page.waitForTimeout( left * 1000 );
-		}
-	};
-	// The element a step acts on, for the video to push in on (D292).
-	const focus = async ( locator ) => {
-		if ( ! record ) {
-			return;
-		}
-		const box = await locator.boundingBox().catch( () => null );
-		if ( box ) {
-			focused.push( { at: now(), box } );
-		}
-	};
-	const chapter = ( title, body ) =>
-		test.step( title, async () => {
-			const start = now();
-			highlighted = null;
-			voiced = null;
-			focused = [];
-			await body();
-			if ( null === highlighted ) {
-				await highlight();
-			}
-			chapters.push( {
-				title,
-				start,
-				highlight: highlighted,
-				...( voiced ? { voice: voiced } : {} ),
-				...( focused.length ? { focus: focused } : {} ),
-				end: now(),
-			} );
-		} );
+	// starts where `speak()` is called, and the step it describes waits for it to end, timed by
+	// urdido's recording clock (tests/e2e/driver.mjs). The takes are the walkthrough's narration
+	// in the marketing repository, loaded when a recording starts; no pointer is drawn.
+	const narration = record ? await narrationFor( 'developer' ) : null;
+	const { clock } = await driver( page, {
+		record,
+		narration,
+		language: 'en',
+		pointer: false,
+	} );
+	const { chapter, speak, until, linger, highlight, focus } = clock;
 	const type = async ( field, text ) => {
 		if ( ! record ) {
 			return field.fill( text );
@@ -379,11 +306,7 @@ test( 'a developer installs the plugin, connects it and indexes a shop', async (
 		await highlight();
 	} );
 
-	mkdirSync( out, { recursive: true } );
-	writeFileSync(
-		join( out, 'chapters.json' ),
-		JSON.stringify( { record, language: 'en', chapters }, null, 2 )
-	);
+	clock.write( out, { language: 'en' } );
 	const video = page.video();
 	await page.close();
 	if ( video && existsSync( await video.path() ) ) {

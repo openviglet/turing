@@ -25,6 +25,7 @@
     "demo:photos": "node bin/demo-photos.mjs"
   },
   "devDependencies": {
+    "@alegauss/urdido-record": "^0.1.1",
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.64.1",
     "@wordpress/scripts": "37.0.0"
