@@ -28,7 +28,7 @@
 
 ## Block DM — An instance dedicated to one client admits whom the client lists
 
-- 📋 **T1487** (deps: viglet cloud C216) **A client-dedicated instance admits a login only when viglet_client equals its key, so a person reaches one client** — Someone serving two clients, or Viglet staff helping one, must be moved into that client and lose the shared instances. → §DM.1
+- 📋 **T1487** (deps: —) **A client-dedicated instance admits a login only when viglet_client equals its key, so a person reaches one client** — Someone serving two clients, or Viglet staff helping one, must be moved into that client and lose the shared instances. → §DM.1
 
 ## Done when — T1184
 

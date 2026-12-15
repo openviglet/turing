@@ -2474,12 +2474,17 @@ e.g. `["educacao"]` or `["educacao", "noticias"]`.
 
 **What the gate should do.** Admit when the required key is an element of
 `viglet_clients` (a list, or a single string for robustness); when that claim is absent,
-fall back to today's `equals` on `viglet_client`. Same `access_denied` and message
-otherwise. No-op when the required client is blank, as today.
+fall back to today's `equals` on `viglet_client`. Same `access_denied` otherwise; the
+message names `viglet_clients` when that claim was the one read. No-op when the required
+client is blank, as today.
 
 **Tests.** Required `educacao`: list `["noticias","educacao"]` passes; list
 `["noticias"]` with `viglet_client=educacao` is denied (the list wins when present); no
 list and `viglet_client=educacao` passes; nothing at all is denied; blank required
 admits anything.
 
-**Workaround.** None in the consumer: its silo waits on this line and on C216.
+No test covers the gate today: these start `TurClientClaimGateTest`.
+
+**Order.** The fallback makes this change ship before C216 and alter nothing until the
+claim appears. Cloud C218's sign-in check needs it, not the reverse. Dumont D390 is the
+same change to `DumClientClaimGate`.
