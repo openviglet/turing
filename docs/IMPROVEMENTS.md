@@ -39,6 +39,8 @@ moved — verify against `git ls-files` before acting.
 
 ## Block DJ — One work from several sources is one search result
 
+## Block DN — A Turing node is standalone unless it is told to cluster
+
 ## Table of contents
 
 - [I. Chat-flow execution harness — binding constraints](#i-chat-flow-execution-harness--binding-constraints)
@@ -2487,3 +2489,29 @@ What Turing should do: treat the SN `q` of a visitor search as text. Escape the 
 characters (`QueryParser.escape`) unless the site or the request opts into query syntax.
 Keep the escaped and raw forms apart, so facets and field filters (`fq`) still parse.
 Then add a test with a colon title, a parenthesis and a leading hyphen.
+
+## CCVI A standalone Hazelcast by default, clustering only when declared (T1489)
+
+The setup: two separate Turing installations for two unrelated customers, the official
+image (2026.3.8), one Docker host, one shared compose network. Each is meant to be
+standalone.
+
+What happened: the image's `hazelcast.yaml` only sets `network.join.multicast.enabled:
+false`. The cluster name stays Hazelcast's default `dev`, and Hazelcast 5's
+auto-detection join stays on. When the second container restarted, it found the first on
+port 5701 and they formed one cluster. Both logs show `Members {size:2, ver:4}`, and one
+shows `Repartitioning cluster data. Migration tasks count: 271`. From then on the
+clustered IMaps were shared across two customers' installations:
+`TurChatFlowGraphCache`, `TurSNSiteConfigCache` and the conversation state. Nothing in
+the console or `/actuator/health` says the instance is clustered.
+
+Workaround on the host side (tracked by the hosting project): a cluster name per service
+through `HZ_CLUSTERNAME`, auto-detection off through
+`HZ_NETWORK_JOIN_AUTODETECTION_ENABLED=false`, and separate networks.
+
+What Turing should do:
+
+- Ship a standalone default. Turn auto-detection off and give the cluster a name nobody else uses by accident, for example one derived from the instance's own id or `TURING_URL`, rather than `dev`.
+- Make clustering explicit: `TURING_CLUSTER_NAME` and a member list as documented env vars.
+- Log one line at boot saying standalone or clustered (name, members), and surface the member count in health or the console. Log a WARN when an unexpected member joins a cluster that was not declared.
+- Test: two containers from the image on one network stay at `Members {size:1}` unless both declare the same cluster.

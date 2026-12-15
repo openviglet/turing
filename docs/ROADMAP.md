@@ -28,6 +28,10 @@
 
 ## Block DJ — One work from several sources is one search result
 
+## Block DN — A Turing node is standalone unless it is told to cluster
+
+- 📋 **T1489** (deps: —) **Two separate Turing containers on one Docker network join one Hazelcast cluster by default and share their caches** — Unrelated installations on one host exchange chat, site config and conversation caches, with nothing logging that they clustered. → §CCVI
+
 ## Done when — T1184
 
 - **An evaluator sees the admin console without installing** A read-only guest console
